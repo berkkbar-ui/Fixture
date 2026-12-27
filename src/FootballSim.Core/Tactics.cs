@@ -118,7 +118,7 @@ namespace FootballSim
 
         // Ticks until the computer's defenders set out for a pass, by level. People need about a fifth of a second to answer what they see and another tenth
         // to choose. The best have half read the pass from the backswing, a beginner looks twice.
-        int Reading(int team) => Level[team] switch { 0 => 62, 1 => 42, 2 => 27, _ => 13 };
+        int Reading(int team) => Level[team] switch { 0 => 78, 1 => 52, 2 => 28, _ => 10 };
 
         void Engage(int team)
         {

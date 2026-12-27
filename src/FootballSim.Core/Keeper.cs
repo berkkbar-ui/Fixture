@@ -14,18 +14,27 @@ namespace FootballSim
         // Hands stay inside these heights: rolling on the turf, and fingertips over the bar.
         const float LowHands = .15f, HighHands = 2.5f, JumpHands = 2.75f;
 
-        // Ticks from the strike to the first movement: 0.16 to 0.29 s by level, longer if he was still moving when it came.
-        // Face to face with the striker he does not wait to read it but spreads himself as the foot comes through.
+        // Ticks from the strike to the first movement: 0.17 to 0.3 s by level, longer if he was still moving when it came. Close to the striker he does not wait to read the
+        // ball: he goes by the foot that comes through, the closer the more, and spreads himself.
         int ReactionTicks(Player k) => (int)((Awareness(k.Team) - 6 * k.Is(Stat.Reading) - (k.Has(Talent.Cat) && Ball.Lift < 3 ? 3 : 0))
-            / (keeperGap < 5 ? 2 : 1) + Min(4, keeperPace) * 2);
-        // The keeper's speed and his distance from the ball at the latest strike at his goal.
-        float keeperPace, keeperGap;
+            * Math.Clamp(.08f * keeperGap, .3f, 1) + Min(4, keeperPace) * 2);
 
-        // How far his hands are from his hips along the dive, by its age in ticks: 1.4 m at full stretch for a man of 1.88 m.
+        // The keeper's speed and his distance from the ball at the latest strike at his goal, and how many metres he is wrong about where it goes: nobody reads a shot exactly,
+        // and whoever plays on a lower level misreads it by more. The faster it is, the more: this is at 25 m/s.
+        float keeperPace, keeperGap, keeperSlip;
+
+        void Face(Player k)
+        {
+            keeperPace = Len(k.Velocity);
+            keeperGap = Dist(k.P, Ball.P);
+            keeperSlip = (Rand() + Rand() - 1) * (1 - .25f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 1.5f, 1 => 1.15f, 2 => .7f, _ => .4f };
+        }
+
+        // How far his hands can be from his hips along the dive, by its age in ticks: 1.4 m at full stretch for a man of 1.88 m. They go no further than to the ball.
         static float DiveReach(Player k, int age) => .4f + Math.Clamp(age / 24f, 0, 1) * (2 - Math.Clamp(age / 24f, 0, 1)) * (1 + .11f * k.Is(Stat.Reach));
         public static float DiveHandHeight(Player k, int age) =>
             1.25f + (Math.Clamp(k.DiveH, LowHands, k.DiveDir == default ? JumpHands : HighHands) - 1.25f) * Math.Clamp(age / 18f, 0, 1);
-        public static V DiveHands(Player k, int age) => k.P + (k.DiveDir == default ? k.Face * .2f : k.DiveDir * DiveReach(k, age));
+        public static V DiveHands(Player k, int age) => k.P + (k.DiveDir == default ? k.Face * .2f : k.DiveDir * Min(k.DiveFar, DiveReach(k, age)));
 
         // Where to stand, thought over with the rest of the team every tenth tick.
         void Guard(Player k, V goal, bool attack, V lead)
@@ -41,15 +50,14 @@ namespace FootballSim
                 if (Tick - shotTick < ReactionTicks(k)) k.Target = k.P;
                 return;
             }
-            // Set the feet for a strike that is coming.
-            if (!attack && foe != null && foe.Kicking(Tick) && foe.KickKind is Kick.Shot or Kick.Volley or Kick.Header && dist < 32)
+            if (!attack && Struck(k))
             {
                 k.Target = k.P;
                 return;
             }
             // On the line that halves the angle to the posts, further out the further the ball is.
             V angle = Unit(Unit(b - goal - new V(0, Post)) + Unit(b - goal + new V(0, Post)));
-            float off = dist > 38 ? Min(6 + (dist - 38) * .26f, 15) : Math.Clamp(dist * (.13f + .012f * Grade(team)), .9f, 6);
+            float off = dist > 38 ? Min(3.6f + (dist - 38) * .35f, 15) : Math.Clamp(dist * (.13f + .012f * Grade(team)), .9f, 3.6f);
             // With the ball far away a keeper who plays off his line covers the space behind a high defence.
             if (k.Role == Role.OffHisLine && dist > 38) off = Min(off * 1.5f, 22);
             // A poor judge of angles strays from that line towards the middle of the goal, where he feels safe.
@@ -83,6 +91,10 @@ namespace FootballSim
                 k.Target = Dist(k.P, b) > 2.4f ? goal + Unit(b - goal) * brave : k.P;
             }
         }
+
+        // Somebody draws his leg back to shoot at him.
+        bool Struck(Player k) => Carrier >= 0 && Carrier / 11 != k.Team && Players[Carrier] is var foe && foe.Kicking(Tick) && foe.KickKind is Kick.Shot or Kick.Volley or Kick.Header
+            && Dist(new V(-Direction(k.Team) * End, 0), Ball.P) < 32;
 
         // The first point on the ball's way at which he gets his hands to it before any opponent plays it.
         bool Claimable(Player k, V goal, out V meet)
@@ -145,11 +157,12 @@ namespace FootballSim
                 // A deflection or a stray touch is as good as a shot.
                 shooter = Last;
                 shotTick = Tick;
-                keeperPace = Len(k.Velocity);
-                keeperGap = Dist(k.P, Ball.P);
+                Face(k);
             }
             if (shooter < 0)
             {
+                // He sets his feet for a strike that is coming.
+                if (Struck(k)) k.Target = k.P;
                 Smother(k);
                 return;
             }
@@ -159,7 +172,7 @@ namespace FootballSim
             int t = 0;
             while (t < 150 && (b.P.X - k.P.X) * g < 0) { b.Step(); t++; }
             if (t >= 150) { k.DiveFor = shotTick; return; }
-            float across = b.P.Y - k.P.Y;
+            float slip = keeperSlip * Min(1.3f, Len(Ball.Velocity) / 25), across = b.P.Y - k.P.Y + slip;
             // Clearly wide or high: watch it go.
             var e = b;
             for (int u = 0; u < 90 && Abs(e.P.X) < End; u++) e.Step();
@@ -169,14 +182,14 @@ namespace FootballSim
             if (t > (central ? 24 : Math.Clamp(15 * Abs(across), 30, 40)) && (!central || high))
             {
                 // Meanwhile he moves across to where it will come, and back under one that is dropping behind him.
-                k.Target = new V(b.H > 2.4f ? g * (End - .6f) : k.P.X, Math.Clamp(b.P.Y, -Post, Post));
+                k.Target = new V(b.H > 2.4f ? g * (End - .6f) : k.P.X, Math.Clamp(b.P.Y + slip, -Post, Post));
                 return;
             }
             k.DiveFor = shotTick;
             if (central && !high)
             {
                 // Step behind it: the hands and body do the rest (see Loose).
-                k.Target = new V(k.P.X, b.P.Y);
+                k.Target = new V(k.P.X, b.P.Y + slip);
                 return;
             }
             k.Face = new V(-g, 0);
@@ -190,7 +203,7 @@ namespace FootballSim
             float need = Max(0, Abs(across) - DiveReach(k, t) * .85f);
             float push = Math.Clamp(need / Max(t * Dt, .12f) + .35f, 1.5f, 3.8f * (1 + .2f * k.Is(Stat.Spring)));
             k.Velocity = new V(k.Velocity.X * .3f, Sign(across) * push);
-            GoDown(k, new V(0, Sign(across)), b.H, DiveTicks);
+            GoDown(k, new V(0, Sign(across)), b.H + .5f * slip, DiveTicks, Max(.35f, Abs(across) - Abs(k.Velocity.Y) * (1 - Exp(-Drags * t * Dt)) / Drags));
         }
 
         // Whether a loose ball left alone goes into the goal at this end within a second and a half.
@@ -226,8 +239,13 @@ namespace FootballSim
             GoDown(k, way, .15f, DiveTicks);
         }
 
-        void GoDown(Player k, V way, float height, int ticks)
+        // What a second takes of the speed of a man in a dive, as a share.
+        const float Drags = 2.4f;
+
+        // far: how far from his hips he puts his hands, in metres.
+        void GoDown(Player k, V way, float height, int ticks, float far = 2)
         {
+            k.DiveFar = far;
             k.Slide = ticks;
             k.DiveTick = Tick;
             k.DiveDir = way;
@@ -241,7 +259,7 @@ namespace FootballSim
             k.Slide--;
             int age = Tick - k.DiveTick;
             bool jump = k.DiveDir == default;
-            k.Velocity *= 1 - 2.4f * Dt;
+            k.Velocity *= 1 - Drags * Dt;
             k.P += k.Velocity * Dt;
             k.P.X = Math.Clamp(k.P.X, -End - 1, End + 1);
             k.P.Y = Math.Clamp(k.P.Y, -Side, Side);
@@ -249,14 +267,19 @@ namespace FootballSim
             if (State is not (Phase.Play or Phase.Penalty or Phase.Shootout) || Last == k.Id || Carrier >= 0 && Carrier / 11 == k.Team || Carrier >= 0 && Players[Carrier].Holding) return;
             V hands = DiveHands(k, age);
             float height = DiveHandHeight(k, age);
-            bool reached = V.DistanceSquared(hands, Ball.P) < .28f * .28f && Abs(Ball.H - height) < .45f;
-            // Forearms and chest stop what comes between the hands and the root.
-            V mid = (hands + k.P) * .5f;
-            if (!reached && (V.DistanceSquared(mid, Ball.P) >= .25f * .25f || Ball.H >= Max(height, .6f) + .25f)) return;
+            // Hands, forearms and shoulders stop what comes between the fingertips and the chest.
+            V arm = hands - k.P;
+            float along = Math.Clamp(V.Dot(Ball.P - k.P, arm) / Max(.01f, arm.LengthSquared()), .3f, 1);
+            V at = k.P + arm * along;
+            float level = height + (Min(height, .9f) - height) * (1 - along);
+            if (V.DistanceSquared(at, Ball.P) >= .28f * .28f || Abs(Ball.H - level) >= .45f) return;
             float speed = Len(Ball.Velocity), stretch = jump ? .2f : Math.Clamp(Dist(Ball.P, k.P) / 1.8f, 0, 1);
             bool hold = speed < 20.3f + 4 * k.Is(Stat.Catching) && stretch < .65f && Rand() < .8f + .2f * k.Is(Stat.Catching);
-            Save(k, hold, reached ? hands : mid, reached ? height : Max(height, .6f));
+            Save(k, hold, at, level);
         }
+
+        // How far to the side a standing keeper gets his hands to a shot: hardly at all before he has read it, and an arm's length a sixth of a second after.
+        float ArmsLength(Player k) => .45f + .35f * Math.Clamp((Tick - shotTick - ReactionTicks(k)) / 20f, 0, 1);
 
         // A standing keeper takes the ball in both hands, unless it is struck too hard or there is a crowd around him.
         void Gather(Player k, float speed)
@@ -298,20 +321,20 @@ namespace FootballSim
             stats.Parries++;
             int g = -Direction(k.Team);
             k.Cooldown = Math.Max(k.Cooldown, 18);
-            Ball.Spin = Ball.Top = 0;
             if (Ball.H > 1.95f && (k.P.X * g > End - 2.5f) && Rand() < .7f)
             {
                 // Fingertips over the bar.
-                Ball.Velocity = new V(g * 2.5f, Ball.Velocity.Y * .3f);
-                Ball.Lift = 4.2f;
-                Ball.H = Max(Ball.H, 2.25f);
+                Ball.Play(new V(g * 2.5f, Ball.Velocity.Y * .3f), 4.4f);
                 return;
             }
             float side = Abs(Ball.P.Y - k.P.Y) > .1f ? Sign(Ball.P.Y - k.P.Y) : Rand() < .5f ? -1 : 1;
             // Turned round the post when he is near his line, otherwise out to the side.
             float ahead = k.P.X * g > End - 5 && Abs(Ball.P.Y) > 1.2f && Rand() < .6f + .2f * k.Is(Stat.Parrying) ? -.7f : (.3f + .6f * Rand()) * (1 - .5f * k.Is(Stat.Parrying));
-            Ball.Velocity = Unit(new V(-g * ahead, side)) * Math.Clamp(speed * .42f, 6, 12);
-            Ball.Lift = Ball.H > 1.4f ? 3.5f + Rand() : 1.5f + 2 * Rand();
+            // He turns his palms halfway between where the ball comes from and where it is to go, and pushes. Gloves give back about as much as other parts of a body that are not
+            // set for it.
+            V to = Unit(new V(-g * ahead, side)), palm = Unit(to - .7f * Unit(Ball.Velocity));
+            Ball.Meet(palm == default ? to : palm, .12f, to * 3.5f, Flesh, Cloth);
+            Ball.Lift = Max(Ball.Lift, Ball.H > 1.4f ? 3.5f + Rand() : 1.5f + 2 * Rand());
         }
     }
 }

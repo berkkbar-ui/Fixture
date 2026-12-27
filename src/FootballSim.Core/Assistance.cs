@@ -126,7 +126,7 @@ namespace FootballSim
                 when = RollTime(launch, s);
                 if (float.IsInfinity(when) || Abs(where.X) > End - 1 || Abs(where.Y) > Side - 1) break;
                 if (Arrive(q, where, .6f, .1f) > when) continue;
-                speed = Sqrt(Max(0, (launch * launch + RollDecel / Drag) * Exp(-2 * Drag * s) - RollDecel / Drag));
+                speed = Arriving(launch, s);
                 return true;
             }
             (where, when, speed) = (default, 0, 0);

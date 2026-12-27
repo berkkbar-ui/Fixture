@@ -238,7 +238,7 @@ namespace FootballSim
         {
             int id = -1, dir = Direction(p.Team);
             float best = float.MinValue, line = Line(p.Team);
-            bool steering = human && aim.LengthSquared() > .09f, over = human && act == Act.Loft;
+            bool steering = human && aim.LengthSquared() > .09f, keys = steering && (aim.X == 0 || aim.Y == 0 || Abs(Abs(aim.X) - Abs(aim.Y)) < .001f), over = human && act == Act.Loft;
             for (int i = 0; i < 22; i++)
             {
                 var q = Players[i];
@@ -248,7 +248,10 @@ namespace FootballSim
                 float d = Len(delta);
                 if (d < 2)
                     continue;
-                float alignment = steering ? V.Dot(Unit(aim), Unit(delta)) : 0;
+                // A keyboard knows eight directions: whoever stands within half the way to the next one is pointed at exactly.
+                float off = steering ? Abs(Turn(aim, delta)) : 0;
+                if (keys) off = Max(0, off - PI / 8);
+                float alignment = steering ? Cos(off) : 0;
                 // The keeper is only a candidate when the player deliberately points at him.
                 if (q.Keeper && !(human && alignment > .8f))
                     continue;
@@ -276,11 +279,14 @@ namespace FootballSim
                 {
                     score += alignment * 70 + (alignment > .55f ? 10 : -20);
                     // Whoever plays means the man he points at, not a freer one beside him: 25 degrees off weigh as much as the best passing lane.
-                    float off = Turn(aim, delta) / .436f;
-                    score -= Min(14 * off * off, 60);
+                    score -= Min(14 * off * off / (.436f * .436f), 60);
                 }
                 if (human && hold > 0)
-                    score -= Abs(d - ((over ? 14 : 6) + hold * 30)) * .5f;
+                {
+                    // How long he held the button says how far away the man is, to within some five metres.
+                    float wrong = Abs(d - ((over ? 14 : 6) + hold * 30));
+                    score -= wrong + .05f * Min(wrong * wrong, 200);
+                }
 
                 if (score > best)
                 {

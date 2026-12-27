@@ -86,9 +86,10 @@ namespace FootballSim
                     {
                         // He puts his weight behind the ball, which stops him, and goes on with it.
                         V way = Past(p, c);
-                        (Ball.Velocity, p.Velocity) = (way * 3.4f, way * Min(Len(p.Velocity), 2.6f));
+                        Ball.Play(way * 3.4f);
+                        p.Velocity = way * Min(Len(p.Velocity), 2.6f);
                     }
-                    else Ball.Velocity = p.Velocity + p.Face * .6f;
+                    else Ball.Play(p.Velocity + p.Face * .6f);
                     if (c != null) Beaten(c, p.Face);
                     p.TouchTick = Tick; p.TouchKind = 3; p.TouchFoot = p.LungeFoot;
                     p.Cooldown = human ? 20 : 6;
@@ -96,11 +97,10 @@ namespace FootballSim
                 else
                 {
                     // Poked away from him, to the side where his own men are nearer than the others.
-                    Ball.Velocity = Clear(p) * (3 + 2.5f * Rand());
+                    Ball.Play(Clear(p) * (3 + 2.5f * Rand()));
                     if (c != null) Beaten(c, p.Face);
                     p.Cooldown = 12;
                 }
-                Ball.Lift = 0;
                 return;
             }
             p.Cooldown = Sooner(p, 26);
@@ -164,8 +164,8 @@ namespace FootballSim
             float covered = c.Shield * Math.Clamp(.6f - V.Dot(from, Unit(Ball.P - c.P)), 0, 1);
             // While it is still at the foot that has just touched it the ball is as good as held.
             float held = Tick - c.TouchTick < 8 ? .08f : 0;
-            return Math.Clamp(.57f + .8f * (exposed - .55f) + .17f * front - held - (c.Has(Talent.Oak) ? .6f : .4f) * covered
-                + .13f * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength)), .08f, .92f);
+            return Math.Clamp(.6f + .8f * (exposed - .5f) + .17f * front - held - (c.Has(Talent.Oak) ? .6f : .4f) * covered
+                + .17f * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength)), .08f, .92f);
         }
 
         void SlideStep(Player p)
@@ -188,8 +188,7 @@ namespace FootballSim
                     Teams[p.Team].SlidesWon++;
                     WinBall(p, Carrier >= 0 && Players[Carrier].Team != p.Team ? Players[Carrier] : null);
                     // The best of them come away with it instead of knocking it out of play.
-                    Ball.Velocity = p.Face * (p.Has(Talent.Sweeper) ? Len(p.Velocity) * .5f : Len(p.Velocity) * .65f + 1.5f) + Left(p.Face) * (Rand() - .5f) * 3;
-                    Ball.Lift = .5f;
+                    Ball.Play(p.Face * (p.Has(Talent.Sweeper) ? Len(p.Velocity) * .5f : Len(p.Velocity) * .65f + 1.5f) + Left(p.Face) * (Rand() - .5f) * 3, .5f);
                 }
             }
             // Whoever has got the ball is up again sooner than whoever has missed it.

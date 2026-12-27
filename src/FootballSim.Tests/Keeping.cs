@@ -40,6 +40,21 @@ public class Keeping(ITestOutputHelper log)
         Assert.InRange(saved, 1, dives - 1);
     }
 
+    // Real keepers stop 62, 70, 80 and 87 % of the shots on target that come from somebody's foot with nobody in the way from 9-12, 12-15, 15-18 and 18-22 m
+    // (docs/realism.md). Professional is that level. Before: 12 % from 12 m and 77 % from 16 m, and from 20 m 77 to 80 % on every level.
+    [Fact]
+    public void KeepersStopWhatRealOnesStopAndLessOnALowerLevel()
+    {
+        float[] far = [12, 16, 20];
+        double[][] stopped = [.. Enumerable.Range(0, 4).Select(level => far.Select(f => Feel.Stopped(level, f, 240)).ToArray())];
+        for (int level = 0; level < 4; level++) log.WriteLine($"level {level}: " + string.Join(", ", far.Select((f, i) => $"{f} m {stopped[level][i]:F0} %")));
+        Assert.InRange(stopped[2][0], 55, 78);
+        Assert.InRange(stopped[2][1], 68, 88);
+        Assert.InRange(stopped[2][2], 70, 92);
+        for (int i = 0; i < far.Length; i++)
+            for (int level = 1; level < 4; level++) Assert.True(stopped[level][i] > stopped[level - 1][i] + 4, $"from {far[i]} m level {level} is no harder to beat than the one below it");
+    }
+
     [Fact]
     public void AKeeperComesOutToALoneAttackerAndStandsUp()
     {

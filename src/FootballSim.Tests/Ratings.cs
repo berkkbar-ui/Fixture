@@ -239,7 +239,7 @@ public class Ratings(ITestOutputHelper log)
         m.Players[9].P = V.Zero;
         m.Ball = new Ball { P = new V(.5f, 0), Velocity = new V(-15, 0), H = MathGame.R };
         m.Last = 8;
-        Scenes.Invoke(m, "Cushion", m.Players[9], new Command(), true, 15f);
+        Scenes.Invoke(m, "Control", m.Players[9], new Command(), true, 15f, .2f);
         for (int i = 0; i < 36; i++) m.Ball.Step();
         return MathGame.Dist(m.Ball.P, new V(.5f, 0));
     }

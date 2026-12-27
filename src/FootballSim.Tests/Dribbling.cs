@@ -45,6 +45,27 @@ public class Dribbling(ITestOutputHelper log)
         Assert.Equal(3, feet);
     }
 
+    // How long until he runs the new way and the ball is in front of him there. Before: 1.32 s for a right angle at a jog, 1.43 s at a sprint if he was not very good at it, and never if he
+    // was. In a planned cut of 90 degrees the foot stands for a quarter of a second.
+    [Theory]
+    [InlineData(90, false, 1.0)]
+    [InlineData(180, false, 1.2)]
+    [InlineData(90, true, 1.3)]
+    [InlineData(180, true, 1.45)]
+    public void ASharpTurnIsQuickAndQuickerForWhoIsGoodAtIt(float degrees, bool sprint, double most)
+    {
+        double Took(int stats)
+        {
+            var all = Feel.Turns(degrees, sprint, stats, 24);
+            Assert.All(all, t => Assert.True(t.Kept, "he lost it with nobody near him"));
+            return all.Select(t => (double)t.Body).Order().ElementAt(12);
+        }
+        double usual = Took(75), poor = Took(60), good = Took(90);
+        log.WriteLine($"{degrees} degrees {(sprint ? "sprinting" : "jogging")}: {poor:F2} s at 60, {usual:F2} at 75, {good:F2} at 90");
+        Assert.True(usual < most, $"{usual:F2} s");
+        Assert.True(good < poor, "his stats make no difference");
+    }
+
     // In open space a sprint pushes the ball ahead (knock-on) and the carrier runs onto it again.
     [Fact]
     public void SprintKnockOnIsRecollected()

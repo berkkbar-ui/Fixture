@@ -49,6 +49,33 @@ public class Flight
         Assert.True(bar.Velocity.X < 0 || bar.Lift > 0, "a ball on the bar axis should rebound");
     }
 
+    // A ball that is kicked without spin slides until friction has made it turn as fast as it runs. A thin shell then has three fifths of its speed left, whatever the
+    // friction is. Before, it rolled from the first tick on.
+    [Theory]
+    [InlineData(8f)]
+    [InlineData(16f)]
+    public void AKickedBallSlidesFirstAndRollsThen(float speed)
+    {
+        var b = new Ball { H = MathGame.R, Velocity = V.UnitX * speed };
+        b.Step();
+        Assert.True(b.Top * MathGame.R < .1f * speed, "it slips at first");
+        int ticks = 1;
+        for (; ticks < 600 && b.Velocity.X - b.Top * MathGame.R > .05f; ticks++) b.Step();
+        Assert.InRange(ticks * MathGame.Dt, .06f * speed, .12f * speed);
+        // The air takes a little more than that, and more of a faster ball.
+        Assert.InRange(b.Velocity.X, .45f * speed, .6f * speed);
+    }
+
+    // FIFA's roll test with the rotation that a ball has when it comes off the ramp.
+    [Fact]
+    public void ABallThatIsAlreadyTurningRollsOnAsFarAsOnGoodTurf()
+    {
+        float fast = MathF.Sqrt(2 * MathGame.Gravity / (1 + 2f / 3));
+        var roll = new Ball { H = MathGame.R, Velocity = V.UnitX * fast, Top = fast / MathGame.R };
+        for (int i = 0; i < 1200; i++) roll.Step();
+        Assert.InRange(roll.P.X, 4, 10);
+    }
+
     // Drag coefficient of one tick of level flight.
     private static float Drag(float speed, float spin = 0)
     {

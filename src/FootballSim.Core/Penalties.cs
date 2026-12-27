@@ -229,7 +229,8 @@ namespace FootballSim
             shooter = striker = Last = taker.Id;
             shotTick = Tick;
             keeperPace = 0;
-            keeperGap = 11;
+            keeperGap = 12.5f;
+            keeperSlip = 0;
             if (State != Phase.Penalty) return;
             var stats = Teams[taker.Team];
             stats.Shots++;

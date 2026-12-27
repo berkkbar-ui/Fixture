@@ -69,7 +69,7 @@ namespace FootballSim
         {
             float dist = Dist(Ball.P, p.P);
             // Heavy touch or the ball got away: possession is lost and the ball becomes loose.
-            if (dist > (p.TouchKind == 2 ? 7.5f : 3.2f) || Ball.H > 1.2f)
+            if (dist > (p.TouchKind == 2 ? 7.5f : 3.2f) || Ball.H > 2)
             {
                 Carrier = -1;
                 Ball.Step();
@@ -87,8 +87,12 @@ namespace FootballSim
             }
             Ball.Step();
             p.Shield = Shielding(p, order.Jockey);
-            Tap(p, order);
+            // One that drops from his chest or thigh has to be down before a foot can take it along.
+            if (Ball.H < Ankle) Tap(p, order);
         }
+
+        // As high as this the inside of a boot still gets over a ball to take it along the ground, in metres.
+        const float Ankle = .3f;
 
         // An opponent closer to a ball that has left the carrier's feet nicks it.
         Player? Poacher(Player p, float dist)
@@ -96,7 +100,7 @@ namespace FootballSim
             for (int i = 0; i < 22; i++)
             {
                 var o = Players[i];
-                if (o.SentOff || o.Team == p.Team || o.Cooldown > 0 || o.Slide != 0 || o.Kicking(Tick)) continue;
+                if (o.SentOff || o.Team == p.Team || o.Cooldown > 0 || o.Slide != 0 || o.Kicking(Tick) || Ball.H > 1.5f) continue;
                 float gap = V.DistanceSquared(o.P, Ball.P);
                 if (gap < .2f && gap < dist * dist) return o;
             }
@@ -160,8 +164,7 @@ namespace FootballSim
         {
             V way = p.PushWay;
             p.PushUntil = -1;
-            Ball.Velocity = Rotate(way, Loose(p) * (Rand() - .5f) * .3f) * Math.Clamp(6.5f + .55f * V.Dot(p.Velocity, way), 6.5f, 11);
-            Ball.Lift = 0;
+            Ball.Play(Rotate(way, Loose(p) * (Rand() - .5f) * .3f) * Math.Clamp(7.5f + .65f * V.Dot(p.Velocity, way), 7.5f, 13));
             p.TouchTick = Tick;
             p.TouchFoot = TapFoot(p, Ball.P - p.P, Len(p.Velocity));
             p.TouchKind = 2;
@@ -183,14 +186,8 @@ namespace FootballSim
             return speed < 1.2f || OffSwing(p, near) < OffSwing(p, 1 - near) + .06f ? near : 1 - near;
         }
 
-        // Where a man on the ball will be after a time running a new way: as far along it as his legs carry him, and still drifting off
-        // it by what they have to brake of the old one.
-        static V Carried(Player p, V heading, float time, bool sprint)
-        {
-            float along = V.Dot(p.Velocity, heading);
-            V aside = p.Velocity - heading * along;
-            return p.P + heading * Min(p.Reach(Max(0, along), time), (sprint ? p.Pace * .92f : Jog * .9f) * time) + aside * Min(time, Len(aside) / (2 * Studs));
-        }
+        // Where a man on the ball will be after a time running a way: with the ball he does not get up to his full speed.
+        static V Carried(Player p, V heading, float time, bool sprint) => p.Carried(heading, sprint ? p.Pace * .92f : Jog * .9f, time);
 
         // Touch the ball if it is due: it has fallen behind the lead the run needs, drifted wide, or the run changes.
         void Tap(Player p, Command order)
@@ -201,7 +198,7 @@ namespace FootballSim
             V want = order.Move.LengthSquared() > .01f ? Unit(order.Move) : default;
             bool moving = want != default;
             bool close = order.Jockey || speed < 2.4f || p.Shield > .3f;
-            bool knock = order.Sprint && speed > 5.5f && moving && Space(p.Team, p.P + want * 6) > 5.5f
+            bool knock = order.Sprint && speed > 6.3f && moving && Space(p.Team, p.P + want * 7) > 8 && V.Dot(p.Velocity, want) > .94f * speed
                 && Tick - p.TouchTick > 50 && !close;
             V heading = moving ? want : speed > .5f ? Unit(p.Velocity) : p.Face;
             // Shielding on the spot the ball goes to the far side of the body.
@@ -213,9 +210,9 @@ namespace FootballSim
                 heading = Unit(new V(0, p.P.Y >= 0 ? 1 : -1) + new V(-own * .3f, 0));
             // Under pressure the ball is kept nearer the boot: touches shorten as the nearest opponent closes in.
             float near = Max(0, 1 - (Space(p.Team, p.P) - 1) / 4);
-            float lead = (close ? .5f : .55f + .1f * speed * (1 - .7f * near)) * (1 - .08f * p.Is(Stat.Dribbling));
+            float lead = (close ? .45f : .48f + .055f * speed * (1 - .7f * near)) * (1 - .1f * p.Is(Stat.Dribbling));
 
-            bool behind = V.Dot(rel, heading) < lead * .45f && speed > .6f;
+            bool behind = V.Dot(rel, heading) < lead * .7f && speed > .6f;
             bool astray = Abs(Cross2(heading, rel)) > .42f;
             bool stopped = !moving && speed < .6f && dist > .62f;
             bool cut = moving && Ball.Velocity.LengthSquared() > .3f && V.Dot(Unit(Ball.Velocity), want) < .6f && dist < .9f;
@@ -225,41 +222,54 @@ namespace FootballSim
             bool urgent = guard || cut || stopped || V.Dot(rel, heading) < .25f || Abs(Cross2(heading, rel)) > .6f || dist > .8f;
             if (speed > 1.5f && !urgent && Min(OffSwing(p, 0), OffSwing(p, 1)) > .1f) return;
 
-            // The touch is weighted for the speed the carrier will have along the new heading, not his current speed:
-            // a sharp turn is a soft cut or drag-back that the body can follow.
+            // The touch is weighted for where his legs will have carried him by the next one, so in a sharp turn the ball goes round with him.
             float along = Max(0, V.Dot(p.Velocity, heading));
-            bool turning = moving && along < speed * .5f && speed > 1.5f;
+            bool turning = moving && along < speed * .7f && speed > 1.5f;
             if (turning) { close = true; knock = false; }
             float pressure = Max(0, 1 - Space(p.Team, p.P) / 3.5f);
             float sloppy = Loose(p) * (.6f + pressure) * (order.Sprint ? 1.4f : .8f) * (Rand() - .5f) * .25f;
-            if (turning)
-                // The ball is rolled gently onto the new line for the body to follow.
-                Ball.Velocity = Rotate(heading, sloppy) * Math.Clamp(1.4f + .5f * Max(0, V.Dot(rel, heading)), 1.2f, 2.6f);
-            else
-            {
-                float interval = knock ? 1.0f : close ? .34f : Math.Clamp(2 * StepLength(Max(speed, 1)) / Max(speed, 1), .45f, .72f) * (1 - .35f * near);
-                // Knock-on: pushed about two metres beyond where the sprinter will be a second later.
-                if (knock) lead = 1.4f + .08f * Min(Space(p.Team, p.P + want * 6), 12);
-                V goal = !moving && speed < .6f ? p.P + (guard ? heading * .5f : p.Face * .4f)
-                    : (knock ? p.P + heading * (along * interval) : Carried(p, heading, moving ? interval : 0, order.Sprint)) + heading * lead;
-                V move = goal - Ball.P;
-                Ball.Velocity = Rotate(Unit(move), sloppy) * Min(Len(move) / interval + .5f * 1.6f * interval, knock ? 11 : 10);
-            }
-            Ball.Lift = 0;
-            Ball.Spin *= .5f;
+            float interval = knock ? .8f : turning ? .36f : close ? .34f : Math.Clamp(2 * StepLength(Max(speed, 1)) / Max(speed, 1), .36f, .55f) * (1 - .3f * near);
+            // Knock-on: pushed a good metre beyond where the sprinter will be by then.
+            if (knock) lead = 1 + .06f * Min(Space(p.Team, p.P + want * 6), 12);
+            // A man of poor feet needs a longer way round: the ball goes out wider of his turn.
+            else if (turning) lead += .35f * Loose(p) * speed / 5;
+            V goal = !moving && speed < .6f ? p.P + (guard ? heading * .5f : p.Face * .4f) : Carried(p, heading, moving ? interval : .1f, order.Sprint) + heading * lead;
+            V move = goal - Ball.P, way = Unit(move);
+            Ball.Play(Rotate(way, sloppy) * Min(Ball.Push(Len(move), interval, way), knock ? 13 : 11));
             p.TouchTick = Tick;
             p.TouchFoot = TapFoot(p, rel, speed);
             p.TouchKind = knock ? 2 : close ? 0 : 1;
             if (knock) Teams[p.Team].Dribbles++;
         }
 
-        // A keeper (or throw-in taker) holding the ball.
+        // Metres a second at which arms bring a ball to where they want it.
+        const float Arms = 5;
+        // Ticks before the boot meets it that a keeper lets the ball drop for a punt: it falls from his hands to his foot in a third of a second.
+        const int LetGo = 40;
+
+        // A keeper (or throw-in taker) holding the ball: in front of his chest or over his head, and forward again as he throws. His hands bring it there from
+        // wherever they took it.
         void HoldBall(Player p)
         {
-            Ball.P = p.P + p.Face * (p.Keeper ? .28f : .25f);
-            Ball.H = p.Keeper ? 1.05f : 2.0f;
+            bool throws = p.KickKind == Kick.Throw && p.Kicking(Tick), punts = p.KickKind == Kick.Punt && p.Kicking(Tick);
+            float reach = p.Keeper ? punts ? .45f : .28f : .25f, height = p.Keeper ? throws ? 1.6f : 1.05f : 2;
+            V place = p.P + p.Face * reach;
+            // Handed to him between two stretches of play it is simply there.
+            Ball.P = Dist(Ball.P, place) > 3 ? place : Ball.P + p.Velocity * Dt + Limit(place - Ball.P, Arms * Dt);
+            int left = p.KickStrike - Tick;
+            if (punts && left < LetGo)
+            {
+                // Let go of, it falls.
+                Ball.Lift -= Gravity * Dt;
+                Ball.H = Max(R, Ball.H + Ball.Lift * Dt);
+            }
+            else
+            {
+                Ball.H += Math.Clamp(height - Ball.H, -Arms * Dt, Arms * Dt);
+                Ball.Lift = 0;
+            }
             Ball.Velocity = p.Velocity;
-            Ball.Lift = Ball.Spin = Ball.Top = 0;
+            Ball.Spin = Ball.Top = 0;
         }
 
         // Take the ball into the hands. A CPU keeper then looks up for the settle time plus a random part (ticks).
@@ -284,10 +294,9 @@ namespace FootballSim
                 order = new Command { Action = Act.Shoot, Power = 1, Move = new V(Direction(p.Team), 0) };
             if (human && p.Keeper && order.Action == Act.Through)
             {
-                // Down at his feet, to play on.
+                // Down at his feet, to play on: he lets it fall in front of him.
                 p.Holding = false;
-                Ball.P = p.P + p.Face * .55f;
-                Ball.H = R;
+                (Ball.Velocity, Ball.Lift) = (p.Velocity + p.Face * .9f, 0);
                 p.TouchTick = Tick;
                 return;
             }

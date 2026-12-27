@@ -86,13 +86,14 @@ namespace FootballSim
             if (Dist(Ball.P, p.P) > 1.6f) { Carrier = -1; p.Trick = Trick.None; Ball.Step(); Loose(); return; }
             float u = (Tick - p.TrickTick) / (float)TrickTicks(p.Trick);
             V lead = u >= TurnPoint(p.Trick) ? p.TrickExit * .58f : p.TrickFrom * .5f;
-            V move = p.P + p.Velocity * .1f + lead - Ball.P;
-            Ball.Velocity = Limit(move / .11f, 7.5f);
-            Ball.P += Ball.Velocity * Dt;
-            Ball.H = R;
-            Ball.Lift = 0;
-            Ball.Spin = 0;
-            if (Tick - p.TouchTick > 22) { p.TouchTick = Tick; p.TouchKind = 9; p.TouchFoot = p.KickFoot; }
+            const float soon = .1f;
+            Ball.Step();
+            V move = p.P + p.Velocity * soon + lead - Ball.P;
+            // The ball rolls on by itself while the feet deceive. A sole or a toe corrects it when it would not be where he needs it a tenth of a second on.
+            if (Tick - p.TouchTick < 10 && Tick != p.TrickTick || Dist(move, Ball.Velocity * soon) < .12f) return;
+            V way = Unit(move);
+            Ball.Play(way * Min(Ball.Push(Len(move), soon, way), 7.5f));
+            (p.TouchTick, p.TouchKind, p.TouchFoot) = (Tick, 9, p.KickFoot);
         }
 
         // CPU defenders close in front may bite: they step the way the move pretended to go.

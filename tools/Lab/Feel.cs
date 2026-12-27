@@ -322,7 +322,7 @@ internal static class Feel
                 if (state != Phase.Play || m.State != Phase.Play) continue;
                 var now = m.Ball;
                 var who = m.Carrier >= 0 ? m.Players[m.Carrier] : m.Players[m.Last];
-                string doing = who.Holding ? held ? "held in the hands" : "taken into the hands" : who.Kicking(m.Tick) ? "during a backswing" : who.Tricking(m.Tick) ? "during a skill move" : who.KickStrike == m.Tick ? "at a kick"
+                string doing = who.Holding ? held ? "held in the hands" : "taken into the hands" : who.Kicking(m.Tick) && who.TouchTick != m.Tick ? "during a backswing" : who.Tricking(m.Tick) ? "during a skill move" : who.KickStrike == m.Tick ? "at a kick"
                     : who.TouchTick == m.Tick ? who.TouchKind == 3 ? "at a first touch" : "at a dribble touch" : who.SaveTick == m.Tick ? "at a save" : who.LastAction == m.Tick ? "at another contact" : "with nobody touching it";
                 float far = V.Distance(now.P, before.P) - Math.Max(now.Velocity.Length(), before.Velocity.Length()) * Dt, high = Math.Abs(now.H - before.H) - Math.Max(Math.Abs(now.Lift), Math.Abs(before.Lift)) * Dt;
                 if (far > .02f) Note("moved " + doing, far);

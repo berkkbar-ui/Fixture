@@ -35,7 +35,7 @@ namespace FootballSim
                 float d = V.DistanceSquared(p.P, Ball.P);
                 bool hands = Hands(p);
                 // Standing hands: generous for slow balls, tight for a struck shot the keeper has to react to.
-                float reach = hands ? (p.Rushing ? 1.3f : Len(Ball.Velocity) > 16 ? .45f : 1.0f) : p.Id == Receiver ? .85f : TooSoon(p) ? Body : .68f + (passer >= 0 && passer / 11 != p.Team ? Steal(p) + (Human(p) ? .16f : 0) : 0);
+                float reach = hands ? (p.Rushing ? 1.3f : Len(Ball.Velocity) > 16 ? ArmsLength(p) : 1.0f) : p.Id == Receiver ? .78f : TooSoon(p) ? Body : .66f + (passer >= 0 && passer / 11 != p.Team ? Steal(p) + (Human(p) ? .16f : 0) : 0);
                 float top = hands ? 2.15f : 1.95f;
                 float rise = Rise(p, Tick);
                 // A shot at head height only hits who stands in its way. One under a jumping wall goes through.
@@ -96,35 +96,36 @@ namespace FootballSim
             else Control(p, cmd, human, speed, stolen ? .8f : .2f);
         }
 
+        // What a man's body gives back of the speed at which a ball hits it, and its friction with a shirt or a boot: soft, and set for nothing. Tuned by feel, between the 0.7
+        // that is measured at the forehead and the boot and the nothing of a chest that gives way.
+        const float Flesh = .4f, Cloth = .4f;
+
         // A fast ball into a body is a block, not a controlled touch. A shot or a cross often only glances off him and runs on.
         void Block(Player p, bool shot)
         {
             p.Contact = Touch.Block;
             p.Cooldown = 22;
             Teams[p.Team].Blocks++;
-            if (shot && Rand() < .75f)
-            {
-                Ball.Velocity = Rotate(Ball.Velocity, (Rand() < .5f ? -1 : 1) * (.4f + 1.05f * Rand())) * (.4f + .25f * Rand());
-                Ball.Lift = 1 + Rand() * 4;
-                return;
-            }
-            Ball.Velocity = Reflect(Ball.Velocity, Unit(Ball.P - p.P)) * .38f + p.Velocity * .25f;
-            Ball.Lift = Rand() * 3;
+            // Which way the shin, the thigh or the hip that it hits is turned: squarely against the ball, or nearly along its way.
+            float slant = shot && Rand() < .75f ? (Rand() < .5f ? -1 : 1) * (.75f + .5f * Rand()) : (Rand() - .5f) * 1.1f;
+            Ball.Meet(Rotate(-Unit(Ball.Velocity - p.Velocity), slant), .35f * Rand(), p.Velocity, Flesh, Cloth);
         }
 
-        // Unplanned header: nod it on toward the attacking direction or away from goal. It keeps some of the way it came.
+        // Unplanned header: nod it on toward the attacking direction or away from goal. The forehead gives back 0.7 of the speed (standing headers: 0.7 +- 0.11), and he
+        // meets the ball with a small nod.
         void NodOn(Player p, float speed)
         {
             p.Contact = Touch.Header;
             p.Cooldown = 30;
             V away = Unit(new V(Direction(p.Team) * 2, (Rand() - .5f) * 2));
-            Ball.Velocity = away * Math.Clamp(speed * .35f + 3.5f, 5, 10) + Ball.Velocity * .4f;
-            Ball.Lift = 2 + Rand() * 2;
+            // He turns his forehead halfway between where the ball comes from and where it is to go.
+            V brow = Unit(away - .8f * Unit(Ball.Velocity));
+            Ball.Meet(brow == default ? away : brow, .35f, p.Velocity + away * (1.5f + Rand()), .7f, Cloth);
+            Ball.Lift = Max(Ball.Lift, 1.5f + Rand());
         }
 
-        // First touch: cushion it, or push it into space along the stick. Pressure and pace make it heavier.
-        void Cushion(Player p, Command cmd, bool human, float speed) => Control(p, cmd, human, speed, .2f);
-
+        // First touch: cushion it, or push it into space along the stick. Pressure and pace make it heavier. The foot, thigh or chest is where the ball is, and only
+        // changes how it moves on: from the chest it drops.
         // worst: how good the touch is at least, from 0 to 1.
         void Control(Player p, Command cmd, bool human, float speed, float worst)
         {
@@ -132,19 +133,21 @@ namespace FootballSim
             V intent = human ? cmd.Move : FirstTouchDirection(p);
             bool push = intent.LengthSquared() > .1f;
             V along = push ? Unit(intent) : p.Face;
-            float quality = Math.Clamp(p.Rate(Stat.BallControl) * (1 - (.45f - .1f * p.Is(Stat.Composure)) * pressure) * (1 - Max(0, speed - 8) / 30) * (Ball.H > .5f ? .85f : 1), worst, 1);
+            float quality = Math.Clamp(p.Rate(Stat.BallControl) * (1 - (.45f - .1f * p.Is(Stat.Composure)) * pressure) * (1 - Max(0, speed - 10) / 30) * (Ball.H > .5f ? .85f : 1), worst, 1);
             // Left dead at his feet, or pushed as far ahead as he can follow: further at a sprint than from standing.
             bool sprint = human && cmd.Sprint;
-            float time = push ? .45f : .3f, pace = Max(0, V.Dot(p.Velocity, along));
-            V aim = push ? Carried(p, along, time, sprint) + along * (.5f + (sprint ? .12f : .06f) * pace) : p.P + p.Velocity * .3f + along * .45f;
-            V roll = (aim - Ball.P) / time;
+            // A ball that he takes with his chest or thigh is on its way down for longer than one at his foot waits.
+            bool air = Ball.H > Ankle;
+            float falls = Sqrt(2 * Max(0, Ball.H - R) / Gravity);
+            float time = air ? falls + .12f : push ? .42f : .3f, pace = Max(0, V.Dot(p.Velocity, along));
+            V aim = push ? Carried(p, along, time, sprint) + along * (.42f + (sprint ? .08f : .04f) * pace) : p.P + p.Velocity * .3f + along * .45f;
+            V move = aim - Ball.P, way = Unit(move);
             float sloppy = (1 - quality) * (Rand() - .5f) * 1.6f;
-            // Off a poorer foot than most the ball springs back.
-            V spring = -Unit(Ball.Velocity - p.Velocity) * (speed * Max(0, -.06f * p.Is(Stat.BallControl)) * Rand());
-            Ball.Velocity = Limit(Rotate(roll, sloppy) * (1 + (1 - quality) * (Rand() - .3f)) + spring, 12);
+            // What the foot fails to absorb stays in the ball, more the faster it came: it springs a little this way or that.
+            V came = Ball.Velocity - p.Velocity, spring = new V(Rand() - .5f, Rand() - .5f) * (.5f * (1 - quality) * Len(came));
+            float send = air ? Len(move) / time : Ball.Push(Len(move), time, way);
+            Ball.Play(Limit(Rotate(way, sloppy) * send * (1 + (1 - quality) * (Rand() - .3f)) + spring, 12), air ? Math.Clamp(-.12f * Ball.Lift, 0, 1.2f) : 0);
             p.Contact = Ball.H > .84f ? Touch.Chest : Touch.Control;
-            if (Ball.H > R) { Ball.Lift = -1.5f; Ball.H = Min(Ball.H, .9f); } else Ball.Lift = 0;
-            Ball.Spin *= .2f;
             Carrier = p.Id;
             p.Target = p.P + (push ? along : new V(Direction(p.Team), 0)) * 2;
             p.TouchTick = Tick;

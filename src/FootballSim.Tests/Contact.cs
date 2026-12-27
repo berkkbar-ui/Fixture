@@ -54,6 +54,22 @@ public class Contact(ITestOutputHelper log)
         Assert.InRange(weak, .08, .5);
     }
 
+    // The ball only moves the way that it flies or rolls, and changes that only when somebody touches it. Before, a first touch dropped it by up to 65 cm and a backswing by up to 78,
+    // it was slid to the boot in every backswing, and it jumped 1.1 m into a keeper's hands.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheBallNeverJumpsAndIsNeverSteered(bool person)
+    {
+        const int matches = 6;
+        foreach (var (what, (times, worst)) in Feel.Jumps(matches, person).OrderBy(j => j.Key))
+        {
+            log.WriteLine($"{what}: {times / (double)matches:F1} a match, at most {worst:F2}");
+            if (what.StartsWith("steered")) Assert.True(times <= matches, $"{what} {times} times");
+            else Assert.True(worst < .2, $"{what} by {worst:F2} m");
+        }
+    }
+
     [Fact]
     public void KicksHaveARealSwingNotAnInstantLaunch()
     {

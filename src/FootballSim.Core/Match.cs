@@ -323,7 +323,12 @@ namespace FootballSim
             if (p.LungeTick > Tick)
                 (order.Move, order.Sprint, order.Jockey) = (Unit((Carrier >= 0 && Hidden(p, Players[Carrier]) ? Around(p, Players[Carrier]) + Players[Carrier].Velocity * .15f : Ball.P + Ball.Velocity * .08f) - p.P), true, false);
             else if (p.LungeTick > Tick - 14 && p.LungeTick > 0) order.Move *= .3f;
-            if (p.Id == Carrier && !p.Holding && !setPiece) order.Move = FollowBall(p, order.Move);
+            if (p.Id == Carrier && !p.Holding && !setPiece)
+            {
+                order.Move = FollowBall(p, order.Move);
+                // He runs to a ball that is too far ahead for what he means to do with it.
+                if (p.IntentUntil >= Tick && Dist(p.P, Ball.P) > .85f) (order.Sprint, order.Jockey) = (true, false);
+            }
             if (human && Receiver == p.Id && Carrier < 0) order = Meet(p, order);
             if (order.Pull && !setPiece) Grab(p);
             p.Move(order, Ball.P, p.Id == Carrier);
@@ -346,10 +351,10 @@ namespace FootballSim
             return order;
         }
 
-        // A carrier whose ball has run ahead goes after it rather than leaving it to roll loose.
+        // A carrier whose ball is getting away from him goes after it rather than leaving it to roll loose. While it only runs along with him he goes where he wants.
         V FollowBall(Player p, V move)
         {
-            V toBall = Ball.P + Ball.Velocity * .15f - p.P;
+            V toBall = Ball.P + (Ball.Velocity - p.Velocity) * .15f - p.P;
             float gap = Len(toBall);
             if (gap <= .85f) return move;
             float w = Math.Clamp((gap - .85f) / .5f, 0, 1);
@@ -383,7 +388,7 @@ namespace FootballSim
             }
             var c = Players[Carrier];
             if (c.Holding) HoldBall(c);
-            else if (c.Kicking(Tick) && !RunsUp) GuideBall(c);
+            else if (c.Kicking(Tick) && !setPiece) Ball.Step();
             else if (c.Tricking(Tick)) TrickBall(c);
             else if (setPiece) { Ball.Top = 0; Ball.Velocity = default; Ball.Lift = 0; Ball.H = R; }
             else Dribble(c, orders[c.Id]);
@@ -397,7 +402,6 @@ namespace FootballSim
             {
                 var h = Players[Carrier];
                 if (h.Keeper) h.P.X = Math.Clamp(h.P.X, -End + .5f, End - .5f);
-                HoldBall(h);
                 return;
             }
             float end = Sign(Ball.P.X), side = Sign(Ball.P.Y);

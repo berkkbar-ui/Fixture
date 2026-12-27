@@ -138,7 +138,7 @@ namespace FootballSim
     {
         public const float Dt = 1f / 120, Jog = 5.4f, R = .11f, End = 52.5f, Side = 34, Post = 3.66f, Bar = 2.44f;
         // FIFA posts and bar are 12 cm tubes; centres sit one radius outside the 7.32 x 2.44 m mouth.
-        public const float Tube = .06f, Gravity = 9.81f, Drag = .0165f, RollDecel = 1.28f;
+        public const float Tube = .06f, Gravity = 9.81f;
         // What the legs can do, in m/s². Professionals push off with 7.4 to 7.8 N per kilogram and brake harder than that. The same
         // studs hold him in a bend. The last step or two into a strike or a challenge stretches further than that.
         public const float PushOff = 7.6f, Studs = 9, Stretch = 13;
@@ -157,26 +157,16 @@ namespace FootballSim
         // makes seeded matches drift between machines. Use these in the simulation instead.
         public static V Lerp(V a, V b, float t) => a * (1 - t) + b * t;
         public static V Reflect(V v, V n) => v - 2 * V.Dot(v, n) * n;
-        // Closed form for dv/dt = -a - k v². Clamp at rest.
-        public static float Launch(float d, float residual) => Sqrt((residual * residual + RollDecel / Drag) * Exp(2 * Drag * d) - RollDecel / Drag);
-        // Forward speed of a lofted pass over a distance: it leaves the boot at about 32 degrees and hangs over the opponents
+        // How fast a ball has to leave the boot along the ground to arrive after a distance with a speed (all in metres and seconds), how long it is on its way
+        // (infinity when it stops short), how fast it still is there, and how far it gets in a time. See Pitch.
+        public static float Launch(float d, float residual) => Pitch.Launch(d, residual);
+        public static float RollTime(float s, float d) => Pitch.Time(s, d);
+        public static float Arriving(float s, float d) => Pitch.Speed(s, d);
+        public static float Roll(float s, float t) => Pitch.Way(s, t);
+        // Forward speed of a lofted pass over a distance: it leaves the boot at about 31 degrees and hangs over the opponents
         // in between. Whipped crosses and driven balls fly flatter.
-        public static float Loft(float d) => Max(10, Sqrt(d * 7.8f));
+        public static float Loft(float d) => Max(10, Sqrt(d * 8.4f));
         public static float Whip(float d) => Max(11, Sqrt(d * 12));
-        public static float Roll(float s, float t)
-        {
-            float u = Atan(s * Sqrt(Drag / RollDecel));
-            return Log(Cos(Max(0, u - t * Sqrt(RollDecel * Drag))) / Cos(u)) / Drag;
-        }
-        // Time for a rolling ball launched at s to cover d (infinity when it stops short).
-        public static float RollTime(float s, float d)
-        {
-            float u = Atan(s * Sqrt(Drag / RollDecel));
-            float c = Cos(u) * Exp(Drag * d);
-            if (c >= 1) return float.PositiveInfinity;
-            return (u - Acos(c)) / Sqrt(RollDecel * Drag);
-        }
-
         // Step length of a running footballer (metres per footfall). Cadence = speed / step.
         // The presentation authors its locomotion clips with exactly this relation so stance feet do not skate.
         public static float StepLength(float speed) => Math.Clamp(.55f + .19f * speed, .6f, 2.1f);
@@ -197,11 +187,11 @@ namespace FootballSim
 
         public static int WindUp(Kick kind, float power) => kind switch
         {
-            Kick.Pass => 19 + (int)(5 * power),
-            Kick.Through => 21 + (int)(4 * power),
-            Kick.Loft => 26,
-            Kick.Cross => 28,
-            Kick.Shot => 25 + (int)(7 * power),
+            Kick.Pass => 14 + (int)(4 * power),
+            Kick.Through => 15 + (int)(4 * power),
+            Kick.Loft => 20,
+            Kick.Cross => 22,
+            Kick.Shot => 20 + (int)(7 * power),
             Kick.Volley => 18,
             Kick.Header => 14,
             Kick.Throw => 36,
@@ -221,11 +211,18 @@ namespace FootballSim
         };
     }
 
-    // The ball in flight, bouncing and rolling. A size 5 ball: 0.43 kg, 11 cm radius, in air of 1.2 kg/m³, so a force
-    // coefficient C gives C · Air · v² of acceleration.
+    // The ball in flight, bouncing, sliding and rolling. A size 5 ball: 0.43 kg, 11 cm radius, a thin shell (moment of inertia 2/3 m R²), in air of 1.2 kg/m³,
+    // so a force coefficient C gives C · Air · v² of acceleration.
     public struct Ball
     {
+        public const float Mass = .43f;
+        // Half the air's density times the ball's cross-section, by its mass: 1/m.
         const float Air = .053f;
+        // Grass. Friction where the ball slips on it, without unit: no source gives it for a kicked football; with 0.42 passes along the ground cover 10 to 30 m as
+        // fast as those of real matches do (docs/realism.md), and what other balls have on turf lies between 0.3 and 0.6. Rolling resistance in m/s²: FIFA's test
+        // lets a ball that rolls down from one metre stop after 4 to 10 m, which leaves 0.6 to 1.4 beside the drag.
+        const float Slide = .42f, Resistance = 1.15f;
+
         public V P, Velocity;
         public float H, Lift;
         // Rotation in rad/s: about the vertical (positive bends the path to its left) and topspin (negative is backspin).
@@ -255,31 +252,64 @@ namespace FootballSim
             Top *= .998f;
         }
 
-        // Friction acts on the slipping contact patch: it brakes the ball, or drives it on when topspin outruns it,
-        // until the ball rolls. A thin shell keeps 3/5 of a pure slide.
+        // One tick on the grass. A ball that does not turn as fast as it runs slips: friction brakes it and makes it turn, or drives it on if it turns faster, until
+        // it rolls. A thin shell that began without any rotation keeps 3/5 of its speed. After that only the grass that it presses down and the air brake it.
+        void Ground()
+        {
+            float s = Len(Velocity), slip = s - Top * R, air = Air * DragCoefficient(s) * s * s * Dt, most = Slide * Gravity * Dt, next;
+            if (Abs(slip) * .4f > most)
+            {
+                float change = Sign(slip) * most;
+                next = Max(0, s - change - air);
+                Top += 1.5f * change / R;
+            }
+            else
+            {
+                next = Max(0, s - .4f * slip - Resistance * Dt - air);
+                Top = next / R;
+            }
+            P += Velocity * (Dt * .5f * (1 + next / Max(.00001f, s)));
+            Velocity *= next / Max(.00001f, s);
+            Spin *= .98f;
+        }
+
+        // It hits something heavy that does not move, whose surface points along (n, up): post, bar, turf or a body that has set itself. Newton's law of impact
+        // with a restitution e turns the speed into it round; friction, at most μ times that push, takes the slip out of the point of contact and
+        // turns the ball. Two fifths of the slip as a change of speed end it, for a thin shell.
+        void Hit(V n, float up, float e, float friction)
+        {
+            float into = V.Dot(Velocity, n) + Lift * up;
+            if (into >= 0) return;
+            float push = -(1 + e) * into, s = Len(Velocity);
+            V ahead = s > .01f ? Velocity / s : default, axis = Left(ahead) * Top;
+            // How the point of contact moves: the ball's own way, and its rotation (axis, Spin) crossed with the way there, -R (n, up).
+            V slip = Velocity - n * into - new V(axis.Y * up - Spin * n.Y, Spin * n.X - axis.X * up) * R;
+            float rise = Lift - up * into - (axis.X * n.Y - axis.Y * n.X) * R;
+            float fast = Sqrt(slip.LengthSquared() + rise * rise), rub = fast < .0001f ? 0 : -Min(friction * push, .4f * fast) / fast;
+            V along = slip * rub;
+            float lifted = rise * rub;
+            Velocity += n * push + along;
+            Lift += up * push + lifted;
+            // The same friction as a torque: 1/(2/3 R²) times the way there crossed with it.
+            float turn = -1.5f / R;
+            V rolled = axis + new V(n.Y * lifted - up * along.Y, up * along.X - n.X * lifted) * turn;
+            Spin += (n.X * along.Y - n.Y * along.X) * turn;
+            Top = V.Dot(rolled, Left(Unit(Velocity)));
+        }
+
+        // Good turf returns 0.6 of the speed of a two-metre drop, and less of a harder landing. A ball that hardly bounces any more stays down.
         void Bounce()
         {
-            float s = Len(Velocity), impact = -Lift, grip = .5f * 1.6f * impact;
-            float change = Math.Clamp(.4f * (s - Top * R), -grip, grip);
-            if (s > .01f) Velocity *= Max(0, s - change) / s;
-            Top += 1.5f * change / R;
-            Spin *= .7f;
+            float impact = -Lift;
             H = R;
-            // Good turf returns 0.6 of the speed of a two-metre drop, and less of a harder landing.
-            Lift = impact > .9f ? impact * Max(.45f, .68f - .012f * impact) : 0;
+            Hit(default, 1, impact > .9f ? Max(.45f, .68f - .012f * impact) : 0, Slide);
+            if (impact <= .9f) Lift = 0;
+            Spin *= .7f;
         }
 
         public void Step()
         {
-            if (H <= R && Lift <= 0)
-            {
-                float s = Len(Velocity);
-                float next = Max(0, s - (RollDecel + Drag * s * s) * Dt);
-                P += Velocity * (Dt * .5f * (1 + next / Max(.00001f, s)));
-                Velocity *= next / Max(.00001f, s);
-                Top = next / R;
-                Spin *= .98f;
-            }
+            if (H <= R && Lift <= 0) Ground();
             else
             {
                 Fly();
@@ -293,21 +323,45 @@ namespace FootballSim
             float dPost = x * x + yPost * yPost, dBar = x * x + zBar * zBar;
             bool hitPost = dPost < hit * hit && H < Bar + Tube + R;
             bool hitBar = dBar < hit * hit && Abs(P.Y) < postY + Tube;
-            if (hitPost || hitBar)
+            if (!hitPost && !hitBar) return;
+            // A football on steel: FIFA's balls come back up 1.25 to 1.55 m of a two-metre drop, which is 0.8 of the speed, and a hard shot flattens more and loses more.
+            const float Steel = .7f, Paint = .4f;
+            bool bar = hitBar && (!hitPost || dBar < dPost);
+            float far = Sqrt(Max(.0000001f, bar ? dBar : dPost));
+            Hit(new V(Sign(P.X) * x, bar ? 0 : Sign(P.Y) * yPost) / far, bar ? zBar / far : 0, Steel, Paint);
+        }
+
+        // A body in the way, with its surface towards n and moving itself: what stands still for the ball is the body.
+        public void Meet(V n, float up, V moving, float e, float friction)
+        {
+            Velocity -= moving;
+            Hit(n, up, e, friction);
+            Velocity += moving;
+        }
+
+        // Struck or touched so that it moves on like this. What rotation it had is left over only as far as it fits the new way, and the boot takes some of that.
+        public void Play(V velocity, float lift = 0)
+        {
+            float s = Len(Velocity);
+            V ahead = s > .01f ? Velocity / s : default;
+            Top *= .6f * V.Dot(ahead, Unit(velocity));
+            Spin *= .5f;
+            Velocity = velocity;
+            Lift = lift;
+        }
+
+        // How fast it has to be sent off to be a distance further on after a time, on the ground: a push along the grass slides first and rolls then.
+        public readonly float Push(float d, float t, V way)
+        {
+            const float brake = Slide * Gravity;
+            float s = Len(Velocity), turns = s > .01f ? Top * R * .6f * V.Dot(Velocity / s, way) : 0, speed = d / t;
+            for (int i = 0; i < 4; i++)
             {
-                bool bar = hitBar && (!hitPost || dBar < dPost);
-                float d = bar ? dBar : dPost;
-                var normal = new V(Sign(P.X) * x, bar ? 0 : Sign(P.Y) * yPost);
-                float z = bar ? zBar : 0;
-                float approach = V.Dot(normal, Velocity) + z * Lift;
-                if (approach < 0)
-                {
-                    float impulse = 1.7f * approach / Max(.00001f, d);
-                    Velocity -= normal * impulse;
-                    if (bar)
-                        Lift -= z * impulse;
-                }
+                float slip = speed - turns, slides = Min(t, .4f * Abs(slip) / brake), rolls = t - slides, change = Sign(slip) * brake;
+                float got = speed * t - .5f * change * slides * slides - change * slides * rolls - .5f * (Resistance + Air * .45f * speed * speed) * rolls * rolls;
+                speed = Max(0, speed + (d - got) / (.8f * t));
             }
+            return speed;
         }
 
         // Launch at a horizontal speed so that the flight, with the spin already set, passes through a point. Returns the
@@ -351,6 +405,77 @@ namespace FootballSim
             var b = this;
             for (int i = 0; i < ticks; i++) b.Step();
             return b;
+        }
+    }
+
+    // What becomes of a ball that is played along the grass without spin, worked out once by the ball itself: how fast it has been on average up to every half metre,
+    // and how fast it is there, for every half metre a second of its first speed. The matches ask for this all the time.
+    static class Pitch
+    {
+        const float Step = .5f;
+        const int Speeds = 81, Ways = 181;
+        static readonly float[] mean = new float[Speeds * Ways], left = new float[Speeds * Ways];
+
+        static Pitch()
+        {
+            for (int i = 0; i < Speeds; i++)
+            {
+                var b = new Ball { H = R, Velocity = new V(i * Step, 0) };
+                mean[i * Ways] = left[i * Ways] = i * Step;
+                int next = 1;
+                for (int tick = 1; tick < 2400 && next < Ways; tick++)
+                {
+                    float before = b.P.X, fast = b.Velocity.X;
+                    b.Step();
+                    if (b.Velocity.X <= 0) break;
+                    while (next < Ways && b.P.X >= next * Step)
+                    {
+                        float part = (next * Step - before) / Max(.00001f, b.P.X - before);
+                        mean[i * Ways + next] = next * Step / ((tick - 1 + part) * Dt);
+                        left[i * Ways + next] = fast + (b.Velocity.X - fast) * part;
+                        next++;
+                    }
+                }
+            }
+        }
+
+        static float Read(float[] table, float s, float d)
+        {
+            float a = Math.Clamp(s / Step, 0, Speeds - 1.001f), b = Math.Clamp(d / Step, 0, Ways - 1.001f);
+            int i = (int)a, j = (int)b, at = i * Ways + j;
+            a -= i; b -= j;
+            return (table[at] * (1 - b) + table[at + 1] * b) * (1 - a) + (table[at + Ways] * (1 - b) + table[at + Ways + 1] * b) * a;
+        }
+
+        public static float Speed(float s, float d) => Read(left, s, d);
+
+        public static float Time(float s, float d)
+        {
+            if (d <= 0) return 0;
+            float fast = Read(mean, s, d);
+            return fast < .3f || d >= (Ways - 1) * Step ? float.PositiveInfinity : d / fast;
+        }
+
+        public static float Launch(float d, float residual)
+        {
+            float low = residual, high = (Speeds - 1) * Step;
+            for (int i = 0; i < 12; i++)
+            {
+                float middle = (low + high) * .5f;
+                if (Speed(middle, d) < residual) low = middle; else high = middle;
+            }
+            return (low + high) * .5f;
+        }
+
+        public static float Way(float s, float t)
+        {
+            float low = 0, high = Min(s * t, (Ways - 1) * Step);
+            for (int i = 0; i < 14; i++)
+            {
+                float middle = (low + high) * .5f, fast = Read(mean, s, middle);
+                if (fast > 0 && middle <= fast * t) low = middle; else high = middle;
+            }
+            return low;
         }
     }
 
@@ -471,9 +596,9 @@ namespace FootballSim
         public V PlanDest;
         public Act PlanAct;
         public float PlanPower;
-        // Goalkeeper dive: its direction (none for a jump on the spot) and the height the hands go to.
+        // Goalkeeper dive: its direction (none for a jump on the spot), the height the hands go to and how far from his hips.
         public V DiveDir;
-        public float DiveH;
+        public float DiveH, DiveFar;
         public int DiveFor = -1000;
         // The backswing begins at most one full wind-up before contact; before that a first-time striker is still
         // running onto the ball (the presentation plays approach strides, then the swing).
@@ -483,6 +608,25 @@ namespace FootballSim
         public bool Tricking(int tick) => Trick != Trick.None && tick - TrickTick < Match.TrickTicks(Trick);
         public bool Kicking(int tick) => KickKind != Kick.None && tick <= KickStrike;
 
+        // Ticks left of a plant-and-cut, or below 0 until he can plant again: the foot goes down hard outside his own way and turns the whole man round it. It stands for
+        // about a quarter of a second (0.252 +- 0.059 s in planned cuts of 90 degrees), and pushes harder than a running step does. How much harder is tuned by feel, below
+        // the one and a half times his weight that is measured, so that nobody pushes with more than 11 m/s². CutWay is the turn in radians, left positive, for the picture.
+        public int Cut;
+        public float CutWay;
+        const int Plant = 29, Between = -10;
+        const float Hard = 1.2f;
+
+        void PlantFoot(V desired)
+        {
+            float speed = Len(Velocity);
+            if (Cut > 0) { if (--Cut == 0) Cut = Between; return; }
+            if (Cut < 0) { Cut++; return; }
+            V want = Unit(desired);
+            if (speed < 2.2f || V.Dot(desired, desired) < 2 || V.Dot(Velocity, want) > .82f * speed) return;
+            Cut = Plant;
+            CutWay = Atan2(Cross2(Velocity, want), V.Dot(Velocity, want));
+        }
+
         public void Move(Command input, V ball, bool carrying = false)
         {
             // With both triggers he keeps facing the ball, or the man in front of him, at a run.
@@ -491,16 +635,17 @@ namespace FootballSim
             V desired = Limit(input.Move, 1) * top;
             // Getting up after a slide or dive: slow, heavy first steps.
             if (Down > 0) { Down--; desired *= .3f; }
+            PlantFoot(desired);
             // Who only adjusts his position keeps his body open to the ball; who runs turns to where he runs.
             float run = carrying ? 1 : input.Jockey ? 0 : Math.Clamp((Len(desired) - 1.6f) / 1.6f, 0, 1);
             V turn = Unit(desired) * run + Unit(ball - P) * (1 - run);
             float angle = turn.LengthSquared() < .01f ? 0 : Atan2(Face.X * turn.Y - Face.Y * turn.X, V.Dot(Face, turn));
             bool pivot = carrying && !input.Sprint;
-            float nimble = 1 + .18f * Is(Stat.Agility), rate = Dt * nimble * (pivot ? 14f : Max(4.2f, 12 - .9f * Len(Velocity)));
+            float nimble = 1 + .18f * Is(Stat.Agility), rate = Dt * nimble * (pivot || Cut > 0 ? 14f : Max(4.2f, 12 - .9f * Len(Velocity)));
             Face = Unit(Rotate(Face, Math.Clamp(angle * 18 * nimble * Dt, -rate, rate)));
             // Running speed is tied to where the body faces: a player cannot sprint sideways or backwards.
             if (!input.Jockey && V.Dot(desired, Face) < .7f * Len(desired)) desired = Limit(desired, 4.2f);
-            V acc = Push((desired - Velocity) * 12);
+            V acc = Push(Velocity, (desired - Velocity) * 12, Cut > 0);
             Lean += (acc * .016f - Lean) * Dt * 10;
             Balance += Dt * 4 * (1 - .22f * Abs(Sin(angle)) * Len(Velocity) / 8 - Balance);
             Velocity += acc * Dt;
@@ -545,15 +690,30 @@ namespace FootballSim
 
         // What he gets of an acceleration he asks for. The push forward fades in a straight line as he gets faster. Braking and
         // turning share what the studs hold.
-        V Push(V ask)
+        V Push(V velocity, V ask, bool planted)
         {
-            float speed = Len(Velocity), firm = Balance * (.9f + .1f * Stamina), hold = Grip * firm;
-            V way = speed > .5f ? Velocity / speed : Unit(ask);
+            float speed = Len(velocity), firm = Balance * (.9f + .1f * Stamina) * (planted ? Hard : 1), hold = Grip * firm;
+            V way = speed > .5f ? velocity / speed : Unit(ask);
             float along = V.Dot(ask, way), across = Cross2(way, ask);
             float most = along > 0 ? Drive * firm * Max(0, 1 - speed / Ceiling) : hold;
             along = Math.Clamp(along, -most, most);
             float side = Sqrt(Max(0, hold * hold - along * along));
             return way * along + Left(way) * Math.Clamp(across, -side, side);
+        }
+
+        // Where he will be after a time if he runs a way from now on, at most this fast: his legs in steps of a thirtieth of a second.
+        public V Carried(V heading, float top, float time)
+        {
+            const int stride = 4;
+            V at = P, pace = Velocity, want = heading * top;
+            int planted = Cut > 0 ? Cut : Len(pace) > 2.2f && V.Dot(pace, heading) < .82f * Len(pace) ? Plant : 0;
+            for (float t = 0; t < time; t += stride * Dt, planted -= stride)
+            {
+                float step = Min(stride * Dt, time - t);
+                pace += Limit(Push(pace, (want - pace) * 12, planted > 0) * step, Len(want - pace));
+                at += pace * step;
+            }
+            return at;
         }
 
         // Cover the ground of one tick without leaving the pitch surround.

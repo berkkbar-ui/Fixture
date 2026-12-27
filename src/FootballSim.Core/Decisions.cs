@@ -149,17 +149,17 @@ namespace FootballSim
                 if (Dist(p.P + p.Velocity * soon, bp) < 1.15f && carrier.KickStrike - Tick > Lunge) (c.Action, c.Sprint) = (Act.Tackle, false);
                 return c;
             }
-            float rate = (.0025f + .0015f * Grade(p.Team)) * (1 + .7f * p.Is(Stat.Aggression));
+            float rate = (.008f + .003f * Grade(p.Team)) * (1 + .7f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             rate *= carrier.P.X * Direction(carrier.Team) > 25 ? 6 : 1.6f;
             // The better his chances the sooner, and the longer he has waited the less he asks for. Twice to eight times a second he makes up his mind.
             // Somebody who stands and hides the ball gives him no better chance by being waited for: he pokes at it round the body.
             float bored = Impatience(p.Team), ask = .62f - .4f * Max(standing, .5f * bored) - .15f * standing * bored;
-            bool open = exposed > .6f || carrier.Shield < .2f && V.Dot(p.P - carrier.P, carrier.Face) > .3f;
+            bool open = exposed > .52f || carrier.Shield < .2f && V.Dot(p.P - carrier.P, carrier.Face) > .3f;
             if (standing > 0) rate = Max(rate, standing * (.016f + .013f * Grade(p.Team)));
             if ((chasing || p.Id == sides[p.Team].Cover) && Dist(p.P + p.Velocity * soon, bp) < 1.2f
                 && (open || standing > 0 && Duel(p, carrier) > ask)
-                && Rand() < rate * (exposed > .8f ? 6 : 1))
+                && Rand() < rate * (exposed > .7f ? 6 : 1))
             {
                 c.Action = Act.Tackle;
                 c.Sprint = false;
@@ -167,10 +167,10 @@ namespace FootballSim
             }
             if (Smothers(p, carrier, out V across) && Rand() < .24f + .12f * Grade(p.Team) + .14f * p.Is(Stat.Aggression)) return Lunging(p, c, across);
             // Last-ditch slide: only when the boot will reach the ball's predicted position before the carrier's next touch.
-            if (Len(p.Velocity) > 4 && toBall is > 1.8f and < 6f && (exposed > .75f || carrier.TouchKind == 2 && exposed > .6f) && Slide(p, out V aim))
+            if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && (exposed > .52f || carrier.TouchKind == 2) && Slide(p, out V aim))
             {
                 bool danger = carrier.P.X * Direction(carrier.Team) > 15 || V.Dot(carrier.P - p.P, new V(-Direction(p.Team), 0)) > 0;
-                if (danger && Rand() < .36f + .12f * Grade(p.Team) + .1f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
+                if (danger && Rand() < .75f + .12f * Grade(p.Team) + .1f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
             }
             return c;
         }

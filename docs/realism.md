@@ -63,6 +63,21 @@ Light passes the epidermis, whose melanin absorbs it (1.3 to 6 % of its volume i
 | Passes that arrive | 78.9 % (2016/17) to 83.7 % (2024/25) in the Premier League [17] | 78 % |
 | Passes in a match | 880 to 945 in some 56 minutes of play [17] [18], 16 a minute | 24 a minute, because eight minutes stand for ninety |
 
+## How the ball meets the grass, the frame and a body
+Every contact follows Newton's law of impact with friction (`Ball.Hit` in `Physics.cs`): a push of (1 + e) times the speed at which they meet, and friction of at most μ times that push. Two
+fifths of the slip as a change of speed end it. The ball is a thin shell of 0.43 kg and 11 cm, moment of inertia 2/3 m R².
+
+| | Formula | Value | Where it comes from |
+|---|---|---|---|
+| A kicked ball on the grass slides | dv/dt = -μ g, R dω/dt = 1.5 μ g, until v = ω R at 3/5 of the first speed | μ = 0.42 | not measured for a football as far as I could find. Chosen so that passes are as fast on average as in real matches (table below); other balls on turf have 0.3 to 0.6 |
+| Then it rolls | dv/dt = -1.15 m/s² - drag | 1.15 m/s² | FIFA's roll test, 4 to 10 m from a ramp of 1 m |
+| Drag, in the air and on the grass | 0.053 · C · v², C from 0.45 to 0.17 between 10 and 18 m/s | | wind tunnels, see above |
+| Bounce on the grass | e = 0.68 - 0.012 · speed, at least 0.45 | | FIFA's rebound test, 0.6 to 1 m from 2 m |
+| Post and bar | e, μ | 0.7, 0.4 | FIFA's rebound on steel gives 0.8 for a drop of 2 m; a hard shot loses more. The rest is by feel |
+| Boot | v = (M (1 + e) · foot + (m - e M) · ball) / (M + m) | M = 2.29 kg, e = 0.7 | instep kicks: 2.29 ± 0.19 kg, 0.67 to 0.75, ball 1.39 to 1.48 times as fast as the foot [24]. Ours: 1.43 |
+| Forehead | the same | M = 5 kg, e = 0.7 | 0.7 ± 0.11 for standing headers [25]; the mass of a head with a stiff neck is an estimate |
+| Shins, thighs, chests, gloves | e, μ | 0.4, 0.4 | no source found, by feel |
+
 ## Shots, passes, duels and the clock
 Worked out from the events of all 380 matches of the Premier League 2015/16 and all 64 of the World Cup 2022 [23]. Penalties are left out.
 
@@ -116,3 +131,5 @@ on a ball from an official source: the known archives are blocked from here.
 21. UEFA, [Stadium Lighting Guide 2023, colour temperature](https://documents.uefa.com/r/UEFA-Stadium-Lighting-Guide-2023-2023/Colour-temperature-Online)
 22. Gordon et al., 2012 Anthropometric Survey of U.S. Army Personnel, NATICK/TR-15/007, 2014: men
 23. StatsBomb, [Open Data](https://github.com/statsbomb/open-data), free for research with the source named: competition 2, season 27 and competition 43, season 106.
+24. Studies of instep kicks, [PMC4234773](https://pmc.ncbi.nlm.nih.gov/articles/PMC4234773) and [PMC3786235](https://pmc.ncbi.nlm.nih.gov/articles/PMC3786235). Taken from the summary of a search: the papers cannot be opened from here
+25. Conference on Biomechanics in Sports, [restitution of a headed ball](https://ojs.ub.uni-konstanz.de/cpa/article/view/3900/3617), from a summary as well
