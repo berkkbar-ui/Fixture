@@ -136,6 +136,8 @@ namespace FootballSim
                 c.Jockey = true;
                 c.Sprint = false;
             }
+            // Whoever has just seen his own man lose the ball needs a moment to go from attack to defence.
+            if (Tick - turnover < 2 * Awareness(p.Team)) return c;
             V bp = Ball.P + Ball.Velocity * soon;
             float exposed = Dist(bp, carrier.P + carrier.Velocity * soon);
             // From behind in his own box he stays on his feet: a mistimed tackle there is a penalty.

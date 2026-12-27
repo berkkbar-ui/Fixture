@@ -40,15 +40,36 @@ namespace FootballSim
             p.Velocity *= .75f;
         }
 
-        // A standing foul is booked above this speed (m/s) when the boot arrives. Tacklers slow to about 2.4 m/s for a
-        // jockeyed lunge, so this picks out those still running: 17% of 289 standing fouls over 120 full matches.
-        const float BookedLunge = 3;
-
-        // Laws of the Game 2025/26, Law 12, as far as the match knows what they ask about. Denying an obvious goal-scoring opportunity is a sending-off, or a
-        // caution where the penalty restores it or play goes on. Stopping a promising attack is a caution, and so is the fourth foul of one man. A slide
-        // from behind at full pace endangers the opponent, which is serious foul play.
-        const float Dangerous = 8.2f;
+        // Laws of the Game 2025/26, Law 12, as far as the match knows what they ask about. A careless foul is only a free kick, a reckless one, which disregards the
+        // danger to the opponent, is a caution, and one that endangers him is a sending-off. What endangers him is how hard he is hit, that is how much
+        // faster than him the other one comes, and whether he can see it coming: not that somebody runs, which everybody does.
+        // Denying an obvious goal-scoring opportunity is a sending-off, or a caution where the penalty restores it or play goes on. Stopping a promising
+        // attack is a caution, and so is the fourth foul of one man.
+        // Metres a second at which one man runs into the other: a man standing still who is run down at a jog from behind (5.4 m/s) is well above the first.
+        const float RecklessBehind = 3.4f, RecklessAhead = 6.6f, Violent = 6.8f;
         const int Persistent = 4;
+
+        // Ticks that play stands still: the whistle and the arm for a foul, the assistant's flag as well for offside, and longer while somebody is booked.
+        const int FoulStop = 170, OffsideStop = 200, CardStop = 420;
+        // Somebody was booked while play went on, and the card has not been shown yet.
+        bool cardOwed;
+
+        // How long after the time added on the referee still waits for a good moment to blow, in ticks.
+        const int Patience = 15 * 120;
+
+        // Law 7: a half ends when its time and what was added are over, but a penalty is always taken first. And like his real colleagues the referee does not
+        // blow while a shot is in the air, during an attack in front of the goal, or before a corner or a free kick there has been taken.
+        bool TimeIsUp()
+        {
+            int over = Clock - Duration - Added;
+            if (over < 0 || State == Phase.Stopped && nextPenalty) return false;
+            if (over >= Patience) return true;
+            if (State == Phase.Play && shooter >= 0 && Tick - shotTick < 300) return false;
+            bool stopped = State == Phase.Stopped;
+            int team = stopped ? nextTeam : Carrier >= 0 ? Carrier / 11 : Last / 11;
+            bool near = (stopped ? nextSpot : Ball.P).X * Direction(team) > End - 32;
+            return !near || State is Phase.Throw or Phase.GoalKick or Phase.KickOff;
+        }
 
         // How many opponents other than the keeper and the fouler could still come between a man and the goal.
         int Between(Player victim, Player fouler)
@@ -86,13 +107,15 @@ namespace FootballSim
             p.Cooldown = 60;
             p.Down = 40;
             Moment call = Moment.Foul;
-            float speed = Len(p.Velocity);
+            float force = Len(p.Velocity - victim.Velocity);
             bool box = InBox(victim.P, Direction(victim.Team)), behind = V.Dot(p.Face, victim.Face) > .35f;
-            bool goesOn = !box && victim.Velocity.X * Direction(victim.Team) > 3 && Space(victim.Team, victim.P + victim.Face * 4) > 3;
+            // Violence is never let run on.
+            bool violent = slide && behind && force > Violent;
+            bool goesOn = !box && !violent && victim.Velocity.X * Direction(victim.Team) > 3 && Space(victim.Team, victim.P + victim.Face * 4) > 3;
             int denied = Denied(victim, p);
             p.Offences++;
-            if (slide && behind && speed > Dangerous || denied == 2 && !box && !goesOn) p.Bookings = 2;
-            else if ((slide ? behind || speed > 7 : speed > BookedLunge) || denied == 2 || denied == 1 && !box && !goesOn || p.Offences == Persistent) p.Bookings++;
+            if (violent || denied == 2 && !box && !goesOn) p.Bookings = 2;
+            else if (slide && behind || force > (behind ? RecklessBehind : RecklessAhead) || denied == 2 || denied == 1 && !box && !goesOn || p.Offences == Persistent) p.Bookings++;
             if (p.Bookings > booked)
             {
                 call = p.SentOff ? Moment.Red : Moment.Yellow;
@@ -100,14 +123,16 @@ namespace FootballSim
             }
             if (goesOn)
             {
-                advantageEnd = Tick + 100; advantageTeam = victim.Team; foulSpot = victim.P;
-                // Play goes on, but the card counts.
-                if (call != Moment.Foul) Tell(call, p.Id, victim.Id);
+                (advantageEnd, advantageTeam, foulSpot, foulBy) = (Tick + 100, victim.Team, victim.P, p.Id);
+                // Play goes on, but the card counts, and the referee shows it as soon as the ball is dead.
+                if (call == Moment.Foul) return false;
+                cardOwed = true;
+                Tell(call, p.Id, victim.Id);
                 return false;
             }
             BringDown(victim);
             Tell(call, p.Id, victim.Id);
-            Stop(victim.Team, victim.P, box, call == Moment.Foul ? box ? 300 : 110 : 420);
+            Stop(victim.Team, victim.P, box, call == Moment.Foul ? box ? 300 : FoulStop : CardStop);
             return true;
         }
     }

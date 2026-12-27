@@ -118,24 +118,34 @@ internal static class Feel
         }
     }
 
-    // What a person's standing tackles bring in a match. Kept: his side still has the ball two seconds after he won it.
-    internal readonly record struct Duels(int Tried, int Won, int Kept, int Fouls, int Cards, int Goals, int Against);
+    // What a person's standing tackles bring in a match. Front, Back: those made from the side the other man looks to, with the ball in reach, and those
+    // through his back. Kept: his side still has the ball two seconds after he won it.
+    internal readonly record struct Duels(int Tried, int Won, int Kept, int Fouls, int Cards, int Goals, int Against, int Front, int FrontWon, int Back, int BackWon);
 
     internal static Duels[] Tackle(int level, int matches) => [.. Enumerable.Range(0, matches).AsParallel().Select(i =>
     {
         var m = new Match(Seed(i), Lineup.Of(i % 4), Lineup.Of(i / 4 % 4), 240, false) { Level = { [1] = level } };
         var hands = new Somebody(0, i);
-        int cards = 0, kept = 0, won = 0;
+        int cards = 0, kept = 0, won = 0, front = 0, frontWon = 0, back = 0, backWon = 0;
         var watched = new Queue<int>();
         m.Happened += e => { if (e.Kind is Moment.Yellow or Moment.Red && e.Player < 11) cards++; };
         while (m.State != Phase.Finished)
         {
+            // The tick in which the boot of a tackle comes down.
+            float side = 0;
+            if (m.Carrier >= 11)
+                foreach (var p in m.Players)
+                    if (p.Team == 0 && p.Id == m.Selected[0] && p.LungeTick + Match.Lunge == m.Tick + 1 && V.Distance(p.P, m.Ball.P) < 1.5f)
+                        side = V.Dot(V.Normalize(p.P - m.Players[m.Carrier].P), m.Players[m.Carrier].Face);
             m.Step(hands.Play(m));
-            if (m.Teams[0].StandingWon > won) { won = m.Teams[0].StandingWon; watched.Enqueue(m.Tick + 240); }
+            bool taken = m.Teams[0].StandingWon > won;
+            if (side > .5f) { front++; if (taken) frontWon++; }
+            if (side < -.5f) { back++; if (taken) backWon++; }
+            if (taken) { won = m.Teams[0].StandingWon; watched.Enqueue(m.Tick + 240); }
             if (watched.Count > 0 && m.Tick >= watched.Peek()) { watched.Dequeue(); if (m.Last / 11 == 0) kept++; }
         }
         var s = m.Teams[0];
-        return new Duels(s.StandingTackles, s.StandingWon, kept, s.Fouls, cards, s.Goals, m.Teams[1].Goals);
+        return new Duels(s.StandingTackles, s.StandingWon, kept, s.Fouls, cards, s.Goals, m.Teams[1].Goals, front, frontWon, back, backWon);
     })];
 
     private static void Tackles(int size)
@@ -144,7 +154,7 @@ internal static class Feel
         {
             var all = Tackle(level, size * 4);
             double tried = all.Sum(r => r.Tried), won = all.Sum(r => r.Won), fouls = all.Sum(r => r.Fouls);
-            Console.WriteLine($"tackles  {Levels[level],-12} {all.Length} matches of a person: {tried / all.Length:0.0} standing tackles a match, won {100 * won / tried:0} %, kept for 2 s {100 * all.Sum(r => r.Kept) / won:0} % of those, " +
+            Console.WriteLine($"tackles  {Levels[level],-12} {all.Length} matches of a person: {tried / all.Length:0.0} standing tackles a match, won {100 * won / tried:0} %, kept for 2 s {100 * all.Sum(r => r.Kept) / won:0} % of those, from the front {100.0 * all.Sum(r => r.FrontWon) / all.Sum(r => r.Front):0} % of {all.Sum(r => r.Front)}, through his back {100.0 * all.Sum(r => r.BackWon) / all.Sum(r => r.Back):0} % of {all.Sum(r => r.Back)}, " +
                 $"fouls {fouls / all.Length:0.0} a match, booked {100 * all.Sum(r => r.Cards) / Math.Max(1, fouls):0} %, goals {all.Average(r => r.Goals):0.00} - {all.Average(r => r.Against):0.00}");
         }
     }

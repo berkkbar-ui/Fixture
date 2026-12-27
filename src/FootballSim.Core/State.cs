@@ -49,7 +49,7 @@ namespace FootballSim
             (Carrier, Last, Receiver, passer, shooter, giveGo) = (from.Carrier, from.Last, from.Receiver, from.passer, from.shooter, from.giveGo);
             (holders, turnover, offside, through, conceding) = (from.holders, from.turnover, from.offside, from.through, from.conceding);
             (shotTick, striker, released, keeperPace, keeperGap) = (from.shotTick, from.striker, from.released, from.keeperPace, from.keeperGap);
-            (advantageEnd, advantageTeam, foulSpot) = (from.advantageEnd, from.advantageTeam, from.foulSpot);
+            (advantageEnd, advantageTeam, foulSpot, foulBy, cardOwed) = (from.advantageEnd, from.advantageTeam, from.foulSpot, from.foulBy, from.cardOwed);
             (pause, placed, setPiece, restartKind, takeSpot, takeFace) = (from.pause, from.placed, from.setPiece, from.restartKind, from.takeSpot, from.takeFace);
             (nextTeam, nextSpot, nextPenalty) = (from.nextTeam, from.nextSpot, from.nextPenalty);
             (routine, throwSpot, penaltyTeam, duel, flight) = (from.routine, from.throwSpot, from.penaltyTeam, from.duel, from.flight);

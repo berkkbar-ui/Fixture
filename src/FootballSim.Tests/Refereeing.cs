@@ -63,6 +63,7 @@ public class Refereeing
         Assert.True(m.Ball.P.X > 1.2f);
         m.GiveBall(13);
         m.Step(Run);
+        Whistle(m);
         Assert.Equal(Phase.FreeKick, m.State);
         Assert.False(m.Advantage);
         Assert.Equal(0, m.Last / 11);
@@ -191,7 +192,71 @@ public class Refereeing
         Invoke(m, "LaunchBall", passer, Kick.Pass);
         Assert.NotEqual(10, m.Receiver);
         Invoke(m, "Receive", m.Players[10], new Command(), true);
-        Assert.Equal(whistle, m.State == Phase.FreeKick);
+        Assert.Equal(whistle, m.State == Phase.Stopped);
+        if (!whistle) return;
+        // Everybody has time to see the flag before the kick is given.
+        Assert.True(m.Break * MathGame.Dt >= 1.5f, "play does not stand still");
+        Whistle(m);
+        Assert.Equal(Phase.FreeKick, m.State);
+        Assert.Equal(1, m.Last / 11);
+    }
+
+    // A match with the time and what was added used up, but for a tick.
+    static Match LastSecond(Action<Match> situation)
+    {
+        var m = Scene(5, 0, 0);
+        m.Clock = 240 * 120 + m.Added - 1;
+        situation(m);
+        m.Step(new Command());
+        return m;
+    }
+
+    // Before: the whistle went on the very tick, with a shot in the air or in the middle of an attack in one of five halves, and a penalty given then was never taken.
+    [Fact]
+    public void TheWhistleForTheEndOfAHalfWaitsForTheRightMoment()
+    {
+        var midfield = LastSecond(m => m.GiveBall(9));
+        midfield.Step(new Command());
+        Assert.Equal(Phase.Interval, midfield.State);
+
+        // A shot on its way goes in, and it counts.
+        var shot = LastSecond(m =>
+        {
+            m.GiveBall(9);
+            m.Players[9].P = new V(40, 0);
+            m.Ball = new Ball { P = new V(40.5f, 0), H = MathGame.R };
+            m.Players[11].P = new V(51, 20);
+            m.Step(new Command { Action = Act.Shoot, Power = .5f });
+            for (int i = 0; i < 90 && m.Carrier >= 0; i++) { m.Clock = 240 * 120 + m.Added - 2; m.Step(new Command()); }
+        });
+        for (int i = 0; i < 240 && shot.State == Phase.Play; i++) shot.Step(new Command());
+        Assert.Equal(Phase.Goal, shot.State);
+
+        // An attack near the goal is played out, but not for ever.
+        var attack = LastSecond(m => { m.GiveBall(9); m.Players[9].P = new V(35, 20); m.Ball = new Ball { P = new V(35.4f, 20), H = MathGame.R }; });
+        int left = 0;
+        for (; left < 3000 && attack.State == Phase.Play; left++) attack.Step(new Command { Jockey = true });
+        Assert.InRange(left, 60, 15 * 120 + 5);
+
+        var penalty = LastSecond(m => Invoke(m, "Stop", 0, new V(42, 0), true, 60));
+        for (int i = 0; i < 80 && penalty.State == Phase.Stopped; i++) penalty.Step(new Command());
+        Assert.Equal(Phase.Penalty, penalty.State);
+    }
+
+    [Fact]
+    public void ACardGivenDuringAnAdvantageIsShownBeforePlayGoesOn()
+    {
+        var m = SlideFoul(0, 5);
+        m.Step(Run);
+        Assert.Equal(1, m.Players[12].Bookings);
+        Assert.Equal(Phase.Play, m.State);
+        for (int i = 0; i < 110; i++) m.Step(Run);
+        m.Ball = new Ball { P = new V(10, 33.9f), Velocity = new V(0, 12), H = MathGame.R };
+        m.GiveBall(-1);
+        m.Last = 9;
+        for (int i = 0; i < 20 && m.State == Phase.Play; i++) m.Step(Run);
+        Assert.Equal(Phase.Throw, m.State);
+        Assert.True(m.Break * MathGame.Dt > 3, "nobody sees the card");
     }
 
     [Fact]

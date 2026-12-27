@@ -132,6 +132,27 @@ public class Tackling(ITestOutputHelper log)
         Assert.True(fouls >= 1);
     }
 
+    // A person who runs at the ball and presses when he is there. Before: 63 % from the front and 26 % through the other one's back, 65 % of what he won was still his
+    // side's after two seconds, 9 fouls a match, and two of three fouls were booked. In real matches 60 % of tackles succeed and 11 % of fouls are booked (docs/realism.md).
+    [Fact]
+    public void AngleAndMomentDecideATackleWhatIsWonStaysWonAndOnlyDangerIsBooked()
+    {
+        foreach (int level in new[] { 1, 3 })
+        {
+            var all = Feel.Tackle(level, 48);
+            double Of(Func<Feel.Duels, int> some, Func<Feel.Duels, int> of) => 100.0 * all.Sum(some) / all.Sum(of);
+            double won = Of(d => d.Won, d => d.Tried), front = Of(d => d.FrontWon, d => d.Front), back = Of(d => d.BackWon, d => d.Back), kept = Of(d => d.Kept, d => d.Won),
+                fouls = all.Average(d => d.Fouls), cards = Of(d => d.Cards, d => d.Fouls);
+            log.WriteLine($"level {level}: won {won:F0} %, from the front {front:F0} %, through his back {back:F0} %, kept for 2 s {kept:F0} %, {fouls:F1} fouls a match, booked {cards:F0} %");
+            Assert.InRange(front, 72, 95);
+            Assert.InRange(back, 15, 40);
+            Assert.InRange(won, 38, 60);
+            Assert.True(kept >= 68, "what he has won is gone again");
+            Assert.InRange(fouls, 1, 6);
+            Assert.InRange(cards, 4, 25);
+        }
+    }
+
     [Fact]
     public void CpuSlides()
     {

@@ -123,7 +123,7 @@ namespace FootballSim
         public bool Advantage => advantageEnd > Tick;
         public bool OwnGoal => State == Phase.Goal && Last / 11 == conceding;
         public string IntervalTitle => Period switch { 1 => "EXTRA TIME", 2 => "EXTRA TIME BREAK", _ => "HALF TIME" };
-        int advantageEnd, advantageTeam;
+        int advantageEnd, advantageTeam, foulBy;
         V foulSpot;
         Phase restartKind;
         int conceding;
@@ -204,7 +204,7 @@ namespace FootballSim
             // The clock stops for the interval and while a goal is celebrated and replayed.
             if (State == Phase.Interval) { Rest(); return; }
             if (State == Phase.Goal) { Celebrate(); return; }
-            if (Clock >= Duration + Added) { EndPeriod(); return; }
+            if (TimeIsUp()) { EndPeriod(); return; }
             Clock++;
             if (State != Phase.Play) { Resume(home, away); return; }
 
@@ -227,7 +227,9 @@ namespace FootballSim
             Separate();
             if (advantageEnd > 0 && Tick < advantageEnd && Last / 11 != advantageTeam)
             {
-                Restart(Phase.FreeKick, advantageTeam, foulSpot);
+                // The advantage has come to nothing: back to where the foul was.
+                Tell(Moment.Foul, foulBy);
+                Stop(advantageTeam, foulSpot, false, FoulStop);
                 return;
             }
             if (Foul() || !ResolveTouches()) return;
@@ -317,7 +319,9 @@ namespace FootballSim
 
             // At a kick-off he waits over the ball.
             if (setPiece && p.Id == Carrier) { order.Move = default; order.Sprint = false; }
-            if (p.LungeTick > Tick) (order.Move, order.Sprint, order.Jockey) = (Unit(Ball.P + Ball.Velocity * .08f - p.P), true, false);
+            // The step or two before a tackle lead to the ball, round the other man if he is in the way.
+            if (p.LungeTick > Tick)
+                (order.Move, order.Sprint, order.Jockey) = (Unit((Carrier >= 0 && Hidden(p, Players[Carrier]) ? Around(p, Players[Carrier]) + Players[Carrier].Velocity * .15f : Ball.P + Ball.Velocity * .08f) - p.P), true, false);
             else if (p.LungeTick > Tick - 14 && p.LungeTick > 0) order.Move *= .3f;
             if (p.Id == Carrier && !p.Holding && !setPiece) order.Move = FollowBall(p, order.Move);
             if (human && Receiver == p.Id && Carrier < 0) order = Meet(p, order);

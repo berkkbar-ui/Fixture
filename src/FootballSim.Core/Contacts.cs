@@ -62,7 +62,7 @@ namespace FootballSim
             if ((offside & (1 << p.Id)) != 0)
             {
                 Tell(Moment.Offside, p.Id);
-                Restart(Phase.FreeKick, 1 - t, Ball.P);
+                Stop(1 - t, Ball.P, false, OffsideStop);
                 return;
             }
             var stats = Teams[t];

@@ -52,12 +52,14 @@ namespace FootballSim
         // The ticks a person's player runs at the ball before his boot goes out: none when it is within reach, and none when it is too far for a tackle.
         int StepIn(Player p)
         {
-            const int longest = 26;
+            const int longest = 30;
+            // Half a metre and more further if he has to go round the other man's body.
+            float round = Carrier >= 0 && Players[Carrier].Team != p.Team && Hidden(p, Players[Carrier]) ? .6f : 0;
             for (int n = 0; n <= longest; n += 2)
             {
                 var at = Ball.After(n + Lunge);
                 float run = Max(Len(p.Velocity), 5) * (n + Lunge) * Dt;
-                if (at.H < .6f && Dist(at.P, p.P) < Boot + Sweep * .6f + run && V.Dot(Unit(at.P - p.P), p.Face) > .1f) return n;
+                if (at.H < .6f && Dist(at.P, p.P) + round < Boot + Sweep * .6f + run && V.Dot(Unit(at.P - p.P), p.Face) > .1f) return n;
             }
             return 0;
         }
@@ -69,9 +71,10 @@ namespace FootballSim
             bool human = Human(p);
             Player? c = Carrier >= 0 ? Players[Carrier] : null;
             if (c != null && c.Team == p.Team) return;
-            if (Ball.H < .6f && Dist(foot, Ball.P) < Sweep + .04f * p.Is(Stat.StandingTackle) + (human ? .1f : 0) && (c == null || !c.Holding && Rand() < Duel(p, c) + (human ? Timing : 0)))
+            if (Ball.H < .6f && Dist(foot, Ball.P) < Sweep + .04f * p.Is(Stat.StandingTackle) + (human ? .1f : 0) && (c == null || !c.Holding && Rand() < (human ? Timed(Duel(p, c)) : Duel(p, c))))
             {
-                if (c != null) Teams[p.Team].StandingWon++;
+                // The other one may have let the ball go while the boot was on its way.
+                if (c != null || p.TackleTick <= Players[Last].LastAction) Teams[p.Team].StandingWon++;
                 else if (passer >= 0 && passer / 11 != p.Team) Teams[p.Team].Interceptions++;
                 WinBall(p, c);
                 Selected[p.Team] = p.Id;
@@ -92,8 +95,9 @@ namespace FootballSim
                 }
                 else
                 {
-                    V away = c != null ? Unit(Ball.P - c.P) : p.Face;
-                    Ball.Velocity = Unit(away + p.Face) * (3 + 2.5f * Rand());
+                    // Poked away from him, to the side where his own men are nearer than the others.
+                    Ball.Velocity = Clear(p) * (3 + 2.5f * Rand());
+                    if (c != null) Beaten(c, p.Face);
                     p.Cooldown = 12;
                 }
                 Ball.Lift = 0;
@@ -101,14 +105,17 @@ namespace FootballSim
             }
             p.Cooldown = Sooner(p, 26);
             p.Down = Sooner(p, 18);
-            // A boot that misses the ball may find the carrier's leg: usually from behind, seldom from the front.
-            if (c != null && Dist(foot, c.P) < .55f && Rand() < TripRisk * (1 - .2f * p.Is(Stat.StandingTackle)) * Math.Clamp(.45f + .55f * V.Dot(c.Face, p.Face), .1f, 1))
-                Award(p, c);
+            // A boot that misses the ball may find the carrier's leg: usually from behind and at speed, seldom from the front.
+            if (c != null && Dist(foot, c.P) < .55f && Rand() < Trips(p, c)) Award(p, c);
         }
 
-        const float TripRisk = .8f;
-        // Whoever presses the button at the right moment has judged better than a throw of the dice.
-        const float Timing = .14f;
+        // The chance that a boot at another man's leg brings him down rather than only touching him. Tuned to the fouls of real matches, one in five tackles that fail.
+        float Trips(Player p, Player c) =>
+            (1 - .2f * p.Is(Stat.StandingTackle)) * Math.Clamp(.05f + .2f * V.Dot(c.Face, p.Face) + .07f * Len(p.Velocity - c.Velocity), .04f, .9f);
+
+        // Somebody at the buttons has chosen the moment himself, so for him there is less of a throw of the dice in it: a good chance is nearly safe, and a
+        // bad one stays bad. Tuned by feel.
+        static float Timed(float chance) => Math.Clamp(.8f + 1.5f * (chance - .5f), .08f, .93f);
 
         // Where the winner of a tackle takes the ball: where he wants to go, but round the other man and not into him.
         V Past(Player p, Player c)
@@ -118,19 +125,36 @@ namespace FootballSim
             return V.Dot(foe, way) < .2f ? way : Rotate(foe, side * 1.35f);
         }
 
+        // Which way a tackler pokes the ball: his foot can send it anywhere but straight back past his own standing leg.
+        V Clear(Player p)
+        {
+            V best = p.Face;
+            float most = float.MinValue;
+            for (int i = -4; i <= 4; i++)
+            {
+                V way = Rotate(p.Face, i * PI / 6);
+                V to = Ball.P + way * 4;
+                float free = Min(Space(p.Team, to), 6) - .5f * Min(Space(1 - p.Team, to), 8) + 1.5f * V.Dot(way, p.Face);
+                if (free <= most) continue;
+                (most, best) = (free, way);
+            }
+            return best;
+        }
+
         // He has lost the ball to a clean tackle: a stumble, and his run is over.
         void Beaten(Player p, V push)
         {
             p.StumbleTick = Tick;
             p.StumbleDir = push;
             p.Velocity *= .6f;
-            p.Cooldown = Math.Max(p.Cooldown, 40);
+            // Two thirds of a second: he has to get his weight back over his feet and turn round before he can go for the ball again.
+            p.Cooldown = Math.Max(p.Cooldown, 80);
         }
 
         // Ticks until he is ready again after a challenge: fewer the quicker he reacts.
         static int Sooner(Player p, int ticks) => (int)(ticks * (1 - .15f * p.Is(Stat.Reactions)));
 
-        // The chance that a boot which reaches the ball also takes it: better the further the ball is from its carrier and
+        // The chance that a boot which reaches the ball also takes it: better the further the ball is from its carrier's foot, best between two of his touches, and
         // the more squarely he is met and the better the tackler, worse against a body in the way, a stronger man or better feet.
         float Duel(Player p, Player c)
         {
@@ -138,7 +162,9 @@ namespace FootballSim
             float exposed = Dist(Ball.P, c.P), front = V.Dot(from, c.Face);
             // A body shields the ball only from whoever has it in front of him: hardly from the side, and not at all from where the ball is.
             float covered = c.Shield * Math.Clamp(.6f - V.Dot(from, Unit(Ball.P - c.P)), 0, 1);
-            return Math.Clamp(.5f + .8f * (exposed - .55f) + .12f * front - (c.Has(Talent.Oak) ? .6f : .4f) * covered
+            // While it is still at the foot that has just touched it the ball is as good as held.
+            float held = Tick - c.TouchTick < 8 ? .08f : 0;
+            return Math.Clamp(.57f + .8f * (exposed - .55f) + .17f * front - held - (c.Has(Talent.Oak) ? .6f : .4f) * covered
                 + .13f * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength)), .08f, .92f);
         }
 

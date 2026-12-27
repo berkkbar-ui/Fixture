@@ -84,6 +84,8 @@ namespace FootballSim
             nextSpot = spot;
             nextPenalty = penalty;
             advantageEnd = 0;
+            if (cardOwed) pause = Math.Max(pause, CardStop);
+            cardOwed = false;
             Carrier = Receiver = passer = shooter = striker = -1;
             if (penalty) Tell(Moment.Penalty, InPlace(team, 9).Id);
         }
@@ -93,6 +95,9 @@ namespace FootballSim
             Carrier = Receiver = passer = shooter = striker = -1;
             State = restartKind = state;
             pause = state switch { Phase.KickOff => 260, Phase.Throw => 130, Phase.FreeKick => 200, _ => 240 };
+            // Time to show the card that he has kept back while play went on.
+            if (cardOwed) pause = Math.Max(pause, CardStop);
+            cardOwed = false;
             Ball = new Ball { P = spot, H = R };
             offside = 0;
             advantageEnd = 0;

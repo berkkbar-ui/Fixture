@@ -133,14 +133,21 @@ namespace FootballSim
         // Whether a man on the ball is as good as standing: 1 below walking pace, 0 from a slow jog on. There is nothing to wait for with him.
         static float Standing(Player carrier) => Math.Clamp((2.8f - Len(carrier.Velocity)) / 1.6f, 0, 1);
 
+        // Whether the body of the man on the ball is between a player and the ball.
+        bool Hidden(Player p, Player carrier)
+        {
+            const float shoulder = .75f;
+            V way = Unit(Ball.P - p.P), body = carrier.P - p.P;
+            float along = V.Dot(body, way);
+            return along > 0 && along < Dist(Ball.P, p.P) && Abs(Cross2(way, body)) < shoulder;
+        }
+
         // Up to the ball, and round the body of its carrier if that is in the way.
         V Around(Player p, Player carrier)
         {
-            const float shoulder = .75f, step = .95f, arm = .55f;
-            V way = Unit(Ball.P - p.P), body = carrier.P - p.P;
-            float along = V.Dot(body, way), aside = Cross2(way, body);
-            bool hidden = along > 0 && along < Dist(Ball.P, p.P) && Abs(aside) < shoulder;
-            return hidden ? carrier.P + Left(way) * (aside > 0 ? -step : step) : Ball.P - way * arm;
+            const float step = .95f, arm = .55f;
+            V way = Unit(Ball.P - p.P);
+            return Hidden(p, carrier) ? carrier.P + Left(way) * (Cross2(way, carrier.P - p.P) > 0 ? -step : step) : Ball.P - way * arm;
         }
 
         // Reading a pass: the defender who can get to its path before the receiver does steps in and goes for it.
