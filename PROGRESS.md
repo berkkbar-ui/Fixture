@@ -19,8 +19,11 @@ Nothing is merged or released before the owner has seen it: first the home scree
 - Proportions come from measurements (`NARROW`, `SHORT`, `JAWS`, `OPEN`; docs/realism.md). Everyone keeps his own differences.
 - Not older than 26: folds beside the mouth, bags and grey stubble are shallower (`YOUNG`, `FOLDS`, `SHAVED`). But masculine: strong brows and jaws and a trace of stubble stay. More
   smoothing than this looked like wax, and the owner said so.
-- The look at rest is balanced, neither stern nor soft (`EASE`). Brows further down were too stern, a smile too soft.
-- The eyes are to look awake, nobody clueless: lids at 9.8 mm on average, no white above or below the iris, a dark line at the roots of the lashes, one small glint, inner ends of the
+- The look at rest is balanced, neither stern nor soft (`EASE`). Brows further down were too stern. A smile and pressed lips at rest thinned and pulled the mouths: turned down.
+- Shadows make the face. Against the green light from below, `head.gdshader` turns the normals of what slopes down upwards, but only in the eye sockets, and a little at the upper lip
+  and the wings of the nose. Over the whole face it took away jaw, nose and lips, and everybody looked like dough: turned down.
+- The relief of the library also holds the broad shape of its own heads. On ours it made grey dents in the cheeks and crooked mouths, so only what is fine stays there (`cheek`, `even`).
+- The eyes are to look awake, nobody clueless: lids at 10.1 mm on average, no white above or below the iris, a dark line at the roots of the lashes, one small glint, inner ends of the
   brows not drawn up (`CALMER`). Brows and lids do not count as hair in the sheets, or they take the dye and get edges in blocks; the green light from the grass is kept out of the sockets.
 - Tried and taken back: hair as strands in thin layers over the head. It blurred the photographed hair and grew on the ears.
 - Necks: `necked` and `throat` carry the colour of the lower face on over the neck. Its foot has the weights of the collar (`follows`), or skin comes over the edge of the shirt.

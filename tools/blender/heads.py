@@ -38,7 +38,7 @@ RINGS = 7
 CROWN = .113
 # How far the lids of a man at rest are apart in the middle, in metres: 9.8 to 10.4 mm in men of 20 to 40 (docs/realism.md), and half a millimetre more here, as the eyes of a
 # game are seen from far away. LIKE is how much of his own difference from the others he keeps. The library's eyes stood open 11.9 mm, which looked startled.
-OPEN, LIKE = .0098, .3
+OPEN, LIKE = .0101, .3
 # Where the edges of the lids lie on every sheet, in dots.
 LIDS = (880, 556), (880, 603)
 # Light skin reflects red, green and blue in these proportions (light skin of the ColorChecker chart: 1.77 and 1.37), a little warmer after months outdoors. Some
@@ -80,9 +80,9 @@ CUT = {19: 24}
 # The hairline of that cut on the left half of the sheet, in dots from the middle and from the top: forehead, temple, sideburn, around the ear, nape.
 HAIRLINE = ((0, 274), (40, 279), (80, 293), (120, 307), (160, 315), (200, 319), (236, 328), (268, 349), (296, 384), (318, 424), (336, 460), (355, 513), (381, 560), (395, 620), (400, 687),
             (412, 702), (450, 702), (467, 640), (477, 607), (513, 594), (567, 604), (603, 640), (624, 693), (640, 747), (680, 780), (800, 787), (1024, 773))
-# The library's men look blank or worried. At rest these are calm and sure of themselves, neither stern nor soft: lips closed, corners of the mouth a touch up, brows and lids
-# as they are. CALMER are those who drew the inner ends of their brows up, and BRIGHTER is what single men need besides.
-EASE = dict(EyeSquint=.08, MouthSmile=.12, MouthFrown=-.20, MouthPress=.08, JawOpen=-.075)
+# The library's men look blank or worried. At rest these are calm: lips closed, their corners not drawn down. Nothing more, for a smile or pressed lips at rest made thin,
+# pulled mouths that the owner turned down at once. CALMER are those who drew the inner ends of their brows up, and BRIGHTER is what single men need besides.
+EASE = dict(EyeSquint=.03, MouthFrown=-.08, JawOpen=-.045)
 CALMER = dict.fromkeys((2, 13, 14, 28, 10, 12, 23, 26, 32), dict(BrowInnerUp=-.22, BrowDown=.05))
 BRIGHTER = {**dict.fromkeys((13, 16, 29), dict(BrowInnerUp=-.40, BrowDown=.10)), 7: dict(MouthFrown=-.35, MouthStretch=-.25, BrowDown=.10), 27: dict(MouthFrown=-.40)}
 # Men who are nobody of the library, and 12, 15, 19 and 28, who looked older than 26: whose skin they have, whose shape goes over that and by how much, and whose brows.
@@ -282,6 +282,9 @@ def sheets(number, folder, places, strands, neck, cut=None):
     warm = soft(light[..., 0], 2) / np.maximum(soft(light[..., 2], 2), 1e-3) / (skin[0] / skin[2])
     dark = ramp(.62, .34, level)
     mask = np.maximum(hair * np.maximum(dark, ramp(1.15, 1.5, warm)), dark * (1 - hair) * .9)
+    if other == 34:
+        # The temples of this cut are shaded skin. As hair they turned grey.
+        mask = np.minimum(mask, ramp(.45, .22, level))
     if cut is not None:
         light, relief, gloss, mask = trimmed(number, light, relief, gloss, mask, cut)
     if NOSES.get(number, (0, 0))[1]:
@@ -296,6 +299,14 @@ def sheets(number, folder, places, strands, neck, cut=None):
     young = np.maximum.reduce([YOUNG["face"] * face, YOUNG["bags"] * bags, YOUNG["hollow"] * hollow, YOUNG["folds"] * folds(x, y)]) * clear
     light = light * (np.clip(wide / fine, 1, 1.5) ** young)[..., None]
     relief[..., :2] -= np.stack([soft(relief[..., k] - .5, 5) for k in (0, 1)], 2) * young[..., None]
+    # The library's relief also holds the broad shape of its own heads: dents in the cheeks that no longer fit and showed as grey blotches, and mouths that sit askew.
+    # The cheeks keep only what is fine, and around the mouth both halves have the same broad shape.
+    broad = np.stack([soft(relief[..., k] - .5, 14) for k in (0, 1)], 2)
+    aside = np.abs(x - 1024)
+    cheek = face * ramp(130, 190, aside) * ramp(640, 690, y) * ramp(1010, 930, y)
+    around = ramp(1.25, .95, np.hypot(aside / 230, (y - 850) / 160))
+    even = (broad + broad[:, ::-1] * np.float32((-1, 1))) / 2
+    relief[..., :2] -= broad * (.8 * cheek)[..., None] + (broad - even) * (.8 * around * (1 - cheek))[..., None]
     if number not in BEARDS:
         # Around the mouth down to the jaw, without the lips, he gets the colour of his cheeks, and the single hairs grow fainter.
         jowl = ramp(1.15, .75, np.hypot((x - 1024) / 330, (y - 900) / 240)) * ramp(722, 752, y) * ramp(.85, 1.15, np.hypot((x - 1024) / 138, (y - 826) / 46))

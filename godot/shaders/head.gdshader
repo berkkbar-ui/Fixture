@@ -14,9 +14,12 @@ uniform float tan_ = 1.;
 instance uniform float dirt : instance_index(0) = 0.;
 
 void fragment() {
-	// The grass throws green light up into the hollows of the eyes, which looked like paint. Most of what slopes down sees the man's own chest instead.
+	// The grass throws green light up into the hollows of the eyes, which looked like paint. Only there: nose, lips and jaw live by their shadows.
 	vec3 up = (VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz;
-	NORMAL = normalize(NORMAL + up * max(-dot(NORMAL, up), 0.) * .75);
+	float aside = abs(UV.x - .5), socket = smoothstep(.145, .125, aside) * smoothstep(.315, .345, UV.y) * smoothstep(.435, .405, UV.y);
+	// The upper lip and the wings of the nose take a little of it, or they turn black.
+	float lips = smoothstep(1.25, .85, length(vec2(aside / .062, (UV.y - .556) / .040))), wings = smoothstep(1.3, .8, length(vec2(aside / .045, (UV.y - .490) / .030)));
+	NORMAL = normalize(NORMAL + up * max(-dot(NORMAL, up), 0.) * max(.75 * socket, max(.72 * lips, .30 * wings)));
 	vec4 c = texture(colours, UV);
 	vec3 r = texture(relief, UV).rgb;
 	// The inside of the mouth lies in the lower left corner of the sheet.
