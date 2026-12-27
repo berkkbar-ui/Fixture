@@ -4,10 +4,10 @@ using FootballSim;
 // The first page: what there is to do on a few plain tiles, and beside them on the pitch, in full light, the captain of the player's club.
 internal sealed class HomeScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = 820, Gap = 16, Upper = 196;
-    private const int Round = 22;
+    private const float Wide = 820, Upper = 196;
     public override float Cover => 0;
     public override bool Whole => true;
+    public override int Rounding(Row row) => Painter.Round;
 
     // One large tile and a row of small ones. Another kind of match is another tile here.
     public override void Build()
@@ -37,18 +37,13 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
 
     public override void Over()
     {
+        const float y = Menu.Title;
         float kick = Left + Painter.Width("Football ", 40, Painter.Name);
-        Paint.Text("Football", Left, 118, 40, Palette.Chalk, 0, Painter.Name);
-        Paint.Text("Kick Off", kick, 118, 40, Palette.Grass, 0, Painter.Name);
-        Paint.Text(Menu.Version, kick + Painter.Width("Kick Off", 40, Painter.Name) + 16, 118, 17, Palette.Ash, 0, Painter.Body);
+        Paint.Text("Football", Left, y, 40, Palette.Chalk, 0, Painter.Name);
+        Paint.Text("Kick Off", kick, y, 40, Palette.Grass, 0, Painter.Name);
+        Paint.Text(Menu.Version, kick + Painter.Width("Kick Off", 40, Painter.Name) + 16, y, 17, Palette.Ash);
         for (int i = 0; i < Rows.Count; i++) Tile(i);
-        // The line around the chosen one glides from tile to tile.
-        Paint.Surface(Menu.Light.Grow(5), Round + 5, default, 0, Palette.Grass, 3);
         Captain();
-        // What the buttons do.
-        const float y = 822;
-        float x = Paint.Hint(Prompts.Menu("A"), "Select", Left, y) + 28;
-        Paint.Hint(Prompts.Menu("B"), "Quit", x, y);
     }
 
     private void Tile(int i)
@@ -56,9 +51,9 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
         var (row, large) = (Rows[i], i == 0);
         // How far the light has come to this tile, from 0 to 1.
         float on = 1 - Mathf.Clamp((Menu.Light.GetCenter() - row.Area.GetCenter()).Length() / 160, 0, 1);
-        Paint.Surface(row.Area, Round, Palette.Tile.Lerp(Palette.Lifted, on), on);
+        Paint.Surface(row.Area, Painter.Round, Palette.Tile.Lerp(Palette.Lifted, on), on);
         float x = row.Area.Position.X + (large ? 34 : 24), low = row.Area.End.Y - (large ? 34 : 26);
-        Paint.Text(row.Help, x, low, large ? 21 : 17, Palette.Ash.Lerp(Palette.Chalk, on * .6f), 0, Painter.Body);
+        Paint.Text(row.Help, x, low, large ? 21 : 17, Palette.Ash.Lerp(Palette.Chalk, on * .6f));
         Paint.Text(row.Name, x, low - (large ? 38 : 30), large ? 54 : 29, Palette.Chalk, 0, Painter.Name);
         var ink = Palette.Ash.Lerp(Palette.Grass, on);
         if (large) Fixtures(row.Area);
@@ -110,6 +105,6 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
         const float y = 828;
         Paint.Text(name, Right, y - 28, 36, Palette.Chalk, -1, Painter.Name);
         Paint.Text(number, Right - Painter.Width(name, 36, Painter.Name) - 14, y - 28, 36, Palette.Grass, -1, Painter.Name);
-        Paint.Text($"Captain, {Fixture.Club(0).Name}", Right, y, 19, Palette.Chalk, -1, Painter.Body);
+        Paint.Text($"Captain, {Fixture.Club(0).Name}", Right, y, 19, Palette.Chalk, -1);
     }
 }

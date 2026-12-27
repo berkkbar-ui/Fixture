@@ -27,8 +27,6 @@ internal sealed partial class Hud
 
     // The edges of everything that is always there.
     private const float Rim = 48, Edge = 1552, Upper = 36;
-    // What stands before the picture is dark, and a little of the picture comes through it.
-    private static readonly Color Dark = new(Palette.Night, .88f);
 
     // What is on screen besides the match itself.
     public bool Shown { get => paint.Board.Visible; set => paint.Board.Visible = value; }
@@ -176,19 +174,19 @@ internal sealed partial class Hud
     {
         if (Line!.Link != Link.Playing) return;
         int ms = (int)(Line.Trip * 1000), bars = Line.Waiting ? 0 : Math.Clamp(4 - ms / 50, 1, 4);
-        const float x = Edge - 116, y = Upper + 48;
-        paint.Plate(x, y, 116, 32, Dark, 10, 0);
-        for (int i = 0; i < 4; i++) paint.Box(x + 20 + i * 7, y + 21 - i * 4, 5, 5 + i * 4, i >= bars ? Palette.Rail : bars > 1 ? Palette.Lime : Palette.Amber);
-        paint.Text(Painter.Number(Math.Min(ms, 999)), x + 84, y + 23, 21, Palette.Paper, -1, Painter.Figures);
-        paint.Text("ms", x + 88, y + 23, 18, Palette.Pale);
+        const float x = Edge - 112, y = Upper + 44;
+        paint.Box(x, y, 112, 32, Palette.Panel, Painter.Small);
+        for (int i = 0; i < 4; i++) paint.Box(x + 14 + i * 7, y + 21 - i * 4, 5, 5 + i * 4, i >= bars ? Palette.Rail : bars > 1 ? Palette.Chalk : Palette.Amber);
+        paint.Text(Painter.Number(Math.Min(ms, 999)), x + 78, y + 22, 16, Palette.Chalk, -1, Painter.Figures);
+        paint.Text("ms", x + 82, y + 22, 14, Palette.Ash);
     }
 
     private void Notify()
     {
-        float w = Painter.Width(Notice, 23) + 100, x = 800 - w * .5f;
-        paint.Plate(x, 104, w, 48, Palette.Amber, 14, 14);
-        paint.Icon(Icon.Wait, x + 38, 128, 24, Palette.Ink);
-        paint.Text(Notice, x + 62, 136, 23, Palette.Ink);
+        float w = Painter.Width(Notice, 19) + 76, x = 800 - w * .5f;
+        paint.Box(x, 104, w, 46, Palette.Amber, Painter.Corner);
+        paint.Icon(Icon.Wait, x + 30, 127, 22, Palette.Coal);
+        paint.Text(Notice, x + 52, 134, 19, Palette.Coal);
     }
 
     public bool Meter;
@@ -196,8 +194,8 @@ internal sealed partial class Hud
     private void FrameRate()
     {
         double rate = Engine.GetFramesPerSecond();
-        paint.Plate(Edge - 104, Upper, 104, 32, Dark, 10, 0);
-        paint.Text(Painter.Number(Math.Min((int)rate, 999)), Edge - 44, Upper + 23, 21, rate < 55 ? Palette.Amber : Palette.Paper, -1, Painter.Figures);
-        paint.Text("fps", Edge - 39, Upper + 23, 18, Palette.Pale);
+        paint.Box(Edge - 96, Upper, 96, 32, Palette.Panel, Painter.Small);
+        paint.Text(Painter.Number(Math.Min((int)rate, 999)), Edge - 42, Upper + 22, 16, rate < 55 ? Palette.Amber : Palette.Chalk, -1, Painter.Figures);
+        paint.Text("fps", Edge - 38, Upper + 22, 14, Palette.Ash);
     }
 }

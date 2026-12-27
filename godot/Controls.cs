@@ -83,6 +83,20 @@ internal sealed class Controls(bool away)
         return ids[away && ids.Count > 1 ? 1 : 0];
     }
 
+    // Where the stick or the cross of any gamepad points in the menus, as the button of the cross, and whether it is the stick. on: it has pointed
+    // somewhere until now, and a stick that trembles at the edge does not let go so soon. Shares of its way, by feel.
+    internal static (JoyButton Way, bool Stick) Pointing(bool on)
+    {
+        foreach (int pad in Pretended ?? Input.GetConnectedJoypads())
+        {
+            foreach (var button in Cross) if (Input.IsJoyButtonPressed(pad, button)) return (button, false);
+            float x = Axis(pad, JoyAxis.LeftX), y = Axis(pad, JoyAxis.LeftY);
+            if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) < (on ? .35f : .55f)) continue;
+            return (Mathf.Abs(x) > Mathf.Abs(y) ? x > 0 ? JoyButton.DpadRight : JoyButton.DpadLeft : y > 0 ? JoyButton.DpadDown : JoyButton.DpadUp, true);
+        }
+        return (JoyButton.Invalid, false);
+    }
+
     private bool Held(Button b) => held[(int)b];
     private bool Pressed(Button b) => held[(int)b] && !before[(int)b];
     private bool Released(Button b) => !held[(int)b] && before[(int)b];

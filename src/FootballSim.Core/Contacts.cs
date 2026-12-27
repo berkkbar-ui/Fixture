@@ -133,7 +133,7 @@ namespace FootballSim
             V intent = human ? cmd.Move : FirstTouchDirection(p);
             bool push = intent.LengthSquared() > .1f;
             V along = push ? Unit(intent) : p.Face;
-            float quality = Math.Clamp(p.Rate(Stat.BallControl) * (1 - (.45f - .1f * p.Is(Stat.Composure)) * pressure) * (1 - Max(0, speed - 10) / 30) * (Ball.H > .5f ? .85f : 1), worst, 1);
+            float quality = Math.Clamp((p.Rate(Stat.BallControl) + .05f * p.Is(Stat.BallControl)) * (1 - (.45f - .1f * p.Is(Stat.Composure)) * pressure) * (1 - Max(0, speed - 10) / 30) * (Ball.H > .5f ? .85f : 1), worst, 1);
             // Left dead at his feet, or pushed as far ahead as he can follow: further at a sprint than from standing.
             bool sprint = human && cmd.Sprint;
             // A ball that he takes with his chest or thigh is on its way down for longer than one at his foot waits.

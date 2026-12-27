@@ -5,7 +5,7 @@ https://commons.wikimedia.org/wiki/File:WWS_FootballAustriavs.Sweden.ogg
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Original recording used with looping, layering, pitch and level adjustments.
 
-Voices of the commentator and the crowd
+Voices of the crowd
 Made by a computer with the speech model Kokoro-82M by hexgrad
 https://huggingface.co/hexgrad/Kokoro-82M
 Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0
@@ -35,9 +35,6 @@ Free to use, also in products. The data itself may not be resold, even converted
 Cut, looped, retargeted and combined with hand-made key poses.
 
 Typefaces
-Barlow. Copyright 2017 The Barlow Project Authors
-https://github.com/jpt/barlow
-SIL Open Font License 1.1, in licences/Barlow.txt
 Archivo. Copyright 2020 The Archivo Project Authors
 https://github.com/Omnibus-Type/Archivo
 SIL Open Font License 1.1, in licences/Archivo.txt

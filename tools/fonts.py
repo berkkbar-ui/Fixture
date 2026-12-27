@@ -1,10 +1,9 @@
-"""Cuts the typefaces of the game from two families under the SIL Open Font License: Barlow for the interface, narrow and tall as on television, and
-Archivo for the print on shirts and boards and for the first page of the menus.
+"""Cuts the typefaces of the game from one family under the SIL Open Font License, Archivo: Name for names and headings, Body for what is read, Figures
+for scores and clocks, and Print for shirts and boards.
 
     python tools/fonts.py          needs fonttools
 
-Writes godot/fonts/{Title,Figures,Semi,Text,Print,Name,Body}.ttf, Barlow-OFL.txt and Archivo-OFL.txt. In Figures all digits are equally wide, so that a running
-clock stands still.
+Writes godot/fonts/{Print,Name,Body,Figures}.ttf and Archivo-OFL.txt. In Figures all digits are equally wide, so that a running clock stands still.
 """
 import io
 import urllib.request
@@ -16,20 +15,16 @@ from fontTools.varLib import instancer
 FONTS = Path(__file__).resolve().parents[1] / "godot" / "fonts"
 SOURCE = "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/"
 ARCHIVO = "archivo/Archivo%5Bwdth,wght%5D.ttf"
-CUTS = dict(Title="barlowcondensed/BarlowCondensed-SemiBold.ttf", Figures="barlowcondensed/BarlowCondensed-SemiBold.ttf",
-            Semi="barlowcondensed/BarlowCondensed-SemiBold.ttf", Text="barlowsemicondensed/BarlowSemiCondensed-Medium.ttf", Print=ARCHIVO, Name=ARCHIVO, Body=ARCHIVO)
-# Width in percent and weight of what is cut from Archivo.
-AXES = dict(Print=(70, 700), Name=(108, 680), Body=(100, 500))
+# Width in percent and weight of each.
+AXES = dict(Print=(70, 700), Name=(108, 680), Body=(100, 500), Figures=(100, 680))
 
 
 def read(name):
     return urllib.request.urlopen(SOURCE + name).read()
 
 
-def cut(name, source):
-    font = TTFont(io.BytesIO(read(source)))
-    if name in AXES:
-        font = instancer.instantiateVariableFont(font, dict(zip(("wdth", "wght"), AXES[name])))
+def cut(name):
+    font = instancer.instantiateVariableFont(TTFont(io.BytesIO(read(ARCHIVO))), dict(zip(("wdth", "wght"), AXES[name])))
     if name == "Figures":
         table = font["GSUB"].table
         lookups = {i for r in table.FeatureList.FeatureRecord if r.FeatureTag == "tnum" for i in r.Feature.LookupListIndex}
@@ -47,7 +42,6 @@ def cut(name, source):
 
 
 if __name__ == "__main__":
-    for name, source in CUTS.items():
-        cut(name, source)
-    for family in ("Barlow", "Archivo"):
-        (FONTS / f"{family}-OFL.txt").write_bytes(read({"Barlow": "barlowcondensed", "Archivo": "archivo"}[family] + "/OFL.txt"))
+    for name in AXES:
+        cut(name)
+    (FONTS / "Archivo-OFL.txt").write_bytes(read("archivo/OFL.txt"))

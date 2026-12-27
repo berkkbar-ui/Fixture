@@ -3,7 +3,9 @@ internal sealed class ResultScreen(Menu menu) : Screen(menu)
 {
     // The goals by which the person at this machine has won.
     public int Margin;
+    private const float Y = 734, Wide = 360, High = 62, Middle = 800 - Wide / 2;
     public override float Cover => 0;
+    public override bool Whole => true;
     private bool Online => Menu.Online.Line != null;
     // Online: whether the friend has left, and whether he wants to play again.
     private (bool Gone, bool Invited) shown;
@@ -14,19 +16,19 @@ internal sealed class ResultScreen(Menu menu) : Screen(menu)
         shown = Now;
         if (shown.Gone)
         {
-            Button(620, 756, 360, 72, "Main menu", () => Menu.Quit(), true);
+            Button(Middle, Y, Wide, High, "Main menu", () => Menu.Quit(), true);
             return;
         }
         int? fit = Online ? null : Fixture.Fitting(Margin);
-        float x = fit == null ? 430 : 240;
-        Button(x, 756, 360, 72, "Rematch", () => Menu.Start(), true);
-        if (fit is int level) Button(620, 756, 360, 72, "Rematch, " + Fixture.Levels[level], () =>
+        float x = fit == null ? Middle - (Wide + Gap) / 2 : Middle - Wide - Gap;
+        Button(x, Y, Wide, High, "Rematch", () => Menu.Start(), true);
+        if (fit is int level) Button(Middle, Y, Wide, High, "Rematch, " + Fixture.Levels[level], () =>
         {
             Fixture.Level = level;
             Menu.Changed();
             Menu.Start();
         });
-        Button(1240 - x, 756, 360, 72, "Main menu", () => Menu.Quit());
+        Button(2 * Middle - x, Y, Wide, High, "Main menu", () => Menu.Quit());
     }
 
     public override bool Stale()
@@ -40,9 +42,9 @@ internal sealed class ResultScreen(Menu menu) : Screen(menu)
     {
         string say = shown.Gone ? "Your friend has left" : shown.Invited ? "Your friend wants a rematch" : "";
         if (say == "") return;
-        float w = Painter.Width(say, 24) + 60;
-        Paint.Plate(800 - w / 2, 838, w, 44, Palette.Night, 14, 14);
-        Paint.Text(say, 800 - w / 2, 868, 24, Palette.Lime, w);
+        float w = Painter.Width(say, 20) + 56;
+        Paint.Box(800 - w / 2, 814, w, 40, new(Palette.Coal, .88f), Painter.Corner);
+        Paint.Text(say, 800 - w / 2, 841, 20, Palette.Chalk, w);
     }
 
     public override bool Back()

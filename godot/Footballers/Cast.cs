@@ -21,7 +21,7 @@ internal sealed class Cast
         ((MeshInstance3D)ball.FindChildren("*", "MeshInstance3D", true, false)[0]).MaterialOverride = Shaders.Material("ball");
         parent.AddChild(ball);
         // The team-mate a pass would go to.
-        target = new(parent, Palette.Paper, .46f, .03f, .1f, .8f, false, 6);
+        target = new(parent, Palette.Chalk, .46f, .03f, .1f, .8f, false, 6);
         // Where a cross from a set piece comes down.
         mark = new(parent, Palette.Yellow, 1.1f, .09f, .34f);
         shade = new Shade(parent);

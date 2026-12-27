@@ -1,60 +1,26 @@
-"""Speaks the commentary and gives the crowd its voices, all with the speech model Kokoro.
+"""Gives the crowd its voices with the speech model Kokoro.
 
-  voice.py MODEL VOICES commentary   writes godot/sounds/Commentary.ogg and commentary.txt beside it
-  voice.py MODEL VOICES crowd        writes what the crowd calls: a chant for each club, a roar, a groan, a jeer and applause
+  voice.py MODEL VOICES        writes what the crowd calls: a chant for each club, a roar, a groan, a jeer and applause
 
 MODEL and VOICES are kokoro-v1.0.onnx and voices-v1.0.bin from https://github.com/thewh1teagle/kokoro-onnx/releases (model-files-v1.0).
-Needs kokoro-onnx, numpy, scipy and soundfile. commentary.txt gives the topic, the start and the length in seconds, and the words of every clip.
+Needs kokoro-onnx, numpy, scipy and soundfile.
 """
 import pathlib
-import re
 import sys
 
 import numpy as np
 import soundfile
 from kokoro_onnx import Kokoro
-from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
+from scipy.signal import butter, fftconvolve, sosfilt
 
-HERE = pathlib.Path(__file__).resolve().parent
-ROOT = HERE.parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "godot" / "sounds"
 RATE = 24000
-SPEAKER = "bm_fable"
-# Silence between two clips, so that a player that stops late never starts the next.
-GAP = .35
-# How much higher an excited voice is.
-LIFT = (15, 14)
 
 
 def clubs():
-    """The clubs with the names of their players, from the file the game reads."""
-    found = {}
-    for line in (ROOT / "src" / "FootballSim.Core" / "Squads.txt").read_text().splitlines():
-        if line.startswith("club "):
-            club = line.split()[1]
-            found[club] = []
-        elif found and re.match(r"\s*\d+ \w+ +[LR] ", line):
-            found[club].append(line.split()[1])
-    return found
-
-
-def script():
-    """Every clip as topic, words and whether it is shouted."""
-    squads, topic, loud = clubs(), "", False
-    for line in (HERE / "commentary.txt").read_text().splitlines():
-        if not line or line.startswith("#"):
-            continue
-        if re.fullmatch(r"[A-Z]\w*( !)?", line):
-            topic, loud = line.split()[0], line.endswith("!")
-        elif "{club}" in line:
-            for club in squads:
-                yield f"{topic}.{club}", line.replace("{club}", club), loud
-        else:
-            yield topic, line, loud
-    for names in squads.values():
-        for name in names:
-            yield f"Name.{name}", name + ".", False
-            yield f"Shout.{name}", name + "!", True
+    """The names of the clubs, from the file the game reads."""
+    return [line.split()[1] for line in (ROOT / "src" / "FootballSim.Core" / "Squads.txt").read_text().splitlines() if line.startswith("club ")]
 
 
 def trim(a):
@@ -64,43 +30,6 @@ def trim(a):
     a[:120] *= np.linspace(0, 1, 120)
     a[-960:] *= np.linspace(1, 0, 960)
     return a
-
-
-def level(a, target, squeeze):
-    """An even loudness, as from a commentator's microphone: no rumble, and the loudest moments held back."""
-    a = sosfilt(butter(2, 110, "high", fs=RATE, output="sos"), a)
-    window = np.hanning(1200)
-    loud = np.sqrt(np.convolve(a * a, window / window.sum(), "same")) + 1e-4
-    a = a * (loud / loud.max()) ** -squeeze
-    speaking = np.abs(a) > .05 * np.abs(a).max()
-    a *= target / np.sqrt(np.mean(a[speaking] ** 2))
-    return np.tanh(a * 1.1) / 1.1
-
-
-def speak(model, words, loud):
-    if loud:
-        a, rate = model.create(words, voice=SPEAKER, speed=1.06, lang="en-gb")
-        a = resample_poly(a, *reversed(LIFT))
-    else:
-        a, rate = model.create(words, voice=SPEAKER, speed=1.1, lang="en-gb")
-    assert rate == RATE
-    return level(trim(a), .2 if loud else .15, .45 if loud else .35)
-
-
-def commentary(model):
-    index, parts, at = [], [], 0.
-    clips = list(script())
-    for i, (topic, words, loud) in enumerate(clips):
-        a = speak(model, words, loud)
-        length = len(a) / RATE
-        index.append(f"{topic}\t{at:.3f}\t{length:.3f}\t{words}")
-        parts += [a, np.zeros(int(GAP * RATE))]
-        at += length + int(GAP * RATE) / RATE
-        if i % 25 == 0:
-            print(f"{i} of {len(clips)}: {topic} {length:.1f} s", flush=True)
-    write("Commentary", np.concatenate(parts))
-    (OUT / "commentary.txt").write_text("\n".join(index) + "\n")
-    print(f"{len(clips)} clips, {at / 60:.1f} minutes")
 
 
 def write(name, a):
@@ -222,5 +151,4 @@ def crowd(model):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    kokoro = Kokoro(sys.argv[1], sys.argv[2])
-    {"commentary": commentary, "crowd": crowd}[sys.argv[3]](kokoro)
+    crowd(Kokoro(sys.argv[1], sys.argv[2]))

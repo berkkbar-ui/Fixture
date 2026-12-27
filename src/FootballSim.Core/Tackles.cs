@@ -16,8 +16,8 @@ namespace FootballSim
         // How far in front of him the boot of a standing tackle comes down, and how far it wins the ball round there.
         const float Boot = .72f, Sweep = .6f;
 
-        // Two different things that never turn into each other: the standing tackle, with a step or two towards the ball if a person asks for it from a
-        // little too far away, and the slide.
+        // Two different things that never turn into each other: the standing tackle, with a step or two towards the ball if it is a little too far
+        // away, and the slide.
         void StartTackle(Player p, Command order, bool human)
         {
             if (p.Cooldown > 0 || Tick - p.LungeTick < Lunge + 22 || p.Kicking(Tick)) return;
@@ -41,7 +41,7 @@ namespace FootballSim
                 Teams[p.Team].Slides++;
                 return;
             }
-            p.LungeTick = Tick + (human ? StepIn(p) : 0);
+            p.LungeTick = Tick + StepIn(p);
             p.LungeFoot = Cross2(p.Face, Ball.P - p.P) > 0 ? 0 : 1;
             V to = Unit(Ball.P + Ball.Velocity * (Lunge * Dt) - p.P);
             if (to != default && V.Dot(to, p.Face) > 0) p.Face = Unit(Lerp(p.Face, to, .7f));
@@ -49,7 +49,7 @@ namespace FootballSim
             if (Carrier >= 0) Teams[p.Team].StandingTackles++;
         }
 
-        // The ticks a person's player runs at the ball before his boot goes out: none when it is within reach, and none when it is too far for a tackle.
+        // The ticks he runs at the ball before his boot goes out: none when it is within reach, and none when it is too far for a tackle.
         int StepIn(Player p)
         {
             const int longest = 30;

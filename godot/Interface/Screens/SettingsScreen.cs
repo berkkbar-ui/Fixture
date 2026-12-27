@@ -3,7 +3,7 @@ using Godot;
 // Every setting in its group, with a word about the one under the cursor.
 internal sealed class SettingsScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = 730, High = 48, Head = 40, Second = Top + Head + 4 * High + 16;
+    private const float Wide = (Right - Left - Gap) / 2, High = 48, Head = 36, Second = Top + Head + 4 * (High + Space) + 8;
 
     public override void Build()
     {
@@ -14,7 +14,7 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
             foreach (var setting in settings.Groups[g].Settings)
             {
                 Choice(x, y, Wide, High, setting.Name, () => setting.Text, by => Change(() => setting.Turn(by)), Look.Line, setting.Help, setting.Level ? () => setting.Share : null);
-                y += High;
+                y += High + Space;
             }
             if (g < settings.Groups.Length - 1) continue;
             Add("Controls", "Which key does what, and which button on a gamepad.", () => Menu.Enter(Menu.Page.Keys));
@@ -25,7 +25,7 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
             void Add(string name, string help, System.Action act)
             {
                 Rows.Add(new(new(x, y, Wide, High), name, Look.Button, act, Help: help));
-                y += High;
+                y += High + Space;
             }
         }
     }
@@ -53,10 +53,7 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
 
     public override void Behind()
     {
-        for (int g = 0; g < Menu.Settings.Groups.Length; g++) Paint.Heading(Menu.Settings.Groups[g].Name, Column(g), Line(g), Wide, Head);
-        if (Menu.Row is not { Help: not "" } row) return;
-        Paint.Panel(Left, 734, Right - Left, 96);
-        Paint.Text(row.Name, Left + 20, 773, 29, Palette.Lime, 0, Painter.Title);
-        Paint.Text(row.Help, Left + 20, 807, 22, Palette.Paper);
+        for (int g = 0; g < Menu.Settings.Groups.Length; g++) Heading(Menu.Settings.Groups[g].Name, Column(g), Line(g));
+        if (Menu.Row is { Help: not "" } row) Paint.Text(row.Help, Left + 2, Bottom - 16, 19, Palette.Ash);
     }
 }

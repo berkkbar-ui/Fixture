@@ -156,10 +156,12 @@ namespace FootballSim
             // Somebody who stands and hides the ball gives him no better chance by being waited for: he pokes at it round the body.
             float bored = Impatience(p.Team), ask = .62f - .4f * Max(standing, .5f * bored) - .15f * standing * bored;
             bool open = exposed > .52f || carrier.Shield < .2f && V.Dot(p.P - carrier.P, carrier.Face) > .3f;
+            // One who runs past him is out of reach in a moment.
+            bool past = Across(carrier) > 3.5f && V.Dot(p.P - carrier.P, carrier.Velocity) > 0;
             if (standing > 0) rate = Max(rate, standing * (.016f + .013f * Grade(p.Team)));
             if ((chasing || p.Id == sides[p.Team].Cover) && Dist(p.P + p.Velocity * soon, bp) < 1.2f
                 && (open || standing > 0 && Duel(p, carrier) > ask)
-                && Rand() < rate * (exposed > .7f ? 6 : 1))
+                && Rand() < rate * (exposed > .7f ? 6 : past ? 8 : 1))
             {
                 c.Action = Act.Tackle;
                 c.Sprint = false;

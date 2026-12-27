@@ -17,7 +17,7 @@ An 11-a-side football game: a deterministic simulation in C# (.NET 11) and a God
 Tests cannot see. After every change that shows, draw it, look at it close up and next to what it was, and be harder on it than the owner would be.
 - **Faces**: grown men who differ as people do, good-looking, of natural length. Not squashed, childish, waxy or related to each other. If a face is wrong, look for the cause in its base and not in its details.
 - **Bodies**: necks and shoulders as they are measured on people: chin to collarbone about 5.5 % of a man's height, the shoulders 82 % of it above the ground. No hand inside another hand, an arm or a chest: `--scenarios=Arms` measures it.
-- **Menus**: they feel like FIFA 21, dark, clean and modern, in colours and a style of our own: no tabs, no pictures on the tiles, rounded plain tiles, grass green for what is chosen. `HomeScreen` is the pattern. The other pages and the match display still have the narrow tall type and the white rows of the look before and follow in the same manner.
+- **Menus**: they feel like FIFA 21, dark, clean and modern, in colours and a style of our own: no tabs, no pictures on the tiles, rounded plain tiles, grass green for what is chosen. `HomeScreen` is the pattern, and every page and the match display follow it: one grid, one family of type, one set of colours.
 - **Movement**: weight on a foot that stays where it stands, no deep squats at speed, no limp hands. Judge it by a film and not by a still.
 
 ## Layout

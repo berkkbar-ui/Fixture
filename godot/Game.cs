@@ -24,7 +24,6 @@ public partial class Game : Node3D
     internal Stadium stadium = null!;
     private Studio studio = null!;
     internal StadiumAudio audio = null!;
-    internal Commentary commentary = null!;
     internal Hud hud = null!;
     internal Menu menu = null!;
     // What each side has decided on the page Team, one order for each tick to come.
@@ -60,7 +59,6 @@ public partial class Game : Node3D
         cast = new Cast(this);
         director = new Director(camera, reel);
         audio = new StadiumAudio(this);
-        commentary = new Commentary(this);
         var layer = new CanvasLayer();
         AddChild(layer);
         hud = new Hud(layer);
@@ -92,7 +90,7 @@ public partial class Game : Node3D
         Input.JoyConnectionChanged += Plugged;
     }
 
-    internal void Apply() => settings.Apply(GetViewport(), stadium, cast.Line, director, hud, audio, commentary);
+    internal void Apply() => settings.Apply(GetViewport(), stadium, cast.Line, director, hud, audio);
 
     // What can be left out of a picture at a quality, for whoever wants to know what it costs. Apply puts it back.
     internal IEnumerable<(string Name, Action Without)> Parts(int quality)
@@ -137,7 +135,6 @@ public partial class Game : Node3D
         reel.Load(match, known, tape);
         director.Load(match, known, tape);
         director.Seat = fixture.Seat;
-        commentary.Load(known, fixture);
         hud.Load(match, known, fixture, director, tape, pads);
         menu.Load(fixture, known);
         audio.Load(match, known, fixture);
@@ -196,7 +193,6 @@ public partial class Game : Node3D
         away.Clear();
         hud.Shown = next is Stage.Intro or Stage.Live or Stage.Result;
         hud.IntroTime = next == Stage.Intro ? 0 : -1;
-        if (next == Stage.Intro) commentary.Welcome();
         if (next == Stage.Menu) menu.Open(page);
         else if (next == Stage.Paused) menu.Open(Menu.Page.Pause);
         else if (next == Stage.Result) menu.Finish(known.Teams[playing.Seat].Goals - known.Teams[1 - playing.Seat].Goals);
@@ -205,8 +201,10 @@ public partial class Game : Node3D
 
     public override void _Input(InputEvent e)
     {
-        if (e.IsEcho() || !e.IsPressed()) return;
+        if (!e.IsPressed()) return;
         var key = e is InputEventKey k ? k.Keycode : Key.None;
+        // An arrow that is held goes on through a menu. Nothing else repeats itself.
+        if (e.IsEcho() && !(menu.Now != Menu.Page.None && key is Key.Up or Key.Down or Key.Left or Key.Right)) return;
         var pad = e is InputEventJoypadButton b ? b.ButtonIndex : JoyButton.Invalid;
         if (key == Key.F11 || key == Key.Enter && e is InputEventKey { AltPressed: true })
         {
@@ -328,7 +326,6 @@ public partial class Game : Node3D
     private void Tick()
     {
         if (checks is not { Stepping: false }) online.Tick();
-        if (stage is not (Stage.Menu or Stage.Paused) && checks is not { Stepping: false }) commentary.Tick();
         if (online.Line is { World: not null } line && checks is not { Stepping: false })
         {
             Advance(line, stage == Stage.Live ? home.Read(false, match, director.Steer) : default);
@@ -413,14 +410,15 @@ public partial class Game : Node3D
     private void Draw(double delta)
     {
         float dt = (float)delta;
+        var (way, stick) = Controls.Pointing(menu.Held);
+        menu.Hold(way, stick, dt);
         menu.Refresh(dt);
         if (checks is { Drawing: false })
         {
             checks.Frame();
             return;
         }
-        audio.Update(delta, commentary.Speaking, stage is Stage.Live or Stage.Intro && match.State is not (Phase.Goal or Phase.Interval));
-        commentary.Update(stage == Stage.Paused);
+        audio.Update(delta, stage is Stage.Live or Stage.Intro && match.State is not (Phase.Goal or Phase.Interval));
         if (stage != Stage.Paused || match != known)
         {
             StageTime += delta;

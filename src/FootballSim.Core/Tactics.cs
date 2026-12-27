@@ -69,7 +69,7 @@ namespace FootballSim
         static bool Plays(Player p, Role role) => p.Role == role && p.Strange < .5f;
 
         // How gladly a man runs in behind, in metres of open space he would forgo for it.
-        static float Eager(Player p) => 2.7f * p.Is(Stat.Movement) - 4 * p.Strange + (p.Strange >= .5f ? 0 : p.Role switch
+        static float Eager(Player p) => 3 * p.Is(Stat.Movement) - 4 * p.Strange + (p.Strange >= .5f ? 0 : p.Role switch
         {
             Role.Runner => 2.5f, Role.Attacks or Role.CutsInside => 1, Role.TracksBack => -1.5f, Role.Target or Role.Link => -3, _ => 0
         });
@@ -86,6 +86,9 @@ namespace FootballSim
             return 2 + there;
         }
 
+        // What it costs, in seconds, to pull a man out of the back line for a ball far in front of it: a midfielder goes there if one is nearly as close. By feel.
+        float Leaving(Player p) => Row(p) == 0 && (Ball.P.X - Zone(p).X) * Direction(p.Team) > 12 ? .6f : 0;
+
         // The two outfield players nearest a loose ball become chaser and cover. Against a man on the ball it is the two who can
         // confront him first, and the one already at it stays at it unless somebody is clearly better placed.
         void PickPressers(int team, V lead, float speed)
@@ -98,22 +101,24 @@ namespace FootballSim
                 if (p.SentOff) continue;
                 float d = i == Receiver ? -2
                     : i == Carrier || i == Last && speed < 10 && Dist(p.P, Ball.P) < 2.4f ? -1
-                    : Carrier >= 0 && Carrier / 11 != team ? Confront(p, Players[Carrier]) - (i == before ? .15f : 0)
+                    : Carrier >= 0 && Carrier / 11 != team ? Confront(p, Players[Carrier]) - (i == before ? .15f : 0) + Leaving(p)
                     : V.DistanceSquared(p.P + p.Velocity * .16f, lead);
                 if (d < first)
                 {
-                    second = first;
-                    sides[team].Cover = sides[team].Chaser;
+                    if (Free(sides[team].Chaser)) (second, sides[team].Cover) = (first, sides[team].Chaser);
                     sides[team].Chaser = i;
                     first = d;
                 }
-                else if (d < second)
+                else if (d < second && Free(i))
                 {
                     second = d;
                     sides[team].Cover = i;
                 }
             }
             if (Carrier < 0 && !Dead && Receiver >= 0 && Receiver / 11 != team && Tick - Players[Last].LastAction >= Reading(team)) StepIn(team);
+
+            // Nobody leaves a back line that is stepping up together.
+            bool Free(int who) => who < 0 || Row(Players[who]) != 0 || !InForce(team, Call.Trap);
         }
 
         // Ticks until the computer's defenders set out for a pass, by level. People need about a fifth of a second to answer what they see and another tenth
@@ -347,6 +352,12 @@ namespace FootballSim
             Role.TracksBack => -6, Role.HugsTheLine or Role.CutsInside or Role.Runner => 2, Role.Link => -5, Role.Holds => -2, Role.Attacks => 3, _ => 0
         };
 
+        // How fast he runs across the way to the goal that he attacks, in m/s.
+        float Across(Player carrier) => Abs(Cross2(carrier.Velocity, Unit(new V(Direction(carrier.Team) * End, 0) - carrier.P)));
+
+        // The share of that distance which he gives up for somebody who runs across at 5 m/s or more. By feel.
+        const float Aside = .62f;
+
         // Defending: press, cover, then a compact block with goal-side marking.
         V DefendPoint(Player p, Player? carrier, V goal, V lead, int marked)
         {
@@ -359,8 +370,10 @@ namespace FootballSim
                 if (carrier is { Holding: true, Keeper: true }) return carrier.P + new V(-dir * 11, 0);
                 V threat = carrier != null ? carrier.P + carrier.Velocity * Math.Clamp(Dist(p.P, carrier.P) / 12, .3f, .9f) : lead;
                 if (carrier == null) return threat;
-                // One who runs is held up at arm's length, on the way to the goal. One who stands is gone for.
-                V hold = threat + Unit(goal - threat) * (bx < -22 || Hunting(team) ? 1 : Math.Clamp(1.35f - .3f * p.Is(Stat.Aggression), 1, 1.8f));
+                // One who runs at the goal is held up at arm's length, on the way to it. One who runs across shows his side, and he gets close to him: whoever
+                // only escorts him lets him choose where to go. One who stands is gone for.
+                float across = Across(carrier), length = bx < -22 || Hunting(team) ? 1 : Math.Clamp(1.35f - .3f * p.Is(Stat.Aggression), 1, 1.8f);
+                V hold = threat + Unit(goal - threat) * (length * (1 - Aside * Math.Clamp((across - 2) / 3, 0, 1)));
                 return Lerp(hold, Around(p, carrier), Standing(carrier));
             }
             bool hunting = Hunting(team);

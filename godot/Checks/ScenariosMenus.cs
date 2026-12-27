@@ -102,6 +102,13 @@ internal sealed partial class Scenarios
         menu.Enter(Menu.Page.Keys);
         Press(Key.Tab);
         Check(menu.Now == Menu.Page.Keys, "but not away from a page further in");
+        // The same over a match.
+        menu.Open(Menu.Page.Pause);
+        menu.Load(chosen, chosen.Kickoff(1));
+        round = true;
+        foreach (var page in new[] { Menu.Page.Squad, Menu.Page.Keys, Menu.Page.Settings, Menu.Page.Pause }) { Pad(JoyButton.RightShoulder); round &= menu.Now == page; }
+        Check(round, "and over a match from the pause to the team, the keys, the settings and back");
+        Sticks();
         // Whatever can be reached with a mouse can be reached with the arrows.
         foreach (var page in new[] { Menu.Page.Home, Menu.Page.Setup, Menu.Page.Online, Menu.Page.Squad, Menu.Page.Settings, Menu.Page.Keys, Menu.Page.Pause, Menu.Page.Result })
         {
@@ -122,6 +129,37 @@ internal sealed partial class Scenarios
             Check(seen.Count == rows, $"{page}: the arrows reach {seen.Count} of {rows} rows");
         }
         Forget();
+    }
+
+    // The stick moves the cursor like the cross, and either goes on while it is held.
+    private void Sticks()
+    {
+        void Lean(float y) { Input.ParseInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.LeftY, AxisValue = y }); Input.FlushBufferedEvents(); }
+        int Steps(float seconds)
+        {
+            int steps = 0, last = menu.Cursor;
+            for (float t = 0; t < seconds; t += 1 / 60f)
+            {
+                var (way, stick) = Controls.Pointing(menu.Held);
+                menu.Hold(way, stick, 1 / 60f);
+                if (menu.Cursor != last) (steps, last) = (steps + 1, menu.Cursor);
+            }
+            return steps;
+        }
+        Controls.Pretended = [0];
+        menu.Open(Menu.Page.Keys);
+        Lean(1);
+        int first = Steps(.05f), soon = Steps(.25f), on = Steps(.5f);
+        Lean(0);
+        int after = Steps(.5f);
+        Check(first == 1 && soon == 0 && on is >= 3 and <= 6 && after == 0, $"the stick moves the cursor once, then again and again: {first}, {soon}, {on}, and {after} once it is let go");
+        // The first step of the cross is a press like any other.
+        int from = menu.Cursor;
+        for (float t = 0; t < .9f; t += 1 / 60f) menu.Hold(JoyButton.DpadUp, false, 1 / 60f);
+        Check(from - menu.Cursor is >= 3 and <= 7, $"and so does the cross while it is held: {from - menu.Cursor}");
+        menu.Hold(JoyButton.Invalid, false, 0);
+        Controls.Pretended = null;
+        menu.Open(Menu.Page.Home);
     }
 
     // Once with a pad and once with the keyboard: two players change places, and a role changes.
@@ -345,16 +383,14 @@ internal sealed partial class Scenarios
         GD.Print("Colours");
         (string Name, Color Ink, Color On)[] texts =
         [
-            ("text on a sheet", Palette.Ink, Palette.Paper), ("text on the page", Palette.Ink, Palette.Ground), ("quiet text on a sheet", Palette.Quiet, Palette.Paper), ("quiet text on the page", Palette.Quiet, Palette.Ground),
-            ("text on ink", Palette.Paper, Palette.Ink), ("what is good", Palette.Good, Palette.Paper), ("what is bad", Palette.Bad, Palette.Paper), ("both on the page", Palette.Good, Palette.Ground),
-            ("and on the page", Palette.Bad, Palette.Ground), ("a notice", Palette.Ink, Palette.Amber), ("a warning on ink", Palette.Amber, Palette.Ink),
-            ("what is chosen", Palette.Lime, Palette.Navy), ("quiet text beside it", Palette.Pale, Palette.Navy), ("the main button", Palette.Ink, Palette.Lime), ("text on a panel", Palette.Paper, Palette.Slate),
-            ("quiet text on a panel", Palette.Pale, Palette.Slate), ("lime on a panel", Palette.Lime, Palette.Slate), ("a warning on a panel", Palette.Amber, Palette.Slate), ("a heading", Palette.Paper, Palette.Head),
-            ("text over the match", Palette.Paper, Palette.Night), ("quiet text over the match", Palette.Pale, Palette.Night), ("a position on a card", Palette.Paper, Palette.Rail)
+            ("text on the page", Palette.Chalk, Palette.Coal), ("quiet text on the page", Palette.Ash, Palette.Coal), ("text on a tile", Palette.Chalk, Palette.Tile), ("quiet text on a tile", Palette.Ash, Palette.Tile),
+            ("text on the chosen tile", Palette.Chalk, Palette.Lifted), ("quiet text on the chosen tile", Palette.Ash, Palette.Lifted), ("the main button", Palette.Coal, Palette.Grass), ("text on a sign", Palette.Chalk, Palette.Rail),
+            ("what is chosen on the page", Palette.Grass, Palette.Coal), ("what is chosen on a tile", Palette.Grass, Palette.Tile), ("a sign of the chosen tile", Palette.Grass, Palette.Lifted),
+            ("a notice", Palette.Coal, Palette.Amber), ("a warning on the page", Palette.Amber, Palette.Coal), ("a warning on a tile", Palette.Amber, Palette.Tile), ("a warning on the chosen tile", Palette.Amber, Palette.Lifted), ("a position on a white sign", Palette.Coal, Palette.Chalk)
         ];
         foreach (var (name, ink, on) in texts) Check(Palette.Contrast(ink, on) >= 4.5f, $"{name}: contrast {Palette.Contrast(ink, on):F1}");
-        Check(Palette.Apart(Palette.Good, Palette.Bad) >= .2f, $"good and bad are {Palette.Apart(Palette.Good, Palette.Bad):F2} apart");
-        Check(Palette.Apart(Palette.Lime, Palette.Amber) >= .2f, $"and on dark {Palette.Apart(Palette.Lime, Palette.Amber):F2}");
+        Check(Palette.Apart(Palette.Chalk, Palette.Amber) >= .2f, $"good and bad are {Palette.Apart(Palette.Chalk, Palette.Amber):F2} apart");
+        Check(Palette.Apart(Palette.Tile, Palette.Grass) >= .2f && Palette.Apart(Palette.Lifted, Palette.Grass) >= .2f, $"the line around what is chosen is {Palette.Apart(Palette.Lifted, Palette.Grass):F2} from its tile");
         Check(Palette.Apart(Palette.Yellow, Palette.Red) >= .2f, $"the two cards are {Palette.Apart(Palette.Yellow, Palette.Red):F2} apart");
         Check(Palette.Apart(Palette.Markers[0], Palette.Markers[1]) >= Club.Alike, $"the markers of two players are {Palette.Apart(Palette.Markers[0], Palette.Markers[1]):F2} apart");
         foreach (var club in Club.All) Check(Palette.Contrast(club.Print, club.Shirt) >= 4.5f, $"the name of {club.Name} on its shirt: contrast {Palette.Contrast(club.Print, club.Shirt):F1}");

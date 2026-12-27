@@ -53,7 +53,6 @@ internal sealed class Settings
         Zoom = Setting.Steps("Camera zoom", "Closer shows more of the players and less of the pitch.", "zoom"),
         Shake = Setting.Switch("Camera shake", "A jolt of the camera at a power shot. Turn it off if it makes you feel unwell.", "shake", true),
         Rumble = Setting.Switch("Vibration", "The gamepad shakes at shots, tackles, the post and goals.", "rumble", true),
-        Commentary = Setting.Volume("Commentary", "How loud the commentator is.", "commentary", 8),
         Crowd = Setting.Volume("Crowd", "How loud the supporters are.", "crowd", 8),
         Effects = Setting.Volume("Effects", "How loud the ball, the players and the menus are.", "effects", 8),
         Whistle = Setting.Volume("Whistle", "How loud the referee's whistle is.", "whistle", 7),
@@ -74,7 +73,7 @@ internal sealed class Settings
     {
         (this.home, this.away) = (home, away);
         Quality.Usual = Suited();
-        Groups = [("Picture", [Quality, Full, Sync, Meter]), ("Sound", [Commentary, Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist])];
+        Groups = [("Picture", [Quality, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist])];
         all = [.. Groups.SelectMany(g => g.Settings)];
     }
 
@@ -196,7 +195,7 @@ internal sealed class Settings
         Keep();
     }
 
-    public void Apply(Viewport view, Stadium stadium, Touchline line, Director director, Hud hud, StadiumAudio audio, Commentary commentary)
+    public void Apply(Viewport view, Stadium stadium, Touchline line, Director director, Hud hud, StadiumAudio audio)
     {
         if (!Tested)
         {
@@ -226,6 +225,6 @@ internal sealed class Settings
         audio.Rumble.On = Rumble.On;
         (director.Broadcast.View, director.Broadcast.Height, director.Broadcast.Zoom) = (Camera.Value, Height.Value, Zoom.Value);
         home.Assist = away.Assist = (FootballSim.Assist)Assist.Value;
-        (audio.Crowd, audio.Effects, audio.Referee, commentary.Level) = (Crowd.Share, Effects.Share, Whistle.Share, Commentary.Share);
+        (audio.Crowd, audio.Effects, audio.Referee) = (Crowd.Share, Effects.Share, Whistle.Share);
     }
 }

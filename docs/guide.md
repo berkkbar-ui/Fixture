@@ -69,7 +69,7 @@ Pause and choose Team. There you change the formation (4-4-2, 4-3-3, 3-5-2, 4-2-
 
 There are four levels: Beginner, Amateur, Professional and World Class. A higher one reacts sooner and judges better, but runs no faster and kicks no harder. After a match won or lost by two goals the game offers the next level for the rematch.
 
-The settings hold five cameras, each with its height and zoom, three levels of picture quality, and the loudness of the crowd, the commentator, the kicks and the referee.
+The settings hold five cameras, each with its height and zoom, three levels of picture quality, and the loudness of the crowd, the kicks and the referee.
 
 ## Online
 

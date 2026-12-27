@@ -12,8 +12,8 @@ internal sealed record Row(Rect2 Area, string Name, Look Look, Action? Act, Acti
 // One page of the menus: its rows, and what it draws behind and over them.
 internal abstract class Screen(Menu menu)
 {
-    // The edges of everything on a page, and where its body begins and ends.
-    protected const float Left = 64, Right = 1536, Top = 152, Bottom = 836;
+    // The grid of every page: its edges, where its body begins and ends, and the space between large tiles and between rows.
+    protected const float Left = 64, Right = 1536, Top = 148, Bottom = 796, Gap = 16, Space = 7;
     protected readonly Menu Menu = menu;
     protected Painter Paint => Menu.Paint;
     protected Fixture Fixture => Menu.Fixture;
@@ -25,10 +25,12 @@ internal abstract class Screen(Menu menu)
     public virtual int First => 0;
     // How dark the picture behind the page is. 1: it cannot be seen, and the stadium at night takes its place.
     public virtual float Cover => 1;
-    // Whether the page draws the top and the bottom of the screen itself.
+    // Whether the page draws the top of the screen itself.
     public virtual bool Whole => false;
     // What other buttons do on this page, for the line at the bottom.
     public virtual IEnumerable<(string Button, string What)> More => [];
+    // How round the corners are of a row that the page draws itself.
+    public virtual int Rounding(Row row) => Painter.Corner;
     public virtual void Behind() { }
     public virtual void Over() { }
     public virtual void Opened() { }
@@ -47,7 +49,10 @@ internal abstract class Screen(Menu menu)
     // A word across the page that has to be seen.
     protected void Tell(string say, float y)
     {
-        Paint.Box(Left, y, Right - Left, 56, Palette.Amber);
-        Paint.Text(say, Left, y + 37, 24, Palette.Ink, Right - Left);
+        Paint.Box(Left, y, Right - Left, 48, Palette.Amber, Painter.Corner);
+        Paint.Text(say, Left, y + 31, 20, Palette.Coal, Right - Left);
     }
+
+    // The name of a group of rows.
+    protected void Heading(string name, float x, float y) => Paint.Text(name, x + 2, y + 24, 22, Palette.Chalk, 0, Painter.Name);
 }

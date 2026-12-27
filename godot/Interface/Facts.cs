@@ -30,47 +30,45 @@ internal static class Facts
     public const int Strips = 5;
     public static void Strip(Painter paint, Fixture fixture, Match match, int row, float x, float y, float open)
     {
-        const float w = 336, h = 36;
+        const float w = 348, h = 36;
         if (open < .05f) return;
-        paint.Box(x, y, w * open, h, new(Palette.Night, .88f));
+        paint.Box(x, y, w * open, h, Palette.Panel, Painter.Small);
         if (open < .9f) return;
         var (left, right) = Figures(match, row);
-        for (int t = 0; t < 2; t++) paint.Box(t == 0 ? x : x + w - 6, y, 6, h, fixture.Club(t).Shirt);
-        paint.Text(Painter.Number(left) + Unit(row), x + 18, y + 27, 26, Palette.Paper, 0, Painter.Figures);
-        paint.Text(Painter.Number(right) + Unit(row), x + w - 18, y + 27, 26, Palette.Paper, -1, Painter.Figures);
-        paint.Text(Names[row], x, y + 26, 21, Palette.Pale, w);
+        for (int t = 0; t < 2; t++) paint.Box(t == 0 ? x + 9 : x + w - 15, y + 9, 6, h - 18, fixture.Club(t).Shirt, 3);
+        paint.Text(Painter.Number(left) + Unit(row), x + 24, y + 25, 19, Palette.Chalk, 0, Painter.Figures);
+        paint.Text(Painter.Number(right) + Unit(row), x + w - 24, y + 25, 19, Palette.Chalk, -1, Painter.Figures);
+        paint.Text(Names[row], x, y + 24, 16, Palette.Ash, w);
     }
 
     public static void Draw(Painter paint, Fixture fixture, Match match, float x, float y, float w, string title)
     {
         var (a, b) = (match.Teams[0], match.Teams[1]);
-        const float head = 162, score = 210, high = (Height - head) / 7;
+        const float head = 152, score = 190, low = 12, high = (Height - head - 2 * low) / 7;
         float middle = x + w / 2;
-        paint.Panel(x, y, w, head);
+        paint.Card(x, y, w, Height);
         for (int t = 0; t < 2; t++)
         {
             var club = fixture.Club(t);
-            paint.Crest(club, t == 0 ? x + 74 : x + w - 74, y + head / 2 + 6, 1);
-            paint.Text(Painter.Caps(club.Name), t == 0 ? x + 142 : x + w - 142, y + head / 2 + 22, 46, Palette.Paper, t == 0 ? 0 : -1, Painter.Title);
+            paint.Crest(club, t == 0 ? x + 72 : x + w - 72, y + head / 2 + 6, .84f);
+            paint.Text(club.Name, t == 0 ? x + 134 : x + w - 134, y + head / 2 + 17, 32, Palette.Chalk, t == 0 ? 0 : -1, Painter.Name);
         }
-        paint.Text(Painter.Caps(title), middle - score / 2, y + 38, 26, Palette.Lime, score);
-        paint.Text(Painter.Number(a.Goals), middle - score / 2, y + 120, 88, Palette.Paper, score / 2 - 8, Painter.Figures);
-        paint.Box(middle - 10, y + 87, 20, 6, Palette.Paper);
-        paint.Text(Painter.Number(b.Goals), middle + 8, y + 120, 88, Palette.Paper, score / 2 - 8, Painter.Figures);
-        if (a.Kicks + b.Kicks > 0) paint.Text($"{a.Penalties} - {b.Penalties} on penalties", middle - score / 2, y + 149, 22, Palette.Pale, score);
+        paint.Text(title, middle - score / 2, y + 38, 19, Palette.Ash, score);
+        paint.Text(Painter.Number(a.Goals), middle - score / 2, y + 104, 62, Palette.Chalk, score / 2 - 12, Painter.Figures);
+        paint.Box(middle - 9, y + 79, 18, 5, Palette.Ash, 2);
+        paint.Text(Painter.Number(b.Goals), middle + 12, y + 104, 62, Palette.Chalk, score / 2 - 12, Painter.Figures);
+        if (a.Kicks + b.Kicks > 0) paint.Text($"{a.Penalties} - {b.Penalties} on penalties", middle - score / 2, y + 136, 17, Palette.Ash, score);
         // Two bars in the colours of the clubs, which share a line as the two share the figure.
         for (int i = 0; i < Names.Length; i++)
         {
             var (left, right) = Figures(match, i);
-            float top = y + head + i * high, wide = w - 48, one = left + right == 0 ? .5f : (float)left / (left + right);
-            paint.Strip(x, top, w, high, i);
-            paint.Text(Painter.Number(left) + Unit(i), x + 24, top + 35, 33, Palette.Ink, 0, Painter.Figures);
-            paint.Text(Painter.Number(right) + Unit(i), x + w - 24, top + 35, 33, Palette.Ink, -1, Painter.Figures);
-            paint.Text(Names[i], x, top + 33, 24, Palette.Quiet, w);
-            paint.Box(x + 24, top + high - 11, wide, 6, Palette.Track);
-            if (left + right == 0) continue;
-            paint.Box(x + 24, top + high - 11, Mathf.Max(0, wide * one - 2), 6, fixture.Club(0).Shirt);
-            paint.Box(x + 26 + wide * one, top + high - 11, Mathf.Max(0, wide * (1 - one) - 2), 6, fixture.Club(1).Shirt);
+            float top = y + head + low + i * high, wide = w - 64, one = left + right == 0 ? .5f : (float)left / (left + right);
+            paint.Text(Painter.Number(left) + Unit(i), x + 32, top + 27, 23, Palette.Chalk, 0, Painter.Figures);
+            paint.Text(Painter.Number(right) + Unit(i), x + w - 32, top + 27, 23, Palette.Chalk, -1, Painter.Figures);
+            paint.Text(Names[i], x, top + 25, 18, Palette.Ash, w);
+            if (left + right == 0) { paint.Box(x + 32, top + 36, wide, 6, Palette.Rail, 3); continue; }
+            paint.Box(x + 32, top + 36, Mathf.Max(0, wide * one - 2), 6, fixture.Club(0).Shirt, 3);
+            paint.Box(x + 34 + wide * one, top + 36, Mathf.Max(0, wide * (1 - one) - 2), 6, fixture.Club(1).Shirt, 3);
         }
     }
 }

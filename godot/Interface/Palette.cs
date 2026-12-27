@@ -1,22 +1,16 @@
 using Godot;
 using System;
 
-// The colours of menus and television graphics, and the measures they have to pass: white rows and dark panels before a stadium at night, and what is
-// chosen is lime on navy. Text stands out from what is behind it by at least 4.5 to 1. Good and bad are told apart by every kind of colour vision, and a
-// word, a number or a shape always says the same as the colour.
+// The colours of the menus and of everything that is drawn over a match, and the measures they have to pass. There is one set: coal and tiles, chalk for
+// what is read, ash for what stands beside it, and the green of grass for what is chosen. Text stands out from what is behind it by at least 4.5 to 1.
+// Good is chalk and bad is amber, which every kind of colour vision tells apart, and a word, a number or a shape always says the same as the colour.
 internal static class Palette
 {
-    // On white: Ink is what is read, Quiet what stands beside it. Paper and Ground are rows by turns, Track is what a bar runs in.
-    public static readonly Color Ink = new("2b2a38"), Quiet = new("5a586a"), Paper = new("f5f4f9"), Ground = new("e3e1eb"), Track = new("c6c3d2"), Good = new("0b57b8"), Bad = new("b03f00"),
-        // On dark: panels, their headings, the row under the cursor and what is written on them.
-        Slate = new("2f2f47"), Head = new("565368"), Navy = new("1f1750"), Night = new("15132a"), Lime = new("c6ff3d"), Pale = new("bbb9cd"), Rail = new("4d4b66"),
-        // Bars, the page that is open, and what is bad on dark or behind a notice.
-        Blue = new("35a3d1"), Magenta = new("e5156b"), Amber = new("ff6d33"),
-        Yellow = new("f5cb2e"), Red = new("d3222f"), Turf = new("2a5140"), Mown = new("2f5a46");
-    // The first page: coal, chalk for what is read and ash for what stands beside it, and the green of grass for what is chosen.
     public static readonly Color Coal = new("0b0d11"), Chalk = new("f3f4f6"), Ash = new("a2a8b3"), Grass = new("4cb356"),
-        // A tile, and the one under the cursor.
-        Tile = new("161a21f0"), Lifted = new("262d39f5");
+        // What lies under tiles and before a match, a tile, and the one under the cursor. Rail is what a bar runs in and what an emptied sign has.
+        Panel = new("0b0d11d9"), Tile = new("161a21f0"), Lifted = new("262d39f5"), Rail = new("39414f"),
+        // What needs attention, the two cards, and mown grass where a pitch is drawn.
+        Amber = new("ff6d33"), Yellow = new("f5cb2e"), Red = new("d3222f"), Turf = new("22402f"), Mown = new("274936");
     // The rings and arrows of the first and the second player.
     public static readonly Color[] Markers = [new("ffe45c"), new("9fdcff")];
 

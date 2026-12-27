@@ -25,7 +25,6 @@ internal sealed class StadiumAudio
     private double cheer, sigh, blowIn;
     private int blows;
     private System.Numerics.Vector2 blowAt;
-    private float duck;
 
     public StadiumAudio(Node parent)
     {
@@ -249,11 +248,9 @@ internal sealed class StadiumAudio
         Stands.Stop();
     }
 
-    // speaking: the commentator is, and the crowd gives way a little.
-    public void Update(double dt, bool speaking, bool playing)
+    public void Update(double dt, bool playing)
     {
-        duck = Mathf.MoveToward(duck, speaking ? 1 : 0, (float)dt * 4);
-        Stands.Level = Crowd * (1 - .3f * duck);
+        Stands.Level = Crowd;
         Stands.Update((float)dt, pressure, playing);
         if (blows > 0 && (blowIn -= dt) <= 0)
         {
@@ -263,8 +260,8 @@ internal sealed class StadiumAudio
         cheer = Math.Max(0, cheer - dt);
         sigh = Math.Max(0, sigh - dt);
         float excitement = (float)Math.Max(Math.Min(1, cheer * .5), .55 * Math.Min(1, sigh));
-        crowd.VolumeDb = Gain(Crowd) - 12 - 3 * duck + 6 * pressure + 5 * excitement;
-        terrace.VolumeDb = Gain(Crowd) - 28 - 3 * duck + 9 * pressure + 19 * excitement;
+        crowd.VolumeDb = Gain(Crowd) - 12 + 6 * pressure + 5 * excitement;
+        terrace.VolumeDb = Gain(Crowd) - 28 + 9 * pressure + 19 * excitement;
         whistle.VolumeDb = Gain(Referee) - 12;
         metal.VolumeDb = net.VolumeDb = clap.VolumeDb = tackle.VolumeDb = Gain(Effects) - 7;
     }

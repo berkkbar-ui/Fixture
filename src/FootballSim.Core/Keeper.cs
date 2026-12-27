@@ -34,7 +34,7 @@ namespace FootballSim
         static float DiveReach(Player k, int age) => .4f + Math.Clamp(age / 24f, 0, 1) * (2 - Math.Clamp(age / 24f, 0, 1)) * (1 + .11f * k.Is(Stat.Reach));
         public static float DiveHandHeight(Player k, int age) =>
             1.25f + (Math.Clamp(k.DiveH, LowHands, k.DiveDir == default ? JumpHands : HighHands) - 1.25f) * Math.Clamp(age / 18f, 0, 1);
-        public static V DiveHands(Player k, int age) => k.P + (k.DiveDir == default ? k.Face * .2f : k.DiveDir * Min(k.DiveFar, DiveReach(k, age)));
+        public static V DiveHands(Player k, int age) => k.P + (k.DiveDir == default ? k.Face * .2f : k.DiveDir * Max(Min(DiveReach(k, age), .35f), DiveReach(k, age) - k.DiveShort));
 
         // Where to stand, thought over with the rest of the team every tenth tick.
         void Guard(Player k, V goal, bool attack, V lead)
@@ -61,7 +61,7 @@ namespace FootballSim
             // With the ball far away a keeper who plays off his line covers the space behind a high defence.
             if (k.Role == Role.OffHisLine && dist > 38) off = Min(off * 1.5f, 22);
             // A poor judge of angles strays from that line towards the middle of the goal, where he feels safe.
-            float stray = Math.Clamp(.1f - .11f * k.Is(Stat.Angles), 0, .4f);
+            float stray = Math.Clamp(.1f - .115f * k.Is(Stat.Angles), 0, .4f);
             k.Target = goal + Unit(angle * (1 - stray) + new V(dir * stray, 0)) * (off * (1 - stray));
             // The near post is his when the ball is beside the goal.
             if (depth < 7 && Abs(b.Y) > 6) k.Target = new V(-dir * (End - .8f), Sign(b.Y) * (Post - .8f));
@@ -199,11 +199,12 @@ namespace FootballSim
                 GoDown(k, default, b.H, 30);
                 return;
             }
-            // He pushes off sideways at up to 3.8 m/s, more or less.
             float need = Max(0, Abs(across) - DiveReach(k, t) * .85f);
-            float push = Math.Clamp(need / Max(t * Dt, .12f) + .35f, 1.5f, 3.8f * (1 + .2f * k.Is(Stat.Spring)));
+            float push = Math.Clamp(need / Max(t * Dt, .12f) + .35f, 1.5f, PushOff(k));
             k.Velocity = new V(k.Velocity.X * .3f, Sign(across) * push);
-            GoDown(k, new V(0, Sign(across)), b.H + .5f * slip, DiveTicks, Max(.35f, Abs(across) - Abs(k.Velocity.Y) * (1 - Exp(-Drags * t * Dt)) / Drags));
+            GoDown(k, new V(0, Sign(across)), b.H + .5f * slip, DiveTicks);
+            // His hands go to the ball and no further.
+            k.DiveShort = Max(0, DiveReach(k, t) - Max(.35f, Abs(across) - Abs(k.Velocity.Y) * (1 - Exp(-Drags * t * Dt)) / Drags));
         }
 
         // Whether a loose ball left alone goes into the goal at this end within a second and a half.
@@ -242,10 +243,12 @@ namespace FootballSim
         // What a second takes of the speed of a man in a dive, as a share.
         const float Drags = 2.4f;
 
-        // far: how far from his hips he puts his hands, in metres.
-        void GoDown(Player k, V way, float height, int ticks, float far = 2)
+        // How fast he pushes himself off sideways, in m/s.
+        static float PushOff(Player k) => 3.8f * (1 + .27f * k.Is(Stat.Spring));
+
+        void GoDown(Player k, V way, float height, int ticks)
         {
-            k.DiveFar = far;
+            k.DiveShort = 0;
             k.Slide = ticks;
             k.DiveTick = Tick;
             k.DiveDir = way;

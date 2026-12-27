@@ -1,8 +1,10 @@
+using Godot;
 using System;
 
 // One more question before something is lost.
 internal sealed class AskScreen(Menu menu) : Screen(menu)
 {
+    private const float Edge = 452, Upper = 300, Wide = 696, Inner = 28, Half = (Wide - 2 * Inner - Gap) / 2;
     private string question = "", detail = "", yes = "";
     private Action act = () => { };
     public override float Cover => .72f;
@@ -13,14 +15,14 @@ internal sealed class AskScreen(Menu menu) : Screen(menu)
 
     public override void Build()
     {
-        Button(452, 510, 348, 76, yes, act);
-        Button(800, 510, 348, 76, "Stay", Menu.Leave, true);
+        Button(Edge + Inner, Upper + 168, Half, 72, yes, act);
+        Button(Edge + Inner + Half + Gap, Upper + 168, Half, 72, "Stay", Menu.Leave, true);
     }
 
     public override void Behind()
     {
-        Paint.Panel(452, 318, 696, 192, Palette.Slate);
-        Paint.Text(question, 484, 398, 50, Palette.Paper, 0, Painter.Title);
-        Paint.Text(detail, 484, 444, 25, Palette.Pale);
+        Paint.Surface(new(Edge, Upper, Wide, 268), Painter.Round, new(Palette.Tile, 1), 1);
+        Paint.Text(question, Edge + Inner + 4, Upper + 74, 36, Palette.Chalk, 0, Painter.Name);
+        Paint.Text(detail, Edge + Inner + 4, Upper + 118, 21, Palette.Ash);
     }
 }

@@ -3,19 +3,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// Drawing on one full-screen control of 1600 x 900 units: panels, plates, bars, type and the buttons to press. Emblems.cs draws shirts, crests and pitches.
+// Drawing on one full-screen control of 1600 x 900 units: tiles, bars, type and the buttons to press. Emblems.cs draws shirts, crests and pitches.
 internal sealed partial class Painter
 {
-    // Title: names and headings. Figures: scores and clocks, whose digits are all equally wide. Semi and Plain: everything that is read.
-    public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
-        // The first page: names on tiles, and what is read beside them.
-        Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = Wider("Body"),
-        Semi = GD.Load<Font>("res://fonts/Semi.ttf"), Plain = GD.Load<Font>("res://fonts/Text.ttf"), Signs = GD.Load<Font>("res://fonts/Icons.ttf");
+    // One family of type. Name: names and headings. Body: what is read. Figures: scores and clocks, whose digits are all equally wide.
+    public static readonly Font Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = Wider("Body"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
+        Signs = GD.Load<Font>("res://fonts/Icons.ttf");
+    // How round the corners of a large tile, a row and a small sign are.
+    public const int Round = 22, Corner = 13, Small = 7;
     private static readonly Texture2D stadium = GD.Load<Texture2D>("res://textures/backdrop.webp");
     private static readonly string[] Numbers = [.. Enumerable.Range(0, 200).Select(i => i.ToString())];
     private static readonly Dictionary<string, string> capitals = [];
     private readonly Dictionary<(Color, float), StyleBoxFlat> boxes = [];
-    private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3], bevelled = new Vector2[5], star = new Vector2[10];
+    private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3], star = new Vector2[10];
     public readonly Control Board = new() { Size = new(1600, 900), MouseFilter = Control.MouseFilterEnum.Ignore };
 
     // Small text with two pixels more between its words, which the font sets too close to be read at a glance.
@@ -60,38 +60,6 @@ internal sealed partial class Painter
     // The stadium behind the pages, also beside them on a wider or taller screen.
     public void Backdrop() => Board.DrawTextureRect(stadium, new(-400, -225, 2400, 1350), false);
 
-    // A dark panel without its upper right corner.
-    public const float Bevel = 34;
-    public void Panel(float x, float y, float w, float h, Color? color = null, float bevel = Bevel)
-    {
-        if (w <= bevel || h <= bevel) return;
-        var fill = color ?? new(Palette.Slate, .95f);
-        (bevelled[0], bevelled[1], bevelled[2], bevelled[3], bevelled[4]) = (new(x, y), new(x + w - bevel, y), new(x + w, y + bevel), new(x + w, y + h), new(x, y + h));
-        Board.DrawColoredPolygon(bevelled, fill);
-        Board.DrawLine(bevelled[1], bevelled[2], new(fill, fill.A * .5f), 1.5f, true);
-    }
-
-    // A plate whose ends lean like this: / . before and after: how far each of them does.
-    public void Plate(float x, float y, float w, float h, Color color, float before = 0, float after = 14)
-    {
-        if (w <= before + after) return;
-        Vector2 a = new(x + before, y), b = new(x + w, y), c = new(x + w - after, y + h), d = new(x, y + h);
-        Four(a, b, c, d, color);
-        var edge = new Color(color, color.A * .5f);
-        if (after != 0) Board.DrawLine(b, c, edge, 1.5f, true);
-        if (before != 0) Board.DrawLine(a, d, edge, 1.5f, true);
-    }
-
-    // One of several white rows, every other one a little darker, and the one under the cursor.
-    public void Strip(float x, float y, float w, float h, int number = 0) => Box(x, y, w, h, new(number % 2 == 0 ? Palette.Paper : Palette.Ground, .95f));
-
-    // A heading over rows or over a part of a panel.
-    public void Heading(string text, float x, float y, float w, float h = 40)
-    {
-        Box(x, y, w, h, new(Palette.Head, .96f));
-        Text(text, x + 16, y + h / 2 + 8.5f, 25, Palette.Paper, 0, Title);
-    }
-
     // A smooth surface with round corners, a soft shadow under it and, if it has a width, a line around it.
     private readonly StyleBoxFlat surface = new() { AntiAliasing = true, AntiAliasingSize = 1.2f, CornerDetail = 16, ShadowOffset = new(0, 6) };
     public void Surface(Rect2 area, int radius, Color fill, float shadow = 0, Color line = default, int width = 0)
@@ -104,6 +72,12 @@ internal sealed partial class Painter
         Board.DrawStyleBox(surface, area);
     }
 
+    // A dark surface on which tiles or figures stand.
+    public void Card(float x, float y, float w, float h, int radius = Round) => Surface(new(x, y, w, h), radius, Palette.Panel);
+
+    // The line around what the cursor stands on.
+    public void Ring(Rect2 area, int radius) => Surface(area.Grow(5), radius + 5, default, 0, Palette.Grass, 3);
+
     // From one colour on the left to another on the right.
     private readonly Color[] sides = new Color[4];
     public void Shade(float x, float y, float w, float h, Color left, Color right) => Shade(x, y, w, h, left, right, right, left);
@@ -114,23 +88,21 @@ internal sealed partial class Painter
         Board.DrawPolygon(corners, sides);
     }
 
-    // Around what the cursor stands on where that has colours of its own.
-    public void Frame(float x, float y, float w, float h, Color color, float width = 5) => Board.DrawRect(new(x, y, w, h), color, false, width);
-
     // A sign from the icon typeface, with its middle at a point.
     public void Icon(string sign, float x, float y, int size, Color color) => Board.DrawString(Signs, new(x - size / 2f, y + size / 2f), sign, HorizontalAlignment.Left, -1, size, color);
 
     // The full length in a quiet colour, and share of it, 0 to 1, in the given one.
     public void Bar(float x, float y, float w, float h, float share, Color color, Color? track = null)
     {
-        Box(x, y, w, h, track ?? Palette.Track);
-        if (share > 0) Box(x, y, w * Mathf.Min(share, 1), h, color);
+        float round = Mathf.Floor(h / 2);
+        Box(x, y, w, h, track ?? Palette.Rail, round);
+        if (share > 0) Box(x, y, Mathf.Max(w * Mathf.Min(share, 1), h), h, color, round);
     }
 
     // width > 0 centres the text in it, width < 0 ends the text at x.
     public void Text(string text, float x, float baseline, int size, Color color, float width = 0, Font? font = null)
     {
-        font ??= Semi;
+        font ??= Body;
         if (width < 0) x -= Width(text, size, font);
         Board.DrawString(font, new(x, baseline), text, width > 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left, width > 0 ? width : -1, size, color);
     }
@@ -151,9 +123,9 @@ internal sealed partial class Painter
 
     // Text in as many lines as it takes to stay within a width.
     public void Prose(string text, float x, float baseline, int size, Color color, float width) =>
-        Board.DrawMultilineString(Plain, new(x, baseline), text, HorizontalAlignment.Left, width, size, -1, color);
+        Board.DrawMultilineString(Body, new(x, baseline), text, HorizontalAlignment.Left, width, size, -1, color);
 
-    public static float Width(string text, int size, Font? font = null) => (font ?? Semi).GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+    public static float Width(string text, int size, Font? font = null) => (font ?? Body).GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 
     public void Dot(float x, float y, float radius, Color color) => Board.DrawCircle(new(x, y), radius, color, true, -1, true);
 
@@ -216,54 +188,36 @@ internal sealed partial class Painter
     public void Arc(float x, float y, float radius, float from, float to, Color color, float width) =>
         Board.DrawArc(new(x, y), radius, from, to, 32, color, width, true);
 
-    // A button as it looks on what the player holds, and what it does, left to right from x with the middle at y. Returns where it ends.
-    private const int Said = 21;
-    public float Prompt(string button, string what, float x, float y, Color? ink = null)
+    // A button as it looks on what the player holds, an outline with its name, and the sign between two of them. Returns how wide it is.
+    private const int Said = 18;
+    public float Key(string part, float x, float y, Color? ink = null)
     {
-        foreach (string part in Prompts.Parts(button)) x += Cap(part, x, y, ink ?? Palette.Paper) + 4;
-        if (ink is Color color) Text(what, x + 5, y + 7, Said, color);
-        else Over(what, x + 5, y + 7, Said, Palette.Paper);
-        return x + 5 + Width(what, Said);
-    }
-
-    // The same on the first page: a key is an outline and nothing more. Key returns how wide it is, Hint where what it does ends.
-    public float Key(string part, float x, float y)
-    {
-        float w = Math.Max(28, Width(part, 16, Name) + 18);
-        Surface(new(x, y - 14, w, 28), 7, default, 0, Palette.Ash, 2);
-        Text(part, x, y + 6, 16, Palette.Chalk, w, Name);
-        return w;
-    }
-
-    public float Hint(string button, string what, float x, float y)
-    {
-        x += Key(button, x, y) + 10;
-        Text(what, x, y + 6, 18, Palette.Ash, 0, Body);
-        return x + Width(what, 18, Body);
-    }
-
-    // One cap, or a sign between two of them. Returns how wide it is.
-    public float Cap(string part, float x, float y, Color ink)
-    {
-        float w = CapWidth(part);
+        float w = KeyWidth(part);
         if (part is "+" or "/")
         {
-            Text(part, x, y + 7, 19, ink, w);
+            Text(part, x, y + 6, 16, Palette.Ash, w);
             return w;
         }
         bool round = part.Length == 1 && Prompts.Round(part);
-        Box(x - 1.5f, y - 14.5f, w + 3, 29, new(Palette.Paper, .7f), round ? 14.5f : 6);
-        Box(x, y - 13, w, 26, Palette.Night, round ? 13 : 5);
-        Text(part, x, y + 7, 20, round ? Prompts.Face(part) : Palette.Paper, w, Figures);
+        Surface(new(x, y - 14, w, 28), round ? 14 : Small, default, 0, ink ?? Palette.Ash, 2);
+        Text(part, x, y + 6, 16, round ? Prompts.Face(part) : ink ?? Palette.Chalk, w, Name);
         return w;
     }
 
-    public static float PromptWidth(string button, string what)
+    private static float KeyWidth(string part) => part is "+" or "/" ? 14 : part.Length == 1 && Prompts.Round(part) ? 28 : Math.Max(28, Width(part, 16, Name) + 18);
+
+    // The button and what it does, left to right from x with the middle at y. Returns where it ends.
+    public float Hint(string button, string what, float x, float y, Color? ink = null)
     {
-        float w = 5 + Width(what, Said);
-        foreach (string part in Prompts.Parts(button)) w += CapWidth(part) + 4;
-        return w;
+        foreach (string part in Prompts.Parts(button)) x += Key(part, x, y, ink) + 4;
+        Text(what, x + 6, y + 6, Said, ink ?? Palette.Ash);
+        return x + 6 + Width(what, Said);
     }
 
-    private static float CapWidth(string part) => part is "+" or "/" ? 12 : Math.Max(26, Width(part, 20, Figures) + 14);
+    public static float HintWidth(string button, string what)
+    {
+        float w = 6 + Width(what, Said);
+        foreach (string part in Prompts.Parts(button)) w += KeyWidth(part) + 4;
+        return w;
+    }
 }

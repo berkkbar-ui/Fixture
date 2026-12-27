@@ -5,8 +5,8 @@ using System;
 // What stands over the picture while the ball is in play: score and clock, radar, who is under control, tactics, and what the buttons do.
 internal sealed partial class Hud
 {
-    // The clock, the two sides with the colour and the marker they have on the radar, and the score on white between them. After it what is added to the
-    // half, and below it a word about the state of play.
+    // The clock, the two sides with the colour and the marker they have on the radar, and the score between them. After it what is added to the half, and a
+    // word about the state of play.
     private void ScoreBug()
     {
         int seconds = match.Clock <= 240 && match.State == Phase.KickOff
@@ -17,43 +17,43 @@ internal sealed partial class Hud
             clock = $"{seconds / 60:00}:{seconds % 60:00}";
         }
         bool kicks = match.State == Phase.Shootout || match.Teams[0].Kicks + match.Teams[1].Kicks > 0;
-        const float y = Upper, h = 40, time = 84, block = 26, name = 62, middle = 76, sides = Rim + time, score = sides + block + name, end = score + middle + name + block;
-        paint.Plate(Rim, y, end - Rim + 18, h, Dark, 0, 18);
-        paint.Text(kicks ? "PENS" : clock, Rim, y + 30, 28, Palette.Paper, time, Painter.Figures);
+        const float y = Upper, h = 40, time = 88, block = 24, name = 60, middle = 78, sides = Rim + time, score = sides + block + name, end = score + middle + name + block;
+        paint.Box(Rim, y, end + 12 - Rim, h, Palette.Panel, Painter.Corner);
+        paint.Box(score, y + 4, middle, h - 8, Palette.Rail, Painter.Small);
+        paint.Text(kicks ? "Pens" : clock, Rim + 4, y + 27, 20, Palette.Chalk, time - 4, Painter.Figures);
         for (int t = 0; t < 2; t++)
         {
             var club = fixture.Club(t);
             float left = t == 0 ? sides : end - block, word = t == 0 ? sides + block : score + middle;
-            paint.Box(left, y, block, h, club.Shirt);
-            paint.Man(t, left + block / 2, y + h / 2, 6, club.Print);
-            paint.Text(club.Short, word, y + 30, 28, Palette.Paper, name, Painter.Figures);
-            for (int i = 0; i < reds[t]; i++) paint.Box(word + 6 + i * 14, y + h + 4, 10, 14, Palette.Red);
+            paint.Box(left, y + 8, block, h - 16, club.Shirt, 5);
+            paint.Man(t, left + block / 2, y + h / 2, 5, club.Print);
+            paint.Text(club.Short, word, y + 27, 19, Palette.Chalk, name, Painter.Figures);
+            for (int i = 0; i < reds[t]; i++) paint.Box(word + 6 + i * 14, y + h + 4, 10, 14, Palette.Red, 2);
         }
-        paint.Box(score, y, middle, h, Palette.Paper);
-        paint.Text(Painter.Number(known.Teams[0].Goals), score, y + 32, 34, Palette.Ink, middle / 2 - 4, Painter.Figures);
-        paint.Text(Painter.Number(known.Teams[1].Goals), score + middle / 2 + 4, y + 32, 34, Palette.Ink, middle / 2 - 4, Painter.Figures);
-        paint.Box(score + middle / 2 - 4, y + h / 2 - 1, 8, 3, Palette.Ink);
+        paint.Text(Painter.Number(known.Teams[0].Goals), score, y + 29, 24, Palette.Chalk, middle / 2 - 4, Painter.Figures);
+        paint.Text(Painter.Number(known.Teams[1].Goals), score + middle / 2 + 4, y + 29, 24, Palette.Chalk, middle / 2 - 4, Painter.Figures);
+        paint.Box(score + middle / 2 - 4, y + h / 2 - 1, 8, 3, Palette.Ash, 1);
 
-        float at = end + 6;
+        float at = end + 20;
         if (!kicks && match.Added > 0 && match.Remaining <= match.Added)
         {
             int minutes = (int)Math.Ceiling(match.Added * 45.0 / (Fixture.HalfMinutes[fixture.Half] * 60 * 120));
-            paint.Plate(at, y, 66, h, Palette.Lime, 18, 18);
-            paint.Text("+", at + 17, y + 30, 28, Palette.Ink, 0, Painter.Figures);
-            paint.Text(Painter.Number(minutes), at + 32, y + 30, 28, Palette.Ink, 0, Painter.Figures);
-            at += 54;
+            paint.Box(at, y, 52, h, Palette.Grass, Painter.Corner);
+            paint.Text("+", at + 10, y + 27, 20, Palette.Coal, 0, Painter.Figures);
+            paint.Text(Painter.Number(minutes), at + 24, y + 27, 20, Palette.Coal, 0, Painter.Figures);
+            at += 60;
         }
         string? note = match.State switch
         {
-            Phase.Penalty => "PENALTY",
-            Phase.Play when match.Advantage => "ADVANTAGE",
-            _ => match.Period > 1 && match.State == Phase.Play ? "EXTRA TIME" : null
+            Phase.Penalty => "Penalty",
+            Phase.Play when match.Advantage => "Advantage",
+            _ => match.Period > 1 && match.State == Phase.Play ? "Extra time" : null
         };
         if (note != null)
         {
-            float w = Painter.Width(note, 24) + 52;
-            paint.Plate(at, y, w, h, Palette.Paper, 18, 18);
-            paint.Text(note, at, y + 29, 24, Palette.Ink, w);
+            float w = Painter.Width(note, 19, Painter.Name) + 32;
+            paint.Box(at, y, w, h, Palette.Panel, Painter.Corner);
+            paint.Text(note, at, y + 27, 19, Palette.Chalk, w, Painter.Name);
         }
         if (kicks) Shootout();
     }
@@ -63,19 +63,18 @@ internal sealed partial class Hud
     {
         for (int t = 0; t < 2; t++)
         {
-            float y = Upper + 46 + t * 38;
-            const float w = 290;
-            paint.Box(Rim, y, w, 36, Dark);
-            paint.Box(Rim, y, 8, 36, fixture.Club(t).Shirt);
-            paint.Text(fixture.Club(t).Short, Rim + 20, y + 27, 25, Palette.Paper, 0, Painter.Figures);
+            float y = Upper + 46 + t * 40;
+            const float w = 296;
+            paint.Box(Rim, y, w, 36, Palette.Panel, Painter.Corner);
+            paint.Box(Rim + 10, y + 9, 6, 18, fixture.Club(t).Shirt, 3);
+            paint.Text(fixture.Club(t).Short, Rim + 26, y + 25, 19, Palette.Chalk, 0, Painter.Figures);
             var s = match.Teams[t];
-            paint.Box(Rim + w - 44, y, 44, 36, Palette.Paper);
-            paint.Text(Painter.Number(s.Penalties), Rim + w - 44, y + 28, 28, Palette.Ink, 44, Painter.Figures);
+            paint.Text(Painter.Number(s.Penalties), Rim + w - 44, y + 26, 21, Palette.Chalk, 44, Painter.Figures);
             for (int i = 0; i < Math.Max(5, s.Kicks) && i < 7; i++)
             {
-                float x = Rim + 92 + i * 22;
-                if (i >= s.Kicks + (match.Taken(t) ? 1 : 0)) paint.Arc(x, y + 18, 6, 0, Mathf.Tau, Palette.Pale, 1.5f);
-                else if ((s.Converted >> i & 1) != 0) paint.Dot(x, y + 18, 7, Palette.Lime);
+                float x = Rim + 98 + i * 22;
+                if (i >= s.Kicks + (match.Taken(t) ? 1 : 0)) paint.Arc(x, y + 18, 6, 0, Mathf.Tau, Palette.Ash, 1.5f);
+                else if ((s.Converted >> i & 1) != 0) paint.Dot(x, y + 18, 7, Palette.Grass);
                 else for (int way = -1; way < 2; way += 2) paint.Line(x - 5, y + 18 - 5 * way, x + 5, y + 18 + 5 * way, Palette.Amber, 3);
             }
         }
@@ -97,24 +96,23 @@ internal sealed partial class Hud
     private void Radar()
     {
         const float w = 232, h = 150, x = 800 - w / 2, y = 726;
-        paint.Box(x - 6, y - 6, w + 12, h + 12, new(Palette.Night, .4f));
-        paint.Pitch(x, y, w, h, new Color(Palette.Paper, .5f), 1.2f);
+        paint.Box(x - 8, y - 8, w + 16, h + 16, new(Palette.Coal, .45f), Painter.Corner);
+        paint.Pitch(x, y, w, h, new Color(Palette.Chalk, .5f), 1.2f);
         for (int i = 0; i < 22; i++)
         {
             var p = match.Players[i];
             if (p.SentOff) continue;
             float px = x + w * (.5f + p.P.X / 105), py = y + h * (.5f - p.P.Y / 68);
             if (i == match.Selected[p.Team] && fixture.Ours(p.Team)) paint.Dot(px, py, 9, Palette.Markers[p.Team]);
-            paint.Man(p.Team, px, py, 6, Palette.Paper);
+            paint.Man(p.Team, px, py, 6, Palette.Chalk);
             paint.Man(p.Team, px, py, 4.8f, p.Keeper ? fixture.Keeper(p.Team) : fixture.Club(p.Team).Shirt);
         }
         float bx = x + w * (.5f + match.Ball.P.X / 105), by = y + h * (.5f - match.Ball.P.Y / 68);
-        paint.Dot(bx, by, 4.6f, Palette.Night);
+        paint.Dot(bx, by, 4.6f, Palette.Coal);
         paint.Dot(bx, by, 3.4f, Colors.White);
     }
 
-    // Who is under control on each side, on a plate that leans towards the middle: his number and name, how fresh he is, and how hard the kick will be
-    // that is being held.
+    // Who is under control on each side: his number and name, how fresh he is, and how hard the kick will be that is being held.
     private const float Foot = 822;
     private static readonly float[] Marks = [.6f, .82f];
     private void PlayerBar(int t)
@@ -122,33 +120,33 @@ internal sealed partial class Hud
         int id = match.Selected[t];
         var player = match.Players[id];
         var club = fixture.Club(t);
-        const float h = 38, block = 46, lean = 18, line = 3, breath = 7;
-        string who = Painter.Caps(fixture.Player(id));
-        float text = Painter.Width(who, 27), w = Mathf.Max(280, block + text + 54 + (player.Bookings > 0 ? 24 : 0));
+        const float h = 46, block = 40, inner = 4, bar = 5;
+        string who = fixture.Player(id);
+        float text = Painter.Width(who, 20, Painter.Name), w = Mathf.Max(270, block + text + 52 + (player.Bookings > 0 ? 24 : 0));
         bool left = t == 0;
-        float x = left ? Rim : Edge - w, colour = left ? x : Edge - block;
-        paint.Plate(x, Foot, w, h, Dark, left ? 0 : -lean, left ? -lean : 0);
-        paint.Plate(x, Foot, w, line, Palette.Blue, 0, 0);
-        paint.Box(colour, Foot, block, h, player.Keeper ? fixture.Keeper(t) : club.Shirt);
-        paint.Text(Painter.Number(fixture.Number(id)), colour, Foot + 29, 27, player.Keeper ? Palette.Ink : club.Print, block, Painter.Figures);
-        paint.Text(who, left ? x + block + 14 : Edge - block - 14, Foot + 29, 27, Palette.Paper, left ? 0 : -1);
-        if (player.Bookings > 0) paint.Box(left ? x + block + text + 26 : Edge - block - text - 38, Foot + 12, 11, 15, Palette.Yellow);
+        float x = left ? Rim : Edge - w, colour = left ? x + inner : Edge - inner - block;
+        paint.Box(x, Foot, w, h, Palette.Panel, Painter.Corner);
+        paint.Box(colour, Foot + inner, block, h - 2 * inner, player.Keeper ? fixture.Keeper(t) : club.Shirt, 10);
+        paint.Text(Painter.Number(fixture.Number(id)), colour, Foot + 30, 20, player.Keeper ? Palette.Coal : club.Print, block, Painter.Figures);
+        float from = left ? x + inner + block + 14 : Edge - inner - block - 14, length = w - block - inner - 30;
+        paint.Text(who, from, Foot + 26, 20, Palette.Chalk, left ? 0 : -1, Painter.Name);
+        if (player.Bookings > 0) paint.Box(left ? from + text + 12 : from - text - 22, Foot + 11, 10, 15, Palette.Yellow, 2);
         // The arrow over his head.
-        if (fixture.Ours(t)) paint.Arrow(left ? x + w + 38 : x - 38, Foot + h / 2 - 1, 0, 10, Palette.Markers[t]);
+        if (fixture.Ours(t)) paint.Arrow(left ? x + w + 22 : x - 22, Foot + h / 2 - 1, 0, 9, Palette.Markers[t]);
         // His breath, and behind it what is left of it for the match.
-        paint.Box(left ? x : x - lean, Foot + h, w + lean, breath, new(Palette.Night, .95f));
-        Length(player.Fresh, new(Palette.Paper, .35f));
-        Length(player.Stamina, player.Stamina > .3f ? Palette.Lime : Palette.Amber);
+        paint.Box(left ? from : from - length, Foot + 34, length, bar, Palette.Rail, 2);
+        Length(player.Fresh, Palette.Ash);
+        Length(player.Stamina, player.Stamina > .3f ? Palette.Chalk : Palette.Amber);
         // Power of the kick being held, with marks where it begins to be a lot and too much.
         float power = fixture.Ours(t) ? controls[t].Power : 0;
         if (power <= 0) return;
-        const float high = 16, reach = 280;
-        float from = left ? Rim : Edge - reach;
-        paint.Box(from, Foot - high - 6, reach, high, new(Palette.Night, .9f));
-        paint.Box(from + 2, Foot - high - 4, (reach - 4) * power, high - 4, power > .82f ? Palette.Bad.Lerp(Palette.Red, .5f) : power > .6f ? Palette.Yellow : Palette.Lime);
-        foreach (float mark in Marks) paint.Box(from + 1 + (reach - 4) * mark, Foot - high - 6, 2, high, Palette.Paper);
+        const float high = 14, reach = 270;
+        float first = left ? Rim : Edge - reach;
+        paint.Box(first, Foot - high - 8, reach, high, Palette.Panel, 7);
+        paint.Box(first + 3, Foot - high - 5, Mathf.Max((reach - 6) * power, high - 6), high - 6, power > .82f ? Palette.Amber : power > .6f ? Palette.Yellow : Palette.Grass, 4);
+        foreach (float mark in Marks) paint.Box(first + 2 + (reach - 6) * mark, Foot - high - 8, 2, high, Palette.Chalk);
 
-        void Length(float share, Color color) => paint.Box(left ? x : x - lean + (w + lean) * (1 - share), Foot + h + 1, (w + lean) * share, breath - 2, color);
+        void Length(float share, Color color) => paint.Box(left ? from : from - length * share, Foot + 34, Mathf.Max(length * share, bar), bar, color, 2);
     }
 
     // The quick tactics on offer, laid out like the D-pad, or else the latest order.
@@ -160,32 +158,32 @@ internal sealed partial class Hud
         if (controls[t].Offer is Call[] offer)
         {
             const float y = 626, h = 164;
-            paint.Panel(x, y, wide, h, Dark, 20);
+            paint.Box(x, y, wide, h, Palette.Panel, Painter.Round);
             for (int i = 0; i < 4; i++)
             {
-                // Up, left, down, right, each with its key. What is in force stands on lime.
-                float left = i switch { 1 => x, 3 => x + 160, _ => x + 80 }, line = y + (i switch { 0 => 26, 2 => 126, _ => 76 });
+                // Up, left, down, right, each with its key. What is in force stands on green.
+                float left = i switch { 1 => x, 3 => x + 160, _ => x + 80 }, line = y + (i switch { 0 => 28, 2 => 128, _ => 78 });
                 bool on = match.InForce(t, offer[i]);
                 string key = Prompts.Name(controls[t].Bindings[(int)Button.TacticUp + i]);
-                float cap = Math.Max(24, Painter.Width(key, 18, Painter.Figures) + 12), word = Painter.Width(Name(offer[i]), 20) + 14;
-                paint.Box(left + 80 - cap / 2, line - 17, cap, 22, Palette.Paper, 4);
-                if (controls[t].Gamepad) paint.Icon(Way[i], left + 80, line - 6, 17, Palette.Ink);
-                else paint.Text(key, left + 80 - cap / 2, line, 18, Palette.Ink, cap, Painter.Figures);
-                if (on) paint.Box(left + 80 - word / 2, line + 8, word, 24, Palette.Lime);
-                paint.Text(Name(offer[i]), left, line + 27, 20, on ? Palette.Ink : Palette.Paper, 160);
+                float cap = Math.Max(24, Painter.Width(key, 14, Painter.Figures) + 12), word = Painter.Width(Name(offer[i]), 15) + 16;
+                paint.Box(left + 80 - cap / 2, line - 17, cap, 22, Palette.Rail, 5);
+                if (controls[t].Gamepad) paint.Icon(Way[i], left + 80, line - 6, 17, Palette.Chalk);
+                else paint.Text(key, left + 80 - cap / 2, line - 1, 14, Palette.Chalk, cap, Painter.Figures);
+                if (on) paint.Box(left + 80 - word / 2, line + 8, word, 23, Palette.Grass, Painter.Small);
+                paint.Text(Name(offer[i]), left, line + 25, 15, on ? Palette.Coal : Palette.Chalk, 160);
             }
             return;
         }
         float age = (tape.Now + ahead - told[t].At) / 120;
         if (age > 2.6f) return;
         float open = Ease(age * 6) * Ease((2.6f - age) * 4);
-        const float top = 748;
+        const float top = 768;
         if (open < .05f) return;
-        paint.Plate(x, top, wide * open, 40, Dark, 0, 14);
+        paint.Box(x, top, wide * open, 40, Palette.Panel, Painter.Corner);
         if (open < .9f) return;
-        paint.Text(told[t].Text, x + 16, top + 28, 23, Palette.Paper);
+        paint.Text(told[t].Text, x + 16, top + 27, 18, Palette.Chalk);
         for (int i = 0; i < Mentalities.Length; i++)
-            paint.Box(x + wide - 112 + i * 17, top + 17, 13, 7, i <= told[t].Mentality + Match.Boldest ? Palette.Lime : Palette.Rail);
+            paint.Box(x + wide - 100 + i * 17, top + 17, 13, 6, i <= told[t].Mentality + Match.Boldest ? Palette.Grass : Palette.Rail, 3);
     }
 
     // A tired man and who could replace him, on offer whenever the ball is out of play. Two buttons bring him on, without a menu.
@@ -195,9 +193,9 @@ internal sealed partial class Hud
         {
             if (!fixture.Ours(t) || !match.Halted || match.Fresher(t) is not (>= 0 and var id, var bench)) continue;
             string text = $"{fixture.Named(t, match.Lineup(t).Bench[bench].Number)} for {fixture.Player(id)}", key = Prompts.Of("RT+A", controls[t]);
-            float w = Painter.PromptWidth(key, text) + 42, x = t == 0 ? Rim : Edge - w;
-            paint.Plate(x, 748, w, 42, Dark, t == 0 ? 0 : 14, t == 0 ? 14 : 0);
-            paint.Prompt(key, text, x + (t == 0 ? 14 : 28), 769, Palette.Paper);
+            float w = Painter.HintWidth(key, text) + 28, x = t == 0 ? Rim : Edge - w;
+            paint.Box(x, 768, w, 42, Palette.Panel, Painter.Corner);
+            paint.Hint(key, text, x + 14, 789, Palette.Chalk);
         }
     }
 
@@ -227,9 +225,9 @@ internal sealed partial class Hud
         var who = controls[ours ? side : 1 - side];
         const float line = 36, y = Upper + 92;
         float w = 0;
-        foreach (var (key, what) in keys) w = Mathf.Max(w, Painter.PromptWidth(Prompts.Of(key, who), what));
-        paint.Panel(Edge - w - 40, y, w + 40, keys.Length * line + 20, Dark, 20);
-        for (int i = 0; i < keys.Length; i++) paint.Prompt(Prompts.Of(keys[i].Key, who), keys[i].What, Edge - w - 22, y + 10 + (i + .5f) * line, Palette.Paper);
+        foreach (var (key, what) in keys) w = Mathf.Max(w, Painter.HintWidth(Prompts.Of(key, who), what));
+        paint.Box(Edge - w - 32, y, w + 32, keys.Length * line + 20, Palette.Panel, Painter.Corner);
+        for (int i = 0; i < keys.Length; i++) paint.Hint(Prompts.Of(keys[i].Key, who), keys[i].What, Edge - w - 16, y + 10 + (i + .5f) * line, Palette.Chalk);
 
         (string Key, string What)[]? Free() => match.Shooting ? ours ? AtGoal : InWall : match.Crossing && ours ? IntoBox : null;
     }
@@ -237,8 +235,8 @@ internal sealed partial class Hud
     private void Skip()
     {
         string button = controls[fixture.Seat].Gamepad ? "A" : "Enter";
-        float w = Painter.PromptWidth(button, "Skip") + 44;
-        paint.Plate(Edge - w, 816, w, 44, Dark, 14, 0);
-        paint.Prompt(button, "Skip", Edge - w + 28, 838, Palette.Paper);
+        float w = Painter.HintWidth(button, "Skip") + 28;
+        paint.Box(Edge - w, 820, w, 44, Palette.Panel, Painter.Corner);
+        paint.Hint(button, "Skip", Edge - w + 14, 842, Palette.Chalk);
     }
 }

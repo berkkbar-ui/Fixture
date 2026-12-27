@@ -157,7 +157,7 @@ namespace FootballSim
         // Every physical contact with the ball (boot, head, hands) as it happens: tests and the presentation
         // use it to check and to synchronise contact. Not part of the simulation state.
         public event Action<ContactEvent>? Contacted;
-        // Goals, cards and the like, for commentary, sound and pictures. Not part of the simulation state either.
+        // Goals, cards and the like, for sound and pictures. Not part of the simulation state either.
         public event Action<Incident>? Happened;
         void Tell(Moment kind, int player = -1, int other = -1) => Happened?.Invoke(new Incident(Tick, kind, player, other));
         // Ordinary men on both sides, for tests and trials.

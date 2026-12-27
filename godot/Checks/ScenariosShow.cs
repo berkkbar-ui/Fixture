@@ -5,84 +5,46 @@ using System.Collections.Generic;
 using System.Linq;
 using V = System.Numerics.Vector2;
 
-// What surrounds the match: the commentary and the crowd, the cameras, and the pictures at the breaks.
+// What surrounds the match: the crowd, the cameras, and the pictures at the breaks.
 internal sealed partial class Scenarios
 {
-    // Whole matches without pictures: every event is spoken about in time, no sentence is heard twice, and the crowd answers.
+    // Whole matches without pictures: the crowd answers every event, and sings.
     private void Voices()
     {
-        GD.Print("Commentary and crowd");
+        GD.Print("Crowd");
         ulong start = Time.GetTicksMsec();
         const int matches = 6;
-        var commentary = new Commentary(Game) { Level = 0 };
         var crowd = new Crowd(Game) { Level = .01f };
-        var (words, calls) = (new List<(int Tick, string Topic, string Words)>(), new List<(int Tick, string Name)>());
+        var calls = new List<(int Tick, string Name)>();
         Match match = null!;
-        commentary.Said += (topic, line) => words.Add((match.Tick, topic, line));
         crowd.Called += name => calls.Add((match.Tick, name));
-        int events = 0, silent = 0, unanswered = 0, twice = 0, spoken = 0, chants = 0, overlaps = 0;
-        double busy = 0, ticks = 0;
+        int events = 0, unanswered = 0, chants = 0;
         for (uint seed = 1; seed <= matches; seed++)
         {
             var fixture = new Fixture();
             (fixture.Teams[0], fixture.Teams[1]) = (Lineup.Of((int)seed % 4), Lineup.Of((int)seed / 4 % 4));
             match = fixture.Kickoff(seed);
-            words.Clear();
             calls.Clear();
-            commentary.Load(match, fixture);
             crowd.Load(match, fixture);
-            commentary.Welcome();
             var heard = new List<Incident>();
             match.Happened += heard.Add;
             for (int rest = 1200; rest > 0;)
             {
                 if (match.State == Phase.Finished) rest--;
                 match.Step();
-                commentary.Tick();
                 if (match.Tick % 4 == 0) crowd.Update(4 / 120f, 0, match.State == Phase.Play);
-                if (commentary.Speaking) busy++;
-                ticks++;
             }
             foreach (var e in heard)
             {
-                string[]? about = e.Kind switch
-                {
-                    Moment.Goal => ["Goal", "Shout."],
-                    Moment.Yellow => ["Yellow", "Name."],
-                    Moment.Red => ["Red", "Name."],
-                    Moment.Save => ["Save", "SpotSaved", "Shout."],
-                    Moment.Miss => ["Over", "Wide", "SpotMissed", "Name."],
-                    Moment.Penalty => ["Penalty"],
-                    Moment.HalfTime => ["HalfTime"],
-                    Moment.FullTime => ["FullTime"],
-                    _ => null
-                };
-                if (about == null) continue;
+                if (e.Kind is not (Moment.Goal or Moment.Yellow or Moment.Red or Moment.Save or Moment.Miss or Moment.HalfTime or Moment.FullTime)) continue;
                 events++;
-                // Something that matters as much may overtake it, such as a goal from the rebound.
-                bool overtaken = heard.Any(o => o.Tick > e.Tick && o.Tick - e.Tick < 200 && o.Kind is Moment.Goal or Moment.Save or Moment.Miss or Moment.Red or Moment.Penalty or Moment.FullTime);
-                if (words.Any(w => w.Tick >= e.Tick && w.Tick - e.Tick < 480 && about.Any(w.Topic.StartsWith))) { }
-                else if (overtaken) overlaps++;
-                else
-                {
-                    silent++;
-                    GD.Print($"    match {seed}: nothing about {e.Kind} at {e.Tick}, but: {string.Join(" | ", words.Where(w => Math.Abs(w.Tick - e.Tick) < 700).Select(w => $"{w.Tick} {w.Words}"))}");
-                }
-                if (e.Kind != Moment.Penalty && !calls.Any(c => Math.Abs(c.Tick - e.Tick) < 3)) unanswered++;
+                if (!calls.Any(c => Math.Abs(c.Tick - e.Tick) < 3)) unanswered++;
             }
-            twice += words.Where(w => !w.Topic.StartsWith("Name.") && !w.Topic.StartsWith("Shout.")).GroupBy(w => w.Words).Count(g => g.Count() > 1);
-            spoken += words.Count;
             chants += calls.Count(c => c.Name.StartsWith("Chant"));
         }
-        GD.Print($"  {Time.GetTicksMsec() - start} ms");
-        GD.Print($"  {events} events in {matches} matches, {overlaps} overtaken by the next one. {spoken / matches} remarks a match, he speaks {100 * busy / ticks:F0} % of the time. {chants / matches} chants a match");
-        Check(silent == 0, $"every goal, card, save, miss and penalty is spoken about ({silent} missed)");
-        Check(overlaps <= events / 10, "few events are overtaken by the next one");
-        Check(twice == 0, $"no sentence is heard twice in a match ({twice})");
-        Check(unanswered == 0, $"the crowd answers each of them ({unanswered} missed)");
-        Check(busy / ticks is > .2 and < .7, "he neither falls silent nor talks all the time");
+        GD.Print($"  {Time.GetTicksMsec() - start} ms, {events} events and {chants / matches} chants a match in {matches} matches");
+        Check(unanswered == 0, $"the crowd answers every goal, card, save, miss and whistle for a break ({unanswered} missed)");
         Check(chants >= matches * 2, "the stands sing");
-        commentary.Hush();
         crowd.Stop();
     }
 
@@ -136,7 +98,7 @@ internal sealed partial class Scenarios
                 if (m.State == Phase.Finished) rest--;
                 m.Step();
                 audio.Tick();
-                if (m.Tick % 12 == 0 || m.State == Phase.Finished) audio.Update(.1, false, m.State == Phase.Play);
+                if (m.Tick % 12 == 0 || m.State == Phase.Finished) audio.Update(.1, m.State == Phase.Play);
             }
             whistles += heard.GetValueOrDefault("whistle")?.Count ?? 0;
             frames += heard.GetValueOrDefault("metal")?.Count ?? 0;

@@ -596,9 +596,9 @@ namespace FootballSim
         public V PlanDest;
         public Act PlanAct;
         public float PlanPower;
-        // Goalkeeper dive: its direction (none for a jump on the spot), the height the hands go to and how far from his hips.
+        // Goalkeeper dive: its direction (none for a jump on the spot), the height the hands go to and how far they stay from full stretch.
         public V DiveDir;
-        public float DiveH, DiveFar;
+        public float DiveH, DiveShort;
         public int DiveFor = -1000;
         // The backswing begins at most one full wind-up before contact; before that a first-time striker is still
         // running onto the ball (the presentation plays approach strides, then the swing).
@@ -652,7 +652,8 @@ namespace FootballSim
             float speed = Len(Velocity);
             Advance(Dt);
             float spent = .022f * (1 - .28f * Is(Stat.Stamina)) * (Has(Talent.Engine) ? .75f : 1);
-            Fresh = Max(.4f, Fresh - Wear * speed * Dt * (speed > 6 ? 2 : 1));
+            // Standing about costs nothing.
+            Fresh = Max(.4f, Fresh - Wear * speed * Dt * (speed > 6 ? 2 : speed < .3f ? 0 : 1));
             Stamina = Math.Clamp(Stamina + Dt * (speed > 6 ? -spent : speed < 3 ? .014f : .002f), 0, Fresh);
             if (!carrying) Shield = 0;
             Travel();
