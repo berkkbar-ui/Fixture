@@ -63,6 +63,26 @@ Light passes the epidermis, whose melanin absorbs it (1.3 to 6 % of its volume i
 | Passes that arrive | 78.9 % (2016/17) to 83.7 % (2024/25) in the Premier League [17] | 78 % |
 | Passes in a match | 880 to 945 in some 56 minutes of play [17] [18], 16 a minute | 24 a minute, because eight minutes stand for ninety |
 
+## Shots, passes, duels and the clock
+Worked out from the events of all 380 matches of the Premier League 2015/16 and all 64 of the World Cup 2022 [23]. Penalties are left out.
+
+| Shots with the foot, from | 0 to 6 m | 6 to 9 | 9 to 12 | 12 to 15 | 15 to 18 | 18 to 22 | 22 to 30 | 30 to 45 |
+|---|---|---|---|---|---|---|---|---|
+| On target, of all | 60 % | 48 % | 41 % | 37 % | 32 % | 26 % | 26 % | 24 % |
+| Saved, of those on target | 26 % | 44 % | 58 % | 67 % | 77 % | 85 % | 90 % | 91 % |
+| The same with nobody between the ball and the goal | 24 % | 44 % | 62 % | 70 % | 80 % | 87 % | 92 % | 95 % |
+
+The standard error is 1 to 4 percentage points. Of all shots on target, headers too, 70.8 % are saved in the league and 68.7 % at the World Cup. Headers on target: 40 % within 6 m, 61 % from 6 to 9 m, 77 % from 9 to 12 m.
+
+| | Premier League | World Cup |
+|---|---|---|
+| Mean speed of a pass along the ground over 10 to 15 m, 15 to 20 m, 20 to 30 m (median) | 10.8, 12.3, 13.6 m/s | 10.9, 12.6, 14.3 m/s |
+| Passes along the ground that arrive | 91.2 % | 92.9 % |
+| Tackles that succeed | 60 % | 59 % |
+| Fouls that bring a card | 11.2 % | 10.4 % |
+| Time added to the first and the second half | 2.0 and 4.4 min | 4.0 and 7.4 min |
+| From the ball going out to the kick (median): throw-in, corner, goal kick | 13, 27, 28 s | 13, 33, 25 s |
+
 ## Television
 - 42 cameras at the World Cup of 2022, eight of them for slow and four for very slow motion [4] [19]. The director of its final wants fewer cuts away from the main camera, because
   the picture is sharp enough to see the players, and often one slow replay is enough [20]. Ours cuts only when play stops.
@@ -95,3 +115,4 @@ on a ball from an official source: the known archives are blocked from here.
 20. SVG Europe, [Laurent Lachand on directing the final](https://www.sportsvideo.org/2022/12/15/live-from-fifa-world-cup-in-conversation-with-world-cup-final-director-laurent-lachand/)
 21. UEFA, [Stadium Lighting Guide 2023, colour temperature](https://documents.uefa.com/r/UEFA-Stadium-Lighting-Guide-2023-2023/Colour-temperature-Online)
 22. Gordon et al., 2012 Anthropometric Survey of U.S. Army Personnel, NATICK/TR-15/007, 2014: men
+23. StatsBomb, [Open Data](https://github.com/statsbomb/open-data), free for research with the source named: competition 2, season 27 and competition 43, season 106.
