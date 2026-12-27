@@ -26,7 +26,8 @@ The owner's list: computer, tackling, keepers, dribbling, passing, physics, floa
   second to drop, and the programmed attacker of the scenario `Networked` shoots from 18 m instead of 26, because a match without a goal has no replay to look at.
 - **A substitute and the picture**: drawing him, also in a replay, wiped what `Athlete.Memory` held of the man on the pitch, so that the tape of an online match differed. `Tape.Load` clears it now, once a match.
 - **Not checked for this version, at the owner's word**: the Mac (`mac.yml`), matches between two machines (`epic.yml`) and the first touch on film.
-- Seen once in a Build and not again in four runs: "Handle is not initialized" while the game was started and closed several times.
+- "Handle is not initialized", seen in two Builds: Godot 4.8 loaded a body or head while .NET threw its old copy away. `Athlete.Model` keeps them loaded.
+- **Arms** make room for the two nearest men and not only one, since two defenders close in at once: inside somebody in 1.73 of 1000 pictures (limit 2; 2.36 before).
 - **Menus**: every page and the match display like the home screen. **Commentary** is gone at the owner's word. **Sounds** are recordings with several takes; the whistle is still computed, and nobody has listened: they were judged by their spectra.
 
 ## 0.4.1 (26 December 2026, released; branch `claude/upbeat-ritchie-6peucm`)

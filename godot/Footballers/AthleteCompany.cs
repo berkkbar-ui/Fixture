@@ -4,7 +4,7 @@ using FootballSim;
 // Whoever is next to him: an arm around a team-mate in joy, and room for the elbows of everybody else.
 internal sealed partial class Athlete
 {
-    private Athlete? next;    // whoever is nearest to him, and how far away
+    private Athlete? next, second;    // the two who are nearest to him, and how far away the first is
     private float distance;
     private bool glad;
     private readonly float[] clasp = new float[2];      // how far each hand is on a team-mate's shoulder, and where that is
@@ -13,11 +13,13 @@ internal sealed partial class Athlete
 
     private void Meet(Athlete[] all)
     {
-        (next, distance) = (null, 9);
+        (next, second, distance) = (null, null, 9);
+        float further = 9;
         foreach (var other in all)
         {
             float gap = other == this || !other.body.Visible ? 9 : other.body.Position.DistanceTo(body.Position);
-            if (gap < distance) (next, distance) = (other, gap);
+            if (gap < distance) (second, further, next, distance) = (next, distance, other, gap);
+            else if (gap < further) (second, further) = (other, gap);
         }
     }
 
@@ -41,30 +43,41 @@ internal sealed partial class Athlete
         }
     }
 
-    // No arm goes through the man beside him: where it would, it gives way to the surface of his trunk, as softly as an arm that is pushed.
+    // No arm goes through the men beside him: where it would, it gives way to the surface of a trunk, as softly as an arm that is pushed.
     private void MakeRoom(float dt, bool jump)
     {
-        const float thick = .26f;
-        bool close = next != null && distance < 1.4f;
-        var trunk = close ? next!.Trunk : default;
-        Vector3 low = body.ToLocal(trunk.Low), up = body.ToLocal(trunk.High) - low;
         for (int j = 0; j < 2; j++)
         {
-            var push = Vector3.Zero;
-            for (float part = .25f; part <= 1 && close; part += .25f)
-            {
-                var at = rig.At[Bone.Fore(j)].Lerp(rig.PalmAt(j), part);
-                float along = (at - low).Dot(up) / up.LengthSquared();
-                var off = at - low - up * along;
-                float gap = off.Length(), inside = (thick - gap) * Ease(-.15f, .05f, along) * Ease(1.25f, 1.05f, along);
-                // Halfway up the forearm the hand has to move further to make the same room.
-                inside /= Mathf.Max(part, .5f);
-                if (inside > push.Length()) push = (gap > .01f ? off / gap : -low.Normalized()) * inside;
-            }
+            var push = Away(next, j);
+            var other = Away(second, j);
+            // Between two men he gives way to the one he is deeper in, and to the other as far as that does not undo it.
+            if (other.LengthSquared() > push.LengthSquared()) (push, other) = (other, push);
+            if (push != Vector3.Zero) push += other - push.Normalized() * Mathf.Min(0, other.Dot(push.Normalized()));
             if (jump) (room[j], roomRate[j]) = (push, Vector3.Zero);
             else Spring(ref room[j], ref roomRate[j], push, 22, dt);
             float deep = room[j].Length();
             if (deep > .0005f) rig.ReachHand(j, rig.At[Bone.Hand(j)] + room[j], Ease(0, .12f, deep));
         }
+    }
+
+    // How far a hand has to move for the forearm to stay out of somebody's trunk.
+    private Vector3 Away(Athlete? man, int j)
+    {
+        // Half a trunk and an arm, in metres, and some more because the arm of a runner swings on while it gives way. By feel.
+        const float thick = .3f;
+        if (man == null || man.body.Position.DistanceTo(body.Position) >= 1.4f) return default;
+        var trunk = man.Trunk;
+        Vector3 low = body.ToLocal(trunk.Low), up = body.ToLocal(trunk.High) - low, push = default;
+        for (float part = .25f; part <= 1; part += .25f)
+        {
+            var at = rig.At[Bone.Fore(j)].Lerp(rig.PalmAt(j), part);
+            float along = (at - low).Dot(up) / up.LengthSquared();
+            var off = at - low - up * along;
+            float gap = off.Length(), inside = (thick - gap) * Ease(-.15f, .05f, along) * Ease(1.25f, 1.05f, along);
+            // Halfway up the forearm the hand has to move further to make the same room.
+            inside /= Mathf.Max(part, .5f);
+            if (inside > push.Length()) push = (gap > .01f ? off / gap : -low.Normalized()) * inside;
+        }
+        return push;
     }
 }

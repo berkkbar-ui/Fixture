@@ -1,6 +1,7 @@
 using Godot;
 using FootballSim;
 using System;
+using System.Collections.Generic;
 
 // Beside the pitch: the colour of jacket and trousers and that of the shoulders, whose crest is on the chest, and whether he is the coach.
 internal sealed record Tracksuit(Color Cloth, Color Yoke, int Side, bool Coach);
@@ -73,6 +74,14 @@ internal sealed partial class Athlete
         return best;
     }
 
+    // Bodies and heads stay loaded once somebody has worn them. Loading one again while .NET throws its old copy away fails: "Handle is not initialized" (Godot 4.8).
+    private static readonly Dictionary<string, PackedScene> models = [];
+    private static Node3D Model(string name)
+    {
+        if (!models.TryGetValue(name, out var scene)) models[name] = scene = GD.Load<PackedScene>($"res://models/{name}.glb");
+        return scene.Instantiate<Node3D>();
+    }
+
     private void Assemble(int newBuild, int newFace)
     {
         if (build == newBuild && face == newFace) return;
@@ -82,12 +91,12 @@ internal sealed partial class Athlete
             body.RemoveChild(model);
             model.QueueFree();
         }
-        model = GD.Load<PackedScene>($"res://models/Body{build}.glb").Instantiate<Node3D>();
+        model = Model($"Body{build}");
         body.AddChild(model);
         mesh = (MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0];
         // The rig measures itself, so contacts stay exact whatever his size.
         rig = new Rig(model);
-        head = Attach(GD.Load<PackedScene>($"res://models/Head{face}.glb").Instantiate<Node3D>(), rig.Skeleton);
+        head = Attach(Model($"Head{face}"), rig.Skeleton);
         // Dives and jumps leave the box of the rest pose.
         mesh.CustomAabb = head.CustomAabb = new Aabb(new(-1.6f, -.2f, -1.6f), new(3.2f, 3, 3.2f));
         (slots, headSlots) = (Slots(mesh), Slots(head));
