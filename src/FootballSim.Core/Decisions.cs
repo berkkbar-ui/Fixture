@@ -151,17 +151,17 @@ namespace FootballSim
             }
             float rate = (.008f + .003f * Grade(p.Team)) * (1 + .85f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
-            rate *= carrier.P.X * Direction(carrier.Team) > 25 ? 6 : 1.6f;
+            rate *= carrier.P.X * Direction(carrier.Team) > 25 ? 6 : .8f;
             // The better his chances the sooner, and the longer he has waited the less he asks for. Twice to eight times a second he makes up his mind.
             // Somebody who stands and hides the ball gives him no better chance by being waited for: he pokes at it round the body.
-            float bored = Impatience(p.Team), ask = .62f - .4f * Max(standing, .5f * bored) - .15f * standing * bored;
+            float bored = Impatience(p.Team), ask = .46f - .4f * Max(standing, .5f * bored) - .15f * standing * bored;
             bool open = exposed > .52f || carrier.Shield < .2f && V.Dot(p.P - carrier.P, carrier.Face) > .3f;
-            // One who runs past him is out of reach in a moment.
+            // One who runs past him is out of reach in a moment, so for him he takes a longer step.
             bool past = Across(carrier) > 3.5f && V.Dot(p.P - carrier.P, carrier.Velocity) > 0;
             if (standing > 0) rate = Max(rate, standing * (.016f + .013f * Grade(p.Team)));
-            if ((chasing || p.Id == sides[p.Team].Cover) && Dist(p.P + p.Velocity * soon, bp) < 1.2f
+            if ((chasing || p.Id == sides[p.Team].Cover) && Dist(p.P + p.Velocity * soon, bp) < (past ? 1.28f : 1.2f)
                 && (open || standing > 0 && Duel(p, carrier) > ask)
-                && Rand() < rate * (exposed > .7f ? 6 : past ? 8 : 1))
+                && Rand() < rate * (exposed > .7f ? 6 : past ? 60 : 1))
             {
                 c.Action = Act.Tackle;
                 c.Sprint = false;

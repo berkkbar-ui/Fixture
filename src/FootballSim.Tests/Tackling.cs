@@ -133,7 +133,7 @@ public class Tackling(ITestOutputHelper log)
     }
 
     // A person who runs at the ball and presses when he is there. Before: 63 % from the front and 26 % through the other one's back, 65 % of what he won was still his
-    // side's after two seconds, 9 fouls a match, and two of three fouls were booked. In real matches 60 % of tackles succeed and 11 % of fouls are booked (docs/realism.md).
+    // side's after two seconds, 9 fouls a match, and two of three fouls were booked.
     [Fact]
     public void AngleAndMomentDecideATackleWhatIsWonStaysWonAndOnlyDangerIsBooked()
     {

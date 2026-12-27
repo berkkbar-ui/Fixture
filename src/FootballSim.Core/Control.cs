@@ -126,7 +126,7 @@ namespace FootballSim
         // Shielding on the spot he puts his body between the nearest opponent and the ball.
         void TurnAway(Player p, V move)
         {
-            var foe = Nearest(p, 2.2f);
+            var foe = Nearest(p, 3.2f);
             if (foe == null || Len(move) > .35f) return;
             V away = Unit(p.P - foe.P);
             // Half turned, so that he leans on him with a shoulder.
@@ -203,7 +203,7 @@ namespace FootballSim
             V heading = moving ? want : speed > .5f ? Unit(p.Velocity) : p.Face;
             // Shielding on the spot the ball goes to the far side of the body.
             bool guard = false;
-            if (order.Jockey && Len(order.Move) < .35f && Nearest(p, 2.2f) is Player foe) (guard, heading) = (true, Unit(p.P - foe.P));
+            if (order.Jockey && Len(order.Move) < .35f && Nearest(p, 3.2f) is Player foe) (guard, heading) = (true, Unit(p.P - foe.P));
             // Never dribble into your own goal mouth: near your own line the touch goes across.
             int own = -Direction(p.Team);
             if (p.P.X * own > End - 8 && Abs(p.P.Y) < 12 && heading.X * own > .3f)

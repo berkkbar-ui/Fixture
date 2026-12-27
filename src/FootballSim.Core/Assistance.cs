@@ -13,6 +13,12 @@ namespace FootballSim
         bool InStickLine(int id, V aim, Assist assist) =>
             assist != Assist.Semi || aim == default || V.Dot(Unit(Players[id].P - Ball.P), Unit(aim)) >= .93f;
 
+        // Whether somebody at the buttons can mean this man: he stands within 60 degrees of where the stick points and not many times as far away as the button was
+        // held for. If not, he is only the nearest guess. The ball then goes where the stick points and as far as the button says, and he may run for it. Before,
+        // a tap towards an empty side was hit at a man 30 m away, at 23 m/s, and ran across the pitch when he did not get it.
+        bool Meant(Player p, Player q, bool air) =>
+            p.KickAim == default || V.Dot(Unit(q.P - Ball.P), Unit(p.KickAim)) >= .5f && Dist(q.P, Ball.P) < 10 + 2 * ((air ? 14 : 6) + 30 * p.KickPower);
+
         // Where a man on the move and a pass played to him now meet. Semi-assisted passes lead him only a little. Assisted ones go to his feet or a good
         // step to either side of them, wherever an opponent has the longest way.
         V Meeting(Player p, Player q, bool air)
@@ -96,20 +102,22 @@ namespace FootballSim
         {
             int dir = Direction(p.Team);
             V run = Unit(q.Velocity + new V(dir * 3.5f, 0)), best = q.P + run * 5;
-            float most = float.MinValue;
+            float value, top = float.MinValue;
             pace = Launch(Dist(Ball.P, best), 5);
+            // How far ahead of him, in metres, by feel: a tap goes just in front of him, and only a long hold or a long ball far into space.
+            float most = 5 + .3f * Dist(Ball.P, q.P) + 9 * p.KickPower;
             for (int far = 0; far < 6; far++)
                 for (int side = -1; side <= 1; side++)
                 {
-                    V spot = q.P + Rotate(run, side * .4f) * (2 + 2.5f * far);
+                    V spot = q.P + Rotate(run, side * .4f) * Min(2 + 2.5f * far, most);
                     if (spot.X * dir > End - 4 || Abs(spot.Y) > Side - 1.5f) continue;
                     float d = Dist(Ball.P, spot);
                     for (int fast = 0; fast < 3; fast++)
                     {
                         float launch = Launch(d, 3 + 1.75f * fast);
                         if (!Meets(q, Unit(spot - Ball.P), launch, out V where, out float when, out float speed)) continue;
-                        float value = PassSafety(p, where, launch, false, q.Id) + .25f * Ahead(q, where, when) - .2f * Max(0, speed - Easy) + 1.2f * Threat(where, p.Team) + .012f * far * (1 + 2 * p.KickPower);
-                        if (value > most) (most, best, pace) = (value, spot, launch);
+                        value = PassSafety(p, where, launch, false, q.Id) + .9f * Ahead(q, where, when) - .2f * Max(0, speed - Easy) + 1.2f * Threat(where, p.Team) + .012f * far * (1 + 2 * p.KickPower);
+                        if (value > top) (top, best, pace) = (value, spot, launch);
                     }
                 }
             return best;

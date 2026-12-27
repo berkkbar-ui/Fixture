@@ -4,24 +4,27 @@ Written so that a fresh session can go on from this file and AGENTS.md alone. Ev
 
 ## 0.4.2 (27 December 2026, not merged, not released; branch `claude/exciting-tesla-149alk`)
 The owner's list: computer, tackling, keepers, dribbling, passing, physics, floating ball, animation, pace, menus, sound, collar. Before is 0.4.1, after is this branch. Results of matches change, so
-`Netplay.Protocol` is 12 and 0.4.1 cannot play this version online.
+`Netplay.Protocol` is 13 and 0.4.1 cannot play this version online.
 - **Computer**: an idle carrier is challenged within 2 s in 66, 84, 84, 91 % of cases from Beginner to World Class (was 24, 30, 34, 30); interceptions of the passes it could reach 56, 62, 70, 76 % (was 43, 47, 38, 37).
   Looking two passes ahead was measured at 51 % of the expected goals against a side that does not, which is no difference.
 - **Tackling**: from the front 72 to 82 % won (58 to 67), from behind 21 to 33 % (24 to 28), ball kept afterwards 70 to 75 % (60 to 68), 3.4 to 4.8 fouls a match (7.4 to 9.5), 16 to 27 % of them booked (64 to 71).
 - **Referee**: of 1200 halves 9 end with a shot in the air and 1 during an attack (was 5 and 48 of 240). Play stands still for 1.4 s after a foul, 1.5 s after offside and 3.5 s for a card.
-- **Keepers**: save rates by distance from StatsBomb's open data (docs/realism.md). Its terms ask for the name and the logo wherever numbers from it are shown: the owner has to decide on the logo.
+- **Keepers**: a Professional saves 72, 82 and 85 % from 12, 16 and 20 m, Beginner 33, 52, 59, World Class 86, 94, 94. They were tuned to the events of real matches in an open data set whose terms ask for its owner's
+  logo wherever numbers from it are shown. The owner wants nobody else's logo, so docs/realism.md no longer shows them and names other sources.
 - **Dribbling**: turn of 90 degrees at a jog .98, .86, .78 s for men of 60, 75, 90 (was 1.52, 1.32, .83), at a sprint about 1.0 s (was 1.43 or never), 180 degrees at a sprint 1.2 s.
 - **Passing** with a keyboard: to the man who was meant 82 % on the ground (76), 70 % through (66), 59 % chipped (45), 57 % loft (53); they arrive with 10.2 m/s (8.3); the kick comes 15 ticks after the button (19).
-  A flatter lob would reach 64 % but breaks a limit of `Flight`: the owner's choice.
+  A pass towards nobody goes as far as the button was held, 12 to 35 m; it used to be hit at some man 30 m away and ran 52 to 57 m. A flatter lob would reach 64 % instead of 55, but it comes in at 10.7 m/s and
+  `Assistance.WhatArrivesIsNoHarderToControl` wants less than 9, a number from the old game and not from football. No test of `Flight` is against it: these notes were wrong about that.
+- **Shooting**: an empty goal is hit 96 to 99 times of 100 from 8 to 19 m (68 to 76). Who takes a pass without an order takes it away from the nearest opponent and holds it there for a second and a half.
 - **Floating ball**: nothing moves the ball but a contact. No jump above .13 m along the ground or .07 m in height (was .78 and 1.1 m). The boot meets it within 3 cm in the picture.
 - **Animation**: a foot planted outside the turn, lean and push-off for every sharp turn (`Player.Cut`, `Athlete.TrackCut`). Made in code from the clips that exist. **No new clips** for first touches, tackles and keepers.
   Joints snap 9 times a player and minute (limit 10; 17 before the turns were drawn). Forcing the stride onto the planted foot within a few ticks made it 295 and broke dribbling and passing: steps only hurry a little.
 - **Restarts**: goal kick 2.3 s after it is given (3.0), free kick far from goal 2.0 (2.9), throw-in 2.8 (3.1), corner 5.0 (5.2).
 - **Balance** (GitHub, 600 matches each): .86, 1.19, 1.49 and 1.86 goals at 3, 4, 5 and 6 minutes a half; clubs 48.5 to 52.1 % of the goals. Against 75, a team of 85 had 75.8 %, over the limit of 75, so
   interceptions and aggression weigh a little less since then.
-- **Tests that fail and wait for the owner**: `Assistance.WhatArrivesIsNoHarderToControl` (through and loft: passes are faster, 78 and 83 % stay at his feet, the test wants 84), `Flight.TurfPassesTheRollAndTheReboundTest`
-  (2.6 m where it wants 4 to 10), `Moves.AKeeperPutsTheBallDownToPlayOn` (wants the ball on the grass one tick after the button, which is a jump in height), `Refereeing.TheWhistleForTheEndOfAHalfWaitsForTheRightMoment`
-  (in its one match the shot now misses by chance), `Tackling.TakingAManOn` (a lone defender wins the ball from a man who runs straight at him 122 times of 240, it wants 72 to 110, and from one who goes round him 26 times, it wants 34 to 66).
+- **Tests that fail and wait for the owner**: `Flight.TurfPassesTheRollAndTheReboundTest` starts with a ball that does not turn, which slides and stops after 2.6 m; one that comes off a ramp turns already and rolls
+  4 to 10 m as FIFA wants (`ABallThatIsAlreadyTurningRollsOnAsFarAsOnGoodTurf`). `Moves.AKeeperPutsTheBallDownToPlayOn` wants the ball on the grass one tick after the button, which is a jump of a metre. Both need
+  a change to the test itself. The other four that failed pass again through changes to the game.
 - Seen once in a Build and not again in four runs: "Handle is not initialized" while the game was started and closed several times.
 - **Menus**: every page and the match display like the home screen. **Commentary** is gone at the owner's word. **Sounds** are recordings with several takes; the whistle is still computed, and nobody has listened: they were judged by their spectra.
 

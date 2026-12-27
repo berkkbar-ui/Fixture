@@ -40,8 +40,7 @@ public class Keeping(ITestOutputHelper log)
         Assert.InRange(saved, 1, dives - 1);
     }
 
-    // Real keepers stop 62, 70, 80 and 87 % of the shots on target that come from somebody's foot with nobody in the way from 9-12, 12-15, 15-18 and 18-22 m
-    // (docs/realism.md). Professional is that level. Before: 12 % from 12 m and 77 % from 16 m, and from 20 m 77 to 80 % on every level.
+    // Real keepers stop some 60 % of the shots on target from inside their area and 85 % of those from outside (docs/realism.md). Professional is that level. Before: 12 % from 12 m and 77 % from 16 m, and from 20 m 77 to 80 % on every level.
     [Fact]
     public void KeepersStopWhatRealOnesStopAndLessOnALowerLevel()
     {

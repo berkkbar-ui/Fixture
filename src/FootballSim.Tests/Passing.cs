@@ -91,4 +91,40 @@ public class Passing(ITestOutputHelper log)
         Assert.Equal(-1, m.PreviewTarget(9, V.UnitX, 1, Assist.Manual));
         Assert.True(m.PreviewTarget(9, V.UnitX, .3f, Assist.Assisted) >= 0);
     }
+
+    // Before: whatever the hold, a pass towards a side where nobody stands was hit at the nearest man of all, 30 m away, and ran 52 to 57 m.
+    [Theory]
+    [InlineData(Act.Pass, .1f, 16)]
+    [InlineData(Act.Pass, 1, 40)]
+    [InlineData(Act.Through, .1f, 16)]
+    [InlineData(Act.Through, 1, 40)]
+    public void APassTowardsNobodyGoesAsFarAsTheButtonWasHeld(Act act, float hold, float most)
+    {
+        var m = Carrier(5, new V(-30, 0));
+        foreach (var p in m.Players) if (p.Id != 9) p.P = new V(p.Id - 50, p.Id < 11 ? 33 : -33);
+        for (int i = 0; i < 60 && m.Carrier == 9; i++) m.Step(new Command { Action = i == 0 ? act : Act.None, Power = hold, Move = V.UnitX }, new Command());
+        Assert.Equal(-1, m.Carrier);
+        var (ball, from) = (m.Ball, m.Ball.P);
+        for (int i = 0; i < 2400; i++) ball.Step();
+        log.WriteLine($"{act} held {hold}: {m.Ball.Velocity.Length():F1} m/s, lies still after {V.Distance(ball.P, from):F0} m");
+        Assert.InRange(V.Distance(ball.P, from), 8, most);
+        Assert.True((ball.P - from).X > .9f * V.Distance(ball.P, from), "it goes where the stick points");
+    }
+
+    // Before: one shot in four went wide, because he aimed beside the post whoever stood in the goal.
+    [Fact]
+    public void AnEmptyGoalIsHardlyEverMissed()
+    {
+        int scored = 0;
+        for (int i = 0; i < 100; i++)
+        {
+            var m = Scene(i, 40, 0);
+            m.Players[11].P = new V(51, 20);
+            m.GiveBall(9);
+            for (int k = 0; k < 240 && m.State == Phase.Play; k++) m.Step(new Command { Action = k == 0 ? Act.Shoot : Act.None, Power = .5f }, new Command());
+            if (m.State == Phase.Goal) scored++;
+        }
+        log.WriteLine($"{scored} of 100 from 12 m");
+        Assert.True(scored >= 92);
+    }
 }

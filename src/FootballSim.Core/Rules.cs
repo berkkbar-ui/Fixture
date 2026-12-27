@@ -46,7 +46,7 @@ namespace FootballSim
         // Denying an obvious goal-scoring opportunity is a sending-off, or a caution where the penalty restores it or play goes on. Stopping a promising
         // attack is a caution, and so is the fourth foul of one man.
         // Metres a second at which one man runs into the other: a man standing still who is run down at a jog from behind (5.4 m/s) is well above the first.
-        const float RecklessBehind = 3.8f, RecklessAhead = 6.9f, Violent = 6.8f;
+        const float RecklessBehind = 4.25f, RecklessAhead = 6.9f, Violent = 6.8f;
         const int Persistent = 4;
 
         // Ticks that play stands still: the whistle and the arm for a foul, the assistant's flag as well for offside, and longer while somebody is booked.

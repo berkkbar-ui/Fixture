@@ -218,8 +218,8 @@ namespace FootballSim
         public const float Mass = .43f;
         // Half the air's density times the ball's cross-section, by its mass: 1/m.
         const float Air = .053f;
-        // Grass. Friction where the ball slips on it, without unit: no source gives it for a kicked football; with 0.42 passes along the ground cover 10 to 30 m as
-        // fast as those of real matches do (docs/realism.md), and what other balls have on turf lies between 0.3 and 0.6. Rolling resistance in m/s²: FIFA's test
+        // Grass. Friction where the ball slips on it, without unit: no source gives it for a kicked football, so 0.42 is by
+        // feel, and what other balls have on turf lies between 0.3 and 0.6. Rolling resistance in m/s²: FIFA's test
         // lets a ball that rolls down from one metre stop after 4 to 10 m, which leaves 0.6 to 1.4 beside the drag.
         const float Slide = .42f, Resistance = 1.15f;
 

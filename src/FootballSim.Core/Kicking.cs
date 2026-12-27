@@ -407,7 +407,12 @@ namespace FootballSim
             var keeper = Players[(1 - p.Team) * 11];
             // Assisted, he leaves himself a little more room inside the post.
             float corner = p.KickHuman && p.KickAssist == Assist.Assisted ? 2.85f : 3.05f;
-            if (p.KickHuman && Abs(p.KickAim.Y) > .15f) return Math.Clamp(p.KickAim.Y * 1.25f, -1, 1) * corner;
+            // Nobody aims beside the post when the goalkeeper is nowhere near: from three metres beside the way to the goal on he goes for less of the corner,
+            // from seven on hardly for any of it, unless the stick says so. By feel. Before, an empty goal was missed from 12 m one time in four.
+            float along = Math.Clamp(V.Dot(keeper.P - Ball.P, toGoal) / (distance * distance), 0, 1), beside = Dist(keeper.P, Ball.P + toGoal * along);
+            bool told = p.KickHuman && Abs(p.KickAim.Y) > .15f;
+            corner *= 1 - (told ? .2f : .65f) * Math.Clamp((beside - 3) / 4, 0, 1);
+            if (told) return Math.Clamp(p.KickAim.Y * 1.25f, -1, 1) * corner;
             float aim = keeper.P.Y - Ball.P.Y * .12f > 0 ? -corner : corner;
             if (p.KickHuman || kind == Kick.Header) return aim;
             // Compare shooting corridors at the predicted time of interception.
@@ -475,8 +480,11 @@ namespace FootballSim
             V delta = new V(Math.Clamp(dest.X, -End + .5f, End - .5f), Math.Clamp(dest.Y, -Side + .5f, Side - .5f)) - Ball.P;
             float d = Len(delta), feel = Passer(p, kind, d);
             composure *= Player.Rate(feel);
-            float residual = kind == Kick.Through ? 5.5f + 3 * (human ? p.KickPower : .5f) : 6.5f + (human ? 3 * p.KickPower + (p.KickAssist == Assist.Assisted ? 1.2f : 0) : 2);
-            if (p.KickStyle == Style.Driven && !air) residual += kind == Kick.Through ? 2.5f : 5;
+            // How fast it still is when it gets there, in m/s, by feel: a short pass is played softer than a long one, and one into empty space runs out soon after.
+            // What nobody stops goes on for about 1.5 m for each of them.
+            float hold = human ? p.KickPower : .5f;
+            float residual = id < 0 && human ? Runs : kind == Kick.Through ? 4.5f + 2 * hold : 5.4f + .13f * Min(d, 20) + 2 * hold;
+            if (p.KickStyle == Style.Driven && !air) residual += kind == Kick.Through ? 2 : 3;
             float launch = kind switch
             {
                 Kick.Throw => Max(7, Sqrt(d * Gravity * .9f)),
@@ -491,6 +499,8 @@ namespace FootballSim
             // Assisted, the outside of the boot and the heel help a little further round.
             float widest = human && p.KickAssist == Assist.Assisted ? 1.6f : 1.3f;
             bool boot = kind is not (Kick.Throw or Kick.Punt) && delta.LengthSquared() > .01f;
+            // Whoever stands further round than that does not get it, so it is only laid off as far as the button was held, not hit across the pitch.
+            if (boot && human && !air && Abs(Turn(p.Face, delta)) > widest + .1f) launch = Min(launch, Launch(6 + 26 * p.KickPower, Runs));
             if (boot && Abs(Turn(p.Face, delta)) > widest) composure *= .8f;
             float err = (Rand() + Rand() - 1) * (.13f + .6f * (1 - composure)) * (human ? p.KickAssist == Assist.Assisted ? .32f : .45f : 1) * (air ? 1.8f : 1);
             if (p.KickStyle is Style.Driven or Style.Power) err *= 1.35f;
@@ -546,6 +556,9 @@ namespace FootballSim
             p.PlanTarget = -1;
         }
 
+        // Metres a second that a ball played into space still has where it was sent: it lies still some four metres further on.
+        const float Runs = 3;
+
         // Where a pass is meant to go, and to whom (-1 when it is played into space). pace: how fast it has to leave the boot for that, or 0 if that is up to the kind of kick.
         V Destination(Player p, Kick kind, out int id, out float pace)
         {
@@ -571,7 +584,10 @@ namespace FootballSim
             if (id >= 0 && human && !InStickLine(id, p.KickAim, p.KickAssist)) id = -1;
             // The through-ball button throws in exactly where the stick points.
             if (kind == Kick.Throw && human && p.KickAct == Act.Through) id = -1;
-            if (id >= 0)
+            float reach = kind == Kick.Throw ? 8 + 16 * p.KickPower : kind == Kick.Punt ? 55 : air ? 16 + 26 * p.KickPower : 6 + 26 * p.KickPower;
+            bool space = human && kind is (Kick.Pass or Kick.Through or Kick.Loft) && id >= 0 && !Meant(p, Players[id], air);
+            if (space && !air) pace = Launch(reach, p.KickStyle == Style.Driven ? 2 * Runs : Runs);
+            if (id >= 0 && !space)
             {
                 var q = Players[id];
                 if (kind == Kick.Cross) return new V(dir * 44, Math.Clamp(q.P.Y, -6, 6));
@@ -583,7 +599,6 @@ namespace FootballSim
             }
             if (kind == Kick.Cross) return new V(dir * 44, Ball.P.Y * .2f);
             // Pass into space along the stick: the hold sets the distance.
-            float reach = kind == Kick.Throw ? 8 + 16 * p.KickPower : kind == Kick.Punt ? 55 : air ? 18 + 32 * p.KickPower : 6 + 30 * p.KickPower;
             return Ball.P + aim * reach;
         }
 

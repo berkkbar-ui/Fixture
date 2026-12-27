@@ -132,7 +132,8 @@ namespace FootballSim
             float pressure = Max(0, 1 - Space(p.Team, p.P) / 4);
             V intent = human ? cmd.Move : FirstTouchDirection(p);
             bool push = intent.LengthSquared() > .1f;
-            V along = push ? Unit(intent) : p.Face;
+            // Without a word from the buttons he takes it to the side where the nearest opponent is not.
+            V along = push ? Unit(intent) : Nearest(p, 3.2f) is Player foe ? Unit(p.Face + Unit(p.P - foe.P)) : p.Face;
             float quality = Math.Clamp((p.Rate(Stat.BallControl) + .05f * p.Is(Stat.BallControl)) * (1 - (.45f - .1f * p.Is(Stat.Composure)) * pressure) * (1 - Max(0, speed - 10) / 30) * (Ball.H > .5f ? .85f : 1), worst, 1);
             // Left dead at his feet, or pushed as far ahead as he can follow: further at a sprint than from standing.
             bool sprint = human && cmd.Sprint;

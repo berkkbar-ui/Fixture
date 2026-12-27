@@ -6,9 +6,10 @@
 - The computer closes you down, tackles, doubles up and cuts out passes, more so at every level up.
 - Tackles from the front win the ball more often and leave it at your feet. There are fewer fouls and far fewer cards.
 - The referee does not blow while a shot is in the air or an attack is on, and play really stops for a foul, an offside and a card.
-- Keepers save as many shots from each distance as real ones do, and more at higher levels.
+- Keepers save about as many shots from inside and outside their area as real ones do, and more at higher levels.
 - Sharp turns with a planted foot, at a jog and at a sprint. Good dribblers turn clearly faster than poor ones.
-- Passes go to the man you mean more often, travel faster and leave the foot sooner after the button.
+- Passes go to the man you mean more often, travel faster and leave the foot sooner after the button. A pass that finds nobody runs out where you sent it and not across the pitch.
+- An empty goal is no longer missed from close range, and who takes a pass takes it away from his opponent.
 - The ball slides, then rolls, and only moves when something touches it: the body goes to the ball.
 - Goal kicks, throw-ins and free kicks far from goal are taken sooner.
 - Results are not those of 0.4.1 with the same buttons, and both players of an online match need the same version.
