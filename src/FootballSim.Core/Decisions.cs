@@ -149,7 +149,7 @@ namespace FootballSim
                 if (Dist(p.P + p.Velocity * soon, bp) < 1.15f && carrier.KickStrike - Tick > Lunge) (c.Action, c.Sprint) = (Act.Tackle, false);
                 return c;
             }
-            float rate = (.008f + .003f * Grade(p.Team)) * (1 + .7f * p.Is(Stat.Aggression));
+            float rate = (.008f + .003f * Grade(p.Team)) * (1 + .95f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             rate *= carrier.P.X * Direction(carrier.Team) > 25 ? 6 : 1.6f;
             // The better his chances the sooner, and the longer he has waited the less he asks for. Twice to eight times a second he makes up his mind.
@@ -167,12 +167,12 @@ namespace FootballSim
                 c.Sprint = false;
                 return c;
             }
-            if (Smothers(p, carrier, out V across) && Rand() < .24f + .12f * Grade(p.Team) + .14f * p.Is(Stat.Aggression)) return Lunging(p, c, across);
+            if (Smothers(p, carrier, out V across) && Rand() < .36f + .12f * Grade(p.Team) + .22f * p.Is(Stat.Aggression)) return Lunging(p, c, across);
             // Last-ditch slide: only when the boot will reach the ball's predicted position before the carrier's next touch.
             if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && (exposed > .52f || carrier.TouchKind == 2) && Slide(p, out V aim))
             {
                 bool danger = carrier.P.X * Direction(carrier.Team) > 15 || V.Dot(carrier.P - p.P, new V(-Direction(p.Team), 0)) > 0;
-                if (danger && Rand() < .75f + .12f * Grade(p.Team) + .1f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
+                if (danger && Rand() < .75f + .12f * Grade(p.Team) + .18f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
             }
             return c;
         }
@@ -260,12 +260,12 @@ namespace FootballSim
                         var c = Players[Carrier];
                         if (SeesKick(p, c) && c.KickStrike <= Tick + k + 2) return false;
                         V predicted = c.P + c.Velocity * t;
-                        if (Dist(predicted, b.P) < .63f) continue;
+                        if (Dist(predicted, b.P) < .55f) continue;
                         float along = V.Dot(c.P - p.P, Unit(to));
                         if (along < Len(to) - .2f && Abs(Cross2(Unit(to), c.P - p.P)) < .55f) return false;
                         // ...and the boot must arrive before the carrier can play his next touch.
                         float reach = (Dist(c.P, b.P) - .7f) / Max(Len(c.Velocity), 2.5f);
-                        if (reach < t + .12f) continue;
+                        if (reach < t + .06f) continue;
                     }
                     aim = Unit(to);
                     return true;

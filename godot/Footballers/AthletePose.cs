@@ -126,7 +126,7 @@ internal sealed partial class Athlete
             brace = brace.Lerp(p.Brace, 1 - Mathf.Exp(-14 * dt));
             ready = Mathf.MoveToward(ready, set, 3.5f * dt);
             // A knock changes his way at once, and his legs follow a little later.
-            travel = travel.Lerp(go, 1 - Mathf.Exp(-(p.Stumble < 0 ? 40 : Mathf.Lerp(14, 40, Ease(.05f, .4f, p.Stumble))) * dt));
+            travel = travel.Lerp(go, 1 - Mathf.Exp(-(p.Stumble < 0 ? 28 : Mathf.Lerp(14, 28, Ease(.05f, .4f, p.Stumble))) * (1 - .5f * cutting) * dt));
         }
         float speed = travel.Length();
         // He goes over to steps no faster than a leg can, but stands as soon as his speed is gone.
@@ -171,7 +171,7 @@ internal sealed partial class Athlete
     {
         body.Position = p.Position;
         if (jump) (heading, turnRate) = (p.Heading, 0);
-        else Spring(ref heading, ref turnRate, heading + Mathf.AngleDifference(heading, p.Heading), 24, dt);
+        else Spring(ref heading, ref turnRate, heading + Mathf.AngleDifference(heading, p.Heading), 20 - 7 * cutting, dt);
         body.Rotation = new(0, heading, 0);
         ring.Visible = chevron.Visible = mark == 1;
         nextRing.Visible = mark == 2;
@@ -192,7 +192,7 @@ internal sealed partial class Athlete
             var turn = jump ? Vector3.Zero : Angle(pose.Q[i] * Undo(raw.Q[i])) / dt;
             leaps |= !jump && (turn - rawPace[i]).Length() > 14;
             // One frame after a leap the pace of the new motion is known.
-            if (cutAge == 0) offsetRate[i] = (pace[i] - turn).LimitLength(20);
+            if (cutAge == 0) offsetRate[i] = (pace[i] - turn).LimitLength(30);
             rawPace[i] = turn;
         }
         var move = jump ? Vector3.Zero : (pose.Hips - raw.Hips) / dt;

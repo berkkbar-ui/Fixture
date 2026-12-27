@@ -739,15 +739,15 @@ namespace FootballSim
                 Stride = (Stride + 2 * PI) % (2 * PI);
                 return;
             }
+            float step = dt * PI * speed / StepLength(speed);
             if (Cut > 0)
             {
-                // The foot outside the turn comes down within four hundredths of a second and carries him until it has pushed him off the new way.
+                // He hurries or stretches his steps so that the foot outside the turn carries him while he pushes off the new way. No faster than legs go.
                 float carries = .42f * Math.Clamp((Plant - Landing - Cut) / (float)(Plant - Landing), 0, 1);
                 float lacks = (carries - FootPhase(PlantFoot) + 1.5f) % 1 - .5f;
-                Stride = (Stride + 2 * PI * (1 + Math.Clamp(lacks, -.08f, .08f))) % (2 * PI);
-                return;
+                step += 2 * PI * Math.Clamp(lacks * .03f, -.002f, .003f);
             }
-            Stride = (Stride + dt * PI * speed / StepLength(speed)) % (2 * PI);
+            Stride = (Stride + step + 2 * PI) % (2 * PI);
         }
 
         // Gait phase of one foot in [0, 1): 0 is its footfall, 0..~.4 stance, then swing.

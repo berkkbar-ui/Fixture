@@ -17,10 +17,10 @@ internal sealed partial class Athlete
     // A foothold further than LockReach from where the clip has the foot is given up for a new step.
     private const float LockHeight = .055f, LockSpeed = 1.6f, LockReach = .28f;
 
-    // A planted foot is down after four hundredths of a second and stands for a fifth.
-    private const float CutLands = Player.Landing / 120f, CutTime = Player.Plant / 120f;
+    // Seconds from the decision to turn to the push-off.
+    private const float CutTime = Player.Plant / 120f;
     // How much of a sharp turn shows in the rest of the body, 0 to 1.
-    private float cutting;
+    private float cutting, cuttingRate;
 
     // The larger of a height and nought, without a corner.
     private static float Floor(float height) => .015f * Mathf.Log(1 + Mathf.Exp(height / .015f));
@@ -46,7 +46,7 @@ internal sealed partial class Athlete
         // all but 8. Not before: a leg near its full length snaps when its foot moves.
         bool rests = p.Speed < .2f;
         relaxed = jump ? rests ? 1 : 0 : Mathf.MoveToward(relaxed, rests ? 1 : 0, dt * (rests ? 1.2f : 5));
-        float give = Mathf.Lerp(Mathf.Lerp(.02f, .08f, Ease(.3f, 3, p.Speed)), .005f, Ease(0, 1, relaxed));
+        float give = Mathf.Lerp(.08f, .005f, Ease(0, 1, relaxed));
         for (int i = 0; i < 2; i++)
         {
             // The standing foot of a kick stays behind on the grass while the body goes on over it.
@@ -59,16 +59,16 @@ internal sealed partial class Athlete
             // The gait knows which foot carries the weight. In a one-off move it is the low and slow one.
             bool loaded = stance < .3f ? pose.Weight[i] > (locked[i] ? .35f : .6f)
                 : ankle.Y < rig.AnkleHeight + LockHeight && sole < .03f && pace < LockSpeed + (locked[i] ? 1.2f : 0) + p.Speed * .12f + 3 * braking;
-            // The foot that he plants for a sharp turn goes to its place and stays there until it has pushed him off, however far his body goes over it.
-            bool plants = i == p.CutFoot && p.Cut < CutTime && !jump, lands = plants && p.Cut < CutLands;
-            var spot = plants ? (p.CutAt - ground) with { Y = 0 } : Vector3.Zero;
-            if (plants) loaded = !lands && (locked[i] || spot.Length() < .7f) && !OutOfReach(i, ground, ground + drift[i]);
+            // The foot that he plants for a sharp turn comes down nearer to its place and stays there until it has pushed him off, however far his body goes over it.
+            bool plants = i == p.CutFoot && p.Cut < CutTime && !jump;
+            var spot = plants ? ((p.CutAt - ground) with { Y = 0 }).LimitLength(.3f) : Vector3.Zero;
+            loaded |= plants && locked[i];
             if (jump || footless > 0 || reaching[i] > 0) loaded = false;
             if (!loaded || drift[i].Length() < .05f) stepping[i] = false;
             if (loaded && !locked[i] && !stepping[i]) foothold[i] = ground + drift[i];
             var off = (foothold[i] - ground) with { Y = 0 };
             // Too far off, or behind him at the full stretch of his leg: time for a step.
-            stepping[i] |= loaded && (off.Length() > (plants ? .8f : LockReach) || locked[i] && OutOfReach(i, ground, foothold[i]));
+            stepping[i] |= loaded && (off.Length() > (plants ? .5f : LockReach) || locked[i] && OutOfReach(i, ground, foothold[i]));
             bool fresh = !locked[i];
             locked[i] = loaded && !stepping[i];
             // A standing foot touches the grass, a moving one clears it, and boots never cut into the pitch. All of this eases in and out:
@@ -77,12 +77,12 @@ internal sealed partial class Athlete
             if (jump) (drift[i], driftRate[i], hold[i], holdRate[i], clearance[i], clearRate[i]) = (Vector3.Zero, Vector3.Zero, 0, 0, clear, 0);
             else
             {
-                if (!locked[i]) Spring(ref drift[i], ref driftRate[i], lands ? spot.LimitLength(.7f) : Vector3.Zero, lands ? 70 : 20, dt);
+                if (!locked[i]) Spring(ref drift[i], ref driftRate[i], spot, 20, dt);
                 else if (dt > 0)
                 {
                     // It comes to rest within two hundredths of a second and then does not move at all.
                     if (fresh) (settling[i], settleRate[i]) = (Vector3.Zero, glide + driftRate[i]);
-                    else Spring(ref settling[i], ref settleRate[i], Vector3.Zero, 150, dt);
+                    else Spring(ref settling[i], ref settleRate[i], Vector3.Zero, 170, dt);
                     driftRate[i] = (off + settling[i] - drift[i]) / dt;
                     drift[i] = off + settling[i];
                 }

@@ -64,7 +64,7 @@ internal sealed partial class Athlete
             if (jump) (room[j], roomRate[j]) = (push, Vector3.Zero);
             else Spring(ref room[j], ref roomRate[j], push, 22, dt);
             float deep = room[j].Length();
-            if (deep > .0005f) rig.ReachHand(j, rig.At[Bone.Hand(j)] + room[j], Ease(0, .05f, deep));
+            if (deep > .0005f) rig.ReachHand(j, rig.At[Bone.Hand(j)] + room[j], Ease(0, .12f, deep));
         }
     }
 }

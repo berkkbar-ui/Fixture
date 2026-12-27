@@ -22,11 +22,12 @@ internal sealed partial class Athlete
         float along = Mathf.Tan(p.Pitch / .4f), across = Mathf.Tan(p.Lean / .66f), angle = Mathf.AngleDifference(p.Heading, p.Course);
         float phase = p.Stride / Mathf.Tau, turned = Mathf.PosMod(phase - strideWas + .5f, 1) - .5f;
         strideWas = phase;
-        if (jump) (push, pushRate, sway, swayRate, launch, braking, brakes) = (along, 0, across, 0, 9, 0, false);
+        if (jump) (push, pushRate, sway, swayRate, cutting, cuttingRate, launch, braking, brakes) = (along, 0, across, 0, 0, 0, 9, 0, false);
         else
         {
             Spring(ref push, ref pushRate, along, 26, dt);
             Spring(ref sway, ref swayRate, across, 14, dt);
+            Spring(ref cutting, ref cuttingRate, p.Cut < CutTime ? 1 : 0, 16, dt);
         }
         if (p.Speed < .25f)
         {
@@ -112,13 +113,12 @@ internal sealed partial class Athlete
             pose.Blend(other, set);
         }
         bend = off = 0;
-        cutting = Window(0, .06f, .18f, .34f, p.Cut);
         if (moving > 0)
         {
             float phase = p.Stride / Mathf.Tau, angle = Mathf.AngleDifference(heading, p.Course);
             float along = Mathf.Cos(angle), across = Mathf.Sin(angle);
             bend = Ease(.2f, .7f, Mathf.Abs(sway)) * Ease(1.5f, 3, p.Speed) * (1 - .75f * Ease(3.8f, 6.5f, p.Speed)) * Ease(.1f, .7f, along);
-            bend = Mathf.Max(bend, cutting);
+            bend = Mathf.Max(bend, cutting * Ease(.05f, .5f, Mathf.Abs(sway)) * Ease(.1f, .7f, along));
             // Runners at speed cross their legs over instead of stepping sideways.
             float side = Ease(.08f, .8f, across * across) * (1 - Ease(3.6f, 5.2f, p.Speed) * Ease(0, .5f, along));
             if (along >= 0) SampleForward(p.Speed, phase, layer);
