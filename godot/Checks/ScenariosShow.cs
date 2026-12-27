@@ -9,7 +9,7 @@ using V = System.Numerics.Vector2;
 internal sealed partial class Scenarios
 {
     // Whole matches without pictures: the crowd answers every event, and sings.
-    private void Voices()
+    private void Crowd()
     {
         GD.Print("Crowd");
         ulong start = Time.GetTicksMsec();

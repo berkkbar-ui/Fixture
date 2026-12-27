@@ -99,7 +99,7 @@ jobs:
       - name: Sign in, share a lobby, send each other data or play
         run: dotnet run -c Release --no-build --project tools/Online -- ${{ inputs.matches == '0' && 'check' || 'play' }} ${{ matrix.role }} "$CODE" ${{ inputs.matches != '0' && '"$MATCHES" "$FIRST"' || '' }}
         env:
-          CODE: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.part.first }}
+          CODE: meet-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.part.first }}
           MATCHES: ${{ matrix.part.count }}
           FIRST: ${{ matrix.part.first }}
           EOS_PRODUCT_ID: ${{ secrets.EOS_PRODUCT_ID }}
@@ -117,6 +117,7 @@ jobs:
           retention-days: 14
 
   # The game as players get it: from the menu to the last whistle. In a second match the guest leaves, and the host finishes against the computer.
+  # Its lobby codes begin with game-, those of the Online matches with meet-, so that the two never share a lobby.
   game:
     name: Packaged game, ${{ matrix.role }} on ${{ matrix.os }}, match ${{ matrix.match }}
     needs: ready
@@ -147,5 +148,5 @@ jobs:
         env:
           ROLE: ${{ matrix.role }}
           THEN: ${{ matrix.then }}
-          CODE: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.match }}
+          CODE: game-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.match }}
           EOS_SDK_TOKEN: ${{ secrets.EOS_SDK_TOKEN }}

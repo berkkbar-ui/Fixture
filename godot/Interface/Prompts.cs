@@ -8,12 +8,22 @@ internal static partial class Prompts
     // Whether the menus were last moved with a gamepad.
     public static bool Pad = Input.GetConnectedJoypads().Count > 0;
     private static readonly Dictionary<string, string[]> known = [];
+    private static readonly Dictionary<Key, string> names = [];
+    private static readonly Dictionary<(string Button, bool Pad, int Bind), string> spoken = [];
 
     [GeneratedRegex("L up|LB|RB|LT|RT|[ABXYLR]")]
     private static partial Regex Buttons();
 
     // The same button on the keyboard of whoever plays this side, unless a gamepad is in his hands.
-    public static string Of(string button, Controls who) => who.Gamepad ? button : Buttons().Replace(button, m => Keys(m.Value, who));
+    public static string Of(string button, Controls who)
+    {
+        int bind = 0;
+        if (!who.Gamepad)
+            for (int i = 0; i < who.Bindings.Length; i++) bind = bind * 31 + (int)who.Bindings[i];
+        var key = (button, who.Gamepad, bind);
+        if (spoken.TryGetValue(key, out var said)) return said;
+        return spoken[key] = who.Gamepad ? button : Buttons().Replace(button, m => Keys(m.Value, who));
+    }
 
     // A button of the menus.
     public static string Menu(string button) => Pad ? button : button switch { "A" => "Enter", "B" => "Esc", "X" => "R", "Y" => "F", _ => button };
@@ -24,7 +34,11 @@ internal static partial class Prompts
     // And their letters have the colours that players know them by.
     public static Color Face(string part) => part switch { "A" => new("7ed957"), "B" => new("ff7a70"), "X" => new("6fc0ff"), _ => new("ffd84d") };
 
-    public static string Name(Key key) => OS.GetKeycodeString(key).Replace("Kp ", "Num ");
+    public static string Name(Key key)
+    {
+        if (names.TryGetValue(key, out var said)) return said;
+        return names[key] = OS.GetKeycodeString(key).Replace("Kp ", "Num ");
+    }
 
     // The caps of a combination, and the signs between them.
     public static string[] Parts(string button)

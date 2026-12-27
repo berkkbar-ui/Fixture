@@ -159,13 +159,13 @@ namespace FootballSim
         public static V Reflect(V v, V n) => v - 2 * V.Dot(v, n) * n;
         // How fast a ball has to leave the boot along the ground to arrive after a distance with a speed (all in metres and seconds), how long it is on its way
         // (infinity when it stops short), how fast it still is there, and how far it gets in a time. See Pitch.
-        public static float Launch(float d, float residual) => Pitch.Launch(d, residual);
+        public static float Launch(float d, float residual) => Min(26, Pitch.Launch(d, residual));
         public static float RollTime(float s, float d) => Pitch.Time(s, d);
         public static float Arriving(float s, float d) => Pitch.Speed(s, d);
         public static float Roll(float s, float t) => Pitch.Way(s, t);
         // Forward speed of a lofted pass over a distance: it leaves the boot at about 31 degrees and hangs over the opponents
         // in between. Whipped crosses and driven balls fly flatter.
-        public static float Loft(float d) => Max(10, Sqrt(d * 8.4f));
+        public static float Loft(float d) => Min(28, Max(10, Sqrt(d * 8.4f)));
         public static float Whip(float d) => Max(11, Sqrt(d * 12));
         // Step length of a running footballer (metres per footfall). Cadence = speed / step.
         // The presentation authors its locomotion clips with exactly this relation so stance feet do not skate.
@@ -483,6 +483,8 @@ namespace FootballSim
     {
         public Player Copy() => (Player)MemberwiseClone();
         public int Id, Cooldown, LastAction, Decision;
+        // Tick a person began running at this CPU carrier, or -1.
+        public int PressTick = -1;
         // Tick of the latest tackle attempt, whether or not it reached the ball (read by presentation).
         public int TackleTick = -1000, DiveTick = -1000;
         // The latest jump in a wall (see Match.Rise).

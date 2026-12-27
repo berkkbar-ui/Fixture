@@ -144,7 +144,7 @@ internal sealed partial class Hud
         float first = left ? Rim : Edge - reach;
         paint.Box(first, Foot - high - 8, reach, high, Palette.Panel, 7);
         paint.Box(first + 3, Foot - high - 5, Mathf.Max((reach - 6) * power, high - 6), high - 6, power > .82f ? Palette.Amber : power > .6f ? Palette.Yellow : Palette.Grass, 4);
-        foreach (float mark in Marks) paint.Box(first + 2 + (reach - 6) * mark, Foot - high - 8, 2, high, Palette.Chalk);
+        for (int i = 0; i < Marks.Length; i++) paint.Box(first + 2 + (reach - 6) * Marks[i], Foot - high - 8, 2, high, Palette.Chalk);
 
         void Length(float share, Color color) => paint.Box(left ? from : from - length * share, Foot + 34, Mathf.Max(length * share, bar), bar, color, 2);
     }
@@ -225,7 +225,7 @@ internal sealed partial class Hud
         var who = controls[ours ? side : 1 - side];
         const float line = 36, y = Upper + 92;
         float w = 0;
-        foreach (var (key, what) in keys) w = Mathf.Max(w, Painter.HintWidth(Prompts.Of(key, who), what));
+        for (int i = 0; i < keys.Length; i++) w = Mathf.Max(w, Painter.HintWidth(Prompts.Of(keys[i].Key, who), keys[i].What));
         paint.Box(Edge - w - 32, y, w + 32, keys.Length * line + 20, Palette.Panel, Painter.Corner);
         for (int i = 0; i < keys.Length; i++) paint.Hint(Prompts.Of(keys[i].Key, who), keys[i].What, Edge - w - 16, y + 10 + (i + .5f) * line, Palette.Chalk);
 

@@ -15,8 +15,9 @@ internal sealed partial class Athlete
     {
         (next, second, distance) = (null, null, 9);
         float further = 9;
-        foreach (var other in all)
+        for (int i = 0; i < all.Length; i++)
         {
+            var other = all[i];
             float gap = other == this || !other.body.Visible ? 9 : other.body.Position.DistanceTo(body.Position);
             if (gap < distance) (second, further, next, distance) = (next, distance, other, gap);
             else if (gap < further) (second, further) = (other, gap);

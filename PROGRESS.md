@@ -1,12 +1,21 @@
-# Progress towards 0.4.0 (beta)
+# Progress
 
 Written so that a fresh session can go on from this file and AGENTS.md alone. Evidence is in the commits, the tests and the runs on GitHub. Trust none of it without a look.
 
-## 0.4.3 (27 December 2026, branch `claude/exciting-tesla-149alk`, waits for the owner's word)
+## 0.4.4 (27 December 2026, branch `improve/play`)
+- A person can tackle on every level: when he runs at the carrier the computer takes 54, 40, 28 or 18 ticks to answer, from Beginner to World Class, and then makes the same choice as before.
+- Ground passes leave at most 26 m/s, lofted balls 28. A long ball needs a reason. He does not shoot with his back to the goal.
+- A through ball goes to a man ahead of the ball who is running on, into space past the last defender.
+- Beginner and Amateur keepers react later and misread more. Professional stays at the measured save rate.
+- CPU shots pick from five places across the goal. `Netplay.Protocol` is 14: match results change.
+- Over 80 matches of each length: 1.04, 1.21, 1.54 and 1.76 goals at 3, 4, 5 and 6 minutes.
+
+## 0.4.3 (27 December 2026, released; branch `claude/exciting-tesla-149alk`)
 - **One press played two passes** in 0.4.2: in 14 of 22 passes and 9 of 21 through balls the receiver played the ball on with the same press. `Game.Follow` only dropped a press if the man who kicked was still selected, and a
   pass hands the buttons over in the same tick. That was always wrong, but a press lives for 18 ticks and a kick used to take 19, so it never showed. Since 0.4.2 a kick takes 15.
 - No check saw it, because they gave their orders to the match and went round `Game.Follow`. The scenario `Buttons` now plays whole matches with the keyboard through the game (`Once`): 0 of 46 since the mend.
 - Only the picture's side of the game changed: match results, reference hashes and `Netplay.Protocol` are those of 0.4.2.
+- Epic 52131190535 failed because the Online matches and the packaged games used the same lobby codes. The second packaged match still played through. Mac 52131184019 never got a machine: GitHub cancelled both jobs after 15 minutes.
 
 ## 0.4.2 (27 December 2026, merged and released at the owner's word; branch `claude/exciting-tesla-149alk`)
 The owner's list: computer, tackling, keepers, dribbling, passing, physics, floating ball, animation, pace, menus, sound, collar. Before is 0.4.1, after is this branch. Results of matches change, so
@@ -184,7 +193,7 @@ test.
 - [x] 0.4.0 is out as a beta since 26 December 2026, 09:14, with the packages of run 51896099569 (Publish 51907631340). On 26 December at 09:08 the owner agreed to it: every version so far is here, and `RELEASES_TOKEN` may only read
   football-kick-off (run 51899373451). The workflow now uses its own token.
 - [x] The Mac package started and played on a Mac with an Intel processor (Mac 51907459594), without a screen
-- [ ] A Mac with Apple's processor: GitHub gave none to any run so far
+- Apple's processor: not asked for any more. GitHub gave none to any run so far.
 
 ## Done
 - **O3** (before X4 and the penalty changed the match): 20 full matches in a row between Windows and Linux on ARM64 over Epic, 5 of them on a poor line, every checksum the same on both (run 51815171305).

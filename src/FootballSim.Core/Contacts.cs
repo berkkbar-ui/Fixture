@@ -14,7 +14,7 @@ namespace FootballSim
         bool TooSoon(Player p) => Last >= 0 && p.Team != Last / 11 && Tick - Players[Last].LastAction < Reflex && Players[Last].Contact is Touch.Instep or Touch.Laces or Touch.Header;
 
         // How much further than others a man gets a foot to a pass that is not meant for him.
-        static float Steal(Player p) => .31f * p.Is(Stat.Interceptions) + (p.Has(Talent.Reader) ? .1f : 0);
+        static float Steal(Player p) => .36f * p.Is(Stat.Interceptions) + (p.Has(Talent.Reader) ? .1f : 0);
 
         // Loose ball: the nearest player who can legally play it brings it under control, heads, chests or blocks it.
         void Loose()
@@ -89,8 +89,10 @@ namespace FootballSim
             p.LastAction = Tick;
             // Time on the ball: a receiver in space settles and looks up before choosing; a pressed one acts quickly.
             if (fresh) p.Decision = Tick + (human ? 0 : (int)((14 + 10 * (3 - Grade(t)) + Rand() * 22) * (1 - .15f * p.Is(Stat.Reactions)) + Math.Min(Space(t, p.P), 8) * 7));
+            // A person closing him down is seen and answered; the lower the level, the longer that takes. The choice itself is unchanged.
+            if (fresh && !human && PressedByAPerson(p) is int seen && seen > 0) { p.PressTick = Tick; p.Decision += seen; }
             // He knew before the ball came what he would do with it.
-            if (fresh && !human && sides[t].Relay == p.Id) p.Decision = Tick + 4 + 4 * (3 - (int)Grade(t));
+            if (fresh && !human && sides[t].Relay == p.Id && PressedByAPerson(p) == 0) p.Decision = Tick + 4 + 4 * (3 - (int)Grade(t));
             if (fresh && (struck && speed > 6 || speed > (shot ? 12 : stolen ? 23 : 18))) Block(p, shot);
             else if (Ball.H > 1.55f) NodOn(p, speed);
             else Control(p, cmd, human, speed, stolen ? .8f : .2f);

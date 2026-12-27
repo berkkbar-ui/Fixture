@@ -155,12 +155,12 @@ namespace FootballSim
                 c.Sprint = false;
                 return c;
             }
-            if (Smothers(p, carrier, out V across) && Rand() < .36f + .12f * Grade(p.Team) + .18f * p.Is(Stat.Aggression)) return Lunging(p, c, across);
+            if (Smothers(p, carrier, out V across) && Rand() < .28f + .10f * Grade(p.Team) + .18f * p.Is(Stat.Aggression)) return Lunging(p, c, across);
             // Last-ditch slide: only when the boot will reach the ball's predicted position before the carrier's next touch.
-            if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && (exposed > .52f || carrier.TouchKind == 2) && Slide(p, out V aim))
+            if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && exposed > .58f && Slide(p, out V aim))
             {
                 bool danger = carrier.P.X * Direction(carrier.Team) > 15 || V.Dot(carrier.P - p.P, new V(-Direction(p.Team), 0)) > 0;
-                if (danger && Rand() < .75f + .12f * Grade(p.Team) + .14f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
+                if (danger && Rand() < .25f + .05f * Grade(p.Team) + .10f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
             }
             return c;
         }
@@ -176,10 +176,10 @@ namespace FootballSim
             float bored = Impatience(p.Team), ask = .47f - .4f * Max(standing, .5f * bored) - .15f * standing * bored;
             bool open = exposed > .52f || carrier.Shield < .2f && V.Dot(p.P - carrier.P, carrier.Face) > .3f;
             if (!open && (standing <= 0 || Chance(p, carrier) <= ask)) return false;
-            float rate = (.008f + .003f * Grade(p.Team)) * (1 + .85f * p.Is(Stat.Aggression));
+            float rate = (.008f + .003f * Grade(p.Team)) * (1 + 1.05f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             if (carrier.P.X * Direction(carrier.Team) > 25) rate *= 6;
-            if (standing > 0) rate = Max(rate, standing * (.016f + .013f * Grade(p.Team)));
+            if (standing > 0) rate = Max(rate, standing * (.016f + .013f * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
             return Rand() < rate * (exposed > .7f ? 6 : past ? 60 : 1);
         }
 
@@ -209,7 +209,7 @@ namespace FootballSim
             if (Len(p.Velocity) <= 5 || Ball.H >= .4f || Len(Ball.Velocity) <= 2) return c;
             float toBall = Dist(p.P, Ball.P);
             var rival = Players[sides[1 - p.Team].Chaser];
-            if (toBall is > 2.5f and < 6f && Dist(rival.P, Ball.P) > toBall + 1 && Slide(p, out V aim) && Rand() < .04f)
+            if (toBall is > 2.5f and < 6f && Dist(rival.P, Ball.P) > toBall + 1 && Slide(p, out V aim) && Rand() < .02f)
                 return Lunging(p, c, aim);
             return c;
         }
@@ -305,14 +305,28 @@ namespace FootballSim
         // Judgement varies from choice to choice, less at higher difficulty.
         float Jitter(int team) => 1 + Max(.02f, .12f * (3 - Grade(team)) + .06f) * (Rand() - .5f);
 
+        // Ticks a CPU carrier takes to answer a person who is running at him. Zero when nobody at the other side is at the controls, or nobody is coming.
+        int PressedByAPerson(Player p)
+        {
+            if (!sides[1 - p.Team].Manned || p.Keeper) return 0;
+            int man = Selected[1 - p.Team];
+            if (man < 0) return 0;
+            var foe = Players[man];
+            float far = Dist(foe.P, Ball.P);
+            if (far > 6.5f) return 0;
+            // Standing off is not a tackle; coming in is.
+            if (far > 2.4f && V.Dot(foe.Velocity, Ball.P - foe.P) < .6f) return 0;
+            return Level[p.Team] switch { 0 => 54, 1 => 40, 2 => 28, _ => 18 };
+        }
+
         // The CPU carrier compares shooting, passing, crossing and dribbling by the value each is likely to produce.
         Command Carry(Player p, Command c)
         {
             if (p.Kicking(Tick)) return c;
             if (p.Keeper && !p.Holding)
             {
-                // The ball at a keeper's feet is played on at once, and hoofed upfield when somebody comes for it.
-                if (Space(p.Team, p.P) < 11) return Hoof(p, c);
+                // The ball at a keeper's feet is played on, and hoofed only when somebody is already on him.
+                if (Space(p.Team, p.P) < 6) return Hoof(p, c);
                 p.Decision = Math.Min(p.Decision, Tick + 45);
             }
             // With somebody at the controls of his team, the taker waits for the call.
@@ -326,6 +340,20 @@ namespace FootballSim
                 return c;
             }
             if (Aimed) return PlanSetPiece(p, c);
+            // A person running at him is answered after a reaction, not by dumping the ball on the first tick.
+            int seen = PressedByAPerson(p);
+            if (seen == 0) p.PressTick = -1;
+            else
+            {
+                if (p.PressTick < 0) p.PressTick = Tick;
+                if (Tick < p.PressTick + seen)
+                {
+                    p.Decision = p.PressTick + seen;
+                    c.Move = Limit((p.Target - p.P) * 1.5f, 1);
+                    c.Jockey = Space(p.Team, p.P) < 2.4f;
+                    return c;
+                }
+            }
             float pressure = Max(0, 1 - Space(p.Team, p.P) / 4);
             var plan = Decide(p, pressure);
             // Trapped deep in his own half with nothing on: up the pitch with it.
@@ -335,6 +363,7 @@ namespace FootballSim
             p.PlanAct = plan.Action;
             p.PlanPower = plan.Power;
             giveGo = plan.Action == Act.Pass && plan.Target >= 0 && Ball.P.X * Direction(p.Team) > 10 && Rand() < .3f ? p.Id : -1;
+            // After a touch he looks up before he plays again, unless somebody is on him.
             p.Decision = Tick + 8 + (int)(5 * (3 - Grade(p.Team)) + Rand() * 6);
             if (plan.Action == Act.None)
             {
@@ -365,12 +394,12 @@ namespace FootballSim
             {
                 var q = Players[i];
                 float far = Dist(q.P, p.P), score = Min(Space(p.Team, q.P), 8) + .25f * (q.P.X - p.P.X) * dir - .1f * Abs(q.P.Y);
-                if (q.SentOff || far is < 25 or > 60 || score <= best) continue;
+                if (q.SentOff || far is < 18 or > 38 || score <= best) continue;
                 best = score;
                 p.PlanTarget = i;
                 p.PlanDest = q.P;
             }
-            if (best == float.MinValue) { p.PlanTarget = -1; p.PlanDest = p.P + new V(dir * 45, 0); }
+            if (best == float.MinValue) { p.PlanTarget = -1; p.PlanDest = p.P + new V(dir * 32, 0); }
             p.PlanAct = c.Action = Act.Loft;
             p.PlanPower = c.Power = .8f;
             c.Move = Unit(p.PlanDest - p.P);
@@ -513,14 +542,18 @@ namespace FootballSim
             int dir = Direction(p.Team);
             float distance = Dist(Ball.P, new V(dir * End, 0));
             if (distance >= 31) return;
+            // With his back to the goal he comes round first, rather than shooting across his body.
+            if (V.Dot(p.Face, Unit(new V(dir * End, 0) - Ball.P)) < .2f) return;
             float xg = Xg(Ball.P, p.Team, Player.Rate(Marksman(p, Ball.H > .4f ? Kick.Volley : Kick.Shot, distance)) * (1 - .3f * pressure));
             // Inside the box a shot is rarely wrong: the alternatives are crowded and the chance is gone in a moment.
-            float value = xg * (InBox(Ball.P, dir) ? 2.8f : 1.3f) * Jitter(p.Team) - (1 - xg) * Loss;
+            float value = xg * (InBox(Ball.P, dir) ? 3.25f : 1.4f) * Jitter(p.Team) - (1 - xg) * Loss;
             // A clear chance close in is always taken.
             if (xg > .3f) value = Max(value, xg * 2f);
             // Recycle a screened speculative attempt if the defenders have closed the lane.
             if (distance > 20 && xg < .045f && pressure < .75f) value *= .32f;
-            plan.Offer(ref plan.Shot, value, Act.Shoot, plan.Point, -1, .8f);
+            // Close in he places it; from further out he hits it harder.
+            float power = Math.Clamp(.70f + distance * .010f, .66f, .92f);
+            plan.Offer(ref plan.Shot, value, Act.Shoot, plan.Point, -1, power);
         }
 
         // What giving the ball away costs beyond the ground lost: the rest of the move. What a high ball, which takes longer to control and gives everybody
@@ -550,31 +583,50 @@ namespace FootballSim
             bool air = d > 32 || p.Holding;
             float safe = PassSafety(p, feet, air ? Loft(d) : Launch(d, 6), air, q.Id);
             float value = PassValue(p.Team, feet, safe, .35f) * Jitter(p.Team) - (air ? HighBall : 0);
+            // A long ball gives the other side time to get there, so it needs a reason.
+            if (d > 28 && Max(0, 1 - Space(p.Team, p.P) / 4) < .4f) value *= .55f;
+            // A ball behind his body needs a turn first, and a runner who is already going is easier to find.
+            float face = V.Dot(p.Face, Unit(feet - Ball.P));
+            if (face < -.15f) value *= .38f + .18f * p.Is(Stat.Vision);
+            else if (face < .35f) value *= .72f;
             // A pass towards his own line that runs on a few metres is a corner.
             if ((feet + Unit(feet - Ball.P) * 9).X * dir < -End) value -= .015f;
             if (sides[p.Team].GiveGoFrom == q.Id && Tick < sides[p.Team].GiveGoUntil) value += .02f;
-            plan.Offer(ref plan.Pass, value, air && !p.Holding ? Act.Loft : Act.Pass, feet, q.Id, Math.Clamp(d / 35, .2f, 1));
+            // To a man who is coming towards the ball, a softer pass; to one running on, a firmer one.
+            float pace = Math.Clamp(d / 35 + .08f * Max(0, V.Dot(q.Velocity, Unit(feet - Ball.P))), .2f, 1);
+            plan.Offer(ref plan.Pass, value, air && !p.Holding ? Act.Loft : Act.Pass, feet, q.Id, pace);
         }
 
-        // Through ball into the space ahead of a runner who is onside now.
+        // Through ball into the space behind the last defender, for a man who is already running onto it.
         void ConsiderThrough(ref Plan plan, Player p, Player q)
         {
             int dir = Direction(p.Team);
             V forward = new V(dir, 0);
-            bool running = q.RunUntil > Tick || V.Dot(q.Velocity, forward) > 5;
-            if (!running || q.P.X * dir <= Ball.P.X * dir - 4) return;
-            for (int lead = 4; lead <= 12; lead += 4)
+            bool running = q.RunUntil > Tick || V.Dot(q.Velocity, forward) > 4.6f;
+            // A through ball is for a man ahead of the ball, going on. One beside or behind him is found at his feet.
+            if (!running || q.P.X * dir < Ball.P.X * dir + 1) return;
+            if (V.Dot(p.Face, forward) < -.05f) return;
+            // From deep in his own half he keeps it, unless the side is breaking.
+            if (Ball.P.X * dir < -18 && sides[p.Team].Plan is not (Call.Counter or Call.LongBall)) return;
+            float line = Line(p.Team);
+            for (int lead = 5; lead <= 13; lead += 4)
             {
                 V space = q.P + Unit(q.Velocity + forward * 4) * lead;
                 space.X = dir * Min(space.X * dir, End - 6);
                 space.Y = Math.Clamp(space.Y, -Side + 2, Side - 2);
+                // The ball has to go past the last defender, not into the space in front of him.
+                if (space.X * dir < line - 3) continue;
                 float d = Dist(Ball.P, space);
+                if (d < 6 || d > 32) continue;
                 float pace = Launch(d, 7);
-                // Compare the runner's arrival to the pass with the actual through-ball speed.
-                if (Arrive(q, space, .8f, 0) > RollTime(pace, d) + .35f) continue;
+                if (Arrive(q, space, .8f, 0) > RollTime(pace, d) + .32f) continue;
                 float safe = PassSafety(p, space, pace, false, q.Id);
-                bool behind = q.RunUntil > Tick || space.X * dir > Line(p.Team) - 3;
-                plan.Offer(ref plan.Through, PassValue(p.Team, space, safe, .5f) * Jitter(p.Team) - (behind ? 0 : Pointless), Act.Through, space, q.Id, .5f);
+                if (safe < .38f) continue;
+                bool behind = space.X * dir > line - 1;
+                float value = PassValue(p.Team, space, safe, .52f) * Jitter(p.Team) - (behind ? 0 : Pointless);
+                // A man who can take it at his feet is given it there, unless the run is clearly on.
+                if (Space(p.Team, q.P) > 4 && Dist(Ball.P, q.P) < 14) value *= .86f;
+                plan.Offer(ref plan.Through, value, Act.Through, space, q.Id, .5f);
             }
         }
 

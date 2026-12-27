@@ -69,8 +69,9 @@ namespace FootballSim
             Real(Ball.P.X);
             Real(Ball.P.Y);
             Real(Ball.H);
-            foreach (var p in Players)
+            for (int i = 0; i < 22; i++)
             {
+                var p = Players[i];
                 Real(p.P.X);
                 Real(p.P.Y);
                 Real(p.Stamina);

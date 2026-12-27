@@ -370,8 +370,9 @@ public partial class Game : Node3D
     {
         // A correction may move the kick by a few ticks. What has been pressed since is not for this ball.
         bool first = match == known || Math.Abs(match.Tick - kicked) > 12;
-        foreach (var p in match.Players)
+        for (int i = 0; i < 22; i++)
         {
+            var p = match.Players[i];
             // With a pass the buttons go over to whoever it is meant for, and somebody close by may even have the ball in the same tick. The press was for the man who
             // played it, or the next one plays it on at once.
             bool his = p.KickHuman && p.KickStrike == match.Tick || p.Id == match.Selected[p.Team];

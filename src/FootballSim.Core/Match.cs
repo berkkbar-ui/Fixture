@@ -214,7 +214,7 @@ namespace FootballSim
             if (Carrier >= 0 && Carrier / 11 != holders) (holders, turnover) = (Carrier / 11, Tick);
             if (Tick % 10 == 0 || pause == 0) PlanTeams();
             else
-                foreach (var p in Players) p.Target += p.Drift;
+                for (int i = 0; i < 22; i++) Players[i].Target += Players[i].Drift;
             // Whoever reads a pass sets out on the tick he has read it, not with the next plan.
             if (Carrier < 0 && Receiver >= 0 && Tick - Players[Last].LastAction == Reading(1 - Receiver / 11)) StepIn(1 - Receiver / 11);
 

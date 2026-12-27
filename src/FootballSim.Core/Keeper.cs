@@ -17,7 +17,8 @@ namespace FootballSim
         // Ticks from the strike to the first movement: 0.17 to 0.3 s by level, longer if he was still moving when it came. Close to the striker he does not wait to read the
         // ball: he goes by the foot that comes through, the closer the more, and spreads himself.
         int ReactionTicks(Player k) => (int)((Awareness(k.Team) - 6 * k.Is(Stat.Reading) - (k.Has(Talent.Cat) && Ball.Lift < 3 ? 3 : 0))
-            * Math.Clamp(.08f * keeperGap, .3f, 1) + Min(4, keeperPace) * 2);
+            * Math.Clamp(.08f * keeperGap, .3f, 1) + Min(4, keeperPace) * 2)
+            + Level[k.Team] switch { 0 => 5, 1 => 3, _ => 0 };
 
         // The keeper's speed and his distance from the ball at the latest strike at his goal, and how many metres he is wrong about where it goes: nobody reads a shot exactly,
         // and whoever plays on a lower level misreads it by more. The faster it is, the more: this is at 25 m/s.
@@ -27,7 +28,7 @@ namespace FootballSim
         {
             keeperPace = Len(k.Velocity);
             keeperGap = Dist(k.P, Ball.P);
-            keeperSlip = (Rand() + Rand() - 1) * (1 - .25f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 1.5f, 1 => 1.15f, 2 => .7f, _ => .4f };
+            keeperSlip = (Rand() + Rand() - 1) * (1 - .25f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 1.7f, 1 => 1.28f, 2 => .7f, _ => .4f };
         }
 
         // How far his hands can be from his hips along the dive, by its age in ticks: 1.4 m at full stretch for a man of 1.88 m. They go no further than to the ball.

@@ -34,7 +34,7 @@ internal sealed class Cast
     // share: how much of the match has been played.
     public void Soil(float share)
     {
-        foreach (var who in People) who.Soil(share);
+        for (int i = 0; i < People.Length; i++) People[i].Soil(share);
     }
 
     public Texture2D Letters => shirts.Texture;
@@ -84,7 +84,7 @@ internal sealed class Cast
         }
         Vector3 from = new(a.Ball.P.X, a.Ball.H, -a.Ball.P.Y), to = new(b.Ball.P.X, b.Ball.H, -b.Ball.P.Y);
         ball.Position = (from.DistanceSquaredTo(to) < 25 ? from.Lerp(to, t) : to) + slips[People.Length];
-        foreach (int keeper in new[] { 0, 11 })
+        for (int keeper = 0; keeper <= 11; keeper += 11)
             if (a.Bodies[keeper].Holding && People[keeper].Held is Vector3 held) ball.Position = held;
         var velocity = new Vector3(a.Ball.Velocity.X, 0, -a.Ball.Velocity.Y);
         // Rolling without slipping on the ground; in flight the ball keeps the spin it was struck with.
@@ -106,8 +106,11 @@ internal sealed class Cast
     // Whoever stands where the camera is would fill the picture with an elbow. He is left out of it.
     public void StepAside(Vector3 camera)
     {
-        foreach (var who in People)
+        for (int i = 0; i < People.Length; i++)
+        {
+            var who = People[i];
             if (camera.Y < 2.6f && new Vector2(who.Position.X - camera.X, who.Position.Z - camera.Z).Length() < 1.5f) who.Visible(false);
+        }
     }
 
     // A staged scene before the match.

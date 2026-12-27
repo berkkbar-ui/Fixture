@@ -276,7 +276,7 @@ namespace FootballSim
             p.LastAction = Tick;
             p.Contact = TouchFor(kind);
             p.Cooldown = FollowThrough(kind);
-            p.Decision = Tick + 40;
+            p.Decision = Tick + 28 + (int)(Min(Space(t, p.P), 8) * 3);
             float composure = Composed(p, kind);
             if (aimed && kind == Kick.Shot) ShootFreeKick(p, composure * p.Rate(Stat.FreeKicks));
             else if (aimed && kind == Kick.Cross) Deliver(p, composure * p.Rate(origin == Phase.Corner ? Stat.Crossing : Stat.FreeKicks), origin);
@@ -338,10 +338,10 @@ namespace FootballSim
             float aim = ShotAim(p, kind, toGoal, distance);
             // From long range a shot at full pace gives accuracy away: about one in three is on target from 25 m.
             float beyond = Max(0, distance - 16), spread = (1.88f + distance * .188f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .12f * eye)
-                * (human ? p.KickAssist == Assist.Assisted ? Helped(eye) : .43f : Level[t] switch { 0 => 1f, 1 => .79f, 2 => .54f, _ => .48f });
+                * (human ? p.KickAssist == Assist.Assisted ? Helped(eye) : .43f : Level[t] switch { 0 => 1f, 1 => .79f, 2 => .48f, _ => .44f });
             float error = Math.Clamp((Rand() + Rand() + Rand() - 1.5f) * 2 * spread, -Post * 2.2f, Post * 2.2f);
             error *= Min(1.3f, distance / Max(1, Abs(toGoal.X)));
-            float power = human ? p.KickPower : Math.Clamp(.45f + .3f * composure + Max(0, distance - 14) * .02f, 0, 1), coming = V.Dot(Ball.Velocity, Unit(toGoal));
+            float power = human ? p.KickPower : Math.Clamp(p.PlanPower > 0 ? p.PlanPower : .45f + .3f * composure + Max(0, distance - 14) * .02f, 0, 1), coming = V.Dot(Ball.Velocity, Unit(toGoal));
             var shot = Technique(p, kind, distance, power, composure);
             // A human who holds the button too long leans back and sends it over.
             float height = shot.Height + (Rand() + Rand() - 1) * spread * shot.Error * .55f
@@ -394,7 +394,7 @@ namespace FootballSim
                 Style.Power => new ShotShape((24 + 9 * power + 2 * composure) * hard, .5f + 1.2f * power, 0, 0, p.Has(Talent.Hammer) ? .95f : 1.35f),
                 // Over the keeper and down under the bar.
                 Style.Chip => new ShotShape(Math.Clamp(4.8f + distance * .40f + 2 * (power - .6f), 6, 13), .8f, 0, -30, .8f),
-                _ => new ShotShape((16 + power * 10 + composure * 3) * hard, p.KickHuman ? .3f + 1.3f * power : corner, 9 * inside, 10, 1)
+                _ => new ShotShape((16 + power * 10 + composure * 3) * hard, p.KickHuman ? .3f + 1.3f * power : Math.Clamp(.22f + distance * .035f + .55f * Rand(), .18f, 2.05f), 9 * inside, 10, 1)
             };
         }
 
@@ -417,10 +417,14 @@ namespace FootballSim
             if (p.KickHuman || kind == Kick.Header) return aim;
             // Compare shooting corridors at the predicted time of interception.
             float best = float.NegativeInfinity;
-            for (int lane = -1; lane <= 1; lane++)
+            // Five places across the goal, not three: he can pick a post, a half or the middle.
+            for (int lane = -2; lane <= 2; lane++)
             {
-                float y = lane * 2.65f;
-                float value = Corridor(p.Team, toGoal + new V(0, y), distance) + .32f * Min(2, Abs(y - keeper.P.Y)) - .1f * Abs(y);
+                float y = lane * 1.45f;
+                float value = Corridor(p.Team, toGoal + new V(0, y), distance) + .32f * Min(2, Abs(y - keeper.P.Y)) - .08f * Abs(y);
+                // From a wide angle the far post is the longer way round the keeper.
+                if (Abs(Ball.P.Y) > 8) value += .12f * Sign(y) * -Sign(Ball.P.Y);
+                value += .04f * (Rand() - .5f);
                 if (value > best) { best = value; aim = y; }
             }
             return aim;
@@ -525,7 +529,7 @@ namespace FootballSim
             }
             else if (kind == Kick.Cross && p.KickStyle == Style.Ground)
             {
-                Ball.Velocity = Unit(aimed) * Min(28, launch);
+                Ball.Velocity = Unit(aimed) * Min(26, launch);
                 Ball.Lift = 0;
             }
             else if (kind == Kick.Throw || kind == Kick.Punt || air)
@@ -537,11 +541,11 @@ namespace FootballSim
                 // The bouncing lob comes down early and runs on.
                 if (kind == Kick.Loft && p.KickStyle == Style.Driven) { aimed *= .72f; reach *= .72f; height = R; Ball.Top = 0; }
                 // A keeper's kick goes only as far as his leg sends it.
-                Ball.Launch(Ball.P + aimed, height, Min(p.Keeper && kind != Kick.Throw ? 23.5f + 3.7f * p.Is(Stat.KickLength) : 30, launch * (1 + reach * .003f)));
+                Ball.Launch(Ball.P + aimed, height, Min(p.Keeper && kind != Kick.Throw ? 23.5f + 3.7f * p.Is(Stat.KickLength) : 28, launch * (1 + reach * .003f)));
             }
             else
             {
-                Ball.Velocity = Unit(aimed) * Min(30, launch);
+                Ball.Velocity = Unit(aimed) * Min(26, launch);
                 Ball.Lift = 0;
             }
 
@@ -592,7 +596,13 @@ namespace FootballSim
                 var q = Players[id];
                 if (kind == Kick.Cross) return new V(dir * 44, Math.Clamp(q.P.Y, -6, 6));
                 bool helped = human && p.KickAssist == Assist.Assisted && p.KickStyle is (Style.Normal or Style.Chip);
-                if (helped && kind == Kick.Through) return Astray(p, q, Lead(p, q, out pace));
+                if (helped && kind == Kick.Through)
+                {
+                    V lead = Lead(p, q, out pace);
+                    // A marked man is found nearer his feet, where the other one can still get there.
+                    if (Space(q.Team, q.P) < 1.5f) { lead = Lerp(lead, q.P + q.Velocity * .3f, .45f); pace = 0; }
+                    return Astray(p, q, lead);
+                }
                 if (helped && kind == Kick.Loft) return Astray(p, q, Drop(p, q, p.KickAct == Act.Through));
                 if (kind == Kick.Through || human && p.KickAct == Act.Through) return ThroughSpace(p, q, human ? p.KickPower : .5f);
                 return human ? Meeting(p, q, air) : q.P + q.Velocity * .4f;

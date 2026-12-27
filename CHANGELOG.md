@@ -1,5 +1,14 @@
 # Football Kick Off changelog
 
+## 0.4.4
+
+### Match play
+- A person can close down and tackle on every level. The computer still chooses the same pass or shot, after a reaction that is longer on a lower level.
+- Passes leave the foot with less pace, and a very long ball is played only when there is a reason. He does not shoot with his back to the goal.
+- A through ball is played to a man going in behind the last defender, not to anyone who happens to be jogging forward.
+- Keepers save fewer clean shots, most of all on Beginner and Amateur.
+- Results of matches change, and both players of an online match need this version.
+
 ## 0.4.3
 
 ### Fixed

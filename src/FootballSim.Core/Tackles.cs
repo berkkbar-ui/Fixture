@@ -72,7 +72,9 @@ namespace FootballSim
             Player? c = Carrier >= 0 ? Players[Carrier] : null;
             if (c != null && c.Team == p.Team) return;
             bool there = Ball.H < .6f && Dist(foot, Ball.P) < Sweep + .04f * p.Is(Stat.StandingTackle) + (human ? .15f : 0);
-            if (there && (c == null || !c.Holding && Rand() < (human ? Timed(Duel(p, c)) : Chance(p, c))))
+            float duel = c == null ? 1 : Duel(p, c);
+            if (human && c != null && V.Dot(Unit(p.P - c.P), c.Face) > .5f) duel += .04f;
+            if (there && (c == null || !c.Holding && Rand() < (human ? Timed(duel) : Chance(p, c))))
             {
                 // The other one may have let the ball go while the boot was on its way.
                 if (c != null || p.TackleTick <= Players[Last].LastAction) Teams[p.Team].StandingWon++;
@@ -112,7 +114,8 @@ namespace FootballSim
 
         // The chance that a boot at another man's leg brings him down rather than only touching him. Tuned by feel, to some four fouls a match.
         float Trips(Player p, Player c) =>
-            (1 - .2f * p.Is(Stat.StandingTackle)) * Math.Clamp(.05f + .2f * V.Dot(c.Face, p.Face) + .07f * Len(p.Velocity - c.Velocity), .04f, .9f);
+            (1 - .2f * p.Is(Stat.StandingTackle)) * Math.Clamp(.05f + .2f * V.Dot(c.Face, p.Face) + .07f * Len(p.Velocity - c.Velocity), .04f, .9f)
+            * (Human(p) ? .82f : 1);
 
         // Somebody at the buttons has chosen the moment himself, so for him there is less of a throw of the dice in it: a good chance is nearly safe, and a
         // bad one stays bad. Tuned by feel.

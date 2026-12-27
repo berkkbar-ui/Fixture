@@ -13,7 +13,7 @@ repository, everything else from its makers' and reviewers' words.
 | 3 | Light in the shade | A lit pitch throws light back up | Cinematic grading, true positions of the sun [2] | A fixed colour, at night a third of what a lit pitch returns | Worked out from what falls on the grass | No light that bounces between the stands |
 | 4 | Movement | Push-off 7.4 to 7.8 N/kg | A pose from motion capture chosen for every frame [3] | Captured gaits, blended, with key poses on top | Livelier captured walks and runs, four ways of carrying oneself, gestures, six celebrations | The largest gap left: FIFA's data base is far larger |
 | 5 | Mirror images | Ball, boots and eyes show the lit stands | yes | Only the sky | The stadium from the middle of the pitch | People are not in it |
-| 6 | Atmosphere | 8 microphones for the stadium, more by the pitch [4] | Chants by region, crowds in high resolution [2] | Four chants, four calls, all from the middle | From where they happen | Boot, whistle and post are made by formula, not recorded |
+| 6 | Atmosphere | 8 microphones for the stadium, more by the pitch [4] | Chants by region, crowds in high resolution [2] | Four chants, four calls, all from the middle | From where they happen | The whistle is made by formula; kicks, tackles and the crowd are recorded |
 | 7 | Faces of the crowd | All ages | High resolution [2] | Eight drawn people on cards | Sixteen from 18 to 70, four times as sharp | Still cards: they do not turn |
 | 8 | People at the line | Coaches of 40 to 60 in suits or tracksuits | yes | Footballers in shorts | Tracksuits, grey hair, folded arms | Their faces are those of players |
 
@@ -90,8 +90,7 @@ fifths of the slip as a change of speed end it. The ball is a thin shell of 0.43
 - Floodlights: 4200 to 6200 K [21], and the cameras are balanced to them. Ours are white for that reason; they were bluish.
 
 ## What could not be found
-How FIFA 18's ordinary players look close up, in numbers: only words. Lengths and order of FIFA 18's replays. Measured spectra of referees' whistles. A free recording of a boot
-on a ball from an official source: the known archives are blocked from here.
+How FIFA 18's ordinary players look close up, in numbers: only words. Lengths and order of FIFA 18's replays. Measured spectra of referees' whistles.
 
 ## Sources
 1. UEFA, [Regulations of the Champions League 2025/26, E.2.1](https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2025/26/E.2.1-Main-cameras-Online). FIFA asks for the halfway line too: [Stadium guidelines 6.2](https://publications.fifa.com/fr/football-stadiums-guidelines/technical-guideline/main-user-groups/media-and-broadcast/)

@@ -19,7 +19,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     public override void Frame()
     {
         Game.audio.Stop();
-        Action[] all = [Levels, Menus, Orders, Colours, Buttons, Runs, Posture, Everyone, Arms, Strikes, Skills, DeadBalls, Markers, Tackles, Header, Saves, Voices, Sounds, Cameras, Fouled, Replays, Highlights, Replaced, Networked, Restarts];
+        Action[] all = [Levels, Menus, Orders, Colours, Buttons, Runs, Posture, Everyone, Arms, Strikes, Skills, DeadBalls, Markers, Tackles, Header, Saves, Crowd, Sounds, Cameras, Fouled, Replays, Highlights, Replaced, Networked, Restarts];
         var asked = Game.Option("--scenarios")!.Split(',', StringSplitOptions.RemoveEmptyEntries);
         foreach (string name in asked.Except(all.Select(s => s.Method.Name))) Check(false, $"there is no scenario {name}");
         foreach (var scenario in all.Where(s => asked.Length == 0 || asked.Contains(s.Method.Name)))
@@ -129,7 +129,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 bool party = tick >= ticks;
                 if (tick == ticks)
                 {
-                    for (; m.State != Phase.Play || m.Carrier >= 0; tape.Record()) m.Step();
+                    for (; m.State != Phase.Play || m.Carrier >= 0 || m.Advantage; tape.Record()) m.Step();
                     m.Last = 9;
                     m.Ball = new Ball { P = new(MathGame.End - .2f, 1), H = 1, Velocity = new(20, 0) };
                 }
