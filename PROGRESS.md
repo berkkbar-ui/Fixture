@@ -15,7 +15,14 @@ The owner's list: computer, tackling, keepers, dribbling, passing, physics, floa
   A flatter lob would reach 64 % but breaks a limit of `Flight`: the owner's choice.
 - **Floating ball**: nothing moves the ball but a contact. No jump above .13 m along the ground or .07 m in height (was .78 and 1.1 m). The boot meets it within 3 cm in the picture.
 - **Animation**: a foot planted outside the turn, lean and push-off for every sharp turn (`Player.Cut`, `Athlete.TrackCut`). Made in code from the clips that exist. **No new clips** for first touches, tackles and keepers.
+  Joints snap 9 times a player and minute (limit 10; 17 before the turns were drawn). Forcing the stride onto the planted foot within a few ticks made it 295 and broke dribbling and passing: steps only hurry a little.
 - **Restarts**: goal kick 2.3 s after it is given (3.0), free kick far from goal 2.0 (2.9), throw-in 2.8 (3.1), corner 5.0 (5.2).
+- **Balance** (GitHub, 600 matches each): .86, 1.19, 1.49 and 1.86 goals at 3, 4, 5 and 6 minutes a half; clubs 48.5 to 52.1 % of the goals. Against 75, a team of 85 had 75.8 %, over the limit of 75, so
+  interceptions and aggression weigh a little less since then.
+- **Tests that fail and wait for the owner**: `Assistance.WhatArrivesIsNoHarderToControl` (through and loft: passes are faster, 78 and 83 % stay at his feet, the test wants 84), `Flight.TurfPassesTheRollAndTheReboundTest`
+  (2.6 m where it wants 4 to 10), `Moves.AKeeperPutsTheBallDownToPlayOn` (wants the ball on the grass one tick after the button, which is a jump in height), `Refereeing.TheWhistleForTheEndOfAHalfWaitsForTheRightMoment`
+  (in its one match the shot now misses by chance), `Tackling.TakingAManOn` (a lone defender wins the ball from a man who runs straight at him 122 times of 240, it wants 72 to 110, and from one who goes round him 26 times, it wants 34 to 66).
+- Seen once in a Build and not again in four runs: "Handle is not initialized" while the game was started and closed several times.
 - **Menus**: every page and the match display like the home screen. **Commentary** is gone at the owner's word. **Sounds** are recordings with several takes; the whistle is still computed, and nobody has listened: they were judged by their spectra.
 
 ## 0.4.1 (26 December 2026, released; branch `claude/upbeat-ritchie-6peucm`)
