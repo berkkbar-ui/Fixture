@@ -125,7 +125,9 @@ public class Flight
     [Fact]
     public void TurfPassesTheRollAndTheReboundTest()
     {
-        var roll = new Ball { H = MathGame.R, Velocity = V.UnitX * MathF.Sqrt(2 * MathGame.Gravity / (1 + 2f / 3)) };
+        // It has turned all the way down the ramp, so it comes onto the grass rolling.
+        float speed = MathF.Sqrt(2 * MathGame.Gravity / (1 + 2f / 3));
+        var roll = new Ball { H = MathGame.R, Velocity = V.UnitX * speed, Top = speed / MathGame.R };
         for (int i = 0; i < 1200; i++) roll.Step();
         Assert.InRange(roll.P.X, 4, 10);
 

@@ -1,6 +1,6 @@
 # Football Kick Off changelog
 
-## 0.4.2 (not released)
+## 0.4.2
 
 ### Match play
 - The computer closes you down, tackles, doubles up and cuts out passes, more so at every level up.

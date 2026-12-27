@@ -71,7 +71,8 @@ namespace FootballSim
             bool human = Human(p);
             Player? c = Carrier >= 0 ? Players[Carrier] : null;
             if (c != null && c.Team == p.Team) return;
-            if (Ball.H < .6f && Dist(foot, Ball.P) < Sweep + .04f * p.Is(Stat.StandingTackle) + (human ? .1f : 0) && (c == null || !c.Holding && Rand() < (human ? Timed(Duel(p, c)) : Math.Clamp(Duel(p, c), .08f, .92f))))
+            bool there = Ball.H < .6f && Dist(foot, Ball.P) < Sweep + .04f * p.Is(Stat.StandingTackle) + (human ? .15f : 0);
+            if (there && (c == null || !c.Holding && Rand() < (human ? Timed(Duel(p, c)) : Chance(p, c))))
             {
                 // The other one may have let the ball go while the boot was on its way.
                 if (c != null || p.TackleTick <= Players[Last].LastAction) Teams[p.Team].StandingWon++;
@@ -115,7 +116,7 @@ namespace FootballSim
 
         // Somebody at the buttons has chosen the moment himself, so for him there is less of a throw of the dice in it: a good chance is nearly safe, and a
         // bad one stays bad. Tuned by feel.
-        static float Timed(float chance) => Math.Clamp(1.04f + 1.5f * (chance - .5f), .08f, .93f);
+        static float Timed(float chance) => Math.Clamp(.995f + 1.5f * (chance - .5f), .08f, .93f);
 
         // Where the winner of a tackle takes the ball: where he wants to go, but round the other man and not into him.
         V Past(Player p, Player c)
@@ -154,6 +155,9 @@ namespace FootballSim
         // Ticks until he is ready again after a challenge: fewer the quicker he reacts.
         static int Sooner(Player p, int ticks) => (int)(ticks * (1 - .15f * p.Is(Stat.Reactions)));
 
+        // The same for the computer's men: nothing is certain and nothing hopeless.
+        float Chance(Player p, Player c) => Math.Clamp(Duel(p, c), .08f, .92f);
+
         // The chance that a boot which reaches the ball also takes it: better the further the ball is from its carrier's foot, best between two of his touches, and
         // the more squarely he is met and the better the tackler, worse against a body in the way, a stronger man or better feet.
         float Duel(Player p, Player c)
@@ -166,7 +170,7 @@ namespace FootballSim
             float beside = .6f * Math.Clamp((Len(c.Velocity) - 5) / 2, 0, 1) * Max(0, 1 - 1.4f * Abs(front));
             // While it is still at the foot that has just touched it the ball is as good as held.
             float held = Tick - c.TouchTick < 8 ? .08f : 0;
-            return .44f + .8f * (exposed - .5f) + .17f * front + beside - held - (c.Has(Talent.Oak) ? .6f : .4f) * covered
+            return .47f + .8f * (exposed - .5f) + .17f * front + beside - held - (c.Has(Talent.Oak) ? .6f : .4f) * covered
                 + .17f * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
         }
 

@@ -111,7 +111,8 @@ internal sealed partial class Athlete
     private int still;
     private const int Settled = 120;
 
-    private void ResetAction() => Memory = new Doing { Foot = 1, Tick = -1000, CutTick = -1000 };
+    // Before the first tick of a match. Not when somebody else takes his place: that happens while drawing, also in a replay, and the match goes on meanwhile.
+    public void Forget() => Memory = new Doing { Foot = 1, Tick = -1000, CutTick = -1000 };
 
     private static Vector3 World(System.Numerics.Vector2 p, float h) => new(p.X, h, -p.Y);
 

@@ -145,7 +145,6 @@ internal sealed partial class Athlete
     // armband. beside: what somebody beside the pitch wears.
     public void Kit(Club? club, Color? glaring, Texture2D letters, bool captain = false, Tracksuit? beside = null)
     {
-        ResetAction();
         ResetPose();
         bool keeper = glaring != null, plain = keeper || club == null;
         var suit = beside?.Cloth;

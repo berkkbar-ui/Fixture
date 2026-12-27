@@ -330,9 +330,7 @@ namespace FootballSim
                 if (p.IntentUntil >= Tick && Dist(p.P, Ball.P) > .85f) (order.Sprint, order.Jockey) = (true, false);
             }
             if (human && Receiver == p.Id && Carrier < 0) order = Meet(p, order);
-            // For a second and a half after his first touch a man who gets no order holds the ball away from an opponent at his side, as any footballer would.
-            if (human && p.Id == Carrier && !setPiece && p.Contact is (Touch.Control or Touch.Chest) && Tick - p.LastAction < 180 && Len(order.Move) < .1f && Nearest(p, 3.2f) != null)
-                order.Jockey = true;
+            if (human && !setPiece && Settling(p, order)) order.Jockey = true;
             if (order.Pull && !setPiece) Grab(p);
             p.Move(order, Ball.P, p.Id == Carrier);
             if (order.Jockey && p.Id == Carrier && !setPiece) TurnAway(p, order.Move);

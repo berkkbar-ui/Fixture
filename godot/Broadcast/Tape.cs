@@ -82,6 +82,7 @@ internal sealed class Tape
         officials.Reset();
         m.Contacted += e => touch = e;
         m.Happened += officials.Hear;
+        for (int i = 0; i < 22; i++) cast[i].Forget();
         for (int i = 0; i <= Lag; i++) Record();
         offset = Now - m.Tick;
     }

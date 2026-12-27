@@ -201,6 +201,8 @@ public class Moves(ITestOutputHelper log)
         Assert.True(k.Holding);
         m.Step(new Command { Action = Act.Through }, new Command());
         Assert.False(k.Holding);
+        // It falls out of his hands to the grass, which takes half a second.
+        for (int i = 0; i < 60; i++) m.Step(new Command(), new Command());
         Assert.Equal(0, m.Carrier);
         Assert.True(m.Ball.H < .3f);
     }

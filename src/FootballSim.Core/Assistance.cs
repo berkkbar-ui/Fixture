@@ -102,7 +102,7 @@ namespace FootballSim
         {
             int dir = Direction(p.Team);
             V run = Unit(q.Velocity + new V(dir * 3.5f, 0)), best = q.P + run * 5;
-            float value, top = float.MinValue;
+            float top = float.MinValue;
             pace = Launch(Dist(Ball.P, best), 5);
             // How far ahead of him, in metres, by feel: a tap goes just in front of him, and only a long hold or a long ball far into space.
             float most = 5 + .3f * Dist(Ball.P, q.P) + 9 * p.KickPower;
@@ -116,12 +116,14 @@ namespace FootballSim
                     {
                         float launch = Launch(d, 3 + 1.75f * fast);
                         if (!Meets(q, Unit(spot - Ball.P), launch, out V where, out float when, out float speed)) continue;
-                        value = PassSafety(p, where, launch, false, q.Id) + .9f * Ahead(q, where, when) - .2f * Max(0, speed - Easy) + 1.2f * Threat(where, p.Team) + .012f * far * (1 + 2 * p.KickPower);
+                        float value = PassSafety(p, where, launch, false, q.Id) + .9f * Ahead(q, where, when) - .2f * Max(0, speed - Easy) + 1.2f * Threat(where, p.Team)
+                            + .012f * far * (1 + 2 * p.KickPower);
                         if (value > top) (top, best, pace) = (value, spot, launch);
                     }
                 }
             return best;
         }
+
         // A rolling ball faster than this, in metres a second, begins to be hard to take: see Control.
         const float Easy = 8;
 
