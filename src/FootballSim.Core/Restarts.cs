@@ -94,7 +94,8 @@ namespace FootballSim
         {
             Carrier = Receiver = passer = shooter = striker = -1;
             State = restartKind = state;
-            pause = state switch { Phase.KickOff => 260, Phase.Throw => 130, Phase.FreeKick => 200, _ => 240 };
+            // Long enough to see what was given and to take up places. A free kick far from goal, which nobody puts up a wall for, is taken at once. By feel.
+            pause = state switch { Phase.KickOff => 200, Phase.Throw => 80, Phase.FreeKick => InRange(team, spot) ? 200 : 70, Phase.Corner => 180, _ => 130 };
             // Time to show the card that he has kept back while play went on.
             if (cardOwed) pause = Math.Max(pause, CardStop);
             cardOwed = false;
@@ -178,7 +179,7 @@ namespace FootballSim
             placed = Tick;
             // The taker starts in possession of the dead ball.
             Carrier = Last;
-            taker.Decision = Tick + (Shooting ? 110 : 45);
+            taker.Decision = Tick + (Shooting ? 110 : 24);
             if (restartKind == Phase.Throw) taker.Holding = true;
         }
 
@@ -211,7 +212,7 @@ namespace FootballSim
             float far = Len(gap);
             if (far > .7f)
             {
-                p.Move(new Command { Move = Unit(gap) * Math.Clamp(far * .4f, .3f, 1), Sprint = far > 14 }, Ball.P);
+                p.Move(new Command { Move = Unit(gap) * Math.Clamp(far * .5f, .3f, 1), Sprint = far > 5 }, Ball.P);
                 return false;
             }
             Settle(p);
