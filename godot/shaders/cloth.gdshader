@@ -189,6 +189,11 @@ void fragment() {
 	if (!FRONT_FACING) ALBEDO *= .30;
 	// Polyester lets a little light through, and its fibres catch it at grazing angles.
 	BACKLIGHT = c * .08;
-	RIM = .20;
+	// Inside the collar no light gets past the neck. There a rim of light looked like a grey sliver on the skin.
+	float hidden = part == 0 ? smoothstep(.009, .017, v - COLLAR) : 0.;
+	ALBEDO *= 1. - .6 * hidden;
+	SPECULAR *= 1. - hidden;
+	BACKLIGHT *= 1. - hidden;
+	RIM = .20 * (1. - hidden);
 	RIM_TINT = .85;
 }
