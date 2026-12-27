@@ -9,6 +9,7 @@
     <PackageReference Include="xunit.v3" Version="4.0.4" />
     <Using Include="Xunit" />
     <Compile Include="../../tools/Lab/Passes.cs" />
+    <Compile Include="../../tools/Lab/Feel.cs" />
     <ProjectReference Include="../FootballSim.Core/FootballSim.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -30,7 +30,7 @@ namespace FootballSim
                 V meet = Intercept(p, out float when, p.Id == Receiver && through && attack ? Direction(p.Team) : 0);
                 V to = meet - p.P;
                 c = Go(p, to, default, Len(to) > 2.5f || when > .6f || !attack, 16);
-                if (!pending && !attack) ClearBox(p, ref c);
+                if (!pending && !attack && !ClearBox(p, ref c) && Reaches(p)) c.Action = Act.Tackle;
                 if (!pending && (!attack || p.Id != Receiver)) return c;
             }
             if (pending)
@@ -42,8 +42,22 @@ namespace FootballSim
             if (p.Keeper) return c;
             if (attack) return Carrier < 0 && Receiver == p.Id ? MeetCross(p, c) : c;
             if (Carrier >= 0) return p.Cooldown <= 0 && p.Slide == 0 ? Challenge(p, c, Players[Carrier]) : c;
-            if (!ClearBox(p, ref c) && chasing) return ChaseDown(p, c);
-            return c;
+            if (ClearBox(p, ref c)) return c;
+            if (p.Cooldown <= 0 && p.Slide == 0 && Reaches(p)) c.Action = Act.Tackle;
+            return chasing && c.Action == Act.None ? ChaseDown(p, c) : c;
+        }
+
+        // A pass that is about to go by just out of his stride: he throws a leg out at it. That is a lunge like any other, with the same reach and the same
+        // price if it misses.
+        bool Reaches(Player p)
+        {
+            if (passer < 0 || passer / 11 == p.Team || Ball.H > .5f || Tick - p.LungeTick < 60 || Dist(Ball.P, p.P) > 4 || Tick - Players[Last].LastAction < Reading(p.Team) - Lunge) return false;
+            var b = Ball.After(Lunge);
+            V to = b.P - p.P - p.Velocity * (Lunge * Dt);
+            float far = Len(to);
+            // Nearer than that he takes it in his stride, and while it still comes towards him he waits.
+            return far > .65f && far < Boot + .75f * Sweep && b.H < .5f && V.Dot(to, p.Face) > .3f * far && V.Dot(b.Velocity - p.Velocity, to) > -1
+                && Rand() < .1f + .12f * Grade(p.Team);
         }
 
         // A high ball coming down in his own box is headed away, by whoever can get to it. A low one is struck away first time by
@@ -109,15 +123,15 @@ namespace FootballSim
             return c;
         }
 
-        // The presser jockeys at arm's length and tackles only when the ball is exposed.
+        // The presser jockeys at arm's length while the carrier runs and goes in when his chances are good. Whoever only stands there he does not wait for.
         Command Challenge(Player p, Command c, Player carrier)
         {
             const float soon = Lunge * Dt;
             float toBall = Dist(p.P, Ball.P);
             bool chasing = p.Id == sides[p.Team].Chaser;
             // He stands off side-on while the carrier is slow or comes straight at him; from one who is running past him he turns and runs.
-            float pace = Len(carrier.Velocity);
-            if (chasing && Dist(p.P, carrier.P) < 3.2f && (pace < 3.8f || pace < 6.5f && V.Dot(carrier.Velocity, Unit(p.P - carrier.P)) > .85f * pace))
+            float pace = Len(carrier.Velocity), standing = Standing(carrier);
+            if (chasing && standing < .5f && Dist(p.P, carrier.P) < 3.2f && (pace < 3.8f || pace < 6.5f && V.Dot(carrier.Velocity, Unit(p.P - carrier.P)) > .85f * pace))
             {
                 c.Jockey = true;
                 c.Sprint = false;
@@ -136,8 +150,13 @@ namespace FootballSim
             float rate = (.0025f + .0015f * Grade(p.Team)) * (1 + .7f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             rate *= carrier.P.X * Direction(carrier.Team) > 25 ? 6 : 1.6f;
+            // The better his chances the sooner, and the longer he has waited the less he asks for. Twice to eight times a second he makes up his mind.
+            // Somebody who stands and hides the ball gives him no better chance by being waited for: he pokes at it round the body.
+            float bored = Impatience(p.Team), ask = .62f - .4f * Max(standing, .5f * bored) - .15f * standing * bored;
+            bool open = exposed > .6f || carrier.Shield < .2f && V.Dot(p.P - carrier.P, carrier.Face) > .3f;
+            if (standing > 0) rate = Max(rate, standing * (.016f + .013f * Grade(p.Team)));
             if ((chasing || p.Id == sides[p.Team].Cover) && Dist(p.P + p.Velocity * soon, bp) < 1.2f
-                && (exposed > .6f || carrier.Shield < .2f && V.Dot(p.P - carrier.P, carrier.Face) > .3f)
+                && (open || standing > 0 && Duel(p, carrier) > ask)
                 && Rand() < rate * (exposed > .8f ? 6 : 1))
             {
                 c.Action = Act.Tackle;
@@ -449,6 +468,8 @@ namespace FootballSim
             var back = Players[p.Team * 11];
             if (!p.Keeper && !setPiece && pressure > .35f && Ball.P.X * dir < 0 && Space(p.Team, back.P) > 12 && Dist(back.P, Ball.P) < 28) ConsiderPass(ref plan, p, back);
             if (!p.Holding && !setPiece && !p.Keeper) ConsiderDribble(ref plan, p, pressure);
+            sides[p.Team].Relay = -1;
+            if (plan.Action == Act.Pass && Level[p.Team] > 0 && !p.Keeper && !setPiece) Combine(p, plan);
             if ((setPiece || p.Keeper && !p.Holding) && plan.Action == Act.None)
             {
                 // A restart must be taken, and a keeper does not dribble: play the safest pass.
@@ -459,6 +480,21 @@ namespace FootballSim
             if (p.Holding && plan.Action == Act.None && Tick >= p.Decision + 200) { plan.Action = Act.Shoot; plan.Target = -1; }
             Log?.Invoke($"t{Tick} p{p.Id} at ({Ball.P.X:F0},{Ball.P.Y:F0}) press {pressure:F2} -> {plan.Action} {plan.Target} value {plan.Value:F3} | shot {plan.Shot:F3} pass {plan.Pass:F3} through {plan.Through:F3} cross {plan.Cross:F3} dribble {plan.Dribble:F3}");
             return plan;
+        }
+
+        // Two passes thought of at once: he sees whom the man he plays to could find, and that is worth more than the pass itself. So the one between plays on
+        // without settling first, and the third man is on his way before the second pass. A beginner sees the next man and no further.
+        void Combine(Player p, in Plan plan)
+        {
+            // Tuned by what it brings: with less asked for they hurry passes that lead nowhere.
+            const float better = 1.3f;
+            float first = Threat(plan.Point, p.Team) * Room(plan.Point, p.Team) + Gain(p.Team, plan.Point);
+            if (Onward(p, plan.Target, plan.Point, out int third) <= first * better || third < 0) return;
+            sides[p.Team].Relay = plan.Target;
+            var runner = Players[third];
+            int dir = Direction(p.Team);
+            if (runner.RunUntil < Tick && runner.P.X * dir > plan.Point.X * dir) runner.Dart(runner.P + new V(dir * 10, 0), Tick + 150);
+            Teams[p.Team].Relays++;
         }
 
         // Shooting: the value is the expected goal from here.

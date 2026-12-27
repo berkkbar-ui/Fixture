@@ -89,6 +89,8 @@ namespace FootballSim
             p.LastAction = Tick;
             // Time on the ball: a receiver in space settles and looks up before choosing; a pressed one acts quickly.
             if (fresh) p.Decision = Tick + (human ? 0 : (int)((14 + 10 * (3 - Grade(t)) + Rand() * 22) * (1 - .15f * p.Is(Stat.Reactions)) + Math.Min(Space(t, p.P), 8) * 7));
+            // He knew before the ball came what he would do with it.
+            if (fresh && !human && sides[t].Relay == p.Id) p.Decision = Tick + 4 + 4 * (3 - (int)Grade(t));
             if (fresh && (struck && speed > 6 || speed > (shot ? 12 : stolen ? 23 : 18))) Block(p, shot);
             else if (Ball.H > 1.55f) NodOn(p, speed);
             else Control(p, cmd, human, speed, stolen ? .8f : .2f);

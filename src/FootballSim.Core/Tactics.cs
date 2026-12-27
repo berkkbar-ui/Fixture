@@ -20,6 +20,7 @@ namespace FootballSim
             Coach(team);
             V lead = b + Unit(Ball.Velocity) * Roll(speed, .38f);
             PickPressers(team, lead, speed);
+            Engage(team);
             if (!attack && Tick >= sides[team].ManualUntil && Dist(Players[Selected[team]].P, b) > 15)
                 Selected[team] = sides[team].Chaser;
             var carrier = Carrier >= 0 ? Players[Carrier] : Dead ? Players[Last] : null;
@@ -115,16 +116,41 @@ namespace FootballSim
             if (Carrier < 0 && !Dead && Receiver >= 0 && Receiver / 11 != team && Tick - Players[Last].LastAction >= Reading(team)) StepIn(team);
         }
 
-        // Ticks until the computer's defenders set out for a pass: from a third of a second down to a fifth, which is what people take to see and decide.
-        int Reading(int team) => (int)(40 - 5 * Grade(team));
+        // Ticks until the computer's defenders set out for a pass, by level. People need about a fifth of a second to answer what they see and another tenth
+        // to choose. The best have half read the pass from the backswing, a beginner looks twice.
+        int Reading(int team) => Level[team] switch { 0 => 62, 1 => 42, 2 => 27, _ => 13 };
+
+        void Engage(int team)
+        {
+            var side = sides[team];
+            if (Carrier < 0 || Carrier / 11 == team || Players[Carrier].Holding || Dist(Players[side.Chaser].P, Players[Carrier].P) > 3) side.Engaged = -1;
+            else if (side.Engaged < 0 || side.EngagedWith != Carrier) (side.Engaged, side.EngagedWith) = (Tick, Carrier);
+        }
+
+        // How far the presser is through with waiting for the other one's mistake, from 0 to 1: one second and a quarter at the lowest level, a third at the highest.
+        float Impatience(int team) => sides[team].Engaged < 0 ? 0 : Math.Clamp((Tick - sides[team].Engaged) / (160 - 33 * Grade(team)), 0, 1);
+
+        // Whether a man on the ball is as good as standing: 1 below walking pace, 0 from a slow jog on. There is nothing to wait for with him.
+        static float Standing(Player carrier) => Math.Clamp((2.8f - Len(carrier.Velocity)) / 1.6f, 0, 1);
+
+        // Up to the ball, and round the body of its carrier if that is in the way.
+        V Around(Player p, Player carrier)
+        {
+            const float shoulder = .75f, step = .95f, arm = .55f;
+            V way = Unit(Ball.P - p.P), body = carrier.P - p.P;
+            float along = V.Dot(body, way), aside = Cross2(way, body);
+            bool hidden = along > 0 && along < Dist(Ball.P, p.P) && Abs(aside) < shoulder;
+            return hidden ? carrier.P + Left(way) * (aside > 0 ? -step : step) : Ball.P - way * arm;
+        }
 
         // Reading a pass: the defender who can get to its path before the receiver does steps in and goes for it.
         void StepIn(int team)
         {
-            const int stride = 6;
+            // Two and a half seconds ahead: longer than nearly every pass along the ground takes.
+            const int stride = 6, strides = 50;
             var b = Ball;
             var to = Players[Receiver];
-            for (int k = 0; k < 26; k++)
+            for (int k = 0; k < strides; k++)
             {
                 float t = k * stride * Dt;
                 if (b.H < 1.3f)
@@ -325,12 +351,18 @@ namespace FootballSim
                 // A keeper with the ball in his hands is left alone.
                 if (carrier is { Holding: true, Keeper: true }) return carrier.P + new V(-dir * 11, 0);
                 V threat = carrier != null ? carrier.P + carrier.Velocity * Math.Clamp(Dist(p.P, carrier.P) / 12, .3f, .9f) : lead;
-                return threat + Unit(goal - threat) * (carrier == null ? 0 : (bx < -22 || Hunting(team) ? 1 : Math.Clamp(1.35f - .3f * p.Is(Stat.Aggression), 1, 1.8f)));
+                if (carrier == null) return threat;
+                // One who runs is held up at arm's length, on the way to the goal. One who stands is gone for.
+                V hold = threat + Unit(goal - threat) * (bx < -22 || Hunting(team) ? 1 : Math.Clamp(1.35f - .3f * p.Is(Stat.Aggression), 1, 1.8f));
+                return Lerp(hold, Around(p, carrier), Standing(carrier));
             }
             bool hunting = Hunting(team);
-            if (p.Id == sides[team].Cover && bx < 25)
+            // Two men on one who stands: the second comes from the other side, where the first one's opponent cannot shield the ball as well.
+            bool pair = carrier is { Holding: false } && Level[team] > 0 && Standing(carrier) > .5f && sides[team].Engaged >= 0;
+            if (p.Id == sides[team].Cover && (bx < 25 || pair))
             {
                 var presser = Players[sides[team].Chaser];
+                if (pair) return carrier!.P + Unit(carrier.P - presser.P) * .95f;
                 // The second man shuts the way out behind the first.
                 if (hunting && carrier != null) return carrier.P + Unit(carrier.P - presser.P) * 2.4f;
                 return presser.P + Unit(goal - presser.P) * 4.5f + new V(0, -Sign(b.Y) * 1.5f);

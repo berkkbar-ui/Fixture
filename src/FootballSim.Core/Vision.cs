@@ -159,6 +159,40 @@ namespace FootballSim
             return safe;
         }
 
+        // What the ball at a point is worth by what comes next: a shot from there, or a pass on to a third man. Everybody is thought of where his run has taken
+        // him by then.
+        float Onward(Player p, int receiver, V at, out int third)
+        {
+            third = -1;
+            // About a second goes by until the next kick, the ball rolls at some 12 m/s, and a defender who has to turn makes about 6.
+            const float later = .9f, quick = 12, run = 6;
+            float from = End - at.X * Direction(p.Team), best = from < 24 ? Xg(at, p.Team) * 1.3f : 0;
+            float line = Line(p.Team);
+            for (int i = p.Team * 11 + 1; i < p.Team * 11 + 11; i++)
+            {
+                var q = Players[i];
+                if (q.SentOff || i == receiver) continue;
+                V to = q.P + q.Velocity * later, way = to - at;
+                float far = Len(way);
+                if (far is < 5 or > 28 || q.P.X * Direction(p.Team) > line + 1) continue;
+                float worth = Threat(to, p.Team) * .9f + Gain(p.Team, to);
+                if (worth <= best) continue;
+                float safe = 1;
+                way /= far;
+                for (int j = (1 - p.Team) * 11; j < (1 - p.Team) * 11 + 11 && safe * worth > best; j++)
+                {
+                    var o = Players[j];
+                    if (o.SentOff) continue;
+                    V there = o.P + o.Velocity * (later * .6f) - at;
+                    float along = Math.Clamp(V.Dot(there, way), 0, far), aside = Dist(there, way * along);
+                    float margin = (aside - .9f) / run + .15f - along / quick;
+                    safe *= 1 - 1 / (1 + Exp(margin * 7));
+                }
+                if (safe * worth > best) (best, third) = (safe * worth, i);
+            }
+            return best;
+        }
+
         // A through ball is played into the space ahead of the runner, short of the keeper.
         V ThroughSpace(Player p, Player q, float power)
         {

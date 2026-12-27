@@ -14,7 +14,7 @@ namespace FootballSim
         public int ShotsInBox, ShotsOnTarget, LongShots, Headers, Volleys;
         public float ShotDistance;
         // Build-up.
-        public int Crosses, Throughs, OneTouch, GiveAndGo, Runs, Interceptions, Whiffs, Dribbles, FirstTouches, Misses, Dispossessed;
+        public int Crosses, Throughs, OneTouch, GiveAndGo, Relays, Runs, Interceptions, Whiffs, Dribbles, FirstTouches, Misses, Dispossessed;
         // Which kicks of a shootout went in: one bit for each, the first one lowest.
         public uint Converted;
         // Tackles: slides and their ball contact, standing tackles and the balls they won.
@@ -34,6 +34,10 @@ namespace FootballSim
         public bool Manned, Skipping;
         // The players pressing and covering, and until when the player keeps a selection he made himself.
         public int Chaser, Cover, ManualUntil;
+        // Since when the presser has been within reach of the man on the ball, or -1, and who that is.
+        public int Engaged = -1, EngagedWith = -1;
+        // Who is to play the ball on at once, because the man who passes to him has seen the third man, or -1.
+        public int Relay = -1;
         // Ticks before which no new run or overlap is planned.
         public int NextRun, NextOverlap;
         public int GiveGoFrom = -1, GiveGoUntil;
@@ -211,6 +215,8 @@ namespace FootballSim
             if (Tick % 10 == 0 || pause == 0) PlanTeams();
             else
                 foreach (var p in Players) p.Target += p.Drift;
+            // Whoever reads a pass sets out on the tick he has read it, not with the next plan.
+            if (Carrier < 0 && Receiver >= 0 && Tick - Players[Last].LastAction == Reading(1 - Receiver / 11)) StepIn(1 - Receiver / 11);
 
             Direct(ref home, ref away);
             Switch(0, home);

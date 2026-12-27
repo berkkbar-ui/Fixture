@@ -45,7 +45,8 @@ namespace FootballSim
             p.LungeFoot = Cross2(p.Face, Ball.P - p.P) > 0 ? 0 : 1;
             V to = Unit(Ball.P + Ball.Velocity * (Lunge * Dt) - p.P);
             if (to != default && V.Dot(to, p.Face) > 0) p.Face = Unit(Lerp(p.Face, to, .7f));
-            Teams[p.Team].StandingTackles++;
+            // A leg thrown out at a pass is not a tackle.
+            if (Carrier >= 0) Teams[p.Team].StandingTackles++;
         }
 
         // The ticks a person's player runs at the ball before his boot goes out: none when it is within reach, and none when it is too far for a tackle.
@@ -70,7 +71,8 @@ namespace FootballSim
             if (c != null && c.Team == p.Team) return;
             if (Ball.H < .6f && Dist(foot, Ball.P) < Sweep + .04f * p.Is(Stat.StandingTackle) + (human ? .1f : 0) && (c == null || !c.Holding && Rand() < Duel(p, c) + (human ? Timing : 0)))
             {
-                Teams[p.Team].StandingWon++;
+                if (c != null) Teams[p.Team].StandingWon++;
+                else if (passer >= 0 && passer / 11 != p.Team) Teams[p.Team].Interceptions++;
                 WinBall(p, c);
                 Selected[p.Team] = p.Id;
                 if (Dist(p.P, Ball.P) < (human ? 1.4f : .95f) && Rand() < (human ? .85f : .55f))
@@ -132,8 +134,11 @@ namespace FootballSim
         // the more squarely he is met and the better the tackler, worse against a body in the way, a stronger man or better feet.
         float Duel(Player p, Player c)
         {
-            float exposed = Dist(Ball.P, c.P), front = V.Dot(Unit(p.P - c.P), c.Face);
-            return Math.Clamp(.5f + .8f * (exposed - .55f) + .12f * front - (c.Has(Talent.Oak) ? .6f : .4f) * c.Shield
+            V from = Unit(p.P - c.P);
+            float exposed = Dist(Ball.P, c.P), front = V.Dot(from, c.Face);
+            // A body shields the ball only from whoever has it in front of him: hardly from the side, and not at all from where the ball is.
+            float covered = c.Shield * Math.Clamp(.6f - V.Dot(from, Unit(Ball.P - c.P)), 0, 1);
+            return Math.Clamp(.5f + .8f * (exposed - .55f) + .12f * front - (c.Has(Talent.Oak) ? .6f : .4f) * covered
                 + .13f * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength)), .08f, .92f);
         }
 

@@ -37,22 +37,24 @@ internal static class Feel
 
     // ---- Standing still with the ball
 
-    // Challenged, Lost: seconds until an opponent goes for the ball and until his side no longer has it, or infinity within half a minute.
-    internal readonly record struct Idle(double Challenged, double Lost);
+    // Space: how far the nearest opponent is at first. Challenged, Lost: seconds until an opponent goes for the ball and until his side no longer has it, or
+    // infinity if that takes longer than half a minute.
+    internal readonly record struct Idle(float Space, double Challenged, double Lost);
 
     // He takes the ball in the middle of the pitch and does nothing more, or only holds the button that shields it.
     internal static Idle[] Stand(int level, bool shield, int matches) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i =>
         Moments(Seed(i), level, 2400, m => Math.Abs(m.Ball.P.X) < 35).Select(m =>
         {
             int team = m.Carrier / 11, start = m.Tick;
+            float space = m.Space(team, m.Players[m.Carrier].P);
             double challenged = double.PositiveInfinity;
             for (int t = 0; t < 30 * 120; t++)
             {
                 Drive(m, team, new Command { Jockey = shield });
                 if (double.IsInfinity(challenged) && m.Players.Any(o => o.Team != team && (o.LungeTick >= start || o.Slide > 0 && !o.Keeper) && V.Distance(o.P, m.Ball.P) < 2)) challenged = t * Dt;
-                if (m.State != Phase.Play || m.Last / 11 != team) return new Idle(challenged, t * Dt);
+                if (m.State != Phase.Play || m.Last / 11 != team) return new Idle(space, challenged, t * Dt);
             }
-            return new Idle(challenged, double.PositiveInfinity);
+            return new Idle(space, challenged, double.PositiveInfinity);
         }).ToArray())];
 
     private static void Idles(int size)
@@ -61,7 +63,7 @@ internal static class Feel
             foreach (bool shield in new[] { false, true })
             {
                 var all = Stand(level, shield, size);
-                Console.WriteLine($"idle     {Levels[level],-12} {(shield ? "shielding" : "nothing  ")} {all.Length,4} times: challenged after {Middle(all.Select(r => r.Challenged)):0.0} s, within 2 s {Share(all, r => r.Challenged <= 2):0} %, " +
+                Console.WriteLine($"idle     {Levels[level],-12} {(shield ? "shielding" : "nothing  ")} {all.Length,4} times: challenged after {Middle(all.Select(r => r.Challenged)):0.0} s, within 2 s {Share(all, r => r.Challenged <= 2):0} % ({Share([.. all.Where(r => r.Space < 8)], r => r.Challenged <= 2):0} % with somebody within 8 m), " +
                     $"lost after {Middle(all.Select(r => r.Lost)):0.0} s, kept 10 s {Share(all, r => r.Lost > 10):0} %, kept 30 s {Share(all, r => double.IsInfinity(r.Lost)):0} %");
             }
         // A whole match without touching a button.
@@ -440,7 +442,7 @@ internal static class Feel
             for (int j = 0; j < 4; j++) b.Step();
             float t = (k + 4) * Dt;
             if (t > .3f && b.H < 1 && m.Players.Any(o => o.Team != to.Team && !o.SentOff && !o.Keeper && Reach(o, b.P, .25f) < t - .05f)) return true;
-            if (Reach(to, b.P, .1f) <= t && V.Distance(to.P, b.P) < 3 || Math.Abs(b.P.Y) > MathGame.Side || Math.Abs(b.P.X) > MathGame.End) return false;
+            if (Reach(to, b.P, .1f) <= t || Math.Abs(b.P.Y) > MathGame.Side || Math.Abs(b.P.X) > MathGame.End) return false;
         }
         return false;
     }
