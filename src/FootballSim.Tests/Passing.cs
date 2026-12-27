@@ -27,6 +27,24 @@ public class Passing(ITestOutputHelper log)
         Assert.Equal(Mates.Length, checkedAims);
     }
 
+    // A through ball looks for a man running on; a pass looks for the man the stick points at.
+    [Fact]
+    public void AThroughBallPrefersTheManRunningInBehind()
+    {
+        var m = Carrier(11, V.Zero);
+        m.Players[1].P = new V(16, 0);
+        m.Players[1].Velocity = default;
+        m.Players[4].P = new V(22, 10);
+        m.Players[4].Velocity = new V(6.2f, 0);
+        m.Players[4].Face = V.UnitX;
+        var aim = V.UnitX;
+        int pass = m.PreviewTarget(9, aim, .4f, Assist.Assisted, Act.Pass);
+        int through = m.PreviewTarget(9, aim, .4f, Assist.Assisted, Act.Through);
+        log.WriteLine($"pass -> {pass}, through -> {through}");
+        Assert.Equal(1, pass);
+        Assert.Equal(4, through);
+    }
+
     [Fact]
     public void PreviewDoesNotChangeMatchState()
     {

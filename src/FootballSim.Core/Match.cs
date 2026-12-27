@@ -280,7 +280,7 @@ namespace FootballSim
             if (human) order = Defend(p, order);
             else if (p.Id == sides[p.Team].Pressing && Tick <= sides[p.Team].PressUntil) order = Close(p, order);
             if (!human && p.FooledUntil > Tick) order = new Command { Move = p.FooledMove };
-            // A pass pressed before the ball arrives stays pending for a one-touch strike.
+            // A pass pressed before the ball arrives stays pending for a one-touch strike, until its own time is up.
             if (human && order.Action == Act.None && p.IntentUntil >= Tick)
             {
                 order.Action = p.Intent.Action;
@@ -321,7 +321,12 @@ namespace FootballSim
             if (setPiece && p.Id == Carrier) { order.Move = default; order.Sprint = false; }
             // The step or two before a tackle lead to the ball, round the other man if he is in the way.
             if (p.LungeTick > Tick)
-                (order.Move, order.Sprint, order.Jockey) = (Unit((Carrier >= 0 && Hidden(p, Players[Carrier]) ? Around(p, Players[Carrier]) + Players[Carrier].Velocity * .15f : Ball.P + Ball.Velocity * .08f) - p.P), true, false);
+            {
+                V chase = Unit((Carrier >= 0 && Hidden(p, Players[Carrier]) ? Around(p, Players[Carrier]) + Players[Carrier].Velocity * .15f : Ball.P + Ball.Velocity * .08f) - p.P);
+                // The lunge still goes to the ball, but a stick that is held keeps most of the steer.
+                order.Move = human && Len(order.Move) > .2f ? Unit(order.Move * .7f + chase * .3f) : chase;
+                (order.Sprint, order.Jockey) = (true, false);
+            }
             else if (p.LungeTick > Tick - 14 && p.LungeTick > 0) order.Move *= .3f;
             if (p.Id == Carrier && !p.Holding && !setPiece)
             {
@@ -345,8 +350,17 @@ namespace FootballSim
             if (order.Assist == Assist.Manual && order.Move != default) return order;
             var run = Bot(p);
             if (order.Assist == Assist.Assisted && Ball.H > 1.5f && run.Action == Act.None) run = Go(p, Under(p) - p.P, default, true, 16);
+            if (order.Move == default)
+            {
+                order.Move = run.Move;
+                order.Sprint = run.Sprint || order.Sprint && through;
+                order.Jockey = false;
+                return order;
+            }
+            // A through ball is run onto: the intercept still leads. Any other reception lets the stick bend the run more than before.
             V way = Unit(run.Move), aside = order.Move - way * V.Dot(order.Move, way);
-            order.Move = Limit(run.Move + aside * (order.Assist == Assist.Assisted ? .2f : .45f), 1);
+            float bend = through ? (order.Assist == Assist.Assisted ? .2f : .45f) : (order.Assist == Assist.Assisted ? .32f : .55f);
+            order.Move = Limit(run.Move + aside * bend, 1);
             order.Sprint = run.Sprint || order.Sprint && through;
             order.Jockey = false;
             return order;

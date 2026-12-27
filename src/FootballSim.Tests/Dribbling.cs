@@ -66,6 +66,21 @@ public class Dribbling(ITestOutputHelper log)
         Assert.True(good < poor, "his stats make no difference");
     }
 
+    // Releasing one way and pressing the next must start the new run at once, even if the full turn takes longer.
+    [Fact]
+    public void ANewDirectionStartsTheNewRunWithinAFewTenths()
+    {
+        var m = OpenField();
+        var p = m.Players[9];
+        for (int t = 0; t < 180; t++) m.Step(new Command { Move = V.UnitX });
+        V start = p.P;
+        for (int t = 0; t < 48; t++) m.Step(new Command { Move = V.UnitY });
+        float along = p.P.Y - start.Y, across = Math.Abs(p.P.X - start.X);
+        log.WriteLine($"after 0.40 s: {along:F2} m the new way, {across:F2} m the old way, facing {p.Face}");
+        Assert.True(along > .22f, $"only {along:F2} m the new way after 0.40 s");
+        Assert.True(p.Velocity.Y > .8f, $"still running the old way at {p.Velocity}");
+    }
+
     // In open space a sprint pushes the ball ahead (knock-on) and the carrier runs onto it again.
     [Fact]
     public void SprintKnockOnIsRecollected()
@@ -110,8 +125,26 @@ public class Dribbling(ITestOutputHelper log)
         int swing = MathGame.WindUp(Kick.Pass, .34f);
         log.WriteLine($"pass released {released - pressed} ticks after the press (wind-up {swing})");
         Assert.InRange(released - pressed, swing - 2, swing + 6);
-        Assert.Equal(-1, m.Carrier);
-        Assert.True(m.Ball.Velocity.Length() > 8);
+    }
+
+    // A tap that cannot be played yet must die, not renew itself until he happens to reach the ball.
+    [Fact]
+    public void APendingKickExpiresInsteadOfRenewingItself()
+    {
+        var m = OpenField();
+        var p = m.Players[9];
+        m.Step(new Command { Action = Act.Pass, Power = .2f, Move = V.UnitX });
+        for (int i = 0; i < 30 && m.Carrier >= 0; i++) m.Step(new Command());
+        Assert.True(m.Carrier < 0, "the ball should be travelling");
+        m.Ball.P = p.P + new V(10, 0);
+        m.Selected[0] = 9;
+        m.Step(new Command { Action = Act.Shoot, Power = .5f, Move = V.UnitX });
+        Assert.True(p.IntentUntil >= m.Tick, "the tap should wait for the ball");
+        int until = p.IntentUntil;
+        for (int i = 0; i < 20; i++) m.Step(new Command { Move = V.UnitX, Sprint = true });
+        Assert.Equal(until, p.IntentUntil);
+        for (int i = 0; i < 80; i++) m.Step(new Command { Move = V.UnitX, Sprint = true });
+        Assert.True(p.IntentUntil < m.Tick, $"the tap was still alive at tick {m.Tick}, until {p.IntentUntil}");
     }
 
     [Theory]

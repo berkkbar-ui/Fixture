@@ -22,6 +22,8 @@ namespace FootballSim
             var c = hurry ? Go(p, delta, p.Drift / Dt, true, p.Keeper ? 6 : 4)
                 : attack && Ball.P.X * Direction(p.Team) > 0 ? Go(p, delta, p.Drift / Dt, false, 4) : Drift(p, delta, p.Drift / Dt, soon);
             if (p.Id == Carrier) return Carry(p, c);
+            // Until the dead ball is struck nobody presses: they hold the ten yards and their places.
+            if (setPiece) return c;
             bool pending = p.IntentUntil >= Tick;
             // Ball chasers and receivers run to the earliest point where they can meet the ball.
             if (Carrier < 0 && !p.Keeper && (p.Id == Receiver || chasing && (Receiver < 0 || Receiver / 11 != p.Team)) && p.Cooldown <= 0)

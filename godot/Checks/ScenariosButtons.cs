@@ -130,8 +130,9 @@ internal sealed partial class Scenarios
         Gives("X", Play(6, Button.Cross), Act.Loft);
         Gives("Y", Play(6, Button.Through), Act.Through);
         Gives("LB", Play(6, Button.Switch), Act.Switch);
-        float Hard(int hold) => Play(hold, Button.Shoot).Find(o => o.Action == Act.Shoot).Power;
+        float Hard(int hold) => Play(hold, Button.Shoot).Where(o => o.Action == Act.Shoot).Max(o => o.Power);
         Check(Hard(Controls.FullCharge) > .98f && Hard(6) < .5f, $"holding longer shoots harder ({Hard(6):F2}, {Hard(Controls.FullCharge):F2})");
+        Check(Play(6, Button.Pass).FindIndex(o => o.Action == Act.Pass) <= 1, "a pass starts on the press, not on the release");
         Check(Play(6, Button.Switch, Button.Pass).Exists(o => o.GiveGo && o.Action == Act.Pass), "LB + A runs on for the return");
         Gives("RB + A", Play(6, Button.Press, Button.Pass), Act.Pass, Style.Driven);
         Gives("RB + X", Play(6, Button.Press, Button.Cross), Act.Loft, Style.Driven);
@@ -196,6 +197,13 @@ internal sealed partial class Scenarios
         Check(Holds(c => c.Contain, Button.Pass) && Holds(c => c.Press, Button.Press) && Holds(c => c.Rush, Button.Through) && Holds(c => c.Jockey, Button.Shield) && Holds(c => c.Sprint, Button.Sprint),
             "A contains, RB sends a second man, Y calls the keeper, LT jockeys, RT sprints");
         Check(Defend((3, [Button.Shoot])).Exists(c => c.Action == Act.Tackle), "B tackles");
+        // The other side has just passed: the ball is travelling and nobody is the carrier.
+        Meet();
+        Ready();
+        m.Step(new Command(), new Command { Action = Act.Pass, Power = .4f, Move = -V.UnitX });
+        for (int i = 0; i < 40 && m.Carrier >= 0; i++) m.Step(new Command(), new Command());
+        Check(m.Carrier < 0 && Press(false, (3, [Button.Shoot])).Exists(c => c.Action == Act.Tackle), "B still tackles while their pass is travelling");
+        Check(!Press(false, (3, [Button.Shoot])).Exists(c => c.Action == Act.Shoot), "B does not shoot while their pass is travelling");
         Check(Defend((22, [Button.Shoot]))[^4].Pull && !Defend((3, [Button.Shoot])).Exists(c => c.Pull), "B held pulls the shirt, B tapped does not");
         Check(Defend((2, [Button.Switch])).Exists(c => c.Action == Act.Switch), "LB changes the player");
         Check(Defend((6, [Button.LookUp])).Exists(c => c.Action == Act.Switch && c.Look.Y > .9f), "the right stick changes to the player that way");

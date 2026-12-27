@@ -1,5 +1,15 @@
 # Football Kick Off changelog
 
+## 0.5.0
+
+### Match play
+- A defender tackles while the other side's pass is travelling. A tap that cannot be played yet dies, instead of renewing itself until the ball arrives.
+- A cut starts the new way at once. Braking no longer uses all the grip, so a player who has turned to face the stick is not still running the old way.
+- A kick begins on the press. Charging and the backswing overlap, and the hold still sets the power.
+- A through ball looks for a man running in behind. Any other reception lets the stick bend the run more than before.
+- After a restart, a kick that was waiting is dropped. Until the dead ball is struck, nobody presses the taker.
+- Results of matches change, and both players of an online match need this version.
+
 ## 0.4.4
 
 ### Match play

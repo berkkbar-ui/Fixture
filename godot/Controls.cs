@@ -185,7 +185,10 @@ internal sealed class Controls(bool away)
             if (match.PenaltyTeam == team) FromSpot(ref order, match);
             return order;
         }
-        bool defending = dead ? !ours : match.Carrier >= 0 && match.Players[match.Carrier].Team != team;
+        // A ball on its way from the other side is still theirs: Carrier is empty then, and treating that as an attack
+        // turned the tackle button into a shot.
+        bool theirs = match.Carrier >= 0 ? match.Players[match.Carrier].Team != team : match.Last / 11 != team;
+        bool defending = dead ? !ours : theirs;
         if (defending) Defend(ref order, right, dead);
         else if (match.State == Phase.Play)
         {
@@ -292,9 +295,11 @@ internal sealed class Controls(bool away)
             };
         go |= charging == Act.Pass && lb;
         var button = charging switch { Act.Shoot => Button.Shoot, Act.Through => Button.Through, Act.Pass => Button.Pass, _ => Button.Cross };
-        if (++charge < FullCharge && Held(button)) return;
+        // The wind-up starts on the press, and the hold still sets the power. Waiting for the release stacked the two delays.
+        ++charge;
         released = Power;
         buffer.Queue(charging);
+        if (charge < FullCharge && Held(button)) return;
         charging = Act.None;
     }
 

@@ -21,7 +21,8 @@ namespace FootballSim
             V lead = b + Unit(Ball.Velocity) * Roll(speed, .38f);
             PickPressers(team, lead, speed);
             Engage(team);
-            if (!attack && Tick >= sides[team].ManualUntil && Dist(Players[Selected[team]].P, b) > 15)
+            if (!attack && Tick >= sides[team].ManualUntil && Dist(Players[Selected[team]].P, b) > 15
+                && !(sides[team].Manned && Len(orders[Selected[team]].Move) > .2f))
                 Selected[team] = sides[team].Chaser;
             var carrier = Carrier >= 0 ? Players[Carrier] : Dead ? Players[Last] : null;
             if (attack && carrier != null && !Dead)
@@ -414,7 +415,7 @@ namespace FootballSim
             // A side that counters lets the others come as far as the middle.
             if (side.Plan == Call.Counter) step -= 4 * Math.Clamp(bx / 25, 0, 1);
             // The line steps up together, to leave whoever is behind it offside.
-            if (InForce(p.Team, Call.Trap) && Row(p) == 0) step += 9;
+            if (InForce(p.Team, Call.Trap) && Row(p) == 0) step += 10;
             if (Row(p) == 2 && Abs(slot.Y) > 12) slot.X -= 5 * Math.Clamp((18 - bx) / 18, 0, 1);
             float x = Math.Clamp(bx * .66f + slot.X - 9 + step + Idle(p), -45.5f, 30);
             // The back line keeps the gaps between its men small.

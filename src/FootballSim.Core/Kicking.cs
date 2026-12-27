@@ -60,7 +60,7 @@ namespace FootballSim
             bool own = Carrier == p.Id && Dist(p.P, Ball.P) < 2.4f;
             if (p.Cooldown > 0 && !own)
             {
-                p.Intent = cmd; p.IntentUntil = Tick + 40;
+                Remember(p, cmd, 40);
                 return;
             }
             // From his own half nobody shoots: he clears it.
@@ -89,7 +89,25 @@ namespace FootballSim
                 if (incoming && !own) Teams[p.Team].OneTouch++;
                 StartKick(p, kind, cmd, human, Tick + k);
             }
-            else { p.Intent = cmd; p.IntentUntil = Tick + (own ? 90 : 50); }
+            else Remember(p, cmd, own ? 90 : 50);
+        }
+
+        // A kick that cannot be played yet waits, but replaying that wait must not start the clock again.
+        void Remember(Player p, Command cmd, int ticks)
+        {
+            if (p.IntentUntil >= Tick && p.Intent.Action == cmd.Action) return;
+            p.Intent = cmd;
+            p.IntentUntil = Tick + ticks;
+        }
+
+        // While the button is still going down the power rises, the backswing grows with it, and the boot waits for the release.
+        void Charge(Player p, Command order)
+        {
+            if (order.Action != p.KickAct || order.Power <= p.KickPower + .002f) return;
+            p.KickPower = order.Power;
+            int need = WindUp(p.KickKind, p.KickPower, p.KickStyle);
+            if (p.KickStart + need > p.KickStrike) p.KickStrike = p.KickStart + need;
+            if (Tick >= p.KickStrike) p.KickStrike = Tick + 1;
         }
 
         // First tick at which the ball can be met with the requested technique, or -1.
@@ -160,6 +178,7 @@ namespace FootballSim
             int k = Math.Max(0, p.KickStrike - Tick);
             bool own = Carrier == p.Id;
             if (p.KickHuman && Restyle(p, order, k, own)) return;
+            if (p.KickHuman) Charge(p, order);
             if (!own && Carrier >= 0)
             {
                 // Someone else took the ball: abandon the strike.

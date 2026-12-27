@@ -693,8 +693,9 @@ namespace FootballSim
             return stop + time;
         }
 
-        // What he gets of an acceleration he asks for. The push forward fades in a straight line as he gets faster. Braking and
-        // turning share what the studs hold.
+        // What he gets of an acceleration he asks for. The push forward fades in a straight line as he gets faster. Braking
+        // and turning share what the studs hold, but a change of direction always keeps some grip for the new way: otherwise
+        // a player facing the new stick still travels the old way, which is the truck-like turn of 0.4.4.
         V Push(V velocity, V ask, bool planted)
         {
             float speed = Len(velocity), firm = Balance * (.9f + .1f * Stamina) * (planted ? Hard : 1), hold = Grip * firm;
@@ -703,7 +704,12 @@ namespace FootballSim
             float most = along > 0 ? Drive * firm * Max(0, 1 - speed / Ceiling) : hold;
             along = Math.Clamp(along, -most, most);
             float side = Sqrt(Max(0, hold * hold - along * along));
-            return way * along + Left(way) * Math.Clamp(across, -side, side);
+            // Tuned by feel: a cut keeps some studs for the new way while he is still slowing the old run, more so if he is agile,
+            // then the whole push is brought back inside what the studs hold.
+            if (along < 0 && Abs(across) > .35f) side = Max(side, hold * (.48f + .14f * Is(Stat.Agility)));
+            V push = way * along + Left(way) * Math.Clamp(across, -side, side);
+            float mag = Len(push);
+            return mag > hold ? push * (hold / mag) : push;
         }
 
         // Where he will be after a time if he runs a way from now on, at most this fast: his legs in steps of a thirtieth of a second.

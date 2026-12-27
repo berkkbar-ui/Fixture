@@ -31,7 +31,7 @@ The gamepad layout is that of the FC and FIFA series. The keyboard has the same 
 | D-pad left, right | More cautious, more attacking | The same | 2, 4 | Num * and + |
 | D-pad up, down | Quick tactics | The same | 1, 3 | Num / and - |
 
-Hold a kick longer for more power. A kick pressed before the ball arrives is played first time.
+The kick starts when you press, and holding longer still gives more power. A kick pressed before the ball arrives is played first time. While the other side has the ball, or has just passed it, B tackles and does not shoot.
 
 | Combination | Result |
 |---|---|

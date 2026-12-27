@@ -2,6 +2,17 @@
 
 Written so that a fresh session can go on from this file and AGENTS.md alone. Evidence is in the commits, the tests and the runs on GitHub. Trust none of it without a look.
 
+## 0.5.0 (28 December 2026, branch `cursor/play-feel-050-4677`)
+- Codex reviewed 0.4.4 and left no branch. This version is the play fixes from that review.
+- Tackle while their pass is travelling. A pending kick expires instead of renewing. Protocol 15.
+- A cut keeps some grip for the new way. After 0.40 s a 75 turns 0.3 m the new way, where 0.4.4 went none.
+- A kick starts on the press. Through balls look for a runner. Receivers keep more of the stick except on a through ball.
+- Restart drops a waiting kick. Defenders do not press the taker before the dead ball is struck.
+- Taking a man on, measured again: straight 35 beaten and 114 tackled, round 109 and 69, of 240.
+- Through balls kept 83 % after the first touch, against 85 % before.
+- Over 80 matches: 0.81, 1.09, 1.52 and 1.77 goals at 3, 4, 5 and 6 minutes. The 3-minute figure is under the 0.94 target of AGENTS.md.
+- No new clips for first touches, tackles or keepers.
+
 ## 0.4.4 (27 December 2026, branch `improve/play`)
 - A person can tackle on every level: when he runs at the carrier the computer takes 54, 40, 28 or 18 ticks to answer, from Beginner to World Class, and then makes the same choice as before.
 - Ground passes leave at most 26 m/s, lofted balls 28. A long ball needs a reason. He does not shoot with his back to the goal.

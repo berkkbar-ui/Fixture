@@ -116,7 +116,7 @@ namespace FootballSim
                     {
                         float launch = Launch(d, 3 + 1.75f * fast);
                         if (!Meets(q, Unit(spot - Ball.P), launch, out V where, out float when, out float speed)) continue;
-                        float value = PassSafety(p, where, launch, false, q.Id) + .9f * Ahead(q, where, when) - .2f * Max(0, speed - Easy) + 1.2f * Threat(where, p.Team)
+                        float value = PassSafety(p, where, launch, false, q.Id) + 1.3f * Ahead(q, where, when) - .2f * Max(0, speed - Easy) + 1.2f * Threat(where, p.Team)
                             + .012f * far * (1 + 2 * p.KickPower);
                         if (value > top) (top, best, pace) = (value, spot, launch);
                     }

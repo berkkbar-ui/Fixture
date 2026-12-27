@@ -239,6 +239,7 @@ namespace FootballSim
             int id = -1, dir = Direction(p.Team);
             float best = float.MinValue, line = Line(p.Team);
             bool steering = human && aim.LengthSquared() > .09f, keys = steering && (aim.X == 0 || aim.Y == 0 || Abs(Abs(aim.X) - Abs(aim.Y)) < .001f), over = human && act == Act.Loft;
+            bool throughBall = human && act == Act.Through;
             for (int i = 0; i < 22; i++)
             {
                 var q = Players[i];
@@ -274,7 +275,14 @@ namespace FootballSim
                 if (!human)
                     score += Rand() * 5;
                 if (q.P.X * dir > line && !q.Keeper)
-                    score -= 25;
+                    // A through ball is meant for a man on the line or just past it; a pass to feet is not.
+                    score -= throughBall && q.Velocity.X * dir > 1.2f ? 6 : 25;
+                if (throughBall)
+                {
+                    float ahead = (q.P.X - Ball.P.X) * dir, on = q.Velocity.X * dir;
+                    score += Max(0, ahead) * .7f + Max(0, on) * 5;
+                    if (ahead > 3 && on > 1.2f) score += 10;
+                }
                 if (steering)
                 {
                     score += alignment * 70 + (alignment > .55f ? 10 : -20);

@@ -109,6 +109,7 @@ namespace FootballSim
                 p.Trick = Trick.None;
                 p.Holding = false;
                 p.RunUntil = -1;
+                p.IntentUntil = -1;
             }
             var taker = Players[Taker(state, team, spot)];
             Last = Selected[team] = taker.Id;
