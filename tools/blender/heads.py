@@ -38,7 +38,7 @@ RINGS = 7
 CROWN = .113
 # How far the lids of a man at rest are apart in the middle, in metres: 9.8 to 10.4 mm in men of 20 to 40 (docs/realism.md), and half a millimetre more here, as the eyes of a
 # game are seen from far away. LIKE is how much of his own difference from the others he keeps. The library's eyes stood open 11.9 mm, which looked startled.
-OPEN, LIKE = .0104, .3
+OPEN, LIKE = .0098, .3
 # Where the edges of the lids lie on every sheet, in dots.
 LIDS = (880, 556), (880, 603)
 # Light skin reflects red, green and blue in these proportions (light skin of the ColorChecker chart: 1.77 and 1.37), a little warmer after months outdoors. Some
@@ -83,8 +83,8 @@ HAIRLINE = ((0, 274), (40, 279), (80, 293), (120, 307), (160, 315), (200, 319), 
 # The library's men look blank or worried. At rest these are calm and sure of themselves, neither stern nor soft: lips closed, corners of the mouth a touch up, brows and lids
 # as they are. CALMER are those who drew the inner ends of their brows up, and BRIGHTER is what single men need besides.
 EASE = dict(EyeSquint=.08, MouthSmile=.12, MouthFrown=-.20, MouthPress=.08, JawOpen=-.075)
-CALMER = dict.fromkeys((2, 10, 12, 23, 26, 32), dict(BrowInnerUp=-.22, BrowDown=.05))
-BRIGHTER = {7: dict(MouthFrown=-.35, MouthStretch=-.25, BrowDown=.10), 27: dict(MouthFrown=-.40)}
+CALMER = dict.fromkeys((2, 13, 14, 28, 10, 12, 23, 26, 32), dict(BrowInnerUp=-.22, BrowDown=.05))
+BRIGHTER = {**dict.fromkeys((13, 16, 29), dict(BrowInnerUp=-.40, BrowDown=.10)), 7: dict(MouthFrown=-.35, MouthStretch=-.25, BrowDown=.10), 27: dict(MouthFrown=-.40)}
 # Men who are nobody of the library, and 12, 15, 19 and 28, who looked older than 26: whose skin they have, whose shape goes over that and by how much, and whose brows.
 MIXED = {5: (11, 3, .7, 22), 8: (24, 11, .7, 3), 10: (2, 24, .7, 11), 12: (12, 21, .4, 12), 13: (26, 9, .7, 7), 14: (3, 29, .7, 24), 15: (15, 26, .55, 15), 16: (9, 0, .7, 26), 17: (29, 36, .5, 36), 19: (19, 24, .3, 24), 20: (22, 7, .7, 36), 25: (21, 18, .7, 6),
          27: (4, 36, .6, 22), 28: (28, 29, .6, 28), 30: (12, 6, .7, 4), 31: (29, 21, .7, 19), 32: (23, 26, .7, 9)}
@@ -311,16 +311,18 @@ def sheets(number, folder, places, strands, neck, cut=None):
     light = light * (glint ** (-.65 * hair * mask))[..., None]
     grown = light[(hair > .9) & (mask > .6)]
     strand = np.median(grown, 0) if len(grown) > 500 else skin * .2
-    # Where hair thins out into skin the photographs turn orange or violet. There it takes a hue between the two.
+    # Where hair thins out into skin the photographs turn orange or violet. There it takes a hue between the two, and what is another man's skin that of his own.
     lum = light @ np.float32((.2126, .7152, .0722))
     hue = lambda c: np.float32(c / (c @ (.2126, .7152, .0722)))
     between = (hue(skin) * (1 - mask[..., None]) + hue(strand) * mask[..., None]) * lum[..., None]
-    share = (.8 * hair * ramp(.02, .15, mask) * ramp(1, .8, mask))[..., None]
+    share = (np.maximum(.8 * hair, .65 * foreign) * ramp(1, .8, mask))[..., None]
     light = light * (1 - share) + between * share
     # Plain skin is never quite even.
     random = np.random.default_rng(number)
     uneven = sum(a * soft(random.standard_normal((PATCH, PATCH)).astype(np.float32), s) * 2 * s for a, s in ((.030, 1), (.035, 3), (.035, 8)))[..., None]
     light, relief, gloss, mask = necked(number, light, relief, gloss, mask, hair, neck)
+    # Brows, lids and lashes are painted on the skin: as hair they would take the dye, and the packing of the sheet draws blocks around whatever has an edge there.
+    mask = mask * (1 - ramp(740, 768, x) * ramp(1308, 1280, x) * ramp(462, 486, y) * ramp(662, 640, y))
     colour = display(light)
     colour[-PATCH:, -PATCH:] = display(skin * (1 + uneven * (1, 1.25, 1.35)))
     colour[-PATCH:, -2 * PATCH:-PATCH] = display(strand)

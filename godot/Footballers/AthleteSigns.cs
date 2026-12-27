@@ -98,8 +98,8 @@ internal sealed partial class Athlete
         if (sign is Gesture.Fold or Gesture.Akimbo) rig.Move(new Vector3(free1 == 0 ? .028f : -.028f, -.006f, 0) * w);
         if (sign == Gesture.Knees)
         {
-            // He bends over and breathes.
-            rig.Turn(Bone.Spine, new Quaternion(Vector3.Right, -w * (.62f + .05f * Mathf.Sin(signed * 4.2f))));
+            // He bends over, far enough for his hands to reach the knees, and breathes.
+            rig.Turn(Bone.Spine, new Quaternion(Vector3.Right, -w * (.92f + .05f * Mathf.Sin(signed * 4.2f))));
             rig.Turn(Bone.Neck, new Quaternion(Vector3.Right, w * .35f));
         }
         if (sign == Gesture.Sky) rig.Turn(Bone.Neck, new Quaternion(Vector3.Right, w * .45f));
@@ -112,11 +112,11 @@ internal sealed partial class Athlete
             switch (sign)
             {
                 case Gesture.Fold:
-                    // One hand is tucked in under the other arm, whose hand lies on the upper arm. Solved so that no limb is inside another one or the chest,
+                    // Each hand holds the other arm, the lower one at the elbow, the upper one above it. Solved so that no limb is inside another one or the chest,
                     // whatever the build: the check of the arms in Checks measures it.
                     bool below = j == free1;
-                    var (wrist, elbow, fingers) = below ? (new Vector3(-side * .024f, -.225f, -.179f), new Vector3(side * .41f, -1, -.765f), new Vector3(-side * .986f, -.164f, .027f))
-                        : (new Vector3(-side * .083f, -.146f, -.191f), new Vector3(side * .487f, -1, -.798f), new Vector3(-side * .964f, .265f, -.04f));
+                    var (wrist, elbow, fingers) = below ? (new Vector3(-side * .092f, -.224f, -.200f), new Vector3(side * .828f, -.471f, -.304f), new Vector3(-side * .946f, .088f, .313f))
+                        : (new Vector3(-side * .122f, -.158f, -.239f), new Vector3(-side * .690f, -.407f, -.598f), new Vector3(-side * .942f, .080f, .327f));
                     var upright = rig.G[Bone.Chest];
                     rig.LayHand(j, chest + upright * wrist * ((rig.Upper + rig.Lower) / .519f), upright * elbow, upright * fingers, upright * Vector3.Back, w);
                     break;

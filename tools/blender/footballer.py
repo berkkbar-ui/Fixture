@@ -528,7 +528,7 @@ def glove(part, p, outward):
 
 # How far the middle of an iris stands outwards of the line of sight, in radians: 4 to 5 degrees in people. Without it a man who looks straight ahead seems
 # to squint.
-KAPPA = .075
+KAPPA = .045
 
 
 def eyes(balls, v, skin):

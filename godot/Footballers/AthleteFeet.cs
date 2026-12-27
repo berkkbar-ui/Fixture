@@ -29,14 +29,19 @@ internal sealed partial class Athlete
         return flat * flat + height * height > leg * leg;
     }
 
+    // How far he has settled on straight legs, 0 to 1.
+    private float relaxed;
+
     // Hold each standing foot at the spot where it landed. The lock sits at the ball of the foot, so the heel can lift.
     private void Plant(BodyFrame p, float dt, bool jump)
     {
         Span<Vector3> target = stackalloc Vector3[2];
         float drop = 0;
-        // How much shorter than its full length a leg stays: a man who stands has his knees all but straight, 8 degrees, and one who runs lands on a bent
-        // one, 25 degrees.
-        float give = Mathf.Lerp(.005f, .048f, Ease(.3f, 5, p.Speed));
+        // How much shorter than its full length a leg stays: one who runs lands on a bent knee, 25 degrees, and a man who has come to rest straightens his
+        // all but 8. Not before: a leg near its full length snaps when its foot moves.
+        bool rests = p.Speed < .2f;
+        relaxed = jump ? rests ? 1 : 0 : Mathf.MoveToward(relaxed, rests ? 1 : 0, dt * (rests ? 1.2f : 5));
+        float give = Mathf.Lerp(Mathf.Lerp(.02f, .08f, Ease(.3f, 3, p.Speed)), .005f, Ease(0, 1, relaxed));
         for (int i = 0; i < 2; i++)
         {
             // The standing foot of a kick stays behind on the grass while the body goes on over it.

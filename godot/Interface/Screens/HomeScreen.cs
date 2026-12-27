@@ -14,8 +14,9 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
     {
         const float high = 300, narrow = (Wide - 2 * Gap) / 3, low = 190, second = Upper + high + Gap;
         Tile(Left, Upper, Wide, high, "Kick off", () => Menu.Enter(Menu.Page.Setup), "Against the computer, or two at this machine");
-        Tile(Left, second, narrow, low, "Play online", () => Menu.Enter(Menu.Page.Online), "A friend and a code");
-        Tile(Left + narrow + Gap, second, narrow, low, "My team", () => Menu.Squad(0), $"{Fixture.Club(0).Name}, {Fixture.Shapes[(int)Fixture.Teams[0].Shape]}");
+        // Down from the large tile leads to the middle one: three presses open a match online.
+        Tile(Left, second, narrow, low, "My team", () => Menu.Squad(0), $"{Fixture.Club(0).Name}, {Fixture.Shapes[(int)Fixture.Teams[0].Shape]}");
+        Tile(Left + narrow + Gap, second, narrow, low, "Play online", () => Menu.Enter(Menu.Page.Online), "A friend and a code");
         Tile(Left + 2 * (narrow + Gap), second, narrow, low, "Settings", () => Menu.Enter(Menu.Page.Settings), "Picture, sound, controls");
 
         void Tile(float x, float y, float w, float h, string name, System.Action act, string help) => Rows.Add(new(new(x, y, w, h), name, Look.Bare, act, Help: help));
@@ -64,19 +65,19 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
         else Sign(i, x + 20, row.Area.Position.Y + 48, ink);
     }
 
-    // What a small tile is about, 40 units wide: a globe, a shirt, three sliders.
+    // What a small tile is about, 40 units wide: a shirt, a globe, three sliders.
     private void Sign(int i, float x, float y, Color ink)
     {
         const float line = 3, r = 19;
         switch (i)
         {
-            case 1:
+            case 2:
                 Paint.Arc(x, y, r, 0, Mathf.Tau, ink, line);
                 Paint.Line(x - r, y, x + r, y, ink, line);
                 for (int k = 0; k < globe.Length; k++) globe[k] = new(x + 8.5f * Mathf.Cos(k * Mathf.Tau / 32), y + r * Mathf.Sin(k * Mathf.Tau / 32));
                 Paint.Board.DrawPolyline(globe, ink, line, true);
                 break;
-            case 2:
+            case 1:
                 for (int k = 0; k < shirt.Length; k++) shirt[k] = new Vector2(x, y) + Shirt[k % Shirt.Length];
                 Paint.Board.DrawPolyline(shirt, ink, line, true);
                 break;

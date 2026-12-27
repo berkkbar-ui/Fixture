@@ -74,7 +74,7 @@ internal sealed partial class Scenarios
         Press(Key.Up);
         Check(menu.RowName is "Home team" or "Away team", $"up from kick off lead the teams: {menu.RowName}");
         // Each choice with either of the two, and back again.
-        (string Row, Menu.Page Page, string Way)[] tiles = [("Kick off", Menu.Page.Setup, ""), ("My team", Menu.Page.Squad, "D"), ("Play online", Menu.Page.Online, "DL"), ("Settings", Menu.Page.Settings, "DR")];
+        (string Row, Menu.Page Page, string Way)[] tiles = [("Kick off", Menu.Page.Setup, ""), ("Play online", Menu.Page.Online, "D"), ("My team", Menu.Page.Squad, "DL"), ("Settings", Menu.Page.Settings, "DR")];
         foreach (var (row, page, way) in tiles)
             foreach (bool pad in new[] { true, false })
             {

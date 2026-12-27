@@ -1,5 +1,5 @@
 shader_type spatial;
-// The head of a man, painted from photographs (tools/blender/heads.py): skin that lets light in, and hair, brows and beard that do not.
+// The head of a man, painted from photographs (tools/blender/heads.py): skin that lets light in, and hair and beard that do not.
 render_mode diffuse_burley, specular_schlick_ggx, sss_mode_skin;
 // His colours, and in the alpha where hair grows.
 uniform sampler2D colours : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
@@ -14,6 +14,9 @@ uniform float tan_ = 1.;
 instance uniform float dirt : instance_index(0) = 0.;
 
 void fragment() {
+	// The grass throws green light up into the hollows of the eyes, which looked like paint. Most of what slopes down sees the man's own chest instead.
+	vec3 up = (VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz;
+	NORMAL = normalize(NORMAL + up * max(-dot(NORMAL, up), 0.) * .75);
 	vec4 c = texture(colours, UV);
 	vec3 r = texture(relief, UV).rgb;
 	// The inside of the mouth lies in the lower left corner of the sheet.

@@ -56,24 +56,26 @@ void fragment() {
 		// The white is never white: it yellows and reddens towards the corners.
 		float corner = smoothstep(.30, .02, COLOR.r) + smoothstep(.72, 1., COLOR.r);
 		float vein = smoothstep(.72, .95, noise(ball * vec2(7., 34.) + seed)) * corner;
-		vec3 white = mix(vec3(.40, .36, .33), vec3(.27, .18, .155), corner) - vec3(.02, .10, .10) * vein;
+		vec3 white = mix(vec3(.36, .32, .295), vec3(.22, .145, .125), corner) - vec3(.02, .10, .10) * vein;
 		vec3 c = mix(iris, white, smoothstep(1. - edge, 1. + edge, d + (fibre - .5) * .05));
 		// Flesh fills the inner corner, and the edge of the lower lid is wet.
 		float flesh = smoothstep(.13, .06, COLOR.r + .03 * noise(ball * 40.)), tear = smoothstep(.055, .030, above);
 		c = mix(c, vec3(.34, .115, .095), max(flesh * .85, tear * .45));
 		// The upper lid and its lashes throw a soft shadow on the ball, and all of it lies a little deeper than the lids.
-		float shade = mix(.50, 1., smoothstep(-.02, .16, below)) * mix(.80, 1., smoothstep(0., .10, above));
+		float shade = mix(.42, 1., smoothstep(-.02, .22, below)) * mix(.72, 1., smoothstep(0., .12, above));
+		// The roots of the lashes draw a dark line along the upper lid.
+		shade *= mix(.10, 1., smoothstep(.030, .075, below));
 		ALBEDO = c * shade;
 		AO = shade;
 		AO_LIGHT_AFFECT = .3;
 		// The cornea stands out as a steeper dome.
-		NORMAL_MAP = vec3(clamp(at / IRIS * .16 * inside + vec2(0., .30 * tear), -.4, .4) + .5, 1.);
+		NORMAL_MAP = vec3(clamp(at / IRIS * .16 * inside + vec2(0., .08 * tear), -.4, .4) + .5, 1.);
 		NORMAL_MAP_DEPTH = 1.;
 		ROUGHNESS = mix(.16, .04, inside);
 		SPECULAR = .55;
 		// The bright sky or the floodlights over the stand leave a small glint in the upper half of a wet eye.
-		vec3 lamp = normalize((VIEW_MATRIX * vec4(0., .64, 0., 0.)).xyz + .77 * look), dome = normalize(NORMAL + (TANGENT * at.x + BINORMAL * at.y) * .45 * inside);
-		EMISSION = vec3(.45, .47, .50) * smoothstep(.990, .998, dot(dome, normalize(lamp + look))) * smoothstep(1., .9, r / IRIS);
+		vec3 lamp = normalize((VIEW_MATRIX * vec4(0., .40, 0., 0.)).xyz + vec3(-.24, 0., 0.) + .88 * look), dome = normalize(NORMAL + (TANGENT * at.x + BINORMAL * at.y) * .45 * inside);
+		EMISSION = vec3(.45, .47, .50) * smoothstep(.9950, .9985, dot(dome, normalize(lamp + look))) * smoothstep(1., .9, r / IRIS);
 	}
 }
 

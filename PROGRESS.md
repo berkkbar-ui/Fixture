@@ -20,8 +20,13 @@ Nothing is merged or released before the owner has seen it: first the home scree
 - Not older than 26: folds beside the mouth, bags and grey stubble are shallower (`YOUNG`, `FOLDS`, `SHAVED`). But masculine: strong brows and jaws and a trace of stubble stay. More
   smoothing than this looked like wax, and the owner said so.
 - The look at rest is balanced, neither stern nor soft (`EASE`). Brows further down were too stern, a smile too soft.
+- The eyes are to look awake, nobody clueless: lids at 9.8 mm on average, no white above or below the iris, a dark line at the roots of the lashes, one small glint, inner ends of the
+  brows not drawn up (`CALMER`). Brows and lids do not count as hair in the sheets, or they take the dye and get edges in blocks; the green light from the grass is kept out of the sockets.
 - Tried and taken back: hair as strands in thin layers over the head. It blurred the photographed hair and grew on the ears.
 - Necks: `necked` and `throat` carry the colour of the lower face on over the neck. Its foot has the weights of the collar (`follows`), or skin comes over the edge of the shirt.
+### The full check so far
+- Build 52023140072 found 11 failures that the pictures did not show. Causes: legs that stay almost straight while running made knees jerk twice as often (`Plant`: straight only at
+  rest); hands on knees with too little bend; orange and lime alike for the colour-blind (`Amber`); on the first page Down led past Play online, so it now stands in the middle.
 ### Moved to 0.4.2 by the owner
 - Refactoring of the whole code.
 - Better turns.

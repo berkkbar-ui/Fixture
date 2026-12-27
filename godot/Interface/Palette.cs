@@ -11,7 +11,7 @@ internal static class Palette
         // On dark: panels, their headings, the row under the cursor and what is written on them.
         Slate = new("2f2f47"), Head = new("565368"), Navy = new("1f1750"), Night = new("15132a"), Lime = new("c6ff3d"), Pale = new("bbb9cd"), Rail = new("4d4b66"),
         // Bars, the page that is open, and what is bad on dark or behind a notice.
-        Blue = new("35a3d1"), Magenta = new("e5156b"), Amber = new("ffa24d"),
+        Blue = new("35a3d1"), Magenta = new("e5156b"), Amber = new("ff6d33"),
         Yellow = new("f5cb2e"), Red = new("d3222f"), Turf = new("2a5140"), Mown = new("2f5a46");
     // The first page: coal, chalk for what is read and ash for what stands beside it, and the green of grass for what is chosen.
     public static readonly Color Coal = new("0b0d11"), Chalk = new("f3f4f6"), Ash = new("a2a8b3"), Grass = new("4cb356"),
