@@ -1,6 +1,6 @@
-"""Gives the crowd its voices with the speech model Kokoro.
+"""Lets the crowd sing the names of the invented clubs, with the speech model Kokoro. Everything else that a crowd does is recorded (see sounds.py).
 
-  voice.py MODEL VOICES        writes what the crowd calls: a chant for each club, a roar, a groan, a jeer and applause
+  voice.py MODEL VOICES        writes a chant for each club
 
 MODEL and VOICES are kokoro-v1.0.onnx and voices-v1.0.bin from https://github.com/thewh1teagle/kokoro-onnx/releases (model-files-v1.0).
 Needs kokoro-onnx, numpy, scipy and soundfile.
@@ -40,10 +40,9 @@ def write(name, a):
             f.write(a[i:i + RATE])
 
 
-def stretch(a, start, end):
-    """Play a at a pitch that slides from start to end."""
-    pace = np.linspace(start, end, int(len(a) * 2 / (start + end)))
-    return np.interp(np.cumsum(pace) - pace[0], np.arange(len(a)), a, right=0)
+def stretch(a, pitch):
+    """Play a at another pitch."""
+    return np.interp(np.arange(0, len(a), pitch), np.arange(len(a)), a, right=0)
 
 
 class Stand:
@@ -53,21 +52,21 @@ class Stand:
         self.model, self.chance = model, np.random.default_rng(seed)
         self.voices = [v for v in model.get_voices() if v[0] in "ab"]
 
-    def takes(self, words, speed, pitch=(1, 1)):
+    def takes(self, words, speed):
         """Each voice saying it once."""
         found = []
         for voice in self.voices:
             a, _ = self.model.create(self.chance.choice(words), voice=voice, speed=speed, lang="en-gb")
             a = trim(a)
-            found.append(stretch(a / np.sqrt(np.mean(a * a)), *pitch))
+            found.append(a / np.sqrt(np.mean(a * a)))
         return found
 
-    def add(self, mix, takes, at, people, spread, lift=1.08):
+    def add(self, mix, takes, at, people, spread):
         """Everybody says it at about the same moment."""
         for _ in range(people):
             a = takes[self.chance.integers(len(takes))]
-            own = lift * np.exp(self.chance.normal(0, .075))
-            a = stretch(a, own, own)
+            own = 1.08 * np.exp(self.chance.normal(0, .075))
+            a = stretch(a, own)
             far = self.chance.uniform(0, 1)
             a = sosfilt(butter(1, 5200 - 3600 * far, fs=RATE, output="sos"), a) * (1 - .75 * far)
             start = int((at + max(-at, self.chance.normal(0, spread)) + .05 * far) * RATE)
@@ -76,77 +75,45 @@ class Stand:
             mix[start:start + len(a), 0] += a * np.sqrt(1 - pan)
             mix[start:start + len(a), 1] += a * np.sqrt(pan)
 
-    def clap(self, mix, at, people, spread, loud=1.6):
+    def clap(self, mix, at, people, spread):
         for _ in range(people):
             n = int(.03 * RATE)
             a = self.chance.normal(0, 1, n) * np.exp(-np.arange(n) / RATE * self.chance.uniform(150, 260))
             low = self.chance.uniform(700, 1300)
-            a = sosfilt(butter(1, (low, low * 2.4), "band", fs=RATE, output="sos"), a) * self.chance.uniform(.3, 1) * loud
+            a = sosfilt(butter(1, (low, low * 2.4), "band", fs=RATE, output="sos"), a) * self.chance.uniform(.3, 1) * 1.6
             start = int(max(0, at + self.chance.normal(0, spread)) * RATE)
             a = a[:max(0, len(mix) - start)]
             pan = self.chance.uniform(.15, .85)
             mix[start:start + len(a), 0] += a * np.sqrt(1 - pan)
             mix[start:start + len(a), 1] += a * np.sqrt(pan)
 
-    def finish(self, name, mix, peak=.8, tail=1.1):
+    def finish(self, name, mix):
         """The echo of the stands, and an even level."""
-        n = int(tail * 1.6 * RATE)
-        echo = self.chance.normal(0, 1, (n, 2)) * np.exp(-np.arange(n) / RATE * 6.9 / tail)[:, None]
+        n = int(1.76 * RATE)
+        echo = self.chance.normal(0, 1, (n, 2)) * np.exp(-np.arange(n) / RATE * 6.9 / 1.1)[:, None]
         echo = sosfilt(butter(1, 2600, fs=RATE, output="sos"), echo, axis=0)
         echo /= np.sqrt((echo ** 2).sum(0))
         wet = np.stack([fftconvolve(mix[:, i], echo[:, i])[:len(mix)] for i in (0, 1)], -1)
         out = sosfilt(butter(2, 140, "high", fs=RATE, output="sos"), .5 * mix + .9 * wet, axis=0)
         out[-2400:] *= np.linspace(1, 0, 2400)[:, None]
         # The loudest hundredth of it may touch the ceiling.
-        out = np.tanh(out / np.percentile(np.abs(out), 99) * peak)
+        out = np.tanh(out / np.percentile(np.abs(out), 99) * .8)
         write(name, out)
         print(f"{name}: {len(out) / RATE:.1f} s, {np.sqrt(np.mean(out ** 2)):.2f} loud", flush=True)
 
 
 def crowd(model):
-    def empty(seconds):
-        return np.zeros((int(seconds * RATE), 2))
-
     stand = Stand(model, 5)
     # The name of the club, then five claps, four times over.
     beat = .58
     for club in clubs():
-        mix, takes = empty(4 * 8 * beat + 1.2), stand.takes([club + "!"], .82)
+        mix, takes = np.zeros((int((4 * 8 * beat + 1.2) * RATE), 2)), stand.takes([club + "!"], .82)
         for i in range(4):
             bar = .15 + i * 8 * beat
             stand.add(mix, takes, bar, 150, .05)
             for hit in (2.5, 3.5, 4.5, 5, 5.5):
                 stand.clap(mix, bar + hit * beat, 120, .028)
         stand.finish(club, mix)
-    mix = empty(6)
-    stand.add(mix, stand.takes(["Yes!", "Yeees!", "Goal!", "Yeah!"], .6, (1, 1.05)), .12, 260, .14, 1.12)
-    stand.add(mix, stand.takes(["Yeees!", "Come on!", "Goal!"], .7), 1.3, 320, .7, 1.1)
-    for _ in range(9):
-        stand.clap(mix, stand.chance.uniform(2, 5), 160, .5, 1)
-    stand.finish("Roar", mix, 1.1, 1.5)
-    mix = empty(3)
-    stand.add(mix, stand.takes(["Oh!", "Ohhh!", "Aah!", "Oh no!"], .55, (1.1, .8)), .15, 220, .09, 1)
-    stand.finish("Groan", mix)
-    mix = empty(4.5)
-    boos = stand.takes(["Boo!", "Booo!"], .5, (1, .92))
-    stand.add(mix, boos, .4, 120, .22, .98)
-    stand.add(mix, boos, 1.5, 150, .5, .98)
-    t = np.arange(len(mix)) / RATE
-    for _ in range(14):
-        start, length, tone = stand.chance.uniform(.2, 2.6), stand.chance.uniform(.5, 1.3), stand.chance.uniform(1900, 3100)
-        on = np.clip((t - start) * 12, 0, 1) * np.clip((start + length - t) * 12, 0, 1)
-        note = tone * (1 + .05 * np.sin(2 * np.pi * stand.chance.uniform(3, 7) * t))
-        pan = stand.chance.uniform(.2, .8)
-        mix += (np.sin(2 * np.pi * np.cumsum(note) / RATE) * on)[:, None] * np.sqrt([1 - pan, pan]) * stand.chance.uniform(.5, 1.6)
-    stand.finish("Jeer", mix, .7)
-    mix = empty(5)
-    for _ in range(420):
-        at, pace = stand.chance.uniform(0, .5), stand.chance.uniform(.24, .34)
-        stop = stand.chance.uniform(2.4, 4.6)
-        while at < stop:
-            stand.clap(mix, at, 1, .012)
-            at += pace
-    stand.finish("Applause", mix, .7)
 
 
 if __name__ == "__main__":

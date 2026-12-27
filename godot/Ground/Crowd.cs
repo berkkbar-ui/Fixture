@@ -7,7 +7,7 @@ using System.Collections.Generic;
 // at home, and the visitors' supporters sound far away. The murmur of the stadium underneath is StadiumAudio's.
 internal sealed class Crowd
 {
-    private static readonly string[] Calls = ["Roar", "Groan", "Jeer", "Applause"];
+    private static readonly (string Name, int Takes)[] Calls = [("Roar", 3), ("Groan", 3), ("Jeer", 2), ("Applause", 3)];
     private readonly Dictionary<string, AudioStreamPlayer> calls = [];
     private readonly AudioStreamPlayer3D[] chants = new AudioStreamPlayer3D[2];
     // How loud each chant is now and shall become, from 0 to 1.
@@ -23,7 +23,7 @@ internal sealed class Crowd
 
     public Crowd(Node parent)
     {
-        foreach (string name in Calls) parent.AddChild(calls[name] = new AudioStreamPlayer { Stream = GD.Load<AudioStream>($"res://sounds/{name}.ogg"), MaxPolyphony = 2 });
+        foreach (var (name, takes) in Calls) parent.AddChild(calls[name] = new AudioStreamPlayer { Stream = StadiumAudio.Takes(name, takes, 1.03f, 1), MaxPolyphony = 2 });
         // The home side sings in the stand across from the camera, the visitors in their corner beside it.
         for (int t = 0; t < 2; t++)
             parent.AddChild(chants[t] = new AudioStreamPlayer3D { Position = t == 0 ? new(-25, 12, -60) : new(45, 12, -60), UnitSize = 110, MaxDb = 0, AttenuationFilterDb = 0 });

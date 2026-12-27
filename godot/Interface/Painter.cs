@@ -34,12 +34,6 @@ internal sealed partial class Painter
 
     // Text for a number, and a word in capitals, without making a new string every frame.
     public static string Number(int n) => n >= 0 && n < Numbers.Length ? Numbers[n] : n.ToString();
-    public static string Caps(string text)
-    {
-        if (capitals.TryGetValue(text, out var large)) return large;
-        if (capitals.Count > 2000) capitals.Clear();
-        return capitals[text] = text.ToUpperInvariant();
-    }
 
     public void Box(float x, float y, float w, float h, Color color, float radius = 0)
     {
