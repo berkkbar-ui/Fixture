@@ -22,6 +22,50 @@ internal sealed partial class Scenarios
             Breaks();
         }
         Controls.Pretended = null;
+        Once();
+    }
+
+    // Each press plays the ball once, through the game itself and not only the match: whoever receives it waits for a press of his own.
+    private void Once()
+    {
+        foreach (var button in new[] { Button.Pass, Button.Through, Button.Cross })
+        {
+            int passes = 0, again = 0, others = 0;
+            for (uint seed = 1; seed <= 4; seed++)
+            {
+                Game.Prepare(seed);
+                m = Game.match;
+                Hold(Game.home);
+                Game.home.Clear();
+                // Ticks since the press, below 0 while nobody has pressed, and the kicks since then.
+                int since = -1, kicks = 0, had = 0, from = -1;
+                Button way = Button.Right;
+                m.Contacted += e =>
+                {
+                    if (e.Save || e.Kind == Kick.None || e.Player > 10 || since < 0) return;
+                    if (++kicks == 1) { passes++; from = e.Player; }
+                    else if (m.Players[e.Player].KickHuman) again++;
+                    else others++;
+                };
+                for (int i = 0; i < 9000; i++)
+                {
+                    bool ours = m.State == Phase.Play && !m.Placed && m.Carrier is > 0 and < 11 && m.Carrier == m.Selected[0];
+                    had = ours ? had + 1 : 0;
+                    if (since < 0 ? had > 40 : since > 240 || m.State != Phase.Play || m.Carrier > 10)
+                    {
+                        since = since < 0 ? 0 : -1;
+                        (kicks, had) = (0, 0);
+                        way = new[] { Button.Up, Button.Right, Button.Down, Button.Left }[i / 7 % 4];
+                    }
+                    // A tap, with the direction held a little longer.
+                    Hold(Game.home, since is >= 0 and < 9 ? [way, button] : since is >= 0 and < 20 ? [way] : []);
+                    Game.Step(Game.home.Read(false, m), null);
+                    if (since >= 0) since++;
+                }
+            }
+            Hold(Game.home);
+            Check(passes > 10 && again + others == 0, $"{button}: {passes} presses, {again} times the next man played it on with the same press, {others} times by himself");
+        }
     }
 
     private readonly Controls side = new(false);

@@ -2,6 +2,12 @@
 
 Written so that a fresh session can go on from this file and AGENTS.md alone. Evidence is in the commits, the tests and the runs on GitHub. Trust none of it without a look.
 
+## 0.4.3 (27 December 2026, branch `claude/exciting-tesla-149alk`, waits for the owner's word)
+- **One press played two passes** in 0.4.2: in 14 of 22 passes and 9 of 21 through balls the receiver played the ball on with the same press. `Game.Follow` only dropped a press if the man who kicked was still selected, and a
+  pass hands the buttons over in the same tick. That was always wrong, but a press lives for 18 ticks and a kick used to take 19, so it never showed. Since 0.4.2 a kick takes 15.
+- No check saw it, because they gave their orders to the match and went round `Game.Follow`. The scenario `Buttons` now plays whole matches with the keyboard through the game (`Once`): 0 of 46 since the mend.
+- Only the picture's side of the game changed: match results, reference hashes and `Netplay.Protocol` are those of 0.4.2.
+
 ## 0.4.2 (27 December 2026, merged and released at the owner's word; branch `claude/exciting-tesla-149alk`)
 The owner's list: computer, tackling, keepers, dribbling, passing, physics, floating ball, animation, pace, menus, sound, collar. Before is 0.4.1, after is this branch. Results of matches change, so
 `Netplay.Protocol` is 13 and 0.4.1 cannot play this version online.

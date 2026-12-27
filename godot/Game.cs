@@ -368,11 +368,15 @@ public partial class Game : Node3D
     // After every tick that the match has played. Online it may have been played before.
     private void Follow(Command? h, Command? a)
     {
-        var actor = match.Players[match.Last];
-        if (actor.LastAction == match.Tick && actor.Id == match.Selected[actor.Team])
+        // A correction may move the kick by a few ticks. What has been pressed since is not for this ball.
+        bool first = match == known || Math.Abs(match.Tick - kicked) > 12;
+        foreach (var p in match.Players)
         {
-            // A correction may move the kick by a few ticks. What has been pressed since is not for this ball.
-            if (match == known || Math.Abs(match.Tick - kicked) > 12) pads[actor.Team].Played(actor.Contact);
+            // With a pass the buttons go over to whoever it is meant for, and somebody close by may even have the ball in the same tick. The press was for the man who
+            // played it, or the next one plays it on at once.
+            bool his = p.KickHuman && p.KickStrike == match.Tick || p.Id == match.Selected[p.Team];
+            if (p.LastAction != match.Tick || !his) continue;
+            if (first) pads[p.Team].Played(p.Contact);
             kicked = match.Tick;
         }
         tape.Record(h, a);

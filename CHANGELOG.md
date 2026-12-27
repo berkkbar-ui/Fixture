@@ -1,5 +1,11 @@
 # Football Kick Off changelog
 
+## 0.4.3
+
+### Fixed
+- One press of a pass button plays one pass. In 0.4.2 the man who received it often played it straight on with the same press.
+- Matches are those of 0.4.2, and the two versions can play each other online.
+
 ## 0.4.2
 
 ### Match play
