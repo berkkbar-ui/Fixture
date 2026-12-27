@@ -21,9 +21,10 @@ internal sealed partial class Athlete
             Boot(p.DueFoot, p.Meet, promised - plain[p.DueFoot], p.Due, dt);
         if (p.Contact is Touch.Instep or Touch.Laces && p.Kick is not (Kick.Throw or Kick.Header) && p.Age is > -Notice and <= .004f)
         {
+            // The nearer the strike, the more it counts where the boot is and the less where the clip should have taken it: a short swing starts in another pose.
             var clip = KickClip(p);
             var strike = StrikeOf(clip, p.Foot == 0) + Vector3.Back * MathGame.R;
-            Boot(p.Foot, body.ToLocal(p.Target), strike + Towards(p, StrikeOf(clip, p.Foot == 0), .42f) - shift - plain[p.Foot], -p.Age, dt);
+            Boot(p.Foot, body.ToLocal(p.Target), (strike + Towards(p, StrikeOf(clip, p.Foot == 0), .42f) - shift - plain[p.Foot]) * Ease(0, .05f, -p.Age), -p.Age, dt);
         }
         if (p.Contact == Touch.Tackle && !p.Slide && p.Age is > 0 and < .08f || p.Contact == Touch.Block && p.Age is > -.12f and <= .004f)
         {
@@ -86,7 +87,7 @@ internal sealed partial class Athlete
     {
         if (dt <= 0) return;
         // What turns out different at the last moment is not made up for in one jump.
-        float all = Mathf.Max(left + dt, .035f);
+        float all = Mathf.Max(left + dt, .02f);
         Vector3 push = (6 * (to - at) - 4 * all * rate) / (all * all), ease = (6 * all * rate - 12 * (to - at)) / (all * all * all);
         at += rate * dt + push * (dt * dt / 2) + ease * (dt * dt * dt / 6);
         rate += push * dt + ease * (dt * dt / 2);

@@ -613,10 +613,12 @@ namespace FootballSim
         // the one and a half times his weight that is measured, so that nobody pushes with more than 11 m/s². CutWay is the turn in radians, left positive, for the picture.
         public int Cut;
         public float CutWay;
-        const int Plant = 29, Between = -10;
+        public int PlantFoot => CutWay > 0 ? 1 : 0;
+        public const int Plant = 29, Landing = 5;
+        const int Between = -10;
         const float Hard = 1.2f;
 
-        void PlantFoot(V desired)
+        void PlantAndCut(V desired)
         {
             float speed = Len(Velocity);
             if (Cut > 0) { if (--Cut == 0) Cut = Between; return; }
@@ -635,7 +637,7 @@ namespace FootballSim
             V desired = Limit(input.Move, 1) * top;
             // Getting up after a slide or dive: slow, heavy first steps.
             if (Down > 0) { Down--; desired *= .3f; }
-            PlantFoot(desired);
+            PlantAndCut(desired);
             // Who only adjusts his position keeps his body open to the ball; who runs turns to where he runs.
             float run = carrying ? 1 : input.Jockey ? 0 : Math.Clamp((Len(desired) - 1.6f) / 1.6f, 0, 1);
             V turn = Unit(desired) * run + Unit(ball - P) * (1 - run);
@@ -735,6 +737,14 @@ namespace FootballSim
                 float target = Stride < PI * .5f || Stride > PI * 1.5f ? (Stride > PI ? 2 * PI : 0) : PI;
                 Stride += Math.Clamp(target - Stride, -dt * 3, dt * 3);
                 Stride = (Stride + 2 * PI) % (2 * PI);
+                return;
+            }
+            if (Cut > 0)
+            {
+                // The foot outside the turn comes down within four hundredths of a second and carries him until it has pushed him off the new way.
+                float carries = .42f * Math.Clamp((Plant - Landing - Cut) / (float)(Plant - Landing), 0, 1);
+                float lacks = (carries - FootPhase(PlantFoot) + 1.5f) % 1 - .5f;
+                Stride = (Stride + 2 * PI * (1 + Math.Clamp(lacks, -.08f, .08f))) % (2 * PI);
                 return;
             }
             Stride = (Stride + dt * PI * speed / StepLength(speed)) % (2 * PI);

@@ -12,7 +12,7 @@ internal enum Tumble { Flat, Roll, Back }
 // Everything the rig needs to show one player at one tick. Soon is how fast he will go the same way 0.12 seconds later,
 // and Take is a number that stays the same for a whole action, to choose one of several clips with. Held counts the seconds a ball has been in his hands
 // and is below 0 without one; Caught says so a moment before. Brace points from his body to the opponent he leans on, as far as he does,
-// and Knock the way the last knock sent him. Party is how the scorer celebrates, below 0 for everybody else. Ages are seconds since an event; negative ages lead up to it.
+// and Knock the way the last knock sent him. Cut is the time since he planted a foot to turn sharply, CutFoot which one and CutAt where on the pitch. Party is how the scorer celebrates, below 0 for everybody else. Ages are seconds since an event; negative ages lead up to it.
 internal readonly record struct BodyFrame(Vector3 Position, float Heading, float Speed, float Course, float Soon,
     float Stride, float Lean, float Pitch, float Shield, Vector3 Brace, Vector3 Knock, bool Carry, bool Alert,
     Touch Contact, Kick Kick, float Age, float Duration, float Power, Style Style, int Foot, Vector3 Target,
@@ -21,7 +21,7 @@ internal readonly record struct BodyFrame(Vector3 Position, float Heading, float
     int TouchFoot, float Tap, int TouchKind, Vector3 Dribble, Trick Skill, float SkillAge,
     float Due, int DueFoot, int DueKind, Vector3 Meet,
     int Take, Tumble Way,
-    Gesture Gesture, bool Hidden, int Party = -1)
+    Gesture Gesture, bool Hidden, int Party = -1, float Cut = 9, int CutFoot = 0, Vector3 CutAt = default)
 {
     public bool Holding => Held >= 0;
 
@@ -57,6 +57,7 @@ internal readonly record struct BodyFrame(Vector3 Position, float Heading, float
             Stumble = a.Stumble + dt,
             SkillAge = a.SkillAge + dt,
             Age = a.Age + dt,
+            Cut = a.Cut + dt,
             Held = a.Held < 0 ? a.Held : a.Held + dt,
             Tap = a.Tap + dt,
             Due = a.Due > 9 ? a.Due : Math.Max(0, a.Due - dt),
@@ -67,7 +68,7 @@ internal readonly record struct BodyFrame(Vector3 Position, float Heading, float
 
 // The action a player has under way, as the fields of Athlete below.
 internal readonly record struct Doing(Touch Action, Kick Kick, int Foot, float Duration, float Power, Style Style, Vector3 Contact, Vector3 TouchPoint,
-    int Tick, bool Sliding, float Dive, float Altitude, Tumble Tumble, int Still);
+    int Tick, bool Sliding, float Dive, float Altitude, Tumble Tumble, int Still, int CutTick, int CutFoot, Vector3 CutAt);
 
 internal sealed partial class Athlete
 {
@@ -84,15 +85,33 @@ internal sealed partial class Athlete
     // All that Capture remembers from one tick to the next.
     public Doing Memory
     {
-        get => new(action, kick, foot, duration, power, style, contact, touchPoint, actionTick, sliding, dive, altitude, tumble, still);
-        set => (action, kick, foot, duration, power, style, contact, touchPoint, actionTick, sliding, dive, altitude, tumble, still) = value;
+        get => new(action, kick, foot, duration, power, style, contact, touchPoint, actionTick, sliding, dive, altitude, tumble, still, cutTick, cutFoot, cutAt);
+        set => (action, kick, foot, duration, power, style, contact, touchPoint, actionTick, sliding, dive, altitude, tumble, still, cutTick, cutFoot, cutAt) = value;
+    }
+
+    // When, with which foot and where he last planted it to turn sharply.
+    private int cutTick, cutFoot;
+    private Vector3 cutAt;
+
+    // The foot comes down ahead of him to brake, and away from where he wants to go to push him there: further, the sharper the turn. About as far from under the hips as
+    // in filmed cuts, 0.3 to 0.45 m.
+    private void TrackCut(Player p, int tick)
+    {
+        if (p.Cut != Player.Plant) return;
+        (cutTick, cutFoot) = (tick, p.PlantFoot);
+        float pace = p.Velocity.Length(), sharp = Mathf.Min(1, Mathf.Abs(p.CutWay) / 1.4f), half = Mathf.Abs(p.CutWay) / 2;
+        System.Numerics.Vector2 old = p.Velocity / pace, side = new(-old.Y, old.X);
+        // Against the change of his velocity, which points halfway between backwards and the new way.
+        float turn = Math.Sign(p.CutWay) * (Mathf.Pi / 2 + half);
+        var away = -(old * Mathf.Cos(turn) + side * Mathf.Sin(turn));
+        cutAt = World(p.P + p.Velocity * (Player.Landing / 120f + .05f) + away * (.26f + .16f * sharp), 0);
     }
 
     // Ticks he has stood still, and how many of them make a rest.
     private int still;
     private const int Settled = 120;
 
-    private void ResetAction() => Memory = new Doing { Foot = 1, Tick = -1000 };
+    private void ResetAction() => Memory = new Doing { Foot = 1, Tick = -1000, CutTick = -1000 };
 
     private static Vector3 World(System.Numerics.Vector2 p, float h) => new(p.X, h, -p.Y);
 
@@ -100,6 +119,7 @@ internal sealed partial class Athlete
     public BodyFrame Capture(Player p, Match match, float cheer, float gloom, ContactEvent? hit)
     {
         TrackAction(p, match);
+        TrackCut(p, match.Tick);
         if (p.FallTick == match.Tick) tumble = WayDown(p, match);
         if (p.TouchTick == match.Tick) touchPoint = World(match.Ball.P, match.Ball.H);
         if (hit is ContactEvent e && !e.Save)
@@ -155,7 +175,7 @@ internal sealed partial class Athlete
             gaze, nod, cheer, gloom, (match.Tick - p.FallTick) / 120f, (match.Tick - p.StumbleTick) / 120f,
             p.TouchFoot, (match.Tick - p.TouchTick) / 120f, p.TouchKind, touchPoint, match.Tick - p.TrickTick < 130 ? p.Trick : Trick.None, (match.Tick - p.TrickTick) / 120f, 99, 0, 0, default,
             (actionTick & 0xffff) * 5 + p.Id, tumble,
-            rest, p.SentOff && match.State != Phase.Stopped, party);
+            rest, p.SentOff && match.State != Phase.Stopped, party, (match.Tick - cutTick) / 120f, cutFoot, cutAt);
     }
 
     // The latest strike, tackle, dive or touch, which the pose plays out over the following ticks.

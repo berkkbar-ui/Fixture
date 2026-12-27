@@ -112,11 +112,13 @@ internal sealed partial class Athlete
             pose.Blend(other, set);
         }
         bend = off = 0;
+        cutting = Window(0, .06f, .18f, .34f, p.Cut);
         if (moving > 0)
         {
             float phase = p.Stride / Mathf.Tau, angle = Mathf.AngleDifference(heading, p.Course);
             float along = Mathf.Cos(angle), across = Mathf.Sin(angle);
             bend = Ease(.2f, .7f, Mathf.Abs(sway)) * Ease(1.5f, 3, p.Speed) * (1 - .75f * Ease(3.8f, 6.5f, p.Speed)) * Ease(.1f, .7f, along);
+            bend = Mathf.Max(bend, cutting);
             // Runners at speed cross their legs over instead of stepping sideways.
             float side = Ease(.08f, .8f, across * across) * (1 - Ease(3.6f, 5.2f, p.Speed) * Ease(0, .5f, along));
             if (along >= 0) SampleForward(p.Speed, phase, layer);

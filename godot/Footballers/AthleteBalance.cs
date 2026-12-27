@@ -10,7 +10,7 @@ internal sealed partial class Athlete
     {
         float free = 1 - given;
         // The clips of a bend and of the first steps lean by themselves.
-        float roll = Mathf.Clamp(p.Lean, -.42f, .42f) * free * (1 - .5f * bend), pitch = Mathf.Clamp(p.Pitch, -.30f, .22f) * free * (1 - off);
+        float roll = Mathf.Clamp(p.Lean, -.42f, .42f) * free * (1 - .5f * bend * (1 - cutting)), pitch = Mathf.Clamp(p.Pitch, -.30f, .22f) * free * (1 - off);
         if (Mathf.Abs(roll) + Mathf.Abs(pitch) < .002f) return;
         TiltHips(new Quaternion(Vector3.Back, -roll) * new Quaternion(Vector3.Right, -pitch));
         // The trunk returns half of the way upright and the head stays level.
