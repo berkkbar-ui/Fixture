@@ -147,8 +147,9 @@ internal sealed partial class Scenarios
         Gives("LB + RB + B", Play(6, Button.Switch, Button.Press, Button.Shoot), Act.Shoot, Style.Power);
         Gives("B then B", Sequence((6, [Button.Shoot]), (1, []), (3, [Button.Shoot])), Act.Shoot, Style.Low);
         Gives("RB + B then B", Sequence((6, [Button.Press, Button.Shoot]), (1, [Button.Press]), (3, [Button.Press, Button.Shoot])), Act.Shoot, Style.Low);
-        Gives("B then A", Sequence((6, [Button.Shoot]), (4, [Button.Shoot, Button.Pass])), Act.None, trick: Trick.FakeShot);
-        Gives("X then A", Sequence((6, [Button.Switch, Button.Cross]), (4, [Button.Cross, Button.Pass])), Act.None, trick: Trick.FakeShot);
+        // The shot or the cross starts on the press; A during that backswing is still the fake.
+        Check(Sequence((6, [Button.Shoot]), (4, [Button.Shoot, Button.Pass])).Exists(o => o.Trick == Trick.FakeShot), "B then A: FakeShot");
+        Check(Sequence((6, [Button.Switch, Button.Cross]), (4, [Button.Cross, Button.Pass])).Exists(o => o.Trick == Trick.FakeShot), "X then A: FakeShot");
         Gives("right stick flicked sideways", Play(6, Button.LookUp), Act.None, trick: Trick.Feint);
         Gives("right stick held sideways", Play(40, Button.LookUp), Act.None, trick: Trick.Roll);
         Gives("right stick up", Play(6, Button.LookRight), Act.None, trick: Trick.Stepover);

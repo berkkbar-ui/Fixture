@@ -96,8 +96,11 @@ namespace FootballSim
             {
                 V line = Unit(routine.Mark - Ball.P);
                 if (routine.Caller < 0) routine.Curl = Math.Clamp(routine.Curl + Cross2(line, c.Move) * 2.2f * Dt, -1, 1);
+                // The kick starts on the press, so the hold still has to raise the power of the run-up already begun.
+                if (c.Action == routine.Order.Action && c.Power > routine.Order.Power) routine.Order.Power = c.Power;
                 // The button pressed again during the run-up keeps a cross down.
                 if (c.Style is Style.Low or Style.Ground && routine.Order.Action == Act.Cross) routine.Order.Style = c.Style;
+                else if (c.Action == routine.Order.Action) routine.Order.Style = c.Style;
                 return c;
             }
             if (routine.Caller < 0 && Aimed) Aim(c);
