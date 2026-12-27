@@ -6,19 +6,20 @@ using FootballSim.Online;
 // One of two players at Epic Online Services, each on a machine of his own. The keys come from the environment and are never printed.
 //   Online keys                             whether all five are there
 //   Online check host|guest CODE            sign in, share a lobby, send each other data, and call matches off before the service has answered
-//   Online play host|guest CODE MATCHES     whole matches with halves of three minutes at four times their speed. Every fourth one is on a poor
-//                                           line at normal speed: a tenth of the packets lost and the others 40 to 100 ms late. In the end the
-//                                           guest vanishes from a match without a word, and the host plays it to the end
+//   Online play host|guest CODE MATCHES [FIRST]
+//                                           whole matches with halves of three minutes at four times their speed, numbered from FIRST on. Every
+//                                           fourth number is on a poor line at normal speed: a tenth of the packets lost and the others 40 to
+//                                           100 ms late. In the end the guest vanishes from a match without a word, and the host plays it to the end
 string[] missing = Keys.Missing;
 if (args is ["keys"])
 {
     Console.WriteLine(missing.Length == 0 ? "PASS the five EOS keys exist and are not empty" : $"FAIL missing or empty: {string.Join(", ", missing)}");
     return missing.Length == 0 ? 0 : 1;
 }
-int matches = args is ["play", _, _, var count] ? int.Parse(count) : 0;
-if (args is not ["check", "host" or "guest", _] and not ["play", "host" or "guest", _, _] || missing.Length > 0)
+int matches = args is ["play", _, _, var count, ..] ? int.Parse(count) : 0, first = args is ["play", _, _, _, var start] ? int.Parse(start) : 1;
+if (args is not ["check", "host" or "guest", _] and not ["play", "host" or "guest", _, _] and not ["play", "host" or "guest", _, _, _] || missing.Length > 0)
 {
-    Console.WriteLine(missing.Length > 0 ? $"FAIL missing or empty: {string.Join(", ", missing)}" : "Online keys | Online check host|guest CODE | Online play host|guest CODE MATCHES");
+    Console.WriteLine(missing.Length > 0 ? $"FAIL missing or empty: {string.Join(", ", missing)}" : "Online keys | Online check host|guest CODE | Online play host|guest CODE MATCHES [FIRST]");
     return 1;
 }
 
@@ -143,10 +144,10 @@ return 0;
 // Both sides press buttons at random. Netplay itself compares the two matches once a second and stops when they differ.
 bool Play()
 {
-    var hands = new Monkey(host ? 1 : 2);
-    for (int number = 1; number <= matches + 1; number++)
+    var hands = new Monkey((host ? 1 : 2) + 2 * (first - 1));
+    for (int number = first; number <= first + matches; number++)
     {
-        bool poor = number % 4 == 0, last = number > matches;
+        bool poor = number % 4 == 0, last = number == first + matches;
         IChannel line = poor ? new Poor(player.Channel!, clock, number) : player.Channel!;
         // Both change their minds a few times before each is ready.
         var room = new Room(line, host, Lineup.Of(number % 4), 180, (uint)number);
