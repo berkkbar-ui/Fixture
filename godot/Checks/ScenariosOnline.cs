@@ -302,7 +302,7 @@ internal sealed partial class Scenarios
         }
     }
 
-    // Straight to the ball and straight to the goal, a through ball before he is caught, and a shot from 26 metres. That is good for two goals a match.
+    // Straight to the ball and straight to the goal, a through ball before he is caught, and a shot from 18 metres, from where a goal is likely in a match.
     private static Command Attack(Match m, int team)
     {
         var me = m.Players[m.Selected[team]];
@@ -310,7 +310,7 @@ internal sealed partial class Scenarios
         var goal = new V(m.Direction(team) * MathGame.End, m.Tick / 600 % 2 == 0 ? 2.5f : -2.5f);
         var order = new Command { Move = MathGame.Unit(goal - me.P), Sprint = true };
         if (m.Tick % 40 != 0) return order;
-        if (MathGame.Dist(goal, me.P) < 26) return order with { Action = Act.Shoot, Power = .65f, Sprint = false };
+        if (MathGame.Dist(goal, me.P) < 18) return order with { Action = Act.Shoot, Power = .65f, Sprint = false };
         bool caught = m.Players.Any(p => p.Team != team && MathGame.Dist(p.P, me.P) < 5);
         return caught ? order with { Action = Act.Through, Power = .4f, Sprint = false } : order;
     }

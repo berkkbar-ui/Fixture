@@ -20,6 +20,7 @@
 
 ### Fixed
 - A grey sliver inside the collar in close-ups.
+- Showing a substitute in a replay no longer disturbs the live picture.
 
 ## 0.4.1
 

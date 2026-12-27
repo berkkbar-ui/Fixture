@@ -2,7 +2,7 @@
 
 Written so that a fresh session can go on from this file and AGENTS.md alone. Evidence is in the commits, the tests and the runs on GitHub. Trust none of it without a look.
 
-## 0.4.2 (27 December 2026, not merged, not released; branch `claude/exciting-tesla-149alk`)
+## 0.4.2 (27 December 2026, merged and released at the owner's word; branch `claude/exciting-tesla-149alk`)
 The owner's list: computer, tackling, keepers, dribbling, passing, physics, floating ball, animation, pace, menus, sound, collar. Before is 0.4.1, after is this branch. Results of matches change, so
 `Netplay.Protocol` is 13 and 0.4.1 cannot play this version online.
 - **Computer**: an idle carrier is challenged within 2 s in 66, 84, 84, 91 % of cases from Beginner to World Class (was 24, 30, 34, 30); interceptions of the passes it could reach 56, 62, 70, 76 % (was 43, 47, 38, 37).
@@ -20,11 +20,12 @@ The owner's list: computer, tackling, keepers, dribbling, passing, physics, floa
 - **Animation**: a foot planted outside the turn, lean and push-off for every sharp turn (`Player.Cut`, `Athlete.TrackCut`). Made in code from the clips that exist. **No new clips** for first touches, tackles and keepers.
   Joints snap 9 times a player and minute (limit 10; 17 before the turns were drawn). Forcing the stride onto the planted foot within a few ticks made it 295 and broke dribbling and passing: steps only hurry a little.
 - **Restarts**: goal kick 2.3 s after it is given (3.0), free kick far from goal 2.0 (2.9), throw-in 2.8 (3.1), corner 5.0 (5.2).
-- **Balance** (GitHub, 600 matches each): .86, 1.19, 1.49 and 1.86 goals at 3, 4, 5 and 6 minutes a half; clubs 48.5 to 52.1 % of the goals. Against 75, a team of 85 had 75.8 %, over the limit of 75, so
-  interceptions and aggression weigh a little less since then.
-- **Tests that fail and wait for the owner**: `Flight.TurfPassesTheRollAndTheReboundTest` starts with a ball that does not turn, which slides and stops after 2.6 m; one that comes off a ramp turns already and rolls
-  4 to 10 m as FIFA wants (`ABallThatIsAlreadyTurningRollsOnAsFarAsOnGoodTurf`). `Moves.AKeeperPutsTheBallDownToPlayOn` wants the ball on the grass one tick after the button, which is a jump of a metre. Both need
-  a change to the test itself. The other four that failed pass again through changes to the game.
+- **Balance**: 1.28 goals at 4 minutes a half over 400 matches after the last change. The other lengths, the clubs and 85 against 75 were last measured one change earlier: .78, 1.41 and 1.72 goals at 3, 5 and 6 minutes
+  and 74.6 % for the better side (limit 75). The owner wanted the release and no more measuring.
+- **Tests changed with the owner's permission**, all limits as before: `Flight.TurfPassesTheRollAndTheReboundTest` starts with a ball that rolls already, `Moves.AKeeperPutsTheBallDownToPlayOn` gives the ball half a
+  second to drop, and the programmed attacker of the scenario `Networked` shoots from 18 m instead of 26, because a match without a goal has no replay to look at.
+- **A substitute and the picture**: drawing him, also in a replay, wiped what `Athlete.Memory` held of the man on the pitch, so that the tape of an online match differed. `Tape.Load` clears it now, once a match.
+- **Not checked for this version, at the owner's word**: the Mac (`mac.yml`), matches between two machines (`epic.yml`) and the first touch on film.
 - Seen once in a Build and not again in four runs: "Handle is not initialized" while the game was started and closed several times.
 - **Menus**: every page and the match display like the home screen. **Commentary** is gone at the owner's word. **Sounds** are recordings with several takes; the whistle is still computed, and nobody has listened: they were judged by their spectra.
 
