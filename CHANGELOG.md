@@ -1,5 +1,25 @@
 # Football Kick Off changelog
 
+## 0.4.2 (not released)
+
+### Match play
+- The computer closes you down, tackles, doubles up and cuts out passes, more so at every level up.
+- Tackles from the front win the ball more often and leave it at your feet. There are fewer fouls and far fewer cards.
+- The referee does not blow while a shot is in the air or an attack is on, and play really stops for a foul, an offside and a card.
+- Keepers save as many shots from each distance as real ones do, and more at higher levels.
+- Sharp turns with a planted foot, at a jog and at a sprint. Good dribblers turn clearly faster than poor ones.
+- Passes go to the man you mean more often, travel faster and leave the foot sooner after the button.
+- The ball slides, then rolls, and only moves when something touches it: the body goes to the ball.
+- Goal kicks, throw-ins and free kicks far from goal are taken sooner.
+- Results are not those of 0.4.1 with the same buttons, and both players of an online match need the same version.
+
+### Presentation
+- Every page and the match display look like the home screen.
+- Recorded sounds with several takes each, and a crowd in layers. The commentary is gone.
+
+### Fixed
+- A grey sliver inside the collar in close-ups.
+
 ## 0.4.1
 
 ### Match play

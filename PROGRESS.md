@@ -2,14 +2,28 @@
 
 Written so that a fresh session can go on from this file and AGENTS.md alone. Evidence is in the commits, the tests and the runs on GitHub. Trust none of it without a look.
 
-## 0.4.1 (26 December 2026, not released; branch `claude/upbeat-ritchie-6peucm`)
+## 0.4.2 (27 December 2026, not merged, not released; branch `claude/exciting-tesla-149alk`)
+The owner's list: computer, tackling, keepers, dribbling, passing, physics, floating ball, animation, pace, menus, sound, collar. Before is 0.4.1, after is this branch. Results of matches change, so
+`Netplay.Protocol` is 12 and 0.4.1 cannot play this version online.
+- **Computer**: an idle carrier is challenged within 2 s in 66, 84, 84, 91 % of cases from Beginner to World Class (was 24, 30, 34, 30); interceptions of the passes it could reach 56, 62, 70, 76 % (was 43, 47, 38, 37).
+  Looking two passes ahead was measured at 51 % of the expected goals against a side that does not, which is no difference.
+- **Tackling**: from the front 72 to 82 % won (58 to 67), from behind 21 to 33 % (24 to 28), ball kept afterwards 70 to 75 % (60 to 68), 3.4 to 4.8 fouls a match (7.4 to 9.5), 16 to 27 % of them booked (64 to 71).
+- **Referee**: of 1200 halves 9 end with a shot in the air and 1 during an attack (was 5 and 48 of 240). Play stands still for 1.4 s after a foul, 1.5 s after offside and 3.5 s for a card.
+- **Keepers**: save rates by distance from StatsBomb's open data (docs/realism.md). Its terms ask for the name and the logo wherever numbers from it are shown: the owner has to decide on the logo.
+- **Dribbling**: turn of 90 degrees at a jog .98, .86, .78 s for men of 60, 75, 90 (was 1.52, 1.32, .83), at a sprint about 1.0 s (was 1.43 or never), 180 degrees at a sprint 1.2 s.
+- **Passing** with a keyboard: to the man who was meant 82 % on the ground (76), 70 % through (66), 59 % chipped (45), 57 % loft (53); they arrive with 10.2 m/s (8.3); the kick comes 15 ticks after the button (19).
+  A flatter lob would reach 64 % but breaks a limit of `Flight`: the owner's choice.
+- **Floating ball**: nothing moves the ball but a contact. No jump above .13 m along the ground or .07 m in height (was .78 and 1.1 m). The boot meets it within 3 cm in the picture.
+- **Animation**: a foot planted outside the turn, lean and push-off for every sharp turn (`Player.Cut`, `Athlete.TrackCut`). Made in code from the clips that exist. **No new clips** for first touches, tackles and keepers.
+- **Restarts**: goal kick 2.3 s after it is given (3.0), free kick far from goal 2.0 (2.9), throw-in 2.8 (3.1), corner 5.0 (5.2).
+- **Menus**: every page and the match display like the home screen. **Commentary** is gone at the owner's word. **Sounds** are recordings with several takes; the whistle is still computed, and nobody has listened: they were judged by their spectra.
+
+## 0.4.1 (26 December 2026, released; branch `claude/upbeat-ritchie-6peucm`)
 Nothing is merged or released before the owner has seen it: first the home screen, at the end pictures of the players up close.
 ### In 0.4.1
 - **Player models, finished properly**: faces, necks, hair, eyes, hands, body proportions, posture and kits.
-- **Home screen**: no tabs, no pictures on the tiles, smooth and clean tiles, the player well lit and not covered. When the owner likes it, the other menus and the match display in the same
-  manner. The menus are to feel like FIFA 21, dark, clean and modern, in colours and a style of our own. Play itself stays aimed at FIFA 18.
+- **Home screen**: no tabs, no pictures on the tiles, smooth and clean tiles, the player well lit and not covered. The menus are to feel like FIFA 21, dark, clean and modern, in colours and a style of our own. Play itself stays aimed at FIFA 18.
 - **Match balance**: goals and shares of the clubs within the targets of AGENTS.md.
-- **Passing** is good as it is: leave it.
 - **Two bugs**: a replay named whoever had come on for the scorer; online, orders of the bench were lost when the line lagged, and the wrong man was replaced.
 - The full check comes last: every test and scenario, Build, Epic both ways, the speed comparison with 0.4.0, texts.
 ### The heads (26 December 2026, by the owner)
