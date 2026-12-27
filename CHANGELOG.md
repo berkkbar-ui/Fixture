@@ -24,6 +24,7 @@
 ### Fixed
 - Gestures could differ between the picture and its replay after an online match had corrected itself.
 - The replay of a goal named and showed whoever had come on for the scorer in the meantime.
+- Online, a line that failed in one direction for about a second ended the match for good. Gaps of five seconds are bridged now.
 - Online, several orders given to the team in a row could get lost on a slow line, and a substitution could take off the wrong man.
 
 ## 0.4.0

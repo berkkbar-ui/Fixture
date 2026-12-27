@@ -118,15 +118,17 @@ jobs:
 
   # The game as players get it: from the menu to the last whistle. In a second match the guest leaves, and the host finishes against the computer.
   game:
-    name: Packaged game, ${{ matrix.role }} on ${{ matrix.os }}
+    name: Packaged game, ${{ matrix.role }} on ${{ matrix.os }}, match ${{ matrix.match }}
     needs: ready
     if: inputs.run != ''
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { role: host, os: "${{ inputs.host }}", then: --alone }
-          - { role: guest, os: "${{ inputs.guest }}", then: --leave=20000 }
+          - { match: 1, role: host, os: "${{ inputs.host }}" }
+          - { match: 1, role: guest, os: "${{ inputs.guest }}" }
+          - { match: 2, role: host, os: "${{ inputs.host }}", then: --alone }
+          - { match: 2, role: guest, os: "${{ inputs.guest }}", then: --leave=20000 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -140,12 +142,10 @@ jobs:
         run: |
           game=$(bash tools/unpack.sh)
           # Bash ends the step at the first command that fails, also when the program only crashes while closing.
-          timeout 1500 "$game" --headless -- --meet=$ROLE:$CODE-1
-          echo "PASS the first match ended with exit code 0"
-          timeout 1500 "$game" --headless -- --meet=$ROLE:$CODE-2 $THEN
-          echo "PASS the second match ended with exit code 0"
+          timeout 1500 "$game" --headless -- --meet=$ROLE:$CODE $THEN
+          echo "PASS the match ended with exit code 0"
         env:
           ROLE: ${{ matrix.role }}
           THEN: ${{ matrix.then }}
-          CODE: ${{ github.run_id }}-${{ github.run_attempt }}
+          CODE: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.match }}
           EOS_SDK_TOKEN: ${{ secrets.EOS_SDK_TOKEN }}

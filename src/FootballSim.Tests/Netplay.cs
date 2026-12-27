@@ -204,6 +204,40 @@ public class NetplayTests
         Assert.Equal((host.World.Tick, host.World.Checksum()), (host.Settled!.Tick, host.Settled.Checksum()));
     }
 
+    // For a while one of the two is not heard, though he hears the other. That must not end the match, however far he has run ahead by then.
+    [Theory]
+    [InlineData(0, 60)]
+    [InlineData(0, 120)]
+    [InlineData(0, 600)]
+    [InlineData(1, 60)]
+    [InlineData(1, 120)]
+    [InlineData(1, 600)]
+    public void AGapInOneDirectionIsBridged(int silent, int ticks)
+    {
+        var wan = new Wan(6, 2, 0, 5);
+        Muted host = new(wan.End(0)), guest = new(wan.End(1));
+        Netplay one = new(host, Setup), two = new(guest);
+        Random a = new(1), b = new(2);
+        Command left = default, right = default;
+        for (; wan.Now < 3000; wan.Now++)
+        {
+            (silent == 0 ? host : guest).Silent = wan.Now >= 1200 && wan.Now < 1200 + ticks;
+            one.Advance(Scenes.Hands(a, ref left));
+            two.Advance(Scenes.Hands(b, ref right));
+        }
+        Assert.Equal((Link.Playing, Link.Playing), (one.Link, two.Link));
+        Assert.True(Math.Min(one.Settled!.Tick, two.Settled!.Tick) > 2800 - ticks, $"{one.Settled.Tick} and {two.Settled!.Tick}");
+        while (one.Settled.Tick != two.Settled.Tick) { if (one.Settled.Tick < two.Settled.Tick) one.Advance(default); else two.Advance(default); wan.Now++; }
+        Assert.Equal(one.Settled.Checksum(), two.Settled.Checksum());
+    }
+
+    private sealed class Muted(IChannel line) : IChannel
+    {
+        public bool Silent;
+        public void Send(ReadOnlySpan<byte> packet) { if (!Silent) line.Send(packet); }
+        public int Receive(Span<byte> buffer) => line.Receive(buffer);
+    }
+
     // One of the two machines miscalculates. Both must notice, and what each writes down must show from which second on and which of them it was.
     [Fact]
     public void AMatchThatCameApartCanBeReplayedAndShowsWhoWentWrong()

@@ -33,6 +33,8 @@ Nothing is merged or released before the owner has seen it: first the home scree
 - After that Build 52030069591 (567dfc4) passed whole: 257 unit tests, all scenarios, the trial match, the packages on Windows and Linux, the simulation on ARM.
 - Epic 52031482879 and 52031480976, both ways between Windows and Linux: 20 matches each ended with the same score and checksum on both machines, poor lines included, and the
   packaged games of that Build played each other.
+- Epic 52082419008 lost match 19 on 27 December: after a gap in one direction the side that ran ahead had 104 commands unconfirmed and a packet held 101, so the other refused them all.
+  0.4.0 has this too. Now `Unconfirmed` follows from `Horizon` and `Delay`, and `AGapInOneDirectionIsBridged` watches over it. Epic now plays four matches at a time, all parts at once.
 - Mac 52031484746: the package passed on an Intel Mac. GitHub had no machine with Apple's processor, as every time before; the run counts as failed only for that.
 - Time for a picture against 0.4.0, drawn by the processor, television camera, 1280 x 720: in play Low 963 against 966 ms, Medium 2082 against 2145, High 4815 against 4388 (10 % more);
   a scorer close up Low 1768 against 1749, Medium 4483 against 4193 (7 % more), High 13250 against 13128. The limit is 15 %.

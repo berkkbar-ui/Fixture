@@ -75,6 +75,9 @@ namespace FootballSim
         // The furthest the present may run ahead of what both sides know. Beyond it the match waits.
         public const int Horizon = 48;
         const int Ring = 256, Patience = 720;
+        // The most commands that can be unconfirmed: the other side may stand still that far behind, and this one plays on from its last word. With fewer
+        // in a packet the first ones he lacks would be missing, and he could never go on.
+        const int Unconfirmed = 2 * (Horizon + Delay);
         // Ticks from one comparison of checksums to the next.
         public const int Audit = 120;
         internal const byte Hello = 1, Ready = 2, Input = 3, Bye = 4, Refuse = 5, Differ = 7;
@@ -285,7 +288,7 @@ namespace FootballSim
         void Tell()
         {
             var w = packet.AsSpan();
-            int last = now + Delay, first = Math.Max(1, Math.Max(acknowledged + 1, last - 100)), audit = settled / Audit;
+            int last = now + Delay, first = Math.Max(1, Math.Max(acknowledged + 1, last - Unconfirmed + 1)), audit = settled / Audit;
             w[0] = Input;
             BinaryPrimitives.WriteInt32LittleEndian(w[1..], first);
             BinaryPrimitives.WriteInt32LittleEndian(w[5..], heard);
