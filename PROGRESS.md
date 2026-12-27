@@ -27,6 +27,10 @@ Nothing is merged or released before the owner has seen it: first the home scree
 ### The full check so far
 - Build 52023140072 found 11 failures that the pictures did not show. Causes: legs that stay almost straight while running made knees jerk twice as often (`Plant`: straight only at
   rest); hands on knees with too little bend; orange and lime alike for the colour-blind (`Amber`); on the first page Down led past Play online, so it now stands in the middle.
+- After that Build 52030069591 (567dfc4) passed whole: 257 unit tests, all scenarios, the trial match, the packages on Windows and Linux, the simulation on ARM.
+- Mac 52031484746: the package passed on an Intel Mac. GitHub had no machine with Apple's processor, as every time before; the run counts as failed only for that.
+- Time for a picture against 0.4.0, drawn by the processor, television camera, 1280 x 720: in play Low 963 against 966 ms, Medium 2082 against 2145, High 4815 against 4388 (10 % more);
+  a scorer close up Low 1768 against 1749, Medium 4483 against 4193 (7 % more), High 13250 against 13128. The limit is 15 %.
 ### Moved to 0.4.2 by the owner
 - Refactoring of the whole code.
 - Better turns.
