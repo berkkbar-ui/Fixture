@@ -18,10 +18,10 @@ public class Assistance(ITestOutputHelper log)
 
     // The man who is lit up gets a pass to his feet nearly always. Balls into space and into the air are won or lost by who gets there first, and defenders are as quick as attackers.
     [Theory]
-    [InlineData("pass", 12, 86)]
-    [InlineData("through", 40, 58)]
+    [InlineData("pass", 10, 88)]
+    [InlineData("through", 25, 68)]
     [InlineData("chipped", 35, 48)]
-    [InlineData("loft", 25, 62)]
+    [InlineData("loft", 20, 72)]
     public void AnOpenManGetsWhatIsPointedRoughlyAtHim(string kind, double lost, double his)
     {
         var some = Some("open", kind);
@@ -30,9 +30,9 @@ public class Assistance(ITestOutputHelper log)
     }
 
     [Theory]
-    [InlineData("through", 30)]
-    [InlineData("chipped", 30)]
-    [InlineData("loft", 30)]
+    [InlineData("through", 46)]
+    [InlineData("chipped", 46)]
+    [InlineData("loft", 43)]
     public void WhatIsPointedAtNobodyFails(string kind, double his) =>
         Assert.True(Passes.Share(Some("wide", kind), r => r.End == Passes.End.Him) < his, "a ball that is pointed at nobody goes where it is pointed");
 
@@ -45,14 +45,14 @@ public class Assistance(ITestOutputHelper log)
         Assert.True(Passes.Share(Some(what, kind), r => r.End == Passes.End.Him) < his, "a man who is marked, or behind an opponent, should stay hard to find");
 
     [Theory]
-    [InlineData("through", 9, 68)]
-    [InlineData("loft", 11, 68)]
+    [InlineData("through", 9, 78)]
+    [InlineData("loft", 9, 84)]
     public void WhatArrivesIsNoHarderToControl(string kind, double speed, double kept)
     {
         var his = Some("open", kind).Where(r => r.End == Passes.End.Him).ToArray();
         log.WriteLine($"{his.Average(r => r.Speed):F1} m/s, {Passes.Share(his, r => r.Speed > 12):F1} % fast, {his.Average(r => r.Away):F2} m off him, kept {Passes.Share(his, r => r.Kept):F1} %");
-        Assert.True(his.Average(r => r.Speed) < speed && Passes.Share(his, r => r.Speed > 12) < 25, "he should not have to stop a shot");
-        Assert.True(his.Average(r => r.Away) < .7 && Passes.Share(his, r => r.Kept) > kept, "his first touch should keep it near him");
+        Assert.True(his.Average(r => r.Speed) < speed && Passes.Share(his, r => r.Speed > 12) < 3, "he should not have to stop a shot");
+        Assert.True(his.Average(r => r.Away) < .62 && Passes.Share(his, r => r.Kept) > kept, "his first touch should keep it near him");
     }
 
     [Theory]

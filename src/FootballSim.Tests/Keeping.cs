@@ -48,7 +48,7 @@ public class Keeping(ITestOutputHelper log)
         double[][] stopped = [.. Enumerable.Range(0, 4).Select(level => far.Select(f => Feel.Stopped(level, f, 240)).ToArray())];
         for (int level = 0; level < 4; level++) log.WriteLine($"level {level}: " + string.Join(", ", far.Select((f, i) => $"{f} m {stopped[level][i]:F0} %")));
         // These are all struck at a corner with nobody in the way, which is harder than the usual shot from there.
-        Assert.InRange(stopped[2][0], 45, 70);
+        Assert.InRange(stopped[2][0], 55, 78);
         Assert.InRange(stopped[2][1], 68, 88);
         Assert.InRange(stopped[2][2], 70, 92);
         // Nobody stops everything, on no level.
@@ -142,8 +142,8 @@ public class Keeping(ITestOutputHelper log)
             {
                 central = goals;
                 // From eleven metres in the middle real keepers stop a little more than half of what is on target.
-                Assert.InRange(goals, 34, 64);
-                Assert.InRange(saves, 45, 80);
+                Assert.InRange(goals, 29, 59);
+                Assert.InRange(saves, 69, 98);
             }
             else
             {

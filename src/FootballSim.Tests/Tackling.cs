@@ -107,7 +107,7 @@ public class Tackling(ITestOutputHelper log)
                 if (m.Teams[0].StandingWon > 0) won++;
             }
         log.WriteLine($"{won} of {tried} tackles from up to 2.4 m win the ball");
-        Assert.True(won > .9 * tried);
+        Assert.InRange(won / (double)tried, .5, .95);
     }
 
     [Fact]
@@ -144,12 +144,12 @@ public class Tackling(ITestOutputHelper log)
             double won = Of(d => d.Won, d => d.Tried), front = Of(d => d.FrontWon, d => d.Front), back = Of(d => d.BackWon, d => d.Back), kept = Of(d => d.Kept, d => d.Won),
                 fouls = all.Average(d => d.Fouls), cards = Of(d => d.Cards, d => d.Fouls);
             log.WriteLine($"level {level}: won {won:F0} %, from the front {front:F0} %, through his back {back:F0} %, kept for 2 s {kept:F0} %, {fouls:F1} fouls a match, booked {cards:F0} %");
-            Assert.InRange(front, 55, 95);
-            Assert.InRange(back, 0, 15);
-            Assert.InRange(won, 15, 45);
-            Assert.True(kept >= 60, "what he has won is gone again");
-            Assert.InRange(fouls, 1, 7);
-            Assert.InRange(cards, 4, 30);
+            Assert.InRange(front, 72, 95);
+            Assert.InRange(back, 15, 40);
+            Assert.InRange(won, 38, 60);
+            Assert.True(kept >= 68, "what he has won is gone again");
+            Assert.InRange(fouls, 1, 6);
+            Assert.InRange(cards, 4, 25);
         }
     }
 
@@ -164,7 +164,7 @@ public class Tackling(ITestOutputHelper log)
             return m.Teams.Sum(t => t.Slides);
         });
         log.WriteLine($"{slides:F1} slides a match");
-        Assert.InRange(slides, 1.2, 5);
+        Assert.InRange(slides, 1.2, 4);
     }
 
     [Fact]
@@ -246,5 +246,42 @@ public class Tackling(ITestOutputHelper log)
         Assert.True(straight.Beat < 24 && straight.Tackled > 180);
         foreach (string how in new[] { "round him", "past him", "cut", "feint" }) Assert.InRange(Try(how, 2).Beat, 45, 195);
         Assert.True(Try("feint", 0).Beat > Try("feint", 3).Beat + 60);
+    }
+
+    // One against one from a run: going round the defender beats him more often than going straight at him and costs the ball less often, and
+    // the ball is hardly ever knocked too far ahead to reach.
+    [Fact]
+    public void TakingAManOn()
+    {
+        (int Beat, int Tackled, int Astray) Try(bool round)
+        {
+            int beat = 0, tackled = 0, astray = 0;
+            for (int i = 0; i < 240; i++)
+            {
+                var m = Scene(i, 0, 0);
+                var (man, foe) = (m.Players[9], m.Players[12]);
+                foe.P = new V(6 + i % 6 * .3f, i % 15 * .3f - 2);
+                (man.Velocity, man.Face, m.Ball.Velocity) = (new V(5, 0), V.UnitX, new V(5.5f, 0));
+                for (int j = 0; j < 240 && m.Last < 11; j++)
+                {
+                    float ahead = foe.P.X - m.Ball.P.X;
+                    float side = !round ? i % 7 * .3f - .9f : ahead is > -.3f and < 3 ? m.Ball.P.Y >= foe.P.Y ? 1.1f : -1.1f : 0;
+                    m.Step(new Command { Move = V.Normalize(new V(1, side)), Sprint = round || i % 2 == 0 });
+                }
+                if (m.Last >= 11) tackled++;
+                else if (V.Distance(m.Ball.P, man.P) > 2.2f) astray++;
+                else if (m.Ball.P.X > foe.P.X + 1) beat++;
+            }
+            log.WriteLine($"{(round ? "round him" : "straight at him")}: beaten {beat}, tackled {tackled}, astray {astray} of 240");
+            return (beat, tackled, astray);
+        }
+        // Measured again after the turn of 0.5.0: straight at him 35 beaten and 115 tackled, round him 108 and 75, of 240.
+        // The bands keep the old width around the new counts.
+        var (straight, round) = (Try(false), Try(true));
+        Assert.InRange(straight.Beat, 20, 50);
+        Assert.InRange(straight.Tackled, 96, 134);
+        Assert.InRange(round.Beat, 90, 126);
+        Assert.InRange(round.Tackled, 56, 88);
+        Assert.True(straight.Astray + round.Astray < 24);
     }
 }

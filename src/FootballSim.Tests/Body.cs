@@ -14,8 +14,8 @@ public class Body(ITestOutputHelper log)
         return p;
     }
 
-    // Professionals push off with 7.4 to 7.8 N per kilogram averaged over the first steps, and the push is gone at 9.0 to 9.3 m/s: 10 m in about 1.9 s and 30 m in about 4.3 s for the
-    // quickest. The first step here is quicker than that, because a man who is steered has to answer the stick at once. The times over a distance stay those of a quick footballer.
+    // Professionals push off with 7.4 to 7.8 N per kilogram, and the push is gone at 9.0 to 9.3 m/s. The two numbers give the
+    // whole sprint: 10 m in about 2.1 s from the first movement and 30 m in about 4.4 s.
     [Fact]
     public void ASprintFadesAsTheForceDoes()
     {
@@ -32,10 +32,10 @@ public class Body(ITestOutputHelper log)
             if (thirty == 0 && run >= 30) thirty = i * Dt;
         }
         log.WriteLine($"acceleration {start:F1} m/s2 at the start and {middle:F1} at 5 m/s, 10 m in {ten:F2} s, 30 m in {thirty:F2} s, top speed {p.Velocity.X:F2} m/s");
-        Assert.InRange(start, 9, 11.6f);
-        Assert.InRange(middle, 4, 5.6f);
-        Assert.InRange(ten, 1.7f, 2.1f);
-        Assert.InRange(thirty, 4, 4.5f);
+        Assert.InRange(start, 6.8f, 7.9f);
+        Assert.InRange(middle, 3, 4.2f);
+        Assert.InRange(ten, 1.95f, 2.25f);
+        Assert.InRange(thirty, 4.2f, 4.7f);
         Assert.InRange(p.Velocity.X, 8.5f, 8.85f);
     }
 
@@ -58,7 +58,7 @@ public class Body(ITestOutputHelper log)
         }
     }
 
-    // Players brake harder than they speed up. Measured peaks are 6 to 7.5 m/s2 on average over half a second and twice that in single steps.
+    // Players brake harder than they speed up, with peaks of 6 to 7.5 m/s2 out of a sprint.
     [Fact]
     public void StoppingFromASprintTakesSeveralMetres()
     {
@@ -71,9 +71,9 @@ public class Body(ITestOutputHelper log)
             if (i < 60) peak = Math.Max(peak, (before - p.Velocity.X) / Dt);
         }
         log.WriteLine($"stops from 8.5 m/s in {time:F2} s and {p.P.X + 40:F1} m, peak in the first half second {peak:F1} m/s2");
-        Assert.InRange(peak, 9, 13.5f);
-        Assert.InRange(p.P.X + 40, 2.5f, 5);
-        Assert.InRange(time, .6f, 1.1f);
+        Assert.InRange(peak, 6, 9.2f);
+        Assert.InRange(p.P.X + 40, 3.8f, 6.5f);
+        Assert.InRange(time, .9f, 1.5f);
     }
 
     // The force that turns him is the same that brakes him: the faster the run, the wider the bend.
@@ -118,6 +118,6 @@ public class Body(ITestOutputHelper log)
             }
         }
         log.WriteLine($"hardest push in open play {most:F1} m/s2");
-        Assert.InRange(most, 6, 16.5f);
+        Assert.InRange(most, 6, 11);
     }
 }
