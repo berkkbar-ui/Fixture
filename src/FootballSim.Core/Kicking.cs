@@ -18,7 +18,7 @@ namespace FootballSim
             _ => Kick.Pass
         };
 
-        // A through ball that is lobbed, driven through the air or dinked over the nearest leg flies like a loft and lands in the runner's path.
+        // A through ball that is chipped flies like a loft and lands in the runner's path.
         static Kick KindFor(in Command c) => c.Action == Act.Through && c.Style is Style.Chip ? Kick.Loft : KindFor(c.Action);
 
         static Touch TouchFor(Kick k) => k switch
@@ -92,7 +92,7 @@ namespace FootballSim
                 StartKick(p, kind, cmd, human, Tick + k);
                 p.Intent = asked;
             }
-            else Remember(p, asked, own ? 90 : 50);
+            else Remember(p, asked, Carrier == p.Id ? 100 : 50);
         }
 
         static Command Clearance(Command shot) => shot with { Action = Act.Loft, Style = Style.Driven, Power = Max(shot.Power, .75f) };

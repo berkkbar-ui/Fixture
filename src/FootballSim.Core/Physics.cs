@@ -157,9 +157,9 @@ namespace FootballSim
         public static float RollTime(float s, float d) => Pitch.Time(s, d);
         public static float Arriving(float s, float d) => Pitch.Speed(s, d);
         public static float Roll(float s, float t) => Pitch.Way(s, t);
-        // Forward speed of a lofted pass over a distance: it leaves the boot at about 28 degrees and hangs over the opponents
+        // Forward speed of a lofted pass over a distance: it leaves the boot at about 30 degrees and hangs over the opponents
         // in between. Whipped crosses and driven balls fly flatter.
-        public static float Loft(float d) => Min(28, Max(10, Sqrt(d * 9.6f)));
+        public static float Loft(float d) => Min(28, Max(10, Sqrt(d * 8.4f)));
         public static float Whip(float d) => Max(11, Sqrt(d * 12));
         // Step length of a running footballer (metres per footfall). Cadence = speed / step.
         // The presentation authors its locomotion clips with exactly this relation so stance feet do not skate.

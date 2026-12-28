@@ -152,7 +152,8 @@ namespace FootballSim
             for (int i = (1 - p.Team) * 11; i < (1 - p.Team) * 11 + 11; i++)
             {
                 var o = Players[i];
-                float d = Dist(o.P, p.P);
+                // Somebody who runs at him counts as nearer than one who stands there.
+                float d = Dist(o.P, p.P) - .6f * Max(0, V.Dot(o.Velocity - p.Velocity, Unit(p.P - o.P)));
                 if (o.SentOff || o.Grounded(Tick) || d >= within) continue;
                 within = d;
                 best = o;

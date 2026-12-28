@@ -120,7 +120,7 @@ namespace FootballSim
             for (int i = 0; i < 6; i++)
             {
                 float s = (i + 1) / 6f;
-                passes[i] = air ? s * d / launch : Min(9, RollTime(launch, s * d));
+                passes[i] = air ? s * d / (launch * Hang) : Min(9, RollTime(launch, s * d));
             }
             for (int n = 0; n < 22; n++)
             {
@@ -151,7 +151,7 @@ namespace FootballSim
             if (receiver >= 0)
             {
                 var q = Players[receiver];
-                float tEnd = air ? d / launch : RollTime(launch, d);
+                float tEnd = air ? d / (launch * Hang) : RollTime(launch, d);
                 float tr = Arrive(q, dest, .6f, .1f);
                 if (float.IsInfinity(tEnd)) safe *= .5f;
                 else if (tr > tEnd + .8f) safe *= .65f;
@@ -291,6 +291,9 @@ namespace FootballSim
                     score += alignment * 70 + (alignment > .55f ? 10 : -20);
                     // Whoever plays means the man he points at, not a freer one beside him: 25 degrees off weigh as much as the best passing lane.
                     score -= Min(14 * off * off / (.436f * .436f), 60);
+                    // Of two men in the same direction he means the one whom the ball gets to.
+                    V spot = throughBall ? q.P + Unit(q.Velocity + new V(dir * 3.5f, 0)) * 6 : lead;
+                    score += 12 * PassSafety(p, spot, over ? Loft(Dist(Ball.P, spot)) : Launch(Dist(Ball.P, spot), 7), over, q.Id);
                 }
                 if (human && hold > 0)
                 {

@@ -14,7 +14,7 @@ namespace FootballSim
         bool Meant(Player q, V aim, float power, bool air) =>
             aim == default || V.Dot(Unit(q.P - Ball.P), Unit(aim)) >= .64f && Dist(q.P, Ball.P) < 10 + 2 * ((air ? 14 : 6) + 30 * power);
 
-        // Where a man on the move and a pass played to him now meet: at his feet or a good step to either side of them, wherever an opponent has the longest way.
+        // Where a man on the move and a pass played to him now meet: at his feet or a step or two to either side of them, wherever an opponent has the longest way.
         V Meeting(Player p, Player q, bool air)
         {
             V at = q.P;
@@ -23,10 +23,10 @@ namespace FootballSim
             if (air) return at;
             V across = Unit(at - Ball.P), best = at;
             float most = 0;
-            for (int side = 0; side < 3; side++)
+            for (int side = -2; side <= 2; side++)
             {
-                V spot = at + new V(-across.Y, across.X) * (side == 0 ? 0 : side == 1 ? 1.3f : -1.3f);
-                float safe = PassSafety(p, spot, Launch(Dist(Ball.P, spot), 7), false, q.Id) + (side == 0 ? .03f : 0);
+                V spot = at + new V(-across.Y, across.X) * (1.1f * side);
+                float safe = PassSafety(p, spot, Launch(Dist(Ball.P, spot), 7), false, q.Id) - .025f * Abs(side);
                 if (safe > most) (most, best) = (safe, spot);
             }
             return best;
@@ -60,7 +60,7 @@ namespace FootballSim
                     if (Abs(spot.X) > End - 4 || Abs(spot.Y) > Side - 3) continue;
                     float d = Dist(Ball.P, spot);
                     float launch = Loft(d), flight = d / (launch * Hang), late = Max(0, Arrive(q, spot, .6f, .1f) - flight);
-                    float value = PassSafety(p, spot, launch, true, q.Id) + .5f * Ahead(q, spot, flight) - .8f * late - .03f * ring;
+                    float value = 2 * PassSafety(p, spot, launch, true, q.Id) + .5f * Ahead(q, spot, flight) - .8f * late - .03f * ring;
                     if (value > most) (most, best) = (value, spot);
                 }
             return best;
@@ -91,7 +91,7 @@ namespace FootballSim
             // How far ahead of him, in metres, by feel: a tap goes just in front of him, and only a long hold or a long ball far into space.
             float most = 5 + .3f * Dist(Ball.P, q.P) + 9 * p.KickPower;
             for (int far = 0; far < 6; far++)
-                for (int side = -1; side <= 1; side++)
+                for (int side = -2; side <= 2; side++)
                 {
                     V spot = q.P + Rotate(run, side * .4f) * Min(2 + 2.5f * far, most);
                     if (spot.X * dir > End - 4 || Abs(spot.Y) > Side - 1.5f) continue;
@@ -100,7 +100,7 @@ namespace FootballSim
                     {
                         float launch = Launch(d, 3 + 1.75f * fast);
                         if (!Meets(q, Unit(spot - Ball.P), launch, out V where, out float when, out float speed)) continue;
-                        float value = PassSafety(p, where, launch, false, q.Id) + 1.3f * Ahead(q, where, when) - .2f * Max(0, speed - Easy) + 1.2f * Threat(where, p.Team)
+                        float value = 3 * PassSafety(p, where, launch, false, q.Id) + 1.3f * Ahead(q, where, when) - .2f * Max(0, speed - Easy) + 1.2f * Threat(where, p.Team)
                             + .012f * far * (1 + 2 * p.KickPower);
                         if (value > top) (top, best, pace) = (value, spot, launch);
                     }

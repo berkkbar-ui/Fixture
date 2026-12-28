@@ -343,7 +343,7 @@ namespace FootballSim
             if (p.Id == Carrier && !p.Holding && !setPiece)
             {
                 bool halts = Len(order.Move) < .1f;
-                order.Move = Gather(p, order.Move);
+                order.Move = Gather(p, order.Move, p.IntentUntil >= Tick);
                 // He runs to a ball that is too far ahead for what he means to do with it.
                 if ((p.IntentUntil >= Tick || halts) && Dist(p.P, Ball.P) > (halts ? 1.1f : .85f)) (order.Sprint, order.Jockey) = (true, false);
             }
@@ -384,12 +384,15 @@ namespace FootballSim
         const float Leg = .95f;
 
         // While the ball is within reach he goes exactly where he wants, and his next touch takes it there. A longer touch he has to run down first: his legs go to it, but
-        // the stick keeps a say, and whoever points away from a ball that is well ahead of him leaves it.
-        V Gather(Player p, V move)
+        // the stick keeps a say, and whoever points away from a ball that is well ahead of him leaves it. Once he has asked for a kick the stick only says where that goes, and
+        // he runs to the ball to play it.
+        V Gather(Player p, V move, bool kicks)
         {
             V toBall = Ball.P + (Ball.Velocity - p.Velocity) * .1f - p.P;
             float gap = Len(toBall), wish = Len(move);
-            if (gap <= Leg || gap > 1.8f && wish > .3f && V.Dot(move, toBall) < 0) return move;
+            if (gap <= Leg) return move;
+            if (kicks) return toBall / gap;
+            if (gap > 1.8f && wish > .3f && V.Dot(move, toBall) < 0) return move;
             float w = Math.Clamp((gap - Leg) / .5f, 0, .75f), pace = Max(wish, .8f);
             return Limit(move * (1 - w) + toBall / gap * (w * pace), 1);
         }
