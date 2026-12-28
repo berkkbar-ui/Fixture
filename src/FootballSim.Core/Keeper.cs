@@ -14,21 +14,21 @@ namespace FootballSim
         // Hands stay inside these heights: rolling on the turf, and fingertips over the bar.
         const float LowHands = .15f, HighHands = 2.5f, JumpHands = 2.75f;
 
-        // Ticks from the strike to the first movement: 0.2 to 0.27 s by level, longer if he was still moving when it came. Close to the striker he does not wait to read the
+        // Ticks from the strike to the first movement: 0.2 s, longer if he was still moving when it came. Close to the striker he does not wait to read the
         // ball: he goes by the foot that comes through, the closer the more, and spreads himself.
-        int ReactionTicks(Player k) => (int)((13 + .5f * Awareness(k.Team) - 6 * k.Is(Stat.Reading) - (k.Has(Talent.Cat) && Ball.Lift < 3 ? 3 : 0))
-            * Math.Clamp(.08f * keeperGap, .3f, 1) + Min(4, keeperPace) * 2)
-            + Level[k.Team] switch { 0 => 2, 1 => 1, _ => 0 };
+        int ReactionTicks(Player k) => (int)((26 - 6 * k.Is(Stat.Reading) - (k.Has(Talent.Cat) && Ball.Lift < 3 ? 3 : 0))
+            * Math.Clamp(.08f * keeperGap, .3f, 1) + Min(4, keeperPace) * 2);
 
         // The keeper's speed and his distance from the ball at the latest strike at his goal, and how many metres he is wrong about where it goes: nobody reads a shot exactly,
-        // and whoever plays on a lower level misreads it by more. The faster it is, the more: this is at 25 m/s.
+        // and whoever knows less about the game misreads it by more. He starts just as soon and moves just as fast.
+        // The faster it is, the more: this is at 25 m/s.
         float keeperPace, keeperGap, keeperSlip;
 
         void Face(Player k)
         {
             keeperPace = Len(k.Velocity);
             keeperGap = Dist(k.P, Ball.P);
-            keeperSlip = (Rand() + Rand() - 1) * (1 - .25f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 1.2f, 1 => .95f, 2 => .64f, _ => .5f };
+            keeperSlip = (Rand() + Rand() - 1) * (1 - .25f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 1.7f, 1 => 1.4f, 2 => .7f, _ => .47f };
         }
 
         // How far his hands can be from his hips along the dive, by its age in ticks: 1.4 m at full stretch for a man of 1.88 m. They go no further than to the ball.
@@ -56,13 +56,13 @@ namespace FootballSim
                 k.Target = k.P;
                 return;
             }
-            // On the line that halves the angle to the posts, further out the further the ball is.
+            // On the line that halves the angle to the posts, further out the further the ball is. A beginner stays on his goal line, where he has more to cover.
             V angle = Unit(Unit(b - goal - new V(0, Post)) + Unit(b - goal + new V(0, Post)));
-            float off = dist > 38 ? Min(3.6f + (dist - 38) * .35f, 15) : Math.Clamp(dist * (.13f + .012f * Grade(team)), .9f, 3.6f);
+            float off = dist > 38 ? Min(3.6f + (dist - 38) * .35f, 15) : Math.Clamp(dist * Level[team] switch { 0 => .04f, 1 => .09f, 2 => .15f, _ => .2f }, .4f, 3.8f);
             // With the ball far away a keeper who plays off his line covers the space behind a high defence.
             if (k.Role == Role.OffHisLine && dist > 38) off = Min(off * 1.5f, 22);
             // A poor judge of angles strays from that line towards the middle of the goal, where he feels safe.
-            float stray = Math.Clamp(.1f - .115f * k.Is(Stat.Angles), 0, .4f);
+            float stray = Math.Clamp(Level[team] switch { 0 => .4f, 1 => .24f, 2 => .1f, _ => 0 } - .115f * k.Is(Stat.Angles), 0, .5f);
             k.Target = goal + Unit(angle * (1 - stray) + new V(dir * stray, 0)) * (off * (1 - stray));
             // The near post is his when the ball is beside the goal.
             if (depth < 7 && Abs(b.Y) > 6) k.Target = new V(-dir * (End - .8f), Sign(b.Y) * (Post - .8f));
@@ -86,8 +86,8 @@ namespace FootballSim
             else if (foe != null && dist < 23 && Alone(foe, goal))
             {
                 // Close him down and stand tall two strides away, but no further out than he can still guard the goal from:
-                // nearer the line when the attacker has a team-mate to square it to.
-                float brave = Min(dist - 2.4f, Outlet(foe, goal) ? 4.5f : 9);
+                // nearer the line when the attacker has a team-mate to square it to. The less a keeper knows of angles, the sooner he stops on the way.
+                float brave = Min(dist - 2.4f, Outlet(foe, goal) ? 4.5f : 9) * Level[team] switch { 0 => .3f, 1 => .5f, _ => .75f };
                 k.Rushing = Dist(k.P, goal) < brave - 1;
                 k.Target = Dist(k.P, b) > 2.4f ? goal + Unit(b - goal) * brave : k.P;
             }
@@ -202,7 +202,7 @@ namespace FootballSim
             }
             // Pushing off takes a third of a second: with less than that a part of it never gets into the ground.
             float need = Max(0, Abs(across) - DiveReach(k, t) * .85f);
-            float push = Math.Clamp(need / Max(t * Dt, .12f) + .35f, 1.5f, PushOff(k) * Math.Clamp(t / 48f, .5f, 1));
+            float push = Math.Clamp(need / Max(t * Dt, .12f) + .35f, 1.5f, PushOff(k) * Math.Clamp(t / 40f, .6f, 1));
             k.Velocity = new V(k.Velocity.X * .3f, Sign(across) * push);
             GoDown(k, new V(0, Sign(across)), b.H + .5f * slip, DiveTicks);
             // His hands go to the ball and no further.

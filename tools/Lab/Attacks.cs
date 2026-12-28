@@ -14,7 +14,7 @@ internal static class Attacks
 
     private static void Safety(Dictionary<string, double>[] all)
     {
-        foreach (var kind in new[] { "pass", "thru" })
+        foreach (var kind in new[] { "pass", "thru", "carry" })
             Console.WriteLine($"{kind} thought safe by tenths, share that arrived (and how many): " + string.Join("  ", Enumerable.Range(0, 11).Select(t =>
             {
                 double his = all.Sum(d => d.GetValueOrDefault($"safe {kind} {t}:his")), lost = all.Sum(d => d.GetValueOrDefault($"safe {kind} {t}:lost"));
@@ -32,6 +32,9 @@ internal static class Attacks
         string meant = "";
         int kicks = 0, done = 0, side = 0;
         string sent = "";
+        // Whether his side still has the ball a second after he chose to keep it.
+        string carry = "";
+        int carrier = 0, carryTick = 0;
         m.Log = line =>
         {
             int arrow = line.IndexOf("-> ");
@@ -41,6 +44,7 @@ internal static class Attacks
             if (line.Contains("-> Pass") || line.Contains("-> Through")) meant = (line.Contains("-> Pass") ? "pass " : "thru ") + (int)(float.Parse(line[(line.LastIndexOf(' ') + 1)..]) * 10);
             string what = line[(arrow + 3)..].Split(' ')[0];
             int by = m.Carrier / 11;
+            if (what == "None" && carry == "") (carry, carrier, carryTick) = ("carry " + (int)(float.Parse(line[(line.LastIndexOf(' ') + 1)..]) * 10), by, m.Tick);
             if (ax > 18 && !waiting.Any(w => w.What == what && m.Tick - w.Tick < 120)) waiting.Add((m.Tick, by, m.Teams[by].Shots - 0, what));
         };
         int team = -1; float far = -60; int shots = 0;
@@ -67,6 +71,11 @@ internal static class Attacks
             {
                 Count($"safe {sent}:{(m.Carrier / 11 == side ? "his" : "lost")}");
                 sent = "";
+            }
+            if (carry != "" && (m.Tick - carryTick > 120 || m.State != Phase.Play || m.Carrier >= 0 && m.Carrier / 11 != carrier))
+            {
+                Count($"safe {carry}:{(m.State != Phase.Play || m.Carrier >= 0 && m.Carrier / 11 != carrier ? "lost" : "his")}");
+                carry = "";
             }
             for (int i = waiting.Count - 1; i >= 0; i--)
             {

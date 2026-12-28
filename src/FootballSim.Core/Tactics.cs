@@ -57,8 +57,11 @@ namespace FootballSim
         {
             int dir = Direction(p.Team);
             if (Dead || p.Keeper) return false;
-            if (attack) return Breaking(p.Team) && Row(p) >= 1;
+            // In the other half midfielders and forwards sprint to get into the attack, or whoever has the ball is alone up there.
+            if (attack) return Row(p) >= 1 && (Breaking(p.Team) || Ball.P.X * dir > 5 && (p.Target.X - p.P.X) * dir > 3);
             if (p.Id == sides[p.Team].Cover) return true;
+            // The back line drops as fast as the ball comes.
+            if (Row(p) == 0 && Ball.P.X * dir < 5 && (p.P.X - p.Target.X) * dir > 1.5f) return true;
             if (mark >= 0 && Bursting(Players[mark]) && Dist(Players[mark].P, Ball.P) < 35) return true;
             // Near his own goal a good marker does not leave his man a yard, a poor one notices late that he has.
             if (mark >= 0 && Players[mark].P.X * dir < -20 && Dist(p.P, p.Target) > 1.9f - 1.6f * p.Is(Stat.Marking)) return true;
@@ -115,15 +118,14 @@ namespace FootballSim
                     sides[team].Cover = i;
                 }
             }
-            if (Carrier < 0 && !Dead && Receiver >= 0 && Receiver / 11 != team && Tick - Players[Last].LastAction >= Reading(team)) StepIn(team);
+            if (Carrier < 0 && !Dead && Receiver >= 0 && Receiver / 11 != team && Tick - Players[Last].LastAction >= Reading) StepIn(team);
 
             // Nobody leaves a back line that is stepping up together.
             bool Free(int who) => who < 0 || Row(Players[who]) != 0 || !InForce(team, Call.Trap);
         }
 
-        // Ticks until the computer's defenders set out for a pass, by level. People need about a fifth of a second to answer what they see and another tenth
-        // to choose. The best read some of it from the backswing, a beginner looks twice.
-        int Reading(int team) => Level[team] switch { 0 => 112, 1 => 70, 2 => 44, _ => 28 };
+        // Ticks until the computer's defenders set out for a pass, on every level: people need about a fifth of a second to answer what they see.
+        const int Reading = 28;
 
         void Engage(int team)
         {
@@ -141,7 +143,7 @@ namespace FootballSim
             var c = Players[Carrier];
             if (side.SeenOf != Carrier) (side.Seen, side.SeenAt) = (c.Velocity, c.P);
             // He sees where the man was a moment ago and thinks him on along the way that he took him to be going.
-            float lag = 1 / (1.1f * Awareness(team));
+            float lag = 1 / (1.1f * Awareness);
             side.Seen += (c.Velocity - side.Seen) * lag;
             side.SeenAt += side.Seen * Dt + (c.P - side.SeenAt) * lag;
             side.SeenOf = Carrier;
@@ -175,6 +177,8 @@ namespace FootballSim
         {
             // Two and a half seconds ahead: longer than nearly every pass along the ground takes.
             const int stride = 6, strides = 50;
+            // Reading the lane is what a level is about: the less somebody knows of the game, the more obvious it must be that he gets there first, in seconds.
+            float sure = Level[team] switch { 0 => 1.8f, 1 => .7f, 2 => .28f, _ => -.15f };
             var b = Ball;
             var to = Players[Receiver];
             for (int k = 0; k < strides; k++)
@@ -190,7 +194,7 @@ namespace FootballSim
                         if (p.SentOff || p.Cooldown > 20 || p.Slide > 0) continue;
                         // Nobody runs faster than ten metres a second: most are ruled out without the exact sum.
                         if (Dist(p.P, b.P) * .1f > first + .06f) continue;
-                        float there = Arrive(p, b.P, .6f + .25f * p.Is(Stat.Interceptions), Max(0, .12f - .12f * p.Is(Stat.Interceptions) - (p.Has(Talent.Reader) ? .06f : 0)) + .3f * p.Strange);
+                        float there = Arrive(p, b.P, .6f + .25f * p.Is(Stat.Interceptions), Max(0, .12f - .12f * p.Is(Stat.Interceptions) - (p.Has(Talent.Reader) ? .06f : 0)) + .3f * p.Strange) + sure;
                         if (there < first) { first = there; best = i; }
                     }
                     if (best >= 0)
@@ -309,13 +313,14 @@ namespace FootballSim
             if (p.Strange < .5f) (x, y) = Interpret(p, x, y, slot.Y * dir, bx, line);
             x = Math.Clamp(x, -43, Min(48, line - .6f));
             V target = new V(dir * x, Math.Clamp(y, -31, 31));
-            if (carrier != null && Abs(b.Y) > 13 && bx > 26)
+            if (carrier != null && Abs(b.Y) > 13 && bx > 18)
             {
-                // Box arrivals for the cross: near post, far post and the penalty spot.
+                // Box arrivals for the cross: near post, far post, the penalty spot and the edge of the box, and whoever plays on the other wing comes in behind them all.
                 float s = Sign(b.Y);
                 if (row == 2 && slot.Y * dir * s >= 0) target = new V(dir * Min(line - .3f, 47), s * 2.5f);
                 else if (row == 2) target = new V(dir * Min(line - .3f, 46), -s * 3.5f);
-                else if (row == 1 && Abs(slot.Y) < 15 && !Plays(p, Role.Holds)) target = Plays(p, Role.Attacks) ? new V(dir * Min(line - .3f, 41), -s) : new V(dir * Min(line - .3f, 36), s * 4);
+                else if (row == 1 && Abs(slot.Y) < 15 && !Plays(p, Role.Holds)) target = Plays(p, Role.Attacks) ? new V(dir * Min(line - .3f, 41), -s) : new V(dir * Min(line - .3f, slot.Y * dir * s >= 0 ? 34 : 41), s * (slot.Y * dir * s >= 0 ? 5 : -1));
+                else if (row == 1 && wide && slot.Y * dir * s < 0) target = new V(dir * Min(line - .3f, 43), -s * 8);
             }
             // With the ball in front of the box the far winger comes in to the far post and a midfielder to its edge, so that there is somebody to find.
             else if (carrier != null && bx > 20 && row >= 1 && wide && slot.Y * dir * b.Y <= 0) target = new V(dir * Min(line - .4f, 44), Sign(slot.Y * dir) * 9);
@@ -373,6 +378,9 @@ namespace FootballSim
                 // One who runs at the goal is held up at arm's length, on the way to it. One who runs across shows his side, and he gets close to him: whoever
                 // only escorts him lets him choose where to go. One who stands is gone for.
                 float across = Across(carrier), length = bx < -22 || Hunting(team) ? 1 : Math.Clamp(1.35f - .3f * p.Is(Stat.Aggression), 1, 1.8f);
+                // He backs off early enough to have the runner's pace when that one gets to him. Until then he loses the ground that it takes to get up to it. Beginners let him come.
+                float closing = Max(0, V.Dot(sides[team].Seen - p.Velocity, Unit(p.P - carrier.P)));
+                length += Min(closing * closing / (2 * MathGame.PushOff), 3) * Level[team] switch { 0 => .1f, 1 => .25f, _ => .35f };
                 V hold = threat + Unit(goal - threat) * (length * (1 - Aside * Math.Clamp((across - 2) / 3, 0, 1)));
                 return Lerp(hold, Around(p, carrier), Standing(carrier));
             }
@@ -397,7 +405,7 @@ namespace FootballSim
             float w = Bursting(mark) ? .84f : own < -30 ? .8f : own < -10 ? .7f : .4f;
             w += .4f * p.Is(Stat.Marking) - .35f * p.Strange + (Plays(p, Role.StepsOut) ? .15f : 0);
             if (Dist(mark.P, b) > 30) w *= .4f;
-            V at = Lerp(zone, goalSide, Math.Clamp(w + .04f * (Grade(team) - 2), 0, .9f));
+            V at = Lerp(zone, goalSide, Math.Clamp(w + Level[team] switch { 0 => -.3f, 1 => -.14f, 2 => 0, _ => .06f }, 0, .9f));
             // The back line holds its height: nobody lets a forward who stands on his shoulder push him back into his own goal. Only a run in behind is gone along with.
             if (Row(p) == 0 && !Bursting(mark)) at.X = dir * Max(at.X * dir, zone.X * dir - 2);
             return at;

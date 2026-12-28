@@ -152,13 +152,13 @@ namespace FootballSim
             return true;
         }
 
-        // The wall stands until the ball is past it. CPU walls jump. Whoever plays for himself jumps for himself.
+        // The wall stands until the ball is past it, and most of it jumps. Whoever plays can send all of it up earlier.
         void HoldWall()
         {
             int team = 1 - Last / 11;
             for (int i = team * 11 + 1; i < team * 11 + 11; i++)
                 if (InWall(Players[i])) Players[i].WallUntil = Tick + 50;
-            if (!sides[team].Manned) LeapWall(.8f, 14);
+            LeapWall(.8f, 14);
         }
 
         // Everyone in the wall goes up, except for the odd one who stays down.

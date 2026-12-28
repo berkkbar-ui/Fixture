@@ -29,7 +29,7 @@ namespace FootballSim
                 float d = V.DistanceSquared(p.P, Ball.P);
                 bool hands = Hands(p);
                 // Standing hands: generous for slow balls, tight for a struck shot the keeper has to react to.
-                float reach = hands ? (p.Rushing ? 1.3f : Len(Ball.Velocity) > 16 ? ArmsLength(p) : 1.0f) : p.Id == Receiver ? .78f : TooSoon(p) ? Body : .66f + (passer >= 0 && passer / 11 != p.Team ? Steal(p) + .08f : 0);
+                float reach = hands ? (p.Rushing ? 1.3f : Len(Ball.Velocity) > 16 ? ArmsLength(p) : 1.0f) : p.Id == Receiver ? .78f : TooSoon(p) ? Body : .6f + (passer >= 0 && passer / 11 != p.Team ? Steal(p) : 0);
                 float top = hands ? 2.15f : 1.95f;
                 float rise = Rise(p, Tick);
                 // A shot at head height only hits who stands in its way. One under a jumping wall goes through.
@@ -80,11 +80,11 @@ namespace FootballSim
             Receiver = passer = shooter = -1;
             p.LastAction = Tick;
             // Time on the ball: a receiver in space settles and looks up before choosing; a pressed one acts quickly.
-            if (fresh) p.Decision = Tick + (human ? 0 : (int)((9 + 6 * (3 - Grade(t)) + Rand() * 14) * (1 - .15f * p.Is(Stat.Reactions)) + Math.Min(Space(t, p.P), 8) * 4));
+            if (fresh) p.Decision = Tick + (human ? 0 : (int)((15 + Rand() * 14) * (1 - .15f * p.Is(Stat.Reactions)) + Math.Min(Space(t, p.P), 8) * 4));
             // Before the ball came he had one look at who is near.
             if (fresh) p.Felt = .5f * Pressure(p);
             // He knew before the ball came what he would do with it.
-            if (fresh && !human && sides[t].Relay == p.Id) p.Decision = Tick + 4 + 4 * (3 - (int)Grade(t));
+            if (fresh && !human && sides[t].Relay == p.Id) p.Decision = Tick + 8;
             if (fresh && (struck && speed > 6 || speed > (shot ? 12 : 19))) Block(p, shot);
             else if (Ball.H > 1.55f) NodOn(p, speed);
             else Control(p, cmd, human, speed);
@@ -131,7 +131,7 @@ namespace FootballSim
             V along = push ? Unit(intent) : Nearest(p, 2.2f) is Player foe ? Unit(p.Face + Unit(p.P - foe.P)) : p.Face;
             float quality = Math.Clamp((p.Rate(Stat.BallControl) + .05f * p.Is(Stat.BallControl)) * (1 - (.45f - .1f * p.Is(Stat.Composure)) * pressure) * (1 - Max(0, speed - 10) / 30) * (Ball.H > .5f ? .85f : 1), .3f, 1);
             // Left dead at his feet, or pushed as far ahead as he can follow: further at a sprint than from standing.
-            bool sprint = human && cmd.Sprint;
+            bool sprint = human ? cmd.Sprint : push && Len(p.Velocity) > 5 && Space(p.Team, p.P + Unit(intent) * 6) > 5;
             // A ball that he takes with his chest or thigh is on its way down for longer than one at his foot waits.
             bool air = Ball.H > Ankle;
             float falls = Sqrt(2 * Max(0, Ball.H - R) / Gravity);

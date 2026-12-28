@@ -135,7 +135,7 @@ namespace FootballSim
         public const float Tube = .06f, Gravity = 9.81f;
         // What the legs can do, in m/s². PushOff gives 10 m from standing in 1.8 s, as professionals run them (1.7 to 1.85 s), and it fades to nothing at top speed.
         // Studs is what holds him when he brakes or bends his run. Stretch is the last step or two into a strike or a challenge.
-        public const float PushOff = 11.5f, Studs = 13, Stretch = 16;
+        public const float PushOff = 7.8f, Studs = 9, Stretch = 13;
         public static float Len(V v) => Sqrt(v.X * v.X + v.Y * v.Y);
         public static float Dist(V a, V b) => Len(a - b);
         public static V Unit(V v) => v.LengthSquared() < .00001f ? default : v / Len(v);
@@ -391,6 +391,16 @@ namespace FootballSim
         }
 
         // Inside the goal frame, wherever the ball is along the pitch.
+        // Straight on at this pace to a goal line close ahead.
+        public readonly Ball Carried(float line)
+        {
+            var there = this;
+            float rest = Abs(Velocity.X) > 1 ? (line - P.X) / Velocity.X : 0;
+            there.P += Velocity * rest;
+            there.H = Max(R, H + Lift * rest);
+            return there;
+        }
+
         public bool InMouth => Abs(P.Y) < Post - R && H < Bar - R;
 
         // Ballistic prediction without mutating the ball.

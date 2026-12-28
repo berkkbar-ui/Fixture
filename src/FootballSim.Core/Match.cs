@@ -100,10 +100,10 @@ namespace FootballSim
         readonly int half;
         readonly bool knockout;
         // CPU difficulty per team: 0 Beginner, 1 Amateur, 2 Professional (baseline), 3 World Class.
-        // Decision tempo, reading of the game, execution and keeper reactions change; physical attributes do not.
+        // A level is how well a side understands football: which team-mates a man sees, how well he judges whether a pass gets through, where he stands
+        // without the ball and what he dares. How fast he reacts, runs and kicks is the same on all of them.
         public int[] Level = { 2, 2 };
-        // How much a level counts for where it acts by degrees: reactions, judgement and daring. The steps are chosen so that each level scores about
-        // as much more against the one below it (Lab -- play 2400 240 HIGHER LOWER).
+        // How much a level counts for where it acts by degrees.
         static readonly float[] Grades = { .3f, 1, 2, 3.6f };
         float Grade(int team) => Grades[Level[team]];
         uint seed;
@@ -152,6 +152,7 @@ namespace FootballSim
 
         float Rand()
         {
+            if (steady) return .5f;
             // PCG RXS-M-XS. The scrambling keeps matches of neighbouring seeds from running alike.
             unchecked
             {
@@ -229,7 +230,7 @@ namespace FootballSim
             else
                 for (int i = 0; i < 22; i++) Players[i].Target += Players[i].Drift;
             // Whoever reads a pass sets out on the tick he has read it, not with the next plan.
-            if (Carrier < 0 && Receiver >= 0 && Tick - Players[Last].LastAction == Reading(1 - Receiver / 11)) StepIn(1 - Receiver / 11);
+            if (Carrier < 0 && Receiver >= 0 && Tick - Players[Last].LastAction == Reading) StepIn(1 - Receiver / 11);
 
             Direct(ref home, ref away);
             Switch(0, home);
@@ -307,7 +308,8 @@ namespace FootballSim
             bool human = Human(p) && !(Shooting && p.Team != Last / 11) && !(Overdue && p.Id == Carrier);
             var order = orders[p.Id] = Order(p, human ? (p.Team == 0 ? home : away) : null, human);
 
-            if (human && order.Action == Act.Slide) GetUp(p);
+            // On a side that a person steers it is up to him.
+            if (p.Slide > 0 && ((p.Team == 0 ? home : away) != null ? order.Action == Act.Slide : p.KickResult == 0 && Dist(p.P, Ball.P) > 2)) GetUp(p);
             if (p.Slide > 0) { SlideStep(p); return; }
             if (p.Grounded(Tick)) { Lie(p); return; }
             if (p.Kicking(Tick)) { KickMotion(p, order); return; }
@@ -323,15 +325,15 @@ namespace FootballSim
             if (order.Action is >= Act.Pass and <= Act.Shoot)
                 RequestKick(p, order, human);
             else if (order.Action is Act.Tackle or Act.Slide && !p.Keeper && Carrier != p.Id)
-                StartTackle(p, order, human);
+                StartTackle(p, order);
             if (p.Slide > 0 || p.Kicking(Tick)) return;
 
             // At a kick-off he waits over the ball.
             if (setPiece && p.Id == Carrier) { order.Move = default; order.Sprint = false; }
-            // The step or two before a tackle lead to the ball, round the other man if he is in the way.
+            // The step or two before a tackle lead to where the ball will be, round the other man if he is in the way.
             if (p.LungeTick > Tick)
             {
-                V chase = Unit((Carrier >= 0 && Hidden(p, Players[Carrier]) ? Around(p, Players[Carrier]) + Players[Carrier].Velocity * .15f : Ball.P + Ball.Velocity * .08f) - p.P);
+                V chase = Unit((Carrier >= 0 && Hidden(p, Players[Carrier]) ? Around(p, Players[Carrier]) + Players[Carrier].Velocity * .15f : Ball.After(p.LungeTick + Lunge - Tick).P) - p.P);
                 order.Move = human && Len(order.Move) > .2f ? Unit(order.Move * .7f + chase * .3f) : chase;
                 (order.Sprint, order.Jockey) = (true, false);
             }
@@ -400,7 +402,7 @@ namespace FootballSim
                 if (p.SentOff) continue;
                 if (p.KickKind != Kick.None && p.KickStrike == Tick) Strike(p);
                 if (State != Phase.Play) return false;
-                if (p.LungeTick == Tick) p.LungeAt = Ball.After(Lunge).P;
+                if (p.LungeTick > 0 && Tick >= p.LungeTick && Tick <= p.LungeTick + Lunge - Committed) p.LungeAt = Ball.After(p.LungeTick + Lunge - Tick).P;
                 if (p.LungeTick > 0 && p.LungeTick + Lunge == Tick) ResolveLunge(p);
                 if (State != Phase.Play) return false;
             }

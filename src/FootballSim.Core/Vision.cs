@@ -98,7 +98,7 @@ namespace FootballSim
             float ax = point.X * dir;
             float progress = Math.Clamp((ax + End) / (2 * End), 0, 1);
             float spot = Quality(Max(.5f, End - ax), Abs(point.Y), 1);
-            float central = ax > 15 ? 1 - .6f * Math.Clamp((Abs(point.Y) - 9) / 22, 0, 1) : 1;
+            float central = ax > 15 ? 1 - .9f * Math.Clamp((Abs(point.Y) - 9) / 18, 0, 1) : 1;
             return .012f + .09f * progress * progress * central + .62f * spot * (ax > 30 ? 1 : .5f);
         }
 
@@ -218,15 +218,18 @@ namespace FootballSim
             float keep = 1;
             V path = point - p.P;
             float len = Max(.1f, Len(path));
-            float pace = Max(4.5f, Min(Len(p.Velocity) + 2.5f, .92f * p.Top));
+            // When he is at a quarter, a half and so on of the way: his run has to come round first, and with the ball he is a tenth slower.
+            Span<float> there = stackalloc float[4];
+            for (int i = 0; i < 4; i++) there[i] = 1.1f * p.RunTime(V.Dot(p.Velocity, path) / len, len * (i + 1) / 4);
             for (int n = 0; n < 22; n++)
             {
                 var o = Players[n];
                 if (o.SentOff || o.Team == p.Team || o.Keeper) continue;
                 float margin = 9;
                 for (int i = 1; i <= 4; i++)
-                    margin = Min(margin, Arrive(o, p.P + path * (i / 4f), .8f, .12f) - len * i / 4f / pace);
-                keep *= 1 - .85f / (1 + Exp(margin * 6));
+                    margin = Min(margin, Arrive(o, p.P + path * (i / 4f), .8f, .12f) - there[i - 1]);
+                // Whoever is there first has not won the ball yet: about every second such duel is.
+                keep *= 1 - .55f / (1 + Exp(margin * 6));
             }
             if (Abs(point.X) > End - 1 || Abs(point.Y) > Side - 1) keep *= .3f;
             return keep * (.7f + .3f * p.Rate(Stat.Dribbling));
