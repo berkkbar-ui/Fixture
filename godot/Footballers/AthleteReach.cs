@@ -45,7 +45,7 @@ internal sealed partial class Athlete
             Held = body.ToGlobal(ball);
         }
         int near = hands == 1 ? 0 : hands == 2 ? 1 : ball.X < rig.At[0].X ? 0 : 1;
-        if (p.Kick != Kick.Throw && (!p.Holding || p.Keeper && p.Held < Hug))
+        if (p.Kick != Kick.Throw && (!p.Holding || p.Stoop > 0 || p.Keeper && p.Held < Hug))
         {
             // Carry the body the part of the way that the arms cannot stretch.
             var d = ball - rig.At[Bone.Arm(near)];

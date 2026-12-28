@@ -10,10 +10,11 @@ internal sealed class Setting(string name, string help, string key, int usual, i
     public string Help => help;
     public int Count => count;
     public string Text => text(Value);
+    public string Named(int value) => text(value);
     public int Value = usual;
     // What it is before anybody has changed it. The picture's depends on the machine.
     public int Usual = usual;
-    // Whether it has a lowest and a highest value. The others begin again after the last.
+    // Whether it has a lowest and a highest value, and no names.
     public bool Level { get; private init; }
     // What one step is in the file.
     private float Unit { get; init; } = 1;
@@ -25,8 +26,6 @@ internal sealed class Setting(string name, string help, string key, int usual, i
     public static Setting Switch(string name, string help, string key, bool usual) => new(name, help, key, usual ? 1 : 0, 2, i => i > 0 ? "On" : "Off");
     public static Setting Steps(string name, string help, string key) => new(name, help, key, 5, 11, i => i.ToString()) { Level = true };
     public static Setting Volume(string name, string help, string key, int usual) => new(name, help, key, usual, 11, i => $"{i * 10} %") { Level = true, Unit = .1f };
-
-    public void Turn(int by) => Value = Level ? Math.Clamp(Value + by, 0, count - 1) : (Value + by + count) % count;
 
     // From the file, which anybody can edit.
     public void Read(ConfigFile file)
@@ -53,6 +52,7 @@ internal sealed class Settings
         Height = Setting.Steps("Camera height", "Higher shows more of the pitch between the players.", "height"),
         Zoom = Setting.Steps("Camera zoom", "Closer shows more of the players and less of the pitch.", "zoom"),
         Shake = Setting.Switch("Camera shake", "A jolt of the camera at a power shot. Turn it off if it makes you feel unwell.", "shake", true),
+        Signs = Setting.Choice("Button symbols", "How the buttons of your gamepad are shown. Automatic goes by the one that is plugged in.", "signs", 0, ["Automatic", "Xbox", "PlayStation"]),
         Rumble = Setting.Switch("Vibration", "The gamepad shakes at shots, tackles, the post and goals.", "rumble", true),
         Crowd = Setting.Volume("Crowd", "How loud the supporters are.", "crowd", 8),
         Effects = Setting.Volume("Effects", "How loud the ball, the players and the menus are.", "effects", 8),
@@ -74,7 +74,7 @@ internal sealed class Settings
     {
         (this.home, this.away) = (home, away);
         Quality.Usual = Suited();
-        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist])];
+        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist, Signs])];
         all = [.. Groups.SelectMany(g => g.Settings)];
     }
 
@@ -214,6 +214,7 @@ internal sealed class Settings
         // Light that shines through skin. It takes three more passes over the picture, for something that only shows from close by.
         RenderingServer.SubSurfaceScatteringSetQuality(quality < 2 ? RenderingServer.SubSurfaceScatteringQuality.Disabled : RenderingServer.SubSurfaceScatteringQuality.Low);
         DisplayServer.WindowSetVsyncMode(Sync.On ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        Prompts.Choose(Signs.Value);
         hud.Meter = Meter.On;
         stadium.Detail = quality;
         line.Full = quality > 0;

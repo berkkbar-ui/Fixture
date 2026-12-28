@@ -5,7 +5,7 @@ using System.Linq;
 using System.Collections.Generic;
 
 // --film=MOVE[:N],MOVE[:N]...: every picture of the Nth such move of a CPU match, saved to the user data folder as film-MOVE-N-0001.png and so on.
-// MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), run or a tick.
+// MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), throw (a throw-in), pickup (of its ball), run or a tick.
 // Or else one of the kicks that somebody at the keyboard takes, with everything on the screen: freekick, penalty or powershot.
 // --fps=30, 60 or 120 (60)     --from=side, front, back or television (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
 internal sealed class Film : Checks
@@ -159,6 +159,8 @@ internal sealed class Film : Checks
             "turn" => Turned(b) && !Turned(just),
             "cut" => b.Cut < .005f && just.Speed > 4,
             "run" => b.Speed > 7 && just.Speed <= 7,
+            "throw" => now && b.Kick == Kick.Throw && !b.Keeper,
+            "pickup" => b.Stoop > .5f && just.Stoop <= .5f,
             "power" => now && b.Contact == Touch.Laces && b.Style == Style.Power,
             _ => now && b.Contact is Touch.Instep or Touch.Laces && b.Kick.ToString().Equals(name, StringComparison.OrdinalIgnoreCase)
         };

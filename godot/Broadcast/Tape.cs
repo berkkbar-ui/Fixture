@@ -8,13 +8,16 @@ internal sealed class Picture
 {
     public readonly BodyFrame[] Bodies = new BodyFrame[Tape.People];
     public Ball Ball;
+    // The ball that went out before another one was taken, and which of the spare ones that is.
+    public Ball? Left;
+    public int Spare = -1;
     // Where the ball last hit a net, and how many seconds ago.
     public Vector3 Impact;
     public float Ripple = 9;
 
     public Picture Copy()
     {
-        var copy = new Picture { Ball = Ball, Impact = Impact, Ripple = Ripple };
+        var copy = new Picture { Ball = Ball, Left = Left, Spare = Spare, Impact = Impact, Ripple = Ripple };
         Bodies.CopyTo(copy.Bodies, 0);
         return copy;
     }
@@ -33,8 +36,6 @@ internal sealed class Tape
     private Match match = null!;
     private Athlete[] cast = [];
     private ContactEvent? touch;
-    private Ball loose;
-    private bool showLoose;
     private Vector3 impact;
     private int impactAt = -10000;
 
@@ -45,7 +46,7 @@ internal sealed class Tape
         public readonly Foresight Foresight = new();
         public readonly Doing[] Players = new Doing[22];
         public readonly BodyFrame[][] Pictures = [.. new BodyFrame[Lag][].Select(_ => new BodyFrame[People])];
-        public (Ball, bool, Vector3, int, int, int) Rest;
+        public (Vector3, int, int, int) Rest;
     }
 
     // One for each tick that an online match can go back to, and none for a match on this machine.
@@ -76,7 +77,6 @@ internal sealed class Tape
         match = m;
         cast = people;
         touch = null;
-        showLoose = false;
         impactAt = -10000;
         GoalAt = -1;
         officials.Reset();
@@ -102,7 +102,7 @@ internal sealed class Tape
         memory.Foresight.CopyTo(Foresight);
         for (int i = 0; i < 22; i++) cast[i].Memory = memory.Players[i];
         for (int j = 0; j < Lag; j++) memory.Pictures[j].CopyTo(At(Now - j).Bodies, 0);
-        (loose, showLoose, impact, impactAt, GoalAt, finished) = memory.Rest;
+        (impact, impactAt, GoalAt, finished) = memory.Rest;
         touch = null;
     }
 
@@ -113,7 +113,7 @@ internal sealed class Tape
         Foresight.CopyTo(memory.Foresight);
         for (int i = 0; i < 22; i++) memory.Players[i] = cast[i].Memory;
         for (int j = 0; j < Lag; j++) At(Now - j).Bodies.CopyTo(memory.Pictures[j], 0);
-        memory.Rest = (loose, showLoose, impact, impactAt, GoalAt, finished);
+        memory.Rest = (impact, impactAt, GoalAt, finished);
     }
 
     private Vector3 Place(int tick, int who)
@@ -149,7 +149,7 @@ internal sealed class Tape
     {
         Now++;
         var frame = At(Now);
-        frame.Ball = match.Ball;
+        (frame.Ball, frame.Left, frame.Spare) = (match.Seen, match.Left, match.Spare);
         var hit = touch;
         touch = null;
         if (hit is ContactEvent e && e.Tick == match.Tick)
@@ -158,7 +158,6 @@ internal sealed class Tape
             frame.Ball.H = e.BallHeight;
         }
         TrackGoal();
-        TrackDeadBall(frame);
         frame.Impact = impact;
         frame.Ripple = (Now - impactAt) / 120f;
         for (int i = 0; i < 22; i++)
@@ -219,25 +218,6 @@ internal sealed class Tape
         if (!goal || Now - impactAt < 600 || Mathf.Abs(match.Ball.P.X) < 54.1f) return;
         impactAt = Now;
         impact = new(match.Ball.P.X, match.Ball.H, -match.Ball.P.Y);
-    }
-
-    // The simulation puts the ball on its spot at the whistle. The picture lets the old ball roll away until the taker is there.
-    private void TrackDeadBall(Picture frame)
-    {
-        if (match.State is Phase.Play or Phase.Goal or Phase.Stopped or Phase.KickOff or Phase.Penalty or Phase.Shootout or Phase.Finished)
-        {
-            loose = match.Ball;
-            showLoose = false;
-            return;
-        }
-        if (!showLoose && MathGame.Dist(loose.P, match.Ball.P) > .6f) showLoose = true;
-        if (!showLoose) return;
-        loose.Step();
-        // The advertising boards stop it.
-        if (Mathf.Abs(loose.P.X) > 57 && loose.P.X * loose.Velocity.X > 0) loose.Velocity.X *= -.3f;
-        if (Mathf.Abs(loose.P.Y) > 38 && loose.P.Y * loose.Velocity.Y > 0) loose.Velocity.Y *= -.3f;
-        showLoose = MathGame.Dist(match.Players[match.Last].P, match.Ball.P) > 1.3f;
-        frame.Ball = loose;
     }
 
     // Write the lead-in of an event the simulation has just resolved into the pictures that are still to be shown.

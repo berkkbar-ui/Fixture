@@ -6,6 +6,10 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
 {
     private const float Wide = (Right - Left - Gap) / 2, Second = Right - Wide, High = 392, Inner = 32, Line = Top + 136, Below = Top + High - 88 - Inner;
     private const float Letter = 84, Step = 92;
+    // The letters for a gamepad, in rows of so many, and the one its cursor stands on.
+    private const int Across = 8;
+    private const float Cell = 62;
+    private int cell;
     // The code of a match to join, letter by letter, and the letter that is being typed.
     private string code = new(' ', Online.Length);
     private int place;
@@ -71,23 +75,36 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
             Type(0);
         }
         if (!Typing) return false;
-        int by = key == Key.Up || pad == JoyButton.DpadUp ? 1 : key == Key.Down || pad == JoyButton.DpadDown ? -1 : 0;
-        if (Online.Letters.Contains(typed))
-        {
-            Put(typed);
-            if (place == Online.Length - 1 && Complete) Finish(); else place = System.Math.Min(place + 1, Online.Length - 1);
-        }
-        else if (by != 0) Put(Online.Letters[code[place] == ' ' ? 0 : Turned(Online.Letters.IndexOf(code[place]), by, Online.Letters.Length)]);
-        else if (key == Key.Left || pad == JoyButton.DpadLeft) place = System.Math.Max(place - 1, 0);
-        else if (key == Key.Right || pad == JoyButton.DpadRight) place = System.Math.Min(place + 1, Online.Length - 1);
-        else if (key == Key.Backspace)
+        if (Online.Letters.Contains(typed)) Write(typed);
+        else if (pad == JoyButton.A) Write(Online.Letters[cell]);
+        else if (key == Key.Left) place = System.Math.Max(place - 1, 0);
+        else if (key == Key.Right) place = System.Math.Min(place + 1, Online.Length - 1);
+        else if (key is Key.Up or Key.Down) Put(Online.Letters[code[place] == ' ' ? 0 : Turned(Online.Letters.IndexOf(code[place]), key == Key.Up ? 1 : -1, Online.Letters.Length)]);
+        else if (key == Key.Backspace || pad == JoyButton.X)
         {
             if (code[place] == ' ') place = System.Math.Max(place - 1, 0);
             Put(' ');
         }
-        else if (key == Key.Enter || pad == JoyButton.A) { if (Complete) Finish(); else Typing = false; }
+        else if (key == Key.Enter) { if (Complete) Finish(); else Typing = false; }
         else if (key == Key.Escape || pad == JoyButton.B) Typing = false;
+        else
+        {
+            // Over the letters, and round from one end of a row or a column to the other.
+            var (row, column, rows) = (cell / Across, cell % Across, (Online.Letters.Length + Across - 1) / Across);
+            (row, column) = pad switch
+            {
+                JoyButton.DpadUp => (Turned(row, -1, rows), column), JoyButton.DpadDown => (Turned(row, 1, rows), column),
+                JoyButton.DpadLeft => (row, Turned(column, -1, Across)), JoyButton.DpadRight => (row, Turned(column, 1, Across)), _ => (row, column)
+            };
+            cell = System.Math.Min(row * Across + column, Online.Letters.Length - 1);
+        }
         return true;
+
+        void Write(char c)
+        {
+            Put(c);
+            if (place == Online.Length - 1 && Complete) Finish(); else place = System.Math.Min(place + 1, Online.Length - 1);
+        }
 
         void Put(char c) => code = code[..place] + c + code[(place + 1)..];
     }
@@ -110,6 +127,22 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         Paint.Text(help, x + Inner, Top + 98, 20, Palette.Quiet);
     }
 
+    public override System.Collections.Generic.IEnumerable<(string, string)> More => Typing && Prompts.Pad ? [("X", "Delete")] : [];
+
+    // The letters to choose from with a gamepad, under the code.
+    private void Keypad()
+    {
+        const float w = Across * Cell + 32, x = Second + Inner, y = Line + 116;
+        int rows = (Online.Letters.Length + Across - 1) / Across;
+        Paint.Surface(new(x, y, w, rows * Cell + 32), Painter.Corner, Palette.Paper, .5f);
+        for (int i = 0; i < Online.Letters.Length; i++)
+        {
+            float cx = x + 16 + i % Across * Cell, cy = y + 16 + i / Across * Cell;
+            if (i == cell) Paint.Surface(new(cx, cy, Cell, Cell), Painter.Corner - 6, Palette.Grass);
+            Paint.Text(Online.Letters[i].ToString(), cx, cy + 41, 27, i == cell ? Palette.White : Palette.Ink, Cell, Painter.Figures);
+        }
+    }
+
     public override void Over()
     {
         // The five places of the code.
@@ -122,5 +155,6 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
             Paint.Text(code[i].ToString(), x, y + 74, 60, Palette.Ink, Letter, Painter.Figures);
             if (code[i] == ' ') Paint.Box(x + 26, y + 74, Letter - 52, 4, here ? Palette.Ink : Palette.Quiet);
         }
+        if (Typing && Prompts.Pad) Keypad();
     }
 }

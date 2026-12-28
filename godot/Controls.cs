@@ -3,44 +3,30 @@ using FootballSim;
 using System;
 using V = System.Numerics.Vector2;
 
-// The buttons of one player, laid out like a gamepad. The rows of the settings menu follow this order.
+// The buttons of one player, laid out like a gamepad. The order is that of the list of keys on the page Controls.
 internal enum Button
 {
     Pass, Shoot, Cross, Through, Switch, Press, Sprint, Shield, Up, Left, Down, Right, LookUp, LookLeft, LookDown, LookRight,
     TacticUp, TacticLeft, TacticDown, TacticRight
 }
 
-// Turns the buttons of one player into a Command per tick, with the control scheme of the FIFA series:
-//   attack   A pass, X lob or cross, Y through ball, B shot or, in the own half, a clearance. Held longest goes furthest.
-//            RB + A driven pass, RB + X bouncing lob, RB + Y threaded through ball, RB + B finesse shot
-//            LB + A pass and go, LB + X early cross, LB + Y lofted through ball, LB + B chip
-//            LB + RB + Y threaded and lofted, LB + RB + B power shot
-//            B twice keeps any shot or header down, X twice crosses low, X three times along the ground, B or X then A a fake
-//            LB alone sends a team-mate on a run, RB alone asks one to come short, RB held lets the ball run through
-//            LT shields the ball, LT + RT runs with it facing the man
-//   skills   right stick flicked sideways a feint, held sideways a ball roll, up a stepover, down a drag back, LB + any a spin,
-//            RT + any a long touch that way
-//   defence  A contain, B tackle, held it pulls the shirt, X slide and again to get up, Y call the keeper out, LB change player,
-//            RB second man presses, LT jockey, LT + RT jockey at a run, right stick change player in that direction
-//   keeper   A throw, X or B kick, Y ball to feet, with RB hard and flat
-//   dead ball  left stick aims, right stick moves the start of the run-up, B shot, LB + B driven, X cross, A short, LT calls a man
-//            short, LB takes over a man in the box. During the run-up the left stick bends the ball
-//   wall     Y jumps, A sends a man out, RB creeps forward, LT and RT move across
-//   penalty  right stick chooses the run-up, left stick forward starts it and then aims, LT holds back, RT sprints, B shoots: held longer it goes
-//            harder and higher, held too long the aim is gone.
-//            The keeper moves with the left stick and dives with the right one
-//   D-pad    left and right the mentality, up and down open the quick tactics
-// RT sprints. A kick pressed before the ball arrives is played first time.
+// Turns the buttons of one player into a Command per tick. The layout is the Classic one of the FIFA and FC series, which whoever has played one of them has
+// in his thumbs. Guide in Interface lists all of it for the player.
 internal sealed class Controls(bool away)
 {
     public const int FullCharge = 54;
-    private const int Count = 20, Flick = 22;
-    // How soon a button has to be pressed again to change a kick, and how long the tactics stay open.
-    private const int Again = 60, Open = 300;
+    private const int Count = 20;
+    // In ticks: how long the right stick is given to settle on a direction, after how long a push to the side is held and no flick, up to when a shoulder button was
+    // only tapped, how soon a button has to be pressed again to change a kick, and how long the tactics stay open.
+    private const int Settled = 3, Lasting = 11, Tapped = 18, Again = 60, Open = 300;
+    // As far out as this the right stick means it.
+    private const float Push = .5f;
     private static readonly JoyButton[] PadButtons = [JoyButton.A, JoyButton.B, JoyButton.X, JoyButton.Y, JoyButton.LeftShoulder, JoyButton.RightShoulder];
     private static readonly JoyButton[] Cross = [JoyButton.DpadUp, JoyButton.DpadLeft, JoyButton.DpadDown, JoyButton.DpadRight];
-    // The quick tactics behind up and down, in the order up, left, down, right.
-    private static readonly Call[][] Calls = [[Call.Trap, Call.Swap, Call.Hunt, Call.Join], [Call.Counter, Call.Possession, Call.Pressure, Call.LongBall]];
+    // What is behind each way of the D-pad, in the order up, left, down, right: the orders of the moment, the plans, and how bold the team is. Down has the
+    // substitute that would help most.
+    private static readonly Call[][] Calls =
+        [[Call.Trap, Call.Hunt, Call.Swap, Call.Join], [Call.Counter, Call.Possession, Call.LongBall, Call.Pressure], [], [Call.None, Call.Calmer, Call.None, Call.Bolder]];
     // The home side plays on the letters, the away side on the number pad.
     public readonly Key[] Bindings = away
         ? [Key.Kp2, Key.Kp6, Key.Kp4, Key.Kp8, Key.Kp7, Key.Kp9, Key.Kp0, Key.KpPeriod, Key.Up, Key.Left, Key.Down, Key.Right, Key.Home, Key.Delete, Key.End, Key.Pagedown, Key.KpDivide, Key.KpMultiply, Key.KpSubtract, Key.KpAdd]
@@ -48,13 +34,14 @@ internal sealed class Controls(bool away)
     // tapped: pressed since the last tick. Whoever has let go again by the next one has pressed all the same, however few pictures there are.
     private readonly bool[] held = new bool[Count], before = new bool[Count], tapped = new bool[Count];
     private ActionBuffer buffer;
-    private int charge, looking, crossed, taps, pressing, holding, open;
+    private int charge, looking, repeat, pressing, pressed, calling, holding, open;
     private Act charging = Act.None;
     private Style style;
     private float released;
-    private bool go, combined, turning, knocking, alone, spent, fresh;
+    private bool go, combined, strafing, alone, spent, fresh;
+    private Button struck;
+    private V pushed;
     private Call[]? page;
-    private V look;
     public Assist Assist = Assist.Assisted;
     // The side it plays: online the first player may have the away side.
     public int Team = away ? 1 : 0;
@@ -67,8 +54,9 @@ internal sealed class Controls(bool away)
     // The shot being charged, as Send would give it. Power is .34 before the button is pressed.
     public Command Shot => charging == Act.Shoot || buffer.Pending == Act.Shoot
         ? new() { Power = .34f + .66f * (charging == Act.Shoot ? Power : released), Style = style } : new() { Power = .34f };
-    // The quick tactics on offer while the menu of the D-pad is open.
+    // What the D-pad offers while one of its pages is open, and whether that is the substitute.
     public Call[]? Offer => page;
+    public bool Subs => page is { Length: 0 };
 
     // Stands for the gamepads that are connected while the tests play without any.
     internal static Godot.Collections.Array<int>? Pretended;
@@ -84,16 +72,20 @@ internal sealed class Controls(bool away)
         return ids[away && ids.Count > 1 ? 1 : 0];
     }
 
-    // Where the stick or the cross of any gamepad points in the menus, as the button of the cross, and whether it is the stick. on: it has pointed
-    // somewhere until now, and a stick that trembles at the edge does not let go so soon. Shares of its way, by feel.
-    internal static (JoyButton Way, bool Stick) Pointing(bool on)
+    // Where the stick or the cross of any gamepad points in the menus, as the button of the cross, and whether it is the stick. now: where it pointed until now. A stick
+    // has to go out half its way to count and come back most of it to let go, and near a diagonal it stays with the way it had, so that a thumb that is not quite
+    // straight does not wander off sideways. Shares of its way, by feel.
+    internal static (JoyButton Way, bool Stick) Pointing(JoyButton now)
     {
+        const float Out = .55f, Back = .3f, Clear = 1.7f;
         foreach (int pad in Pretended ?? Input.GetConnectedJoypads())
         {
+            if (now != JoyButton.Invalid && Input.IsJoyButtonPressed(pad, now)) return (now, false);
             foreach (var button in Cross) if (Input.IsJoyButtonPressed(pad, button)) return (button, false);
-            float x = Axis(pad, JoyAxis.LeftX), y = Axis(pad, JoyAxis.LeftY);
-            if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) < (on ? .35f : .55f)) continue;
-            return (Mathf.Abs(x) > Mathf.Abs(y) ? x > 0 ? JoyButton.DpadRight : JoyButton.DpadLeft : y > 0 ? JoyButton.DpadDown : JoyButton.DpadUp, true);
+            float x = Axis(pad, JoyAxis.LeftX), y = Axis(pad, JoyAxis.LeftY), wide = Mathf.Abs(x), high = Mathf.Abs(y);
+            if (Mathf.Max(wide, high) < (now != JoyButton.Invalid ? Back : Out)) continue;
+            bool was = now is JoyButton.DpadLeft or JoyButton.DpadRight, across = now == JoyButton.Invalid ? wide > high : was ? wide * Clear > high : wide > high * Clear;
+            return (across ? x > 0 ? JoyButton.DpadRight : JoyButton.DpadLeft : y > 0 ? JoyButton.DpadDown : JoyButton.DpadUp, true);
         }
         return (JoyButton.Invalid, false);
     }
@@ -112,13 +104,13 @@ internal sealed class Controls(bool away)
 
     public void Clear()
     {
-        charge = looking = crossed = taps = pressing = holding = 0;
+        charge = looking = pressing = calling = holding = 0;
+        repeat = Again;
         charging = Act.None;
         buffer.Clear();
-        look = default;
         page = null;
         Array.Clear(tapped);
-        go = turning = knocking = alone = spent = false;
+        go = alone = spent = false;
         Gamepad = Prompts.Pad;
         // A button still down from a menu counts neither as pressed nor, once it is let go, as released.
         fresh = combined = true;
@@ -166,18 +158,19 @@ internal sealed class Controls(bool away)
             + new V(Key(Button.LookRight) - Key(Button.LookLeft), Key(Button.LookUp) - Key(Button.LookDown)), 1);
         if (steer != null) (move, right) = (steer(move), steer(right));
         Aim = move;
-        crossed++;
+        repeat++;
         pressing = Held(Button.Press) ? pressing + 1 : 0;
+        calling = Held(Button.Switch) ? calling + 1 : 0;
         holding = Held(Button.Shoot) ? holding + 1 : 0;
-        var order = new Command { Move = move, Sprint = Held(Button.Sprint), Jockey = Held(Button.Shield), Assist = Assist, Call = Tactics() };
+        var order = new Command { Move = move, Sprint = Held(Button.Sprint), Jockey = Held(Button.Shield), Assist = Assist };
+        Tactics(ref order, match);
         // Nobody but the taker and the wall has anything to do while the ball is dead.
         bool dead = match.State is Phase.Throw or Phase.Corner or Phase.GoalKick or Phase.FreeKick || match.Placed, ours = match.Last / 11 == team;
         bool penalty = match.State is Phase.Penalty or Phase.Shootout;
         // While the ball is out of play, sprint and pass bring on the substitute that the picture offers.
         if (match.Halted && Held(Button.Sprint) && Pressed(Button.Pass) && match.Fresher(team) is (>= 0 and var tired, var bench))
         {
-            var change = Match.Bring(bench, match.Players[tired]);
-            (order.Call, order.Power) = (change.Call, change.Power);
+            Bring(ref order, match, tired, bench);
             return order;
         }
         if (match.State != Phase.Play && !dead && !penalty)
@@ -205,24 +198,29 @@ internal sealed class Controls(bool away)
         return Send(order, match.State == Phase.Play);
     }
 
-    // Left and right on the D-pad change the mentality at once. Up and down offer four tactics each.
-    private Call Tactics()
+    // Each way of the D-pad opens a page, and the next press chooses from it.
+    private void Tactics(ref Command order, Match match)
     {
         if (page != null && --open <= 0) page = null;
         for (int i = 0; i < 4; i++)
         {
             if (!Pressed(Button.TacticUp + i)) continue;
-            if (page != null)
+            var (now, side) = (page, match.Fresher(Team));
+            page = null;
+            if (now == null)
             {
-                var call = page[i];
-                page = null;
-                return call;
+                if (i != 2 || side.Id >= 0) (page, open) = (Calls[i], Open);
             }
-            if (i is 1 or 3) return i == 1 ? Call.Calmer : Call.Bolder;
-            page = Calls[i / 2];
-            open = Open;
+            else if (now.Length > 0) order.Call = now[i];
+            else if (i == 2 && side.Id >= 0) Bring(ref order, match, side.Id, side.Bench);
+            return;
         }
-        return Call.None;
+    }
+
+    private static void Bring(ref Command order, Match match, int tired, int bench)
+    {
+        var change = Match.Bring(bench, match.Players[tired]);
+        (order.Call, order.Power) = (change.Call, change.Power);
     }
 
     private void Defend(ref Command order, V right, bool dead)
@@ -234,14 +232,16 @@ internal sealed class Controls(bool away)
         order.Rush = dead ? Pressed(Button.Through) : Held(Button.Through);
         order.Pull = holding > 14;
         if (Pressed(Button.Switch)) buffer.Queue(Act.Switch);
-        if (Flicked(right, out V way, out _))
+        if (Pushed(right, Settled, out _))
         {
-            order.Look = way;
+            order.Look = pushed;
             buffer.Queue(Act.Switch);
         }
         if (dead) return;
         if (Pressed(Button.Shoot)) buffer.Queue(Act.Tackle);
         if (Pressed(Button.Cross)) buffer.Queue(Act.Slide);
+        // With RB he goes in hard.
+        if (buffer.Pending is Act.Tackle or Act.Slide) style = Held(Button.Press) ? Style.Power : Style.Normal;
     }
 
     // The kick buttons: which kick, how it is modified, and how hard.
@@ -264,20 +264,15 @@ internal sealed class Controls(bool away)
                 order.Look = order.Move;
                 return;
             }
-            if (b == Button.Shoot && (under == Act.Shoot || buffer.Pending == Act.Shoot))
+            // The same button once more: a shot stays low, a cross goes along the ground and a through ball is dinked.
+            if (b == Button.Shoot && (under == Act.Shoot || buffer.Pending == Act.Shoot) || b == struck && repeat < Again && b is Button.Cross or Button.Through)
             {
-                order.Style = style = Style.Low;
+                order.Style = style = b == Button.Cross ? Style.Ground : Style.Low;
+                repeat = Again;
                 continue;
             }
-            bool wide = Crossing(match, self) || lb;
-            if (b == Button.Cross && crossed < Again && taps > 0)
-            {
-                crossed = 0;
-                order.Style = style = ++taps == 2 ? Style.Low : Style.Ground;
-                continue;
-            }
-            taps = b == Button.Cross && wide ? 1 : 0;
-            crossed = 0;
+            bool wide = Crossing(match, self);
+            (struck, repeat) = (b, 0);
             buffer.Clear();
             charge = 0;
             charging = b switch { Button.Shoot => Act.Shoot, Button.Through => Act.Through, Button.Cross => wide ? Act.Cross : Act.Loft, _ => Act.Pass };
@@ -291,12 +286,13 @@ internal sealed class Controls(bool away)
         }
         // The shoulder buttons count at any time while the kick is charged.
         if (lb) combined = true;
-        if ((lb || rb) && style is not (Style.Low or Style.Ground))
+        if ((lb || rb) && (style is not (Style.Low or Style.Ground) || charging == Act.Cross && style == Style.Low))
             style = charging switch
             {
                 Act.Shoot => lb && rb ? Style.Power : lb ? Style.Chip : Style.Finesse,
                 Act.Through => lb && rb ? Style.Power : lb ? Style.Chip : Style.Driven,
-                Act.Cross => style,
+                Act.Cross => lb && rb ? Style.Power : lb ? Style.High : Style.Low,
+                Act.Loft => lb && rb ? Style.Power : rb ? Style.Driven : style,
                 _ => rb ? Style.Driven : style
             };
         go |= charging == Act.Pass && lb;
@@ -331,54 +327,56 @@ internal sealed class Controls(bool away)
     private void Attack(ref Command order, V right, Match match, int team)
     {
         var self = match.Players[match.Selected[team]];
-        bool lb = Held(Button.Switch), idle = charging == Act.None && buffer.Remaining == 0;
-        // RB by itself: tapped it asks for support, held it lets the ball run on.
-        order.Press = pressing > 12 && idle && match.Carrier < 0;
+        bool lb = Held(Button.Switch), idle = charging == Act.None && buffer.Remaining == 0, his = match.Carrier == self.Id;
+        // RB by itself: tapped it asks for support. Held it lets a pass run on, or keeps the ball close at a run.
+        order.Press = pressing > (his ? 6 : 12) && idle && (his ? order.Move != default : match.Carrier < 0);
         if (Pressed(Button.Press)) alone = true;
         alone &= idle;
-        if (Released(Button.Press) && alone && match.Carrier == self.Id) buffer.Queue(Act.Support);
-        // LB held at any time during the flick makes it a turn, RT a long touch.
-        if (right.Length() > .55f) (turning, knocking) = (lb || turning && looking != 0, Held(Button.Sprint) || knocking && looking != 0);
-        combined |= turning && lb;
-        if (!Flicked(right, out V way, out bool lasting) || match.Carrier != self.Id) return;
+        if (Released(Button.Press) && alone && his && pressed < Tapped) buffer.Queue(Act.Support);
+        pressed = pressing;
+        // LB by itself: tapped it sends somebody on a run. Held he moves with his face to where he looks now.
+        strafing = his && calling > Tapped && (strafing || !combined);
+        combined |= strafing;
+        if (strafing) order.Jockey = order.Sprint = true;
+        // LB makes a turn of a flick, RT or RB a long touch. Only a push to the side has to show first whether it is held.
+        bool far = Held(Button.Sprint) || Held(Button.Press), turn = lb && !far;
+        V way = right.Length() > Push ? MathGame.Unit(right) : pushed;
         float along = V.Dot(way, self.Face), across = MathGame.Cross2(self.Face, way);
+        bool aside = !far && !turn && Math.Abs(across) > Math.Abs(along);
+        if (!Pushed(right, aside ? Lasting : Settled, out bool held) || !his) return;
+        combined |= lb;
+        alone = false;
         order.Look = way;
-        order.Trick = turning ? Trick.Spin : knocking ? Trick.Knock
-            : Math.Abs(across) > Math.Abs(along) ? lasting ? Trick.Roll : Trick.Feint : along > 0 ? Trick.Stepover : Trick.Drag;
+        order.Trick = turn ? Trick.Spin : far ? Trick.Knock : aside ? held ? Trick.Roll : Trick.Feint : along > 0 ? Trick.Stepover : Trick.Drag;
     }
 
-    // Wide in the last third the lob button crosses.
-    private static bool Crossing(Match match, Player p) =>
-        p.P.X * match.Direction(p.Team) > 22 && Math.Abs(p.P.Y) > 13;
-
-    // The right stick acts when it returns to the middle, or once it has been held for a moment.
-    private bool Flicked(V stick, out V way, out bool lasting)
+    // The right stick acts as soon as it has settled on a direction, or once it has been held out for so many ticks where that makes a difference, and then not
+    // again before it has been back in the middle.
+    private bool Pushed(V stick, int wait, out bool lasting)
     {
-        way = look;
         lasting = false;
-        if (stick.Length() > .55f)
+        if (stick.Length() <= Push)
         {
-            look = MathGame.Unit(stick);
-            if (looking < 0 || ++looking < Flick) return false;
-            looking = -1;
-            way = look;
-            return lasting = true;
+            bool flick = looking > 0;
+            looking = 0;
+            return flick;
         }
-        bool flick = looking > 0;
-        looking = 0;
-        return flick;
+        pushed = MathGame.Unit(stick);
+        if (looking < 0 || ++looking < wait) return false;
+        looking = -1;
+        return lasting = true;
     }
+
+    // Where the lob button crosses: wide in the last third, and out by the touchline somewhat earlier.
+    private static bool Crossing(Match match, Player p) => p.P.X * match.Direction(p.Team) is var x && Math.Abs(p.P.Y) is var y && (x > 22 && y > 12 || x > 8 && y > 18);
 
     private Command Send(Command order, bool ready = true)
     {
         order.Action = buffer.Read(ready);
         if (order.Action == Act.None) return order;
         order.Power = order.Action == Act.Shoot ? .34f + .66f * released : released;
-        if (order.Action is >= Act.Pass and <= Act.Shoot)
-        {
-            order.Style = style;
-            order.GiveGo = go;
-        }
+        order.Style = style;
+        order.GiveGo = order.Action == Act.Pass && go;
         return order;
     }
 }

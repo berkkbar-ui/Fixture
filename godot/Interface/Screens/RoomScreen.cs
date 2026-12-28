@@ -30,7 +30,7 @@ internal sealed class RoomScreen : Screen
         if (Met)
         {
             // How long it takes is for the host to say, before he is ready.
-            if (Online.Hosting && !ready) Choice(Left, Band, TeamCard.Width, High, "Half length", () => $"{Fixture.HalfMinutes[Fixture.Half]} min", Longer, Look.Tile);
+            if (Online.Hosting && !ready) Choice(Left, Band, TeamCard.Width, High, "Half length", new(Fixture.HalfMinutes.Length, i => $"{Fixture.HalfMinutes[i]} min", () => Fixture.Half, i => { Fixture.Half = i; Menu.Changed(); }), Look.Tile);
             Button(Left + TeamCard.Width + Gap, Band + 8, Right - Left - 2 * (TeamCard.Width + Gap), High - 16, ready ? "Edit again" : "Ready", () => Room?.Say(!ready), true);
             Button(Right - TeamCard.Width, Band + 8, TeamCard.Width - 8, High - 16, "Leave", Menu.GoBack);
         }
@@ -40,12 +40,6 @@ internal sealed class RoomScreen : Screen
             Button(Empty + Inner, Top + TeamCard.Height - 92, Aside - 2 * Inner, 60, "Cancel", Menu.GoBack, !Online.Waiting);
         }
         if (Met && !ready) cards[Seat].Build(Rows);
-    }
-
-    private void Longer(int by)
-    {
-        Fixture.Half = Turned(Fixture.Half, by, Fixture.HalfMinutes.Length);
-        Menu.Changed();
     }
 
     private void Copy()

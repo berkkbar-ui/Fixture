@@ -10,7 +10,7 @@ using System.Collections.Generic;
 // The views model, legs, hands, head, front, profile, eyes, joy (the head with a cheering face) and rear show one person alone, chosen by the tick: 0 to 24. --clubs=2,3 picks the clubs.
 // --look=-30,20,0 turns their eyes and head so many degrees to the right and up, and a 1 at the end shuts the lids.
 // --hour=0, 1 or 2 plays it in the afternoon, evening or at night. --camera=0 to 3 chooses the camera that follows play, --quality=0 to 3 how much is drawn.
-//   home, menu, settings, keys, credits, online, pause, ask: the menus     room: the break before an online match, TICK is a step from 0 to 7
+//   home, menu, settings, keys, credits, online, pause, ask, choose (an open value), code (the letters for a gamepad): the menus     room: the break before an online match, TICK is a step from 0 to 7
 //      squad: the home squad with player TICK chosen     intro: TICK is hundredths of a second into the opening scenes
 //   live: the television picture         cam: the same without graphics
 //   goal, card, corner, freekick, half:  the first such incident of the match, plus TICK ticks
@@ -20,7 +20,7 @@ using System.Collections.Generic;
 //   someone:                             close to somebody by chance a while later in the same match, or 60 ticks later from TICK 100 on
 internal sealed class Stills : Checks
 {
-    private static readonly string[] Known = ("home menu settings keys credits squad online ask pause room intro live cam goal card corner freekick half full wall cross spot shootout"
+    private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live cam goal card corner freekick half full wall cross spot shootout"
         + " body face back side keeper posture someone model legs hands head front profile eyes joy rear signs party").Split(' ');
     private readonly List<(string View, int Tick)> views = [];
     private int now, settle, chosen;
@@ -158,11 +158,17 @@ internal sealed class Stills : Checks
             Break(tick);
             return;
         }
-        if (view is "home" or "menu" or "settings" or "keys" or "credits" or "squad" or "online" or "ask")
+        if (view is "home" or "menu" or "settings" or "keys" or "credits" or "squad" or "online" or "ask" or "choose" or "code")
         {
             Game.Enter(Game.Stage.Menu);
             if (view == "menu") Game.menu.Enter(Menu.Page.Setup);
             if (view == "settings") Game.menu.Open(Menu.Page.Settings);
+            if (view is "choose" or "code")
+            {
+                Game.menu.Open(view == "code" ? Menu.Page.Online : Menu.Page.Setup);
+                Game.menu.Point(view == "code" ? "Code" : "Difficulty");
+                Game.menu.Input(Key.None, JoyButton.A);
+            }
             if (view == "keys") Game.menu.Open(Menu.Page.Keys);
             if (view == "credits") Game.menu.Open(Menu.Page.Credits);
             if (view == "online") Game.menu.Open(Menu.Page.Online);

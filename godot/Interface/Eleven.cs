@@ -90,7 +90,10 @@ internal sealed class Playing(Match match, int side, Action<Command> order) : El
     public override void Assign(int place, int role) => Do(Match.Assign(Player(place), role));
     public override void Trade(int place, int other) => Do(Match.Trade(Player(place), Player(other)));
     public override void Bring(int bench, int place) => Do(Match.Bring(bench, Player(place)));
-    public void Bolder(int by) => Do(new() { Call = by > 0 ? Call.Bolder : Call.Calmer });
+    public void Bolder(int by)
+    {
+        for (; by != 0; by -= Math.Sign(by)) Do(new() { Call = by > 0 ? Call.Bolder : Call.Calmer });
+    }
 
     // The match as it is now, when it has gone on meanwhile.
     public void Look() => shown = match.Snapshot();

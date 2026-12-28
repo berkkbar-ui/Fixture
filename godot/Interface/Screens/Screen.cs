@@ -6,8 +6,18 @@ using System.Collections.Generic;
 // words in the bar of the first page, or nothing, because the page draws it.
 internal enum Look { Line, Tile, Button, Main, Item, Bare }
 
-// Something the cursor can stand on. Act: what choosing it does. Turn: what left and right do; a row with only that is a choice.
-internal sealed record Row(Rect2 Area, string Name, Look Look, Action? Act, Action<int>? Turn = null, Func<string>? Value = null, string Help = "", Func<float>? Share = null);
+// A value and everything it can be. Level: it goes from a lowest to a highest one and is moved along a bar, where the others are chosen from a list.
+internal sealed record Pick(int Count, Func<int, string> Name, Func<int> Now, Action<int> Set, bool Level = false)
+{
+    public string Text => Name(Now());
+    public float Share => Now() / (Count - 1f);
+}
+
+// Something the cursor can stand on. Act: what choosing it does. A row with a Pick instead lets the player change that value.
+internal sealed record Row(Rect2 Area, string Name, Look Look, Action? Act, Pick? Pick = null, Func<string>? Value = null, string Help = "")
+{
+    public string Says => Pick?.Text ?? Value?.Invoke() ?? "";
+}
 
 // One page of the menus: its rows, and what it draws behind and over them.
 internal abstract class Screen(Menu menu)
@@ -46,6 +56,8 @@ internal abstract class Screen(Menu menu)
     public virtual void Behind() { }
     public virtual void Over() { }
     public virtual void Opened() { }
+    // The cursor stands on another row.
+    public virtual void Moved() { }
     // A page may keep an event for itself, and may have something of its own to go back from.
     public virtual bool Take(Key key, JoyButton pad) => false;
     public virtual bool Back() => false;
@@ -54,8 +66,8 @@ internal abstract class Screen(Menu menu)
 
     protected void Button(float x, float y, float w, float h, string name, Action act, bool main = false, string help = "") =>
         Rows.Add(new(new(x, y, w, h), name, main ? Look.Main : Look.Button, act, Help: help));
-    protected void Choice(float x, float y, float w, float h, string name, Func<string> value, Action<int> turn, Look look = Look.Line, string help = "", Func<float>? share = null) =>
-        Rows.Add(new(new(x, y, w, h), name, look, null, turn, value, help, share));
+    protected void Choice(float x, float y, float w, float h, string name, Pick pick, Look look = Look.Line, string help = "") =>
+        Rows.Add(new(new(x, y, w, h), name, look, null, pick, Help: help));
     protected static int Turned(int value, int by, int count) => (value + by + count) % count;
 
     // A word across the page that has to be seen.

@@ -16,6 +16,13 @@ internal sealed partial class Scenarios
     private static void Forget() { if (Saved()) DirAccess.RemoveAbsolute(Kept); }
     private void Pad(JoyButton b) => menu.Input(Key.None, b);
     private void Press(Key k) => menu.Input(k, JoyButton.Invalid);
+    // The value under the cursor to its next one, or back from its last: opened, one further, chosen.
+    private void Next(bool pad)
+    {
+        bool last = menu.Row!.Pick!.Now() == menu.Row.Pick.Count - 1;
+        if (pad) { Pad(JoyButton.A); Pad(last ? JoyButton.DpadUp : JoyButton.DpadDown); Pad(JoyButton.A); }
+        else { Press(Key.Enter); Press(last ? Key.Up : Key.Down); Press(Key.Enter); }
+    }
     private void Point(string row) { for (int i = 0; i == 0 || menu.RowName != row; i++) menu.Hover(i); }
 
     private void Menus()
@@ -120,6 +127,10 @@ internal sealed partial class Scenarios
         foreach (var page in new[] { Menu.Page.Home, Menu.Page.Setup, Menu.Page.Online, Menu.Page.Squad, Menu.Page.Settings, Menu.Page.Keys, Menu.Page.Pause, Menu.Page.Result })
         {
             menu.Open(page);
+            // The rows with the keys are there once the list beside them stands on the keyboard.
+            void Whole() { if (page == Menu.Page.Keys) Point("Keyboard"); }
+            Whole();
+            string values = menu.Values;
             int rows = menu.Rows, tried = 0;
             var seen = new System.Collections.Generic.HashSet<int> { menu.Cursor };
             while (tried < seen.Count)
@@ -127,15 +138,49 @@ internal sealed partial class Scenarios
                 int from = seen.ElementAt(tried++);
                 foreach (var key in new[] { Key.Up, Key.Down, Key.Left, Key.Right })
                 {
+                    Whole();
                     menu.Hover(from);
-                    if (key is Key.Left or Key.Right && menu.Row!.Turn != null) continue;
                     Press(key);
                     seen.Add(menu.Cursor);
                 }
             }
             Check(seen.Count == rows, $"{page}: the arrows reach {seen.Count} of {rows} rows");
+            Whole();
+            Check(menu.Values == values && !menu.Picking, $"{page}: moving about changes nothing");
         }
+        Values();
         Forget();
+    }
+
+    // Every value of every page is opened, moved, left as it was, and changed, with a pad alone.
+    private void Values()
+    {
+        foreach (var page in new[] { Menu.Page.Setup, Menu.Page.Squad, Menu.Page.Settings })
+        {
+            menu.Open(page);
+            for (int row = 0; row < menu.Rows; row++)
+            {
+                menu.Hover(row);
+                if (menu.Row!.Pick is not { Count: > 2 } pick) continue;
+                string name = menu.RowName;
+                int value = pick.Now(), other = value > 0 ? value - 1 : 1;
+                Pad(JoyButton.A);
+                bool open = menu.Picking;
+                Pad(value > 0 != pick.Level ? JoyButton.DpadUp : JoyButton.DpadDown);
+                bool same = menu.RowName == name && menu.Picked == other;
+                Pad(JoyButton.B);
+                bool left = !menu.Picking && menu.Now == page && menu.Row!.Pick!.Now() == value;
+                Pad(JoyButton.A);
+                Pad(value > 0 != pick.Level ? JoyButton.DpadUp : JoyButton.DpadDown);
+                Pad(JoyButton.A);
+                bool set = menu.RowName == name && menu.Row!.Pick!.Now() == other;
+                Pad(JoyButton.A);
+                Pad(value > 0 != pick.Level ? JoyButton.DpadDown : JoyButton.DpadUp);
+                Pad(JoyButton.A);
+                Check(open && same && left && set && menu.Row!.Pick!.Now() == value, $"{page}, {name}: opens, can be left, changes and changes back: {open} {same} {left} {set}");
+            }
+        }
+        menu.Open(Menu.Page.Home);
     }
 
     // The stick moves the cursor like the cross, and either goes on while it is held.
@@ -154,16 +199,31 @@ internal sealed partial class Scenarios
             return steps;
         }
         Controls.Pretended = [0];
-        menu.Open(Menu.Page.Keys);
+        menu.Open(Menu.Page.Settings);
         Lean(1);
         int first = Steps(.05f), soon = Steps(.25f), on = Steps(.5f);
         Lean(0);
         int after = Steps(.5f);
+        // A thumb that slips to the side on its way down does not leave the column.
+        menu.Open(Menu.Page.Settings);
+        float column = menu.Row!.Area.Position.X;
+        void Slip(float x, float y) { Input.ParseInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.LeftX, AxisValue = x }); Lean(y); }
+        Slip(.1f, .8f);
+        Steps(.1f);
+        Slip(.75f, .7f);
+        Steps(.1f);
+        Check(menu.Row!.Area.Position.X == column, "a stick that is not quite straight stays in its column");
+        Slip(0, 0);
+        Steps(.1f);
         Check(first == 1 && soon == 0 && on is >= 3 and <= 6 && after == 0, $"the stick moves the cursor once, then again and again: {first}, {soon}, {on}, and {after} once it is let go");
         // The first step of the cross is a press like any other.
-        int from = menu.Cursor;
-        for (float t = 0; t < .9f; t += 1 / 60f) menu.Hold(JoyButton.DpadUp, false, 1 / 60f);
-        Check(from - menu.Cursor is >= 3 and <= 7, $"and so does the cross while it is held: {from - menu.Cursor}");
+        int gone = 0, stood = menu.Cursor;
+        for (float t = 0; t < .9f; t += 1 / 60f)
+        {
+            menu.Hold(JoyButton.DpadDown, false, 1 / 60f);
+            if (menu.Cursor != stood) (gone, stood) = (gone + 1, menu.Cursor);
+        }
+        Check(gone is >= 3 and <= 7, $"and so does the cross while it is held: {gone}");
         menu.Hold(JoyButton.Invalid, false, 0);
         Controls.Pretended = null;
         menu.Open(Menu.Page.Home);
@@ -202,11 +262,11 @@ internal sealed partial class Scenarios
             Choose();
             Check(chosen.Teams[side].Players[0].Keeper && menu.Notice.Contains("goalkeeper"), "a field player is not put in goal");
             Point("Formation");
-            if (pad) Pad(JoyButton.DpadRight); else Press(Key.Right);
+            Next(pad);
             Check(chosen.Teams[side].Shape != after.Shape && chosen.Teams[side].Official, $"another formation with {by}, with the same men");
             Point("Plan");
             var plan = chosen.Teams[side].Plan;
-            if (pad) Pad(JoyButton.DpadRight); else Press(Key.Right);
+            Next(pad);
             Check(chosen.Teams[side].Plan != plan, $"another plan with {by}");
             int rating = chosen.Teams[side].Rating;
             Point("Best eleven");
@@ -247,7 +307,7 @@ internal sealed partial class Scenarios
             var menu = Game.menu;
             void Go(string row) { for (int i = 0; i == 0 || menu.RowName != row; i++) menu.Hover(i); }
             void Choose(string row) { Go(row); if (pad) menu.Input(Key.None, JoyButton.A); else menu.Input(Key.Enter, JoyButton.Invalid); }
-            void Right(string row) { Go(row); if (pad) menu.Input(Key.None, JoyButton.DpadRight); else menu.Input(Key.Right, JoyButton.Invalid); }
+            void Right(string row) { Choose(row); if (pad) menu.Input(Key.None, JoyButton.DpadDown); else menu.Input(Key.Down, JoyButton.Invalid); if (pad) menu.Input(Key.None, JoyButton.A); else menu.Input(Key.Enter, JoyButton.Invalid); }
             while (m.State != Phase.Play || m.Tick < 700) Game.Step(new Command(), null);
             Game.Enter(Game.Stage.Paused);
             Choose("Team and tactics");
@@ -293,9 +353,11 @@ internal sealed partial class Scenarios
         Forget();
         Point("Crowd");
         kept.Crowd.Value = 10;
+        Pad(JoyButton.A);
         Pad(JoyButton.DpadRight);
-        Check(menu.RowName == "Crowd" && !Saved(), "a level at its limit saves nothing");
+        Check(menu.RowName == "Crowd" && menu.Picking && !Saved(), "a level at its limit saves nothing");
         Pad(JoyButton.DpadLeft);
+        Pad(JoyButton.A);
         Check(Mathf.IsEqualApprox(kept.Crowd.Share, .9f) && Saved(), "a changed level is saved");
         Point("Restore defaults");
         Pad(JoyButton.A);

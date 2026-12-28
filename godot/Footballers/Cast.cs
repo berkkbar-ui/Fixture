@@ -12,14 +12,17 @@ internal sealed class Cast
     private readonly Shade shade;
     public readonly Sight Sight;
     public readonly Touchline Line;
+    private readonly Spares spares;
 
     public Cast(Node3D parent)
     {
         shirts = new Shirts(parent);
         for (int i = 0; i < People.Length; i++) People[i] = new Athlete(parent, i);
         ball = GD.Load<PackedScene>("res://models/Ball.glb").Instantiate<Node3D>();
-        ((MeshInstance3D)ball.FindChildren("*", "MeshInstance3D", true, false)[0]).MaterialOverride = Shaders.Material("ball");
+        var leather = (MeshInstance3D)ball.FindChildren("*", "MeshInstance3D", true, false)[0];
+        leather.MaterialOverride = Shaders.Material("ball");
         parent.AddChild(ball);
+        spares = new Spares(parent, leather.Mesh, leather.MaterialOverride);
         // The team-mate a pass would go to.
         target = new(parent, Colors.White, .46f, .03f, .1f, .8f, false, 6);
         // Where a cross from a set piece comes down.
@@ -85,9 +88,10 @@ internal sealed class Cast
             People[i].Render(frame with { Position = frame.Position + slips[i] }, (float)(clock / 120), i < 22 ? marks[i] : 0, People);
         }
         Vector3 from = new(a.Ball.P.X, a.Ball.H, -a.Ball.P.Y), to = new(b.Ball.P.X, b.Ball.H, -b.Ball.P.Y);
-        ball.Position = (from.DistanceSquaredTo(to) < 25 ? from.Lerp(to, t) : to) + slips[People.Length];
+        ball.Position = (from.DistanceSquaredTo(to) < 1 ? from.Lerp(to, t) : to) + slips[People.Length];
         for (int keeper = 0; keeper <= 11; keeper += 11)
             if (a.Bodies[keeper].Holding && People[keeper].Held is Vector3 held) ball.Position = held;
+        spares.Show(a);
         var velocity = new Vector3(a.Ball.Velocity.X, 0, -a.Ball.Velocity.Y);
         // Rolling without slipping on the ground; in flight the ball keeps the spin it was struck with.
         var spin = a.Ball.H <= MathGame.R + .01f ? Vector3.Up.Cross(velocity) / MathGame.R

@@ -12,7 +12,8 @@ internal enum Tumble { Flat, Roll, Back }
 // Everything the rig needs to show one player at one tick. Soon is how fast he will go the same way 0.12 seconds later,
 // and Take is a number that stays the same for a whole action, to choose one of several clips with. Held counts the seconds a ball has been in his hands
 // and is below 0 without one; Caught says so a moment before. Brace points from his body to the opponent he leans on, as far as he does,
-// and Knock the way the last knock sent him. Cut is the time since he planted a foot to turn sharply, CutFoot which one and CutAt where on the pitch. Party is how the scorer celebrates, below 0 for everybody else. Ages are seconds since an event; negative ages lead up to it.
+// and Knock the way the last knock sent him. Cut is the time since he planted a foot to turn sharply, CutFoot which one and CutAt where on the pitch. Party is how the scorer celebrates, below 0 for everybody else. Stoop is how far
+// he is down on a ball that he picks up. Ages are seconds since an event; negative ages lead up to it.
 internal readonly record struct BodyFrame(Vector3 Position, float Heading, float Speed, float Course, float Soon,
     float Stride, float Lean, float Pitch, float Shield, Vector3 Brace, Vector3 Knock, bool Carry, bool Alert,
     Touch Contact, Kick Kick, float Age, float Duration, float Power, Style Style, int Foot, Vector3 Target,
@@ -21,7 +22,7 @@ internal readonly record struct BodyFrame(Vector3 Position, float Heading, float
     int TouchFoot, float Tap, int TouchKind, Vector3 Dribble, Trick Skill, float SkillAge,
     float Due, int DueFoot, int DueKind, Vector3 Meet,
     int Take, Tumble Way,
-    Gesture Gesture, bool Hidden, int Party = -1, float Cut = 9, int CutFoot = 0, Vector3 CutAt = default)
+    Gesture Gesture, bool Hidden, int Party = -1, float Cut = 9, int CutFoot = 0, Vector3 CutAt = default, float Stoop = 0)
 {
     public bool Holding => Held >= 0;
 
@@ -61,6 +62,7 @@ internal readonly record struct BodyFrame(Vector3 Position, float Heading, float
             Held = a.Held < 0 ? a.Held : a.Held + dt,
             Tap = a.Tap + dt,
             Due = a.Due > 9 ? a.Due : Math.Max(0, a.Due - dt),
+            Stoop = Mathf.Lerp(a.Stoop, b.Stoop, t),
             Grip = Mathf.Lerp(a.Grip, b.Grip, t)
         };
     }
@@ -130,10 +132,12 @@ internal sealed partial class Athlete
             foot = Math.Clamp(e.Foot, 0, 1);
             contact = World(e.Ball, e.BallHeight);
         }
-        float grip = p.Keeper ? p.Holding ? 1 : 1 - Ease(.015f, .17f, (match.Tick - p.SaveTick) / 120f) : 0;
-        int hands = p.Holding ? 3 : p.SaveHands;
-        float held = !p.Holding ? -1 : p.Keeper ? (match.Tick - p.HoldTick) / 120f : 9;
-        var target = grip > 0 ? held > Hug || p.HoldTick > p.SaveTick ? World(match.Ball.P, match.Ball.H) : new Vector3(p.SaveX, p.SaveH, -p.SaveY) : contact;
+        float stoop = match.Stoop(p);
+        float grip = p.Holding ? 1 : p.Keeper ? 1 - Ease(.015f, .17f, (match.Tick - p.SaveTick) / 120f) : Ease(.3f, 1, stoop);
+        int hands = p.Holding || stoop > 0 ? 3 : p.SaveHands;
+        float held = !p.Holding ? -1 : (match.Tick - p.HoldTick) / 120f;
+        var ball = match.Seen;
+        var target = grip > 0 ? !p.Keeper || held > Hug || p.HoldTick > p.SaveTick ? World(ball.P, ball.H) : new Vector3(p.SaveX, p.SaveH, -p.SaveY) : contact;
         // A thrown ball is held in both hands until it leaves them, and they part from the place where it did.
         if (action == Touch.Control && kick == Kick.Throw)
         {
@@ -151,12 +155,12 @@ internal sealed partial class Athlete
         // Lean is the simulation's smoothed acceleration, 0.016 per m/s². Balance needs its tangent to match a/g; runners show about two thirds.
         const float g = .016f * 9.81f;
         float across = (p.Lean.X * face.Y - p.Lean.Y * face.X) / g, along = (p.Lean.X * face.X + p.Lean.Y * face.Y) / g;
-        var toBall = match.Ball.P - p.P;
+        var toBall = ball.P - p.P;
         float far = toBall.Length(), gaze = 0, nod = 0;
         if (far > .3f)
         {
             gaze = Mathf.Clamp(Mathf.Atan2(face.X * toBall.Y - face.Y * toBall.X, face.X * toBall.X + face.Y * toBall.Y), -1.15f, 1.15f);
-            nod = Mathf.Atan2(match.Ball.H - 1.65f, far);
+            nod = Mathf.Atan2(ball.H - 1.65f, far);
         }
         // A dribbler glances between the ball and the pitch ahead.
         bool dribbling = p.Id == match.Carrier && match.State == Phase.Play && !match.Placed;
@@ -178,7 +182,7 @@ internal sealed partial class Athlete
             gaze, nod, cheer, gloom, (match.Tick - p.FallTick) / 120f, (match.Tick - p.StumbleTick) / 120f,
             p.TouchFoot, (match.Tick - p.TouchTick) / 120f, p.TouchKind, touchPoint, match.Tick - p.TrickTick < 130 ? p.Trick : Trick.None, (match.Tick - p.TrickTick) / 120f, 99, 0, 0, default,
             (actionTick & 0xffff) * 5 + p.Id, tumble,
-            rest, p.SentOff && match.State != Phase.Stopped, party, (match.Tick - cutTick) / 120f, cutFoot, cutAt);
+            rest, p.SentOff && match.State != Phase.Stopped, party, (match.Tick - cutTick) / 120f, cutFoot, cutAt, stoop);
     }
 
     // The latest strike, tackle, dive or touch, which the pose plays out over the following ticks.

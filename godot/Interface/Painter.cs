@@ -187,6 +187,16 @@ internal sealed partial class Painter
     }
 
     // The sign for yes.
+    // The sign beside a value that can be opened: one way up, one way down.
+    public void Choices(float x, float y, float size, Color color)
+    {
+        for (int way = -1; way < 2; way += 2)
+        {
+            Line(x - size * .7f, y + way * size * .45f, x, y + way * size * 1.15f, color, size * .34f);
+            Line(x + size * .7f, y + way * size * .45f, x, y + way * size * 1.15f, color, size * .34f);
+        }
+    }
+
     public void Tick(float x, float y, float size, Color color)
     {
         Line(x - size, y, x - size * .3f, y + size * .7f, color, size * .45f);
@@ -198,23 +208,99 @@ internal sealed partial class Painter
     public void Arc(float x, float y, float radius, float from, float to, Color color, float width) =>
         Board.DrawArc(new(x, y), radius, from, to, Math.Max(32, (int)(radius / 2)), color, width, true);
 
-    // A button as it looks on what the player holds, an outline with its name, and the sign between two of them. Returns how wide it is.
+    // A button as it looks on what the player holds, or the sign between two of them. ink: white where it stands on a dark page. Returns how wide it is.
     private const int Said = 18;
+    private static readonly Color Cap = new("2c2c30");
     public float Key(string part, float x, float y, Color? ink = null)
     {
-        float w = KeyWidth(part);
-        if (part is "+" or "/")
+        float w = KeyWidth(part), middle = x + w / 2;
+        var color = ink ?? Palette.Ink;
+        if (part is "+" or "/" or ",")
         {
-            Text(part, x, y + 6, 16, ink ?? Palette.Quiet, w);
+            if (part != ",") Text(part, x, y + 6, 16, color, w);
             return w;
         }
-        bool round = part.Length == 1 && Prompts.Round(part);
-        Surface(new(x, y - 14, w, 28), round ? 14 : Small, default, 0, ink ?? Palette.Quiet, 2);
-        Text(part, x, y + 6, 16, round ? Prompts.Face(part) : ink ?? Palette.Ink, w, Name);
+        bool dark = color.Luminance > .5f;
+        if (part.Length == 1 && Prompts.Round(part))
+        {
+            Dot(middle, y, 15, Cap);
+            if (dark) Board.DrawArc(new(middle, y), 15, 0, Mathf.Tau, 32, new(1, 1, 1, .3f), 1.5f, true);
+            if (Prompts.Signs) Sign(part, middle, y, Prompts.Face(part));
+            else Text(part, x, y + 6, 17, Prompts.Face(part), w, Name);
+            return w;
+        }
+        if (part.Length > 2 && part[1] == ' ')
+        {
+            int way = part[2] switch { 'u' => 0, 'l' => 1, 'd' => 2, _ => 3 };
+            if (part[0] == 'D') Cross(middle, y, way, color, dark);
+            else { Stick(part[..1], middle, y, color, dark); Flag(middle, y, way, 19, 5, color); }
+            return w;
+        }
+        if (part is "L" or "R") Stick(part, middle, y, color, dark);
+        else if (part == "D") Cross(middle, y, -1, color, dark);
+        else
+        {
+            Surface(new(x, y - 14, w, 28), Small, dark ? new(1, 1, 1, .2f) : Palette.Rail);
+            Text(Prompts.Word(part), x, y + 6, 16, dark ? Palette.White : Palette.Ink, w, Name);
+        }
         return w;
     }
 
-    private static float KeyWidth(string part) => part is "+" or "/" ? 14 : part.Length == 1 && Prompts.Round(part) ? 28 : Math.Max(28, Width(part, 16, Name) + 18);
+    public static float KeyWidth(string part) => part switch
+    {
+        "+" or "/" => 14,
+        "," => 2,
+        _ when part.Length == 1 && (Prompts.Round(part) || part is "L" or "R" or "D") => 30,
+        _ when part.Length > 2 && part[1] == ' ' => part[0] == 'D' ? 30 : 46,
+        _ => Math.Max(30, Width(Prompts.Word(part), 16, Name) + 18)
+    };
+
+    // The four signs of a PlayStation.
+    private void Sign(string part, float x, float y, Color color)
+    {
+        const float r = 6.5f, line = 2.2f;
+        switch (part)
+        {
+            case "A": Line(x - r * .8f, y - r * .8f, x + r * .8f, y + r * .8f, color, line); Line(x - r * .8f, y + r * .8f, x + r * .8f, y - r * .8f, color, line); break;
+            case "B": Board.DrawArc(new(x, y), r, 0, Mathf.Tau, 28, color, line, true); break;
+            case "X": Board.DrawRect(new(x - r * .85f, y - r * .85f, r * 1.7f, r * 1.7f), color, false, line, true); break;
+            default: Board.DrawPolyline([new(x, y - r), new(x + r, y + r * .7f), new(x - r, y + r * .7f), new(x, y - r)], color, line, true); break;
+        }
+    }
+
+    // A stick from above, and an arrowhead beside it where it is to be pushed.
+    private void Stick(string side, float x, float y, Color color, bool dark)
+    {
+        Dot(x, y, 14, dark ? new(1, 1, 1, .2f) : Palette.Rail);
+        Board.DrawArc(new(x, y), 14, 0, Mathf.Tau, 32, color, 1.5f, true);
+        Text(side, x - 14, y + 5, 14, dark ? Palette.White : Palette.Ink, 28, Name);
+    }
+
+    private void Flag(float x, float y, int way, float far, float size, Color color)
+    {
+        var to = way switch { 0 => Vector2.Up, 1 => Vector2.Left, 2 => Vector2.Down, _ => Vector2.Right };
+        var (tip, side) = (new Vector2(x, y) + to * (far + size), to.Orthogonal());
+        Three(tip, tip - to * size * 1.4f + side * size, tip - to * size * 1.4f - side * size, color);
+    }
+
+    // A D-pad, with the way that is meant filled in.
+    private void Cross(float x, float y, int way, Color color, bool dark)
+    {
+        const float arm = 14, half = 5;
+        var rest = dark ? new Color(1, 1, 1, .32f) : new Color(.72f, .72f, .75f);
+        Box(x - half, y - arm, 2 * half, 2 * arm, rest, 2.5f);
+        Box(x - arm, y - half, 2 * arm, 2 * half, rest, 2.5f);
+        if (way < 0) return;
+        var to = way switch { 0 => Vector2.Up, 1 => Vector2.Left, 2 => Vector2.Down, _ => Vector2.Right };
+        var at = new Vector2(x, y) + to * (arm - half + .5f);
+        Box(at.X - half, at.Y - half, 2 * half, 2 * half, color, 2.5f);
+    }
+
+    private void Three(Vector2 a, Vector2 b, Vector2 c, Color color)
+    {
+        (triangle[0], triangle[1], triangle[2]) = (a, b, c);
+        Board.DrawColoredPolygon(triangle, color);
+    }
 
     // The button and what it does, left to right from x with the middle at y. Returns where it ends.
     public float Hint(string button, string what, float x, float y, Color? ink = null)

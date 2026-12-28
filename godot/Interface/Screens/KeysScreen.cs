@@ -1,26 +1,43 @@
 using Godot;
 
-// The keys of both players beside the buttons of a gamepad. Only the keys can be changed.
+// Everything a button does, one part of the game after another, as it is called on what the player holds. The keys of a keyboard can be changed.
 internal sealed class KeysScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = (Right - Left - Gap) / 2, High = 52, From = Top + 66;
-    private static readonly string[] OnPad = ["A", "B", "X", "Y", "LB", "RB", "RT", "LT",
-        "Left stick", "Left stick", "Left stick", "Left stick", "Right stick", "Right stick", "Right stick", "Right stick", "D-pad", "D-pad", "D-pad", "D-pad"];
-    private int side;
+    private const float Aside = 296, From = Left + Aside + Gap, Wide = (Right - From - 2 * Inner) / 2, High = 52, Inner = 12, Line = 49;
+    private const string Keyboard = "Keyboard";
+    private static readonly int Parts = Guide.Sections.Length;
+    // Which part is shown, the keyboard after all others, and whose keys.
+    private int part, side;
     // Whether the row under the cursor waits for a key.
     public bool Listening { get; private set; }
+    public override bool Carded(Row row) => row.Area.Position.X >= From;
 
-    public override void Opened() => (side, Listening) = (0, false);
+    public override void Opened() => (part, side, Listening) = (0, 0, false);
+    private int Binding => Menu.Cursor - Parts - 2;
 
     public override void Build()
     {
-        Choice(Left, Top, Right - Left, 50, "Keys of", () => $"Player {side + 1}", _ => side = 1 - side);
+        for (int i = 0; i <= Parts; i++)
+        {
+            int to = i;
+            Button(Left, Top + i * High, Aside, High, i < Parts ? Guide.Sections[i].Name : Keyboard, () => { if (to == Parts) Menu.Point("Keys of"); });
+        }
+        if (part < Parts) return;
+        Choice(From + Inner, Top + Inner, 2 * Wide, High, "Keys of", new(2, i => $"Player {i + 1}", () => side, i => side = i));
         for (int i = 0; i < Settings.ButtonNames.Length; i++)
         {
             int button = i;
-            Rows.Add(new(new(i < 10 ? Left : Right - Wide, From + i % 10 * High, Wide, High), Settings.ButtonNames[i], Look.Line, () => { Listening = true; Menu.Say(""); },
-                Value: () => Listening && Menu.Cursor == button + 1 ? "press a key" : Prompts.Name(Menu.Settings.Side(side).Bindings[button])));
+            Rows.Add(new(new(From + Inner + i / 10 * Wide, Top + Inner + High + 12 + i % 10 * High, Wide, High), Settings.ButtonNames[i], Look.Line, () => { Listening = true; Menu.Say(""); },
+                Value: () => Listening && Binding == button ? "press a key" : Prompts.Name(Menu.Settings.Side(side).Bindings[button])));
         }
+    }
+
+    // The part follows the cursor down the list.
+    public override void Moved()
+    {
+        if (Menu.Cursor > Parts || Menu.Cursor == part) return;
+        part = Menu.Cursor;
+        Menu.Renew(Menu.RowName);
     }
 
     public override bool Take(Key key, JoyButton pad)
@@ -29,7 +46,7 @@ internal sealed class KeysScreen(Menu menu) : Screen(menu)
         if (key == Key.Escape || pad == JoyButton.B) Listening = false;
         else if (key != Key.None)
         {
-            string? taken = Menu.Settings.Bind(side, Menu.Cursor - 1, key);
+            string? taken = Menu.Settings.Bind(side, Binding, key);
             Menu.Say(taken == null ? "" : $"{Prompts.Name(key)} is used by {taken}");
             if (taken != null) return true;
             Listening = false;
@@ -38,15 +55,31 @@ internal sealed class KeysScreen(Menu menu) : Screen(menu)
         return true;
     }
 
+    // From the keys back to the list of the parts.
+    public override bool Back()
+    {
+        if (Menu.Cursor <= Parts) return false;
+        Menu.Point(Keyboard);
+        return true;
+    }
+
+    public override void Behind() => Card(From, Top, Right - From, Bottom - Top);
+
     public override void Over()
     {
-        for (int i = 0; i < OnPad.Length; i++)
+        if (part == Parts)
         {
-            var area = Rows[i + 1].Area;
-            Paint.Text(OnPad[i], area.Position.X + 330, area.GetCenter().Y + 6, 17, Palette.Quiet, 150);
+            float y = Bottom - 26;
+            if (Menu.Notice != "") Paint.Text(Menu.Notice, From + Inner, y, 19, Palette.Amber, 2 * Wide);
+            else if (Listening) Paint.Text("Press the new key, or Escape to keep the old one", From + Inner, y, 19, Palette.Ink, 2 * Wide);
+            return;
         }
-        const float y = Bottom - 48;
-        if (Menu.Notice != "") Tell(Menu.Notice, y);
-        else Paint.Text(Listening ? "Press the new key, or Escape to keep the old one" : "In the middle: the same button on a gamepad", Left, y + 31, 19, Listening ? Palette.White : Palette.Soft, Right - Left);
+        var rows = Guide.Sections[part].Rows;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            float x = From + 36, y = Top + 34 + (i + .5f) * Line;
+            foreach (string piece in Prompts.Parts(Prompts.Pad ? rows[i].Key : Prompts.OnKeys(rows[i].Key, Menu.Settings.Side(0)))) x += Paint.Key(piece, x, y) + 4;
+            Paint.Text(rows[i].What, From + 260, y + 7, 21, Palette.Ink);
+        }
     }
 }

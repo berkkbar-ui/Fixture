@@ -13,7 +13,7 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
             float x = Column(g), y = Line(g) + Head;
             foreach (var setting in settings.Groups[g].Settings)
             {
-                Choice(x, y, Wide, High, setting.Name, () => setting.Text, by => Change(() => setting.Turn(by)), Look.Line, setting.Help, setting.Level ? () => setting.Share : null);
+                Choice(x, y, Wide, High, setting.Name, new(setting.Count, setting.Named, () => setting.Value, i => Change(() => setting.Value = i), setting.Level), Look.Line, setting.Help);
                 y += High;
             }
             if (g < settings.Groups.Length - 1) continue;

@@ -161,7 +161,7 @@ internal sealed partial class Hud
     // The quick tactics on offer, laid out like the D-pad, or else the latest order.
     // For so many seconds an order is confirmed.
     private const float Said = 2.6f;
-    private static readonly string[] Way = [Icon.Up, Icon.Left, Icon.Down, Icon.Right];
+    private static readonly string[] Ways = ["D up", "D left", "D down", "D right"];
     private void Tactics(int t)
     {
         const float wide = 320;
@@ -169,19 +169,23 @@ internal sealed partial class Hud
         if (controls[t].Offer is Call[] offer)
         {
             const float y = 626, h = 164;
+            if (offer.Length == 0) { Bench(t); return; }
             paint.Box(x, y, wide, h, Palette.Panel, Painter.Round);
             for (int i = 0; i < 4; i++)
             {
-                // Up, left, down, right, each with its key. What is in force stands white on grass.
+                // Up, left, down, right, each with its key. What is in force stands white on grass. How bold the team is stands between the two ways to change it.
                 float left = i switch { 1 => x, 3 => x + 160, _ => x + 80 }, line = y + (i switch { 0 => 28, 2 => 128, _ => 78 });
+                if (offer[i] == Call.None)
+                {
+                    if (i == 0) paint.Text(Mentalities[match.Mentality(t) + Match.Boldest], x, line + 8, 18, Palette.Ink, wide, Painter.Name);
+                    continue;
+                }
                 bool on = match.InForce(t, offer[i]);
-                string key = Prompts.Name(controls[t].Bindings[(int)Button.TacticUp + i]);
-                float cap = Math.Max(24, Painter.Width(key, 14, Painter.Figures) + 12), word = Painter.Width(Name(offer[i]), 15) + 16;
-                paint.Box(left + 80 - cap / 2, line - 17, cap, 22, Palette.Rail, 5);
-                if (controls[t].Gamepad) paint.Icon(Way[i], left + 80, line - 6, 17, Palette.Ink);
-                else paint.Text(key, left + 80 - cap / 2, line - 1, 14, Palette.Ink, cap, Painter.Figures);
-                if (on) paint.Box(left + 80 - word / 2, line + 8, word, 23, Palette.Grass, Painter.Pill);
-                paint.Text(Name(offer[i]), left, line + 25, 15, on ? Palette.White : Palette.Ink, 160);
+                float word = Painter.Width(Name(offer[i]), 15) + 16;
+                string way = Prompts.Of(Ways[i], controls[t]);
+                paint.Key(way, left + 80 - Painter.KeyWidth(way) / 2, line - 6, Palette.Ink);
+                if (on) paint.Box(left + 80 - word / 2, line + 12, word, 23, Palette.Grass, Painter.Pill);
+                paint.Text(Name(offer[i]), left, line + 29, 15, on ? Palette.White : Palette.Ink, 160);
             }
             return;
         }
@@ -205,22 +209,23 @@ internal sealed partial class Hud
             // An order that was just given stands in the same place, and so do the tactics on offer.
             if (controls[t].Offer != null || tape.Now - told[t].At < Said * 120) continue;
             if (!fixture.Ours(t) || !match.Halted || match.Fresher(t) is not (>= 0 and var id, var bench)) continue;
-            string text = $"{fixture.Named(t, match.Lineup(t).Bench[bench].Number)} for {fixture.Player(id)}", key = Prompts.Of("RT+A", controls[t]);
-            float w = Painter.HintWidth(key, text) + 36, x = t == 0 ? Rim : Edge - w;
-            paint.Box(x, 768, w, 42, Palette.Panel, Painter.Pill);
-            paint.Hint(key, text, x + 16, 789, Palette.Ink);
+            Change(t, id, bench, "RT+A");
         }
     }
 
-    private static readonly (string Key, string What)[]
-        AtGoal = [("L", "Aim"), ("R", "Run-up"), ("B", "Curl"), ("LB+B", "Drive"), ("X", "Cross"), ("A", "Pass")],
-        IntoBox = [("L", "Aim"), ("X", "Cross"), ("A", "Short"), ("LT", "Call a man short"), ("LB", "Take over a man")],
-        InWall = [("Y", "Jump"), ("LT / RT", "Move across"), ("RB", "Creep forward"), ("A", "Charge")],
-        FromSpot = [("R", "Run-up"), ("L up", "Start"), ("L", "Aim"), ("B", "Height and power"), ("LT / RT", "Slow / fast")],
-        OnLine = [("L", "Move"), ("R", "Dive")],
-        ByLine = [("L", "Walk, aim"), ("A", "Short"), ("X", "Long"), ("LB", "Take over a man")],
-        WithBall = [("L", "Move"), ("A", "Pass"), ("B", "Shoot"), ("X", "Lob, cross"), ("Y", "Through ball"), ("RT", "Sprint")],
-        Without = [("L", "Move"), ("LB", "Change player"), ("A", "Contain"), ("B", "Tackle"), ("X", "Slide tackle"), ("RT", "Sprint")];
+    // The substitute that the D-pad has just offered. The same way once more brings him on.
+    private void Bench(int t)
+    {
+        if (match.Fresher(t) is (>= 0 and var id, var bench)) Change(t, id, bench, "D down");
+    }
+
+    private void Change(int t, int id, int bench, string button)
+    {
+        string text = $"{fixture.Named(t, match.Lineup(t).Bench[bench].Number)} for {fixture.Player(id)}", key = Prompts.Of(button, controls[t]);
+        float w = Painter.HintWidth(key, text) + 36, x = t == 0 ? Rim : Edge - w;
+        paint.Box(x, 768, w, 42, Palette.Panel, Painter.Pill);
+        paint.Hint(key, text, x + 16, 789, Palette.Ink);
+    }
 
     // What the buttons do while the ball is dead, for whoever has a say in it, and before the first kick of a match the ones that matter most.
     private void DeadBall()
@@ -229,11 +234,11 @@ internal sealed partial class Hud
         bool ours = fixture.Ours(side);
         var keys = match.State switch
         {
-            _ when match is { Period: 0, Clock: 0 } => ours ? WithBall : Without,
-            Phase.Penalty or Phase.Shootout => ours ? FromSpot : OnLine,
-            Phase.Throw => ours ? ByLine : null,
+            _ when match is { Period: 0, Clock: 0 } => ours ? Guide.WithBall : Guide.Without,
+            Phase.Penalty or Phase.Shootout => ours ? Guide.FromSpot : Guide.OnLine,
+            Phase.Throw => ours ? Guide.ByLine : null,
             Phase.Corner or Phase.FreeKick => Free(),
-            Phase.Play when match.Placed => match.Throwing ? ours ? ByLine : null : Free(),
+            Phase.Play when match.Placed => match.Throwing ? ours ? Guide.ByLine : null : Free(),
             _ => null
         };
         if (keys == null) return;
@@ -245,7 +250,7 @@ internal sealed partial class Hud
         paint.Box(Edge - w - 32, y, w + 32, keys.Length * line + 20, Palette.Panel, Painter.Round);
         for (int i = 0; i < keys.Length; i++) paint.Hint(Prompts.Of(keys[i].Key, who), keys[i].What, Edge - w - 16, y + 10 + (i + .5f) * line, Palette.Ink);
 
-        (string Key, string What)[]? Free() => match.Shooting ? ours ? AtGoal : InWall : match.Crossing && ours ? IntoBox : null;
+        (string Key, string What)[]? Free() => match.Shooting ? ours ? Guide.AtGoal : Guide.InWall : match.Crossing && ours ? Guide.IntoBox : null;
     }
 
     private void Skip()

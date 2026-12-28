@@ -48,18 +48,18 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
             Rows.Add(new(new(Pitch.Position.X + i * Pitch.Size.X / bench, Seats, Pitch.Size.X / bench, Bottom - Seats), $"Bench {man + 1}", Look.Bare, () => Pick(11 + man)));
         }
         float y = Top;
-        void Next(string name, Func<string> value, Action<int> turn)
+        void Next(string name, int count, Func<int, string> names, Func<int> now, Action<int> set)
         {
-            Choice(Left, y, Side0, Line, name, value, by => { picked = -1; turn(by); });
+            Choice(Left, y, Side0, Line, name, new(count, names, now, i => { picked = -1; set(i); }));
             y += Line;
         }
         // Before a match against a friend there is only the player's own team.
-        if (Menu.Within ? Menu.Playing!.TwoPlayers : !Menu.Online.Busy) Next("Team", () => Kit.Club(Side).Name, _ => { Side = 1 - Side; Take(); Menu.Renew("Team"); });
-        Next("Formation", () => Fixture.Shapes[(int)team.Shape], by => { team.Reform((Shape)Turned((int)team.Shape, by, Fixture.Shapes.Length)); Menu.Renew("Formation"); });
-        Next("Plan", () => Hud.Name(team.Plan), by => team.Replan(Eleven.Plans[Turned(Array.IndexOf(Eleven.Plans, team.Plan), by, Eleven.Plans.Length)]));
+        if (Menu.Within ? Menu.Playing!.TwoPlayers : !Menu.Online.Busy) Next("Team", 2, i => Kit.Club(i).Name, () => Side, i => { Side = i; Take(); Menu.Renew("Team"); });
+        Next("Formation", Fixture.Shapes.Length, i => Fixture.Shapes[i], () => (int)team.Shape, i => { team.Reform((Shape)i); Menu.Renew("Formation"); });
+        Next("Plan", Eleven.Plans.Length, i => Hud.Name(Eleven.Plans[i]), () => Array.IndexOf(Eleven.Plans, team.Plan), i => team.Replan(Eleven.Plans[i]));
         if (Live != null)
         {
-            Next("Mentality", () => Hud.Mentalities[Live.Mentality + Match.Boldest], by => Live.Bolder(by));
+            Next("Mentality", Hud.Mentalities.Length, i => Hud.Mentalities[i], () => Live.Mentality + Match.Boldest, i => Live.Bolder(i - Match.Boldest - Live.Mentality));
             if (Live.Fresher is var (tired, fresh))
             {
                 Button(Left, y, Side0, Line, "Bring on fresh legs", () =>

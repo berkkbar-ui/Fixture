@@ -16,21 +16,18 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
     {
         var fixture = menu.Fixture;
         string Name(string what) => prefix == "" ? char.ToUpperInvariant(what[0]) + what[1..] : $"{prefix} {what}";
-        rows.Add(club = new(new(x + Inner, From, Wide, Block), Name("club"), Look.Bare, null, d =>
+        rows.Add(club = new(new(x + Inner, From, Wide, Block), Name("club"), Look.Bare, null, new(Club.All.Length, i => Club.All[i].Name, () => fixture.Teams[mine].Club, i =>
         {
-            int next = fixture.Teams[mine].Club;
-            // Two teams at one machine are two clubs. Friends online may both play for the same one.
-            do next = (next + d + Club.All.Length) % Club.All.Length;
-            while (prefix != "" && next == fixture.Teams[1 - mine].Club);
-            fixture.Send(mine, fixture.Known(next));
+            // Two teams at one machine are two clubs, so whoever takes the other one's gives him his own. Friends online may both play for the same one.
+            if (prefix != "" && i == fixture.Teams[1 - mine].Club) fixture.Send(1 - mine, fixture.Teams[mine]);
+            fixture.Send(mine, fixture.Known(i));
             menu.Changed();
-        }, () => ""));
-        rows.Add(new(new(x + Inner, Low - Line, Wide, Line), Name("formation"), Look.Line, null, d =>
+        })));
+        rows.Add(new(new(x + Inner, Low - Line, Wide, Line), Name("formation"), Look.Line, null, new(Fixture.Shapes.Length, i => Fixture.Shapes[i], () => (int)fixture.Teams[mine].Shape, i =>
         {
-            var now = fixture.Teams[mine];
-            fixture.Send(mine, now.In((Shape)(((int)now.Shape + d + Fixture.Shapes.Length) % Fixture.Shapes.Length)));
+            fixture.Send(mine, fixture.Teams[mine].In((Shape)i));
             menu.Changed();
-        }, () => Fixture.Shapes[(int)fixture.Teams[mine].Shape]));
+        })));
         rows.Add(new(new(x + Inner, Low, Wide, Line), Name("team"), Look.Button, () => menu.Squad(mine)));
     }
 
@@ -53,7 +50,7 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         float middle = x + Width / 2;
         bool on = free && menu.On(club);
         if (on) paint.Surface(new(x + Inner, From, Wide, Block), Painter.Corner, Palette.Inlay);
-        for (int way = -1; free && way < 2; way += 2) paint.Arrow(middle + way * 150, From + 88, way, on ? 13 : 10, on ? Palette.Ink : Palette.Quiet);
+        if (free) paint.Choices(x + Width - Inner - 24, From + 26, 8, on ? Palette.Ink : Palette.Quiet);
         paint.Crest(wears, middle, From + 88, 1.16f);
         paint.Text(wears.Name, x, From + 202, 38, Palette.Ink, Width, Painter.Name);
         const float star = 11;

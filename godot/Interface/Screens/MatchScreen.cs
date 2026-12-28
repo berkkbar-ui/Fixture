@@ -20,14 +20,17 @@ internal sealed class MatchScreen(Menu menu) : Screen(menu)
 
     public override void Build()
     {
-        Choice(Left, Band, Small, High, "Opponent", () => Fixture.TwoPlayers ? "Player 2" : "Computer", _ => { Fixture.TwoPlayers = !Fixture.TwoPlayers; Menu.Changed(); }, Look.Tile);
-        Choice(Left + Small + Gap, Band, Small, High, "Difficulty", () => Fixture.Levels[Fixture.Level], d => { Fixture.Level = Turned(Fixture.Level, d, Fixture.Levels.Length); Menu.Changed(); }, Look.Tile);
+        Tile(Left, "Opponent", 2, i => i > 0 ? "Player 2" : "Computer", () => Fixture.TwoPlayers ? 1 : 0, i => Fixture.TwoPlayers = i > 0);
+        Tile(Left + Small + Gap, "Difficulty", Fixture.Levels.Length, i => Fixture.Levels[i], () => Fixture.Level, i => Fixture.Level = i);
         Button(Left + 2 * (Small + Gap), Band + 8, 376, High - 16, "Kick off", () => Menu.Start(), true);
-        Choice(Right - 2 * Small - Gap, Band, Small, High, "Half length", () => $"{Fixture.HalfMinutes[Fixture.Half]} min", d => { Fixture.Half = Turned(Fixture.Half, d, Fixture.HalfMinutes.Length); Menu.Changed(); }, Look.Tile);
-        Choice(Right - Small, Band, Small, High, "Kick-off time", () => Stadium.HourNames[Fixture.Hour], d => { Fixture.Hour = Turned(Fixture.Hour, d, Stadium.HourNames.Length); Menu.Changed(); }, Look.Tile);
+        Tile(Right - 2 * Small - Gap, "Half length", Fixture.HalfMinutes.Length, i => $"{Fixture.HalfMinutes[i]} min", () => Fixture.Half, i => Fixture.Half = i);
+        Tile(Right - Small, "Kick-off time", Stadium.HourNames.Length, i => Stadium.HourNames[i], () => Fixture.Hour, i => Fixture.Hour = i);
         home.Build(Rows);
         away.Build(Rows);
     }
+
+    private void Tile(float x, string name, int count, System.Func<int, string> names, System.Func<int> now, System.Action<int> set) =>
+        Choice(x, Band, Small, High, name, new(count, names, now, i => { set(i); Menu.Changed(); }), Look.Tile);
 
     public override void Behind()
     {

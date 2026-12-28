@@ -222,7 +222,7 @@ public partial class Game : Node3D
         foreach (var side in pads) side.Tap(key, pad, e.Device, playing.TwoPlayers);
         if (key == Key.F11 || key == Key.Enter && e is InputEventKey { AltPressed: true })
         {
-            settings.Full.Turn(1);
+            settings.Full.On = !settings.Full.On;
             settings.Save();
             Apply();
             return;

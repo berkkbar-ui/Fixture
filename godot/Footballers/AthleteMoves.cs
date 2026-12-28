@@ -91,6 +91,8 @@ internal sealed partial class Athlete
             Hold.Sample(0, layer);
             pose.BlendUpper(layer, Ease(.05f, .3f, p.Grip), true);
         }
+        // Down on bent knees to a ball that lies there, and up with it. The clip begins with his hands at it.
+        if (p.Stoop > 0) Play(Gather, .22f * (1 - p.Stoop), id % 2 == 0, Ease(0, .7f, p.Stoop), .6f, Ease(2.5f, 5, p.Speed));
         if (p.Skill != Trick.None) PlaySkill(p);
         else if (p.Contact != Touch.Chest)
         {

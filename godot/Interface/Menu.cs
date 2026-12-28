@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 // The menus: the name of the page at the top and the pages beside it, the page itself, and at the bottom what the buttons do. Pages are in Screens.
-// Here the cursor moves between their rows, and one page leads to another and back.
-internal sealed class Menu
+// Here the cursor moves between their rows, and one page leads to another and back. A direction only ever moves the cursor. A value is opened first (see MenuPick).
+internal sealed partial class Menu
 {
     public enum Page { None, Home, Setup, Online, Room, Squad, Settings, Keys, Credits, Pause, Result, Ask }
 
@@ -74,6 +74,8 @@ internal sealed class Menu
     public string RowName => Row?.Name ?? "";
     public int Rows => Screen.Rows.Count;
     public bool On(Row row) => Row == row;
+    // Everything that the page says now, for the tests.
+    public string Values => string.Join("\n", Screen.Rows.Select(r => $"{r.Name}: {r.Says}"));
     public bool Listening => Now == Page.Keys && Of<KeysScreen>(Page.Keys).Listening;
     public bool Typing => Now == Page.Online && Of<OnlineScreen>(Page.Online).Typing;
     // The page that is looked at, also while a question stands in front of it.
@@ -146,6 +148,7 @@ internal sealed class Menu
     private void Show(Page page)
     {
         Now = page;
+        Picking = false;
         Notice = "";
         Paint.Board.Visible = page != Page.None;
         frost.Visible &= page != Page.None;
@@ -159,6 +162,7 @@ internal sealed class Menu
     // The rows of the page anew, with the cursor on its first one, or on the one of this name if there still is one.
     public void Renew(string name = "")
     {
+        Picking = false;
         Screen.Rows.Clear();
         Screen.Build();
         int same = Screen.Rows.FindIndex(r => r.Name == name);
@@ -171,8 +175,9 @@ internal sealed class Menu
 
     public void Hover(int row)
     {
-        if (Cursor == row) return;
+        if (Cursor == row || row < 0) return;
         Cursor = row;
+        Screen.Moved();
         Paint.Board.QueueRedraw();
     }
 
@@ -200,10 +205,10 @@ internal sealed class Menu
 
     // A direction that is held, on the stick or the cross of a gamepad, moves the cursor again and again. In seconds, tuned by feel: what passes before
     // it does so for the first time, and between two times. The first step with the cross comes as a press of its own.
-    private const float First = .38f, Again = .1f;
+    private const float First = .42f, Again = .12f;
     private JoyButton held = JoyButton.Invalid;
     private float wait;
-    public bool Held => held != JoyButton.Invalid;
+    public JoyButton Held => held;
     public void Hold(JoyButton way, bool stick, float dt)
     {
         if (Now == Page.None) way = JoyButton.Invalid;
@@ -229,12 +234,13 @@ internal sealed class Menu
         if (key != Key.None || pad != JoyButton.Invalid) Prompts.Pad = pad != JoyButton.Invalid;
         Refresh();
         Paint.Board.QueueRedraw();
+        if (Picking) return Choosing(key, pad);
         if (Screen.Take(key, pad)) return true;
         if (Beside && (key == Key.Tab || pad is JoyButton.LeftShoulder or JoyButton.RightShoulder)) Slide(pad == JoyButton.LeftShoulder ? -1 : 1);
         else if (key == Key.Up || pad == JoyButton.DpadUp) Move(0, -1);
         else if (key == Key.Down || pad == JoyButton.DpadDown) Move(0, 1);
-        else if (key == Key.Left || pad == JoyButton.DpadLeft) Sideways(-1);
-        else if (key == Key.Right || pad == JoyButton.DpadRight) Sideways(1);
+        else if (key == Key.Left || pad == JoyButton.DpadLeft) Move(-1, 0);
+        else if (key == Key.Right || pad == JoyButton.DpadRight) Move(1, 0);
         else if (key == Key.Enter || pad == JoyButton.A) Choose();
         else if (key == Key.Escape || pad == JoyButton.B) GoBack();
         // What most people want here: go on, kick off, ready, once more.
@@ -248,25 +254,13 @@ internal sealed class Menu
         var row = Row!;
         Sound(true);
         if (row.Act != null) row.Act();
-        else row.Turn!(1);
+        else Open(row.Pick!);
     }
 
     public void GoBack()
     {
         Sound(true);
         if (!Screen.Back()) Leave();
-    }
-
-    // A row with a value turns it. Otherwise the cursor moves across.
-    private void Sideways(int by)
-    {
-        if (Row!.Turn is not Action<int> turn)
-        {
-            Move(by, 0);
-            return;
-        }
-        Sound(false);
-        turn(by);
     }
 
     // To the nearest row in that direction.
@@ -290,13 +284,6 @@ internal sealed class Menu
             if (along + across >= score) continue;
             (best, score) = (i, along + across);
         }
-        // Left and right change such a row instead of leaving it, so from the end of its column up and down lead on into the next one.
-        if (best < 0 && dy != 0 && Row!.Turn != null)
-        {
-            var columns = Enumerable.Range(0, rows.Count).OrderBy(i => (rows[i].Area.Position.X, rows[i].Area.Position.Y)).ToList();
-            int next = columns.IndexOf(Cursor) + dy;
-            if (next >= 0 && next < columns.Count) best = columns[next];
-        }
         if (best < 0) return;
         Sound(false);
         Hover(best);
@@ -309,7 +296,12 @@ internal sealed class Menu
         if (Listening || e is not InputEventMouse mouse) return;
         Prompts.Pad = false;
         var button = e as InputEventMouseButton;
-        bool pressed = button is { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right };
+        bool pressed = button is { Pressed: true, ButtonIndex: MouseButton.Left };
+        if (Picking)
+        {
+            Choosing(mouse.Position, pressed);
+            return;
+        }
         if (pressed && leave.HasPoint(mouse.Position))
         {
             GoBack();
@@ -324,11 +316,8 @@ internal sealed class Menu
         if (at < 0) return;
         Hover(at);
         if (!pressed) return;
-        var row = Row!;
-        Sound(true);
-        // A choice turns to the side that was clicked. The right button turns what the left one would choose.
-        if (row.Act != null && button!.ButtonIndex == MouseButton.Left) row.Act();
-        else row.Turn?.Invoke(row.Act == null && mouse.Position.X < row.Area.GetCenter().X ? -1 : 1);
+        Choose();
+        if (Picking) Choosing(mouse.Position, false);
         Paint.Board.QueueRedraw();
     }
 
@@ -352,6 +341,7 @@ internal sealed class Menu
         for (int i = 0; i < Screen.Rows.Count; i++) if (Screen.Rows[i].Look != Look.Bare) Draw(Screen.Rows[i], i == Cursor);
         Screen.Over();
         if (Row!.Look == Look.Bare) Paint.Ring(Light, Screen.Rounding(Row!));
+        if (Picking) Offer();
         Footer();
     }
 
@@ -447,8 +437,15 @@ internal sealed class Menu
         Paint.Text(Version, Screen.Right, Foot + 6, 16, Palette.Soft, -1);
         var row = Row!;
         float x = 64;
-        if (row.Act != null) Add(Prompts.Menu("A"), "Select");
-        else Add("< / >", "Change");
+        if (Picking)
+        {
+            if (row.Pick!.Level) Add(Prompts.Pad ? "D-pad" : "< / >", "Adjust");
+            Add(Prompts.Menu("A"), row.Pick.Level ? "Done" : "Choose");
+            Add(Prompts.Menu("B"), "Cancel");
+            leave = default;
+            return;
+        }
+        Add(Prompts.Menu("A"), row.Act != null ? "Select" : "Change");
         float from = x;
         Add(Prompts.Menu("B"), Now == Page.Home ? "Quit" : Now == Page.Pause ? "Resume" : "Back");
         leave = new(from - 8, Foot - 24, x - from - 12, 48);
@@ -482,8 +479,8 @@ internal sealed class Menu
                 break;
             case Look.Tile:
                 Paint.Text(row.Name, x + 22, y + 38, 18, quiet);
-                Paint.Fit(row.Value!(), x + 21, y + h - 26, 29, ink, w - 44, Painter.Name);
-                for (int way = -1; on && way < 2; way += 2) Paint.Arrow(x + w - (way < 0 ? 46 : 24), y + 32, way, 8, ink);
+                Paint.Fit(row.Says, x + 21, y + h - 26, 29, ink, w - 44, Painter.Name);
+                Paint.Choices(x + w - 26, y + 32, 7, quiet);
                 break;
             default:
                 Paint.Text(row.Name, x + inner, middle + size * .35f, size, ink);
@@ -492,20 +489,13 @@ internal sealed class Menu
         }
     }
 
-    // The value at the end of a line, between arrows where the cursor is, and for a level how far it is up.
+    // The value at the end of a line, with the sign of a list beside it if there is one to choose from, and for a level how far it is up.
     private void Value(Row row, float right, float middle, int size, bool on, Color ink)
     {
-        string text = row.Value!();
-        bool turns = on && row.Turn != null;
-        if (turns) Paint.Arrow(right - 5, middle, 1, 7, ink);
-        right -= 22;
+        string text = row.Says;
+        if (row.Pick is { Level: false }) Paint.Choices(right - 8, middle, 6, ink);
+        right -= 24;
         Paint.Text(text, right, middle + size * .35f, size, ink, -1);
-        if (row.Share is Func<float> share)
-        {
-            Paint.Bar(right - 262, middle - 3, 200, 6, share(), on ? Palette.White : Palette.Ink, on ? new(Palette.White, .35f) : Palette.Rail);
-            right -= 279;
-        }
-        else right -= Painter.Width(text, size) + 17;
-        if (turns) Paint.Arrow(right, middle, -1, 7, ink);
+        if (row.Pick is { Level: true } pick) Paint.Bar(right - 262, middle - 3, 200, 6, pick.Share, on ? Palette.White : Palette.Ink, on ? new(Palette.White, .35f) : Palette.Rail);
     }
 }
