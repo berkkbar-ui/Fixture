@@ -284,12 +284,13 @@ public class Ratings(ITestOutputHelper log)
         return (sum, count);
     }
 
-    // He sends his boot at the ball of a man who walks or runs with it, from in front to square at his side.
+    // He sends his boot at the ball of a man who walks or runs with it.
     private static double Tackle(uint seed, int value)
     {
         var dice = new Random((int)seed);
         var m = Scene(seed, With(Lineup.Plain(0), Stat.StandingTackle, value, 9), Lineup.Plain(1), V.Zero);
-        V from = MathGame.Rotate(V.UnitX, 3 * dice.NextSingle() - 1.5f);
+        // In matches a tackle comes from behind the carrier more often than from in front of him, so here he comes from all around.
+        V from = MathGame.Rotate(V.UnitX, MathF.Tau * dice.NextSingle());
         (m.Players[14].P, m.Players[14].Face, m.Players[14].Velocity) = (new V(-.3f - .4f * dice.NextSingle(), 0), V.UnitX, V.UnitX * (6 * dice.NextSingle()));
         var p = m.Players[9];
         (p.P, p.Face, p.Velocity, p.LungeAt) = (from * (.7f + .5f * dice.NextSingle()), -from, -from * (4 * dice.NextSingle()), V.Zero);
