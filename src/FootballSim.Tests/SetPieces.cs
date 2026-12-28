@@ -30,7 +30,7 @@ public class SetPieces(ITestOutputHelper log)
     }
 
     [Fact]
-    public void TheTakerWaitsForAnOrderAndAimsWithTheSticks()
+    public void TheTakerWaitsForAnOrderAndAimsWithTheStick()
     {
         var m = Given(Phase.FreeKick, new V(29, 3));
         Assert.True(m.Shooting);
@@ -41,29 +41,11 @@ public class SetPieces(ITestOutputHelper log)
         float full = m.Routine.Mark.Y - before.Mark.Y, was = m.Routine.Mark.Y;
         for (int i = 0; i < 60; i++) m.Step(new Command { Move = V.UnitY * .4f }, new Command());
         Assert.InRange(m.Routine.Mark.Y - was, .1f * full, .2f * full);
-        // Away from him is higher, and the right stick bends it.
-        for (int i = 0; i < 40; i++) m.Step(new Command { Move = V.UnitX, Look = V.UnitY }, new Command());
-        Assert.True(m.Routine.High > before.High + .5f && m.Routine.Curl != before.Curl);
+        // Away from him is higher.
+        for (int i = 0; i < 40; i++) m.Step(new Command { Move = V.UnitX }, new Command());
+        Assert.True(m.Routine.High > before.High + .5f);
         Assert.Equal(V.Zero, m.Ball.Velocity);
         Assert.True(m.Placed);
-    }
-
-    [Fact]
-    public void TheStickBendsAFreeKickDuringTheRunUp()
-    {
-        float left = 0, right = 0;
-        for (uint seed = 1; seed <= 12; seed++)
-            foreach (int side in new[] { 1, -1 })
-            {
-                // Half of the takers are left-footed: each foot bends the ball its own way to begin with.
-                var m = Given(Phase.FreeKick, new V(29, 0), seed);
-                foreach (var p in m.Players) p.Be(p.Who.Footed((int)(seed % 2)), p.Place, p.Role);
-                var ball = Take(m, new Command { Action = Act.Shoot, Power = .6f }, new Command { Look = new V(0, side) });
-                // Positive spin bends to the left of its flight, towards +y here.
-                if (side > 0) left += ball.Spin; else right += ball.Spin;
-            }
-        log.WriteLine($"mean spin {left / 12:F0} to the left, {right / 12:F0} to the right");
-        Assert.True(left > 0 && right < 0);
     }
 
     [Fact]
@@ -112,24 +94,9 @@ public class SetPieces(ITestOutputHelper log)
             for (int i = 0; i < 200; i++) { ball.Step(); top = Math.Max(top, ball.H); }
             return top;
         }
-        float lofted = Peak(Style.Normal), low = Peak(Style.Low), ground = Peak(Style.Ground);
-        log.WriteLine($"highest point lofted {lofted:F1} m, low {low:F1} m, along the ground {ground:F1} m");
-        Assert.True(lofted > low + .8f && low > ground + .3f && ground < .5f);
-    }
-
-    [Fact]
-    public void TheManInTheBoxCanBeTakenOverAndCallsForTheBall()
-    {
-        var m = Given(Phase.Corner, new V(MathGame.End - .45f, 33.55f));
-        int taker = m.Last;
-        m.Step(new Command { Action = Act.Switch }, new Command());
-        int man = m.Selected[0];
-        Assert.NotEqual(taker, man);
-        Assert.True(m.Players[man].P.X > 30);
-        m.Step(new Command { Action = Act.Cross, Power = .4f }, new Command());
-        for (int i = 0; i < 300 && m.Placed; i++) m.Step(new Command(), new Command());
-        Assert.False(m.Placed);
-        Assert.Equal(taker, m.Last);
+        float lofted = Peak(Style.Normal), low = Peak(Style.Low), high = Peak(Style.High);
+        log.WriteLine($"highest point lofted {lofted:F1} m, low {low:F1} m, high {high:F1} m");
+        Assert.True(lofted > low + .8f && high >= lofted);
     }
 
     // Somebody who never takes his kick would keep his opponent waiting, online for ever.

@@ -134,11 +134,11 @@ public class Ratings(ITestOutputHelper log)
         [Stat.Crossing] = new(v => Mean(1500, s => Miss(Kick(s, Stat.Crossing, v, new V(40, 28), FootballSim.Kick.Cross, Act.Cross, new V(43, 0)), new V(43, 0))), false, 1.4, "m off target with a cross"),
         [Stat.Curve] = new(v => Mean(50, s => Bow(Kick(s, Stat.Curve, v, new V(30, 8), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), Style.Finesse))), true, 1.4, "m of bend on a curled shot"),
         [Stat.FreeKicks] = new(v => Mean(1500, s => FreeKick(s, v)), true, 1.2, "of free kicks at goal on target"),
-        [Stat.Dribbling] = new(v => Mean(1500, s => Fooled(s, Stat.Dribbling, v, Stat.Dribbling, 75)), true, 1.5, "of opponents sent the wrong way"),
+        [Stat.Dribbling] = new(v => Mean(1500, s => Fooled(s, Stat.Dribbling, v, Stat.Dribbling, 75)), true, 1.5, "m past the man in front with a step-over"),
         [Stat.BallControl] = new(v => Mean(1500, s => FirstTouch(s, v)), false, 1.4, "m from where he wants the ball after a hard pass"),
         [Stat.Agility] = new(v => TurnRound(Alone(Stat.Agility, v)), false, 1.1, "seconds to turn round at a run"),
         [Stat.Balance] = new(v => Mean(1500, s => Barged(s, v)), false, 1.4, "of knocks that shake the ball loose"),
-        [Stat.Reactions] = new(v => Mean(1500, s => Fooled(s, Stat.Reactions, 75, Stat.Reactions, v)), false, 1.3, "of moves that fool him"),
+        [Stat.Reactions] = new(v => Mean(1500, s => Fooled(s, Stat.Reactions, 75, Stat.Reactions, v)), false, 1.3, "m past him with a step-over"),
         [Stat.Composure] = new(v => Mean(3000, s => Straight(Kick(s, Stat.Composure, v, new V(38, 4), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), foe: new V(-.9f, .3f))) ? 1 : 0), true, 1.08, "of shots with a man at his shoulder between the posts"),
         [Stat.Marking] = new(v => Mean(72, s => Gap(s, v)), false, 1.1, "m between an attacker near goal and his nearest defender"),
         [Stat.StandingTackle] = new(v => Mean(1500, s => Tackle(s, v)), true, 1.3, "of standing tackles that win the ball"),
@@ -216,19 +216,14 @@ public class Ratings(ITestOutputHelper log)
         return m.Teams[0].ShotsOnTarget;
     }
 
-    // A step-over at a defender: does he fall for it?
+    // A step-over at a defender: how far to the side of him has the dribbler got a moment later?
     private static double Fooled(uint seed, Stat his, int first, Stat theirs, int second)
     {
         var m = Scene(seed, With(Lineup.Plain(0), his, first, 9), With(Lineup.Plain(1), theirs, second, 3), V.Zero);
         (m.Players[14].P, m.Players[14].Face) = (new V(2, 0), -V.UnitX);
         m.GiveBall(9);
-        int until = -1;
-        for (int i = 0; i < 40; i++)
-        {
-            m.Step(new Command { Move = V.UnitX * .5f, Trick = i == 0 ? Trick.Stepover : Trick.None, Look = V.UnitY });
-            until = Math.Max(until, m.Players[14].FooledUntil);
-        }
-        return until > 0 ? 1 : 0;
+        for (int i = 0; i < 80; i++) m.Step(new Command { Move = V.UnitX * .5f, Trick = i == 0 ? Trick.Stepover : Trick.None, Look = V.UnitY });
+        return Math.Abs(m.Players[14].P.Y - m.Players[9].P.Y);
     }
 
     // A pass at 15 m/s to his feet: how far the ball is from half a metre in front of him a moment later.

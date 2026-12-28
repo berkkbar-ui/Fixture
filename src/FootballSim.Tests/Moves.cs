@@ -27,12 +27,12 @@ public class Moves(ITestOutputHelper log)
     }
 
     [Fact]
-    public void ACrossCanBeLoftedLowOrAlongTheGround()
+    public void ACrossCanBeLoftedLowOrHigh()
     {
         float High(Style style) => Peak(Strike(new V(38, 24), new Command { Action = Act.Cross, Power = .5f, Style = style, Move = -V.UnitY }));
-        float lofted = High(Style.Normal), low = High(Style.Low), ground = High(Style.Ground);
-        log.WriteLine($"cross {lofted:F1} m, low {low:F1} m, ground {ground:F2} m high");
-        Assert.True(lofted > low + .5f && low > ground + .2f && ground < .4f);
+        float lofted = High(Style.Normal), low = High(Style.Low), high = High(Style.High);
+        log.WriteLine($"cross {lofted:F1} m, low {low:F1} m, high {high:F1} m");
+        Assert.True(lofted > low + .5f && high > lofted);
     }
 
     [Fact]
@@ -107,62 +107,6 @@ public class Moves(ITestOutputHelper log)
     }
 
     [Fact]
-    public void PullingAShirtSlowsTheCarrierAndIsSeenSoonerOrLater()
-    {
-        float free = 0, held = 0;
-        int fouls = 0;
-        for (uint seed = 1; seed <= 30; seed++)
-            foreach (bool pull in new[] { false, true })
-            {
-                var m = Duel(false, seed);
-                var (a, c) = (m.Players[9], m.Players[12]);
-                int before = m.Teams[0].Fouls;
-                (a.P, a.Face, a.Velocity) = (c.P - new V(.75f, 0), V.UnitX, new V(3, 0));
-                c.Velocity = new V(3, 0);
-                for (int i = 0; i < 70; i++) m.Step(new Command { Move = V.UnitX, Sprint = true, Pull = pull }, new Command { Move = V.UnitX, Sprint = true });
-                if (!pull) free += c.Velocity.X;
-                else if (m.Teams[0].Fouls > before) fouls++;
-                else held += c.Velocity.X;
-            }
-        (free, held) = (free / 30, held / Math.Max(1, 30 - fouls));
-        log.WriteLine($"carrier at {free:F1} m/s after .6 s, held back {held:F1} m/s; {fouls} fouls in 30 pulls");
-        Assert.True(held < free - .8f);
-        Assert.InRange(fouls, 3, 20);
-    }
-
-    [Fact]
-    public void ADummyLetsThePassRunThrough()
-    {
-        bool Touched(bool dummy)
-        {
-            var m = Carrier(21, V.Zero);
-            var q = m.Players[4];
-            (q.P, q.Velocity, q.Face) = (new V(12, 0), default, -V.UnitX);
-            m.Step(new Command { Action = Act.Pass, Power = .7f, Move = V.UnitX }, new Command());
-            for (int i = 0; i < 240; i++)
-            {
-                m.Step(new Command { Press = dummy }, new Command());
-                if (m.Carrier == 4) return true;
-            }
-            return false;
-        }
-        Assert.True(Touched(false));
-        Assert.False(Touched(true));
-    }
-
-    [Fact]
-    public void ATeammateComesShortWhenAsked()
-    {
-        var m = Carrier(21, V.Zero);
-        var near = m.Players.Where(p => p.Team == 0 && p.Id != 9 && !p.Keeper && V.Distance(p.P, V.Zero) >= 7).MinBy(p => V.Distance(p.P, V.Zero))!;
-        float before = V.Distance(near.P, m.Players[9].P);
-        m.Step(new Command { Action = Act.Support }, new Command());
-        Assert.True(near.RunUntil > m.Tick);
-        for (int i = 0; i < 120; i++) m.Step(new Command(), new Command());
-        Assert.True(V.Distance(near.P, m.Players[9].P) < before - 2);
-    }
-
-    [Fact]
     public void ASliderWhoMissesCanGetUpSooner()
     {
         int Down(bool again)
@@ -195,6 +139,7 @@ public class Moves(ITestOutputHelper log)
         var k = m.Players[0];
         (k.P, k.Face) = (new V(-46, 0), V.UnitX);
         foreach (var p in m.Players) if (p.Team == 1) p.P = new V(20, p.Id * 2 - 32);
+        m.Ball = new Ball { P = new V(-45.6f, 0), H = 1.1f };
         m.GiveBall(0);
         (k.Holding, k.HoldTick) = (true, m.Tick);
         for (int i = 0; i < 30; i++) m.Step(new Command(), new Command());

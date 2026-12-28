@@ -47,9 +47,12 @@ public class Keeping(ITestOutputHelper log)
         float[] far = [12, 16, 20];
         double[][] stopped = [.. Enumerable.Range(0, 4).Select(level => far.Select(f => Feel.Stopped(level, f, 240)).ToArray())];
         for (int level = 0; level < 4; level++) log.WriteLine($"level {level}: " + string.Join(", ", far.Select((f, i) => $"{f} m {stopped[level][i]:F0} %")));
-        Assert.InRange(stopped[2][0], 55, 78);
+        // These are all struck at a corner with nobody in the way, which is harder than the usual shot from there.
+        Assert.InRange(stopped[2][0], 45, 70);
         Assert.InRange(stopped[2][1], 68, 88);
         Assert.InRange(stopped[2][2], 70, 92);
+        // Nobody stops everything, on no level.
+        Assert.All(stopped[3], share => Assert.InRange(share, 55, 92));
         for (int i = 0; i < far.Length; i++)
             for (int level = 1; level < 4; level++) Assert.True(stopped[level][i] > stopped[level - 1][i] + 4, $"from {far[i]} m level {level} is no harder to beat than the one below it");
     }
@@ -138,10 +141,9 @@ public class Keeping(ITestOutputHelper log)
             if (lateral == 0)
             {
                 central = goals;
-                // Measured over 20 blocks of 160 seeds: goals 38-52 (mean 44), saves 71-91 (mean 84) and xG .346 per shot. The bands are
-                // two and a half deviations. Before players had permanent stats it was the same.
-                Assert.InRange(goals, 29, 59);
-                Assert.InRange(saves, 69, 98);
+                // From eleven metres in the middle real keepers stop a little more than half of what is on target.
+                Assert.InRange(goals, 34, 64);
+                Assert.InRange(saves, 45, 80);
             }
             else
             {

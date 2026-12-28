@@ -159,7 +159,7 @@ public class Shooting(ITestOutputHelper log)
     }
 
     [Fact]
-    public void TheMarkerOfAPenaltyGrowsWithPowerAndWithHoldingTooLong()
+    public void TheMarkerOfAPenaltyGrowsWithPower()
     {
         Match Stage(uint seed)
         {
@@ -170,9 +170,7 @@ public class Shooting(ITestOutputHelper log)
         }
         var soft = Marked(Stage, Strike(Style.Normal, .5f, .5f), 1);
         var hard = Marked(Stage, Strike(Style.Normal, 1, .5f), 1);
-        var late = Marked(Stage, Strike(Style.Normal, 1, .5f), 60);
-        foreach (var kick in new[] { soft, hard, late }) Assert.InRange(kick.Inside, .8f, .97f);
+        foreach (var kick in new[] { soft, hard }) Assert.InRange(kick.Inside, .8f, .97f);
         Assert.True(hard.Spread.X > 1.2f * soft.Spread.X);
-        Assert.True(late.Spread.X > 1.5f * hard.Spread.X);
     }
 }

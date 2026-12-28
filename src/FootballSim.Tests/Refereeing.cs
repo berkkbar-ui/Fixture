@@ -114,7 +114,7 @@ public class Refereeing
         Assert.False(m.Advantage, "an old advantage must not interrupt play after the penalty");
     }
 
-    // An away player lunges through the back of home 9 and misses the ball. Whether a clip is a foul is seeded.
+    // An away player lunges through the back of home 9 and misses the ball.
     static Match StandingFoul(float speed, int id = 12)
     {
         for (uint seed = 1; seed <= 40; seed++)
@@ -127,7 +127,7 @@ public class Refereeing
             tackler.P = new V(-.8f, 0); tackler.Face = V.UnitX; tackler.Velocity = V.UnitX * speed;
             m.Ball = new Ball { P = new V(.9f, 0), H = MathGame.R };
             m.GiveBall(9);
-            tackler.LungeTick = m.Tick + 1 - Match.Lunge;
+            (tackler.LungeTick, tackler.LungeAt) = (m.Tick + 1 - Match.Lunge, m.Ball.P);
             m.Step(new Command());
             if (m.Teams[1].Fouls == 0) continue;
             Assert.Equal(1, m.Teams[1].TripFouls);

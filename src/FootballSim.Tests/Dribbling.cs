@@ -83,25 +83,28 @@ public class Dribbling(ITestOutputHelper log)
 
     // In open space a sprint pushes the ball ahead (knock-on) and the carrier runs onto it again.
     [Fact]
-    public void SprintKnockOnIsRecollected()
+    public void AtASprintTheBallStaysAStrideAheadAndAKnockOnGoesFurtherAndIsRecollected()
     {
         var m = OpenField();
         var p = m.Players[9];
-        float jog = 0, sprint = 0;
+        float jog = 0, sprint = 0, knocked = 0;
         int knocks = 0;
         for (int tick = 0; tick < 480; tick++)
         {
             bool fast = tick >= 120;
-            m.Step(new Command { Move = V.UnitX, Sprint = fast });
+            m.Step(new Command { Move = V.UnitX, Sprint = fast, Trick = tick == 300 ? Trick.Knock : Trick.None });
             Assert.Equal(p.Id, m.Carrier);
             float ahead = V.Dot(m.Ball.P - p.P, p.Face);
-            if (fast) sprint = Math.Max(sprint, ahead); else if (tick > 60) jog = Math.Max(jog, ahead);
+            if (tick >= 300) knocked = Math.Max(knocked, ahead);
+            else if (fast) sprint = Math.Max(sprint, ahead);
+            else if (tick > 60) jog = Math.Max(jog, ahead);
             if (p.TouchTick == m.Tick && p.TouchKind == 2) knocks++;
         }
-        log.WriteLine($"jog max ahead {jog:F2} m, sprint max ahead {sprint:F2} m, knock-ons {knocks}");
-        Assert.True(knocks >= 1);
-        Assert.True(sprint > jog + .5f);
-        Assert.True(sprint < 5f);
+        log.WriteLine($"jog max ahead {jog:F2} m, sprint max ahead {sprint:F2} m, knocked on {knocked:F2} m, knock-ons {knocks}");
+        // Never further than he can turn with, unless he asks for it.
+        Assert.Equal(1, knocks);
+        Assert.InRange(sprint, jog + .05f, 1.3f);
+        Assert.InRange(knocked, sprint + .8f, 5);
     }
 
     // A carrier pressed from behind shields; a pass pressed under pressure is still released after its wind-up,
@@ -173,10 +176,13 @@ public class Dribbling(ITestOutputHelper log)
     {
         var m = OpenField();
         var copy = m.Snapshot();
-        var kick = new Command { Action = Act.Pass, Move = V.UnitY };
+        // Towards a man of his own: where nobody stands nobody is shown.
+        m.Players[8].P = m.Ball.P + new V(12, 3);
+        copy = m.Snapshot();
+        var kick = new Command { Action = Act.Pass, Move = V.UnitX };
         for (int i = 0; i < 20; i++)
         {
-            Assert.True(m.PreviewTarget(9, kick.Move) >= 0);
+            Assert.Equal(8, m.PreviewTarget(9, kick.Move, .6f));
             m.Step(kick); copy.Step(kick);
             Assert.Equal(m.Ball.P, copy.Ball.P);
         }

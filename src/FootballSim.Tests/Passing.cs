@@ -95,7 +95,7 @@ public class Passing(ITestOutputHelper log)
         var b = m.Snapshot();
         for (int i = 0; i < 48; i++)
         {
-            var c = new Command { Action = i >= 6 ? Act.Pass : Act.None, Move = V.UnitX, Power = .34f };
+            var c = new Command { Action = i >= 6 ? Act.Pass : Act.None, Move = -V.UnitX, Power = .34f };
             b.PreviewTarget(9, V.UnitX); b.PreviewTarget(9, V.UnitY); m.Step(c); b.Step(c);
             Assert.Equal(m.Receiver, b.Receiver);
         }
@@ -107,7 +107,9 @@ public class Passing(ITestOutputHelper log)
     {
         var m = UnderWay();
         Assert.Equal(-1, m.PreviewTarget(9, V.UnitX, 1, Assist.Manual));
-        Assert.True(m.PreviewTarget(9, V.UnitX, .3f, Assist.Assisted) >= 0);
+        // At the kick-off all of his men stand behind him.
+        Assert.Equal(-1, m.PreviewTarget(9, V.UnitX, .3f, Assist.Assisted));
+        Assert.True(m.PreviewTarget(9, -V.UnitX, .3f, Assist.Assisted) >= 0);
     }
 
     // Before: whatever the hold, a pass towards a side where nobody stands was hit at the nearest man of all, 30 m away, and ran 52 to 57 m.
