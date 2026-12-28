@@ -264,7 +264,7 @@ def pchip(times, values, t):
 # A relaxed standing pose. Angles are degrees: forward lean, lean to the right, turn to the left.
 # The knees are straight but not locked, some 8 degrees, and the trunk is upright.
 STAND = dict(hips=(0, 0, .982), body=(0, 0, 0), bend=(2, 0, 0), head=(-1, 0, 0),
-             hand0=(-.13, .10, -.47), hand1=(.13, .10, -.47), elbow0=(-.5, -1, -.1), elbow1=(.5, -1, -.1), wrist0=(0, 0, 0), wrist1=(0, 0, 0),
+             hand0=(-.085, .09, -.485), hand1=(.085, .09, -.485), elbow0=(-.5, -1, -.1), elbow1=(.5, -1, -.1), wrist0=(0, 0, 0), wrist1=(0, 0, 0),
              foot0=(-.12, 0, .092), foot1=(.12, 0, .092), toe0=(0, 8), toe1=(0, -8), knee0=(-.12, 1, 0), knee1=(.12, 1, 0), flat0=(1,), flat1=(1,))
 
 

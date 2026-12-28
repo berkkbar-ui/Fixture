@@ -59,8 +59,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             && new Fixture { TwoPlayers = true }.Fitting(4) == null, "after a one-sided match the next level is suggested");
     }
 
-    // How all 22 hold themselves, at ease and at every pace, over two strides. A knee bends by about 5 degrees in somebody who stands, straightens to less than
-    // 20 once in each step of a walk, and a runner's trunk leans forward by 5 to 10 degrees, 15 at the most: docs/realism.md.
+    // How all 22 hold themselves, at ease and at every pace, over two strides. A knee bends by about 5 degrees in somebody who stands and straightens to less than
+    // 20 once in each step of a walk. Ours come to 24, and to 36 at a jog, because a leg nearer its full length snaps when its foot lands. A runner's trunk leans forward by 5 to 10 degrees, 15 at the most: docs/realism.md.
     private void Posture()
     {
         GD.Print("Posture");
@@ -88,6 +88,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 }
             }
             GD.Print($"  {speed:F1} m/s: the straightest knee {straight.Min():F0} to {straight.Max():F0} degrees, the trunk {trunk.Min():F0} to {trunk.Max():F0} forward, the neck {neck.Min():F0} to {neck.Max():F0}");
+            Check(straight.Max() < (speed switch { < .1f => 12, 3 => 36, _ => 25 }) && trunk.Max() < 15, $"{speed:F1} m/s: legs that straighten and a trunk that stays up");
         }
 
         // Metres of a whole stride, two steps.

@@ -7,7 +7,7 @@ using System.Collections.Generic;
 // --film=MOVE[:N],MOVE[:N]...: every picture of the Nth such move of a CPU match, saved to the user data folder as film-MOVE-N-0001.png and so on.
 // MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), run or a tick.
 // Or else one of the kicks that somebody at the keyboard takes, with everything on the screen: freekick, penalty or powershot.
-// --fps=30, 60 or 120 (60)     --from=side, front, back or television (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour as for --stills
+// --fps=30, 60 or 120 (60)     --from=side, front, back or television (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
 internal sealed class Film : Checks
 {
     private sealed record Take(string Name, int Number)
@@ -46,7 +46,13 @@ internal sealed class Film : Checks
     public Film(Game game, string moves) : base(game)
     {
         takes = [.. moves.ToLowerInvariant().Split(',').Select(m => m.Split(':')).Select(m => new Take(m[0], m.Length > 1 ? int.Parse(m[1]) : 1))];
-        Stills.Choose(game);
+        // Small, plain and without the stands: movement shows as well, and a computer without a graphics card draws it in a tenth of the time.
+        if (Game.Option("--quality") == null)
+        {
+            game.settings.Quality.Value = 0;
+            game.Apply();
+        }
+        Stills.Choose(game, "640x360", from != "television");
         Restart();
         while (takes.Any(t => !t.Played && t.Found < t.Number) && game.match.State != Phase.Finished)
         {

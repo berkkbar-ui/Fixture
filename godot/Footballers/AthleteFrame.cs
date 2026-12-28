@@ -202,9 +202,12 @@ internal sealed partial class Athlete
     private const float Overhead = 1.7f;
     private static float Reach(float side) => Mathf.Abs(side) < .55f ? 0 : side < 0 ? -1 : 1;
 
+    // Ticks before a header at which his knees bend and his arms go up for it.
+    private const int Climb = 40;
+
     private void TrackAction(Player p, Match match)
     {
-        if (p.Kicking(match.Tick) && match.Tick >= p.SwingStart)
+        if (p.Kicking(match.Tick) && match.Tick >= (p.KickKind == Kick.Header ? Math.Min(p.SwingStart, p.KickStrike - Climb) : p.SwingStart))
         {
             // Strikes are known in advance, so the swing leads up to the planned contact.
             action = p.KickKind switch

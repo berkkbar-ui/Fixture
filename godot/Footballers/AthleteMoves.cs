@@ -167,14 +167,14 @@ internal sealed partial class Athlete
     {
         var clip = KickClip(p);
         float t = p.Age, lead = Mathf.Clamp(p.Duration, .12f, clip == Blast ? .56f : .42f);
-        // Running players flow back into their stride sooner.
-        float finish = Mathf.Lerp(clip.End, .30f, Ease(2.5f, 6, p.Speed));
+        // Running players flow back into their stride: soon after a pass, but a shot swings through first.
+        float swing = p.Kick is Kick.Shot or Kick.Volley or Kick.Cross or Kick.Loft ? .12f : 0;
+        float finish = Mathf.Lerp(clip.End, .30f + swing, Ease(2.5f, 6, p.Speed));
         float weight = Window(-lead - .02f, -lead * .45f, finish - .2f, finish, t);
         if (weight <= 0) return;
         bool left = p.Foot == 0;
         shift += Towards(p, StrikeOf(clip, left), .42f) * Window(-lead, -lead * .3f, .06f, .36f, t);
-        // Once the ball is away the legs of a running man go on.
-        Play(clip, t, left, weight, 1, Ease(1.2f, 3, p.Speed) * Ease(.06f, .26f, t));
+        Play(clip, t, left, weight, 1, Ease(1.2f, 3, p.Speed) * Ease(.06f + swing, .26f + swing, t));
     }
 
     // The horizontal move that brings a clip's contact point to the ball.

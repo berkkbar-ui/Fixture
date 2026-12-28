@@ -94,6 +94,52 @@ def compact(clip, bones, gain):
     return clip
 
 
+def struck(clip, ref, power=1.):
+    """A kick as a footballer strikes it. The recorded men sit down into theirs: the standing knee stays folded, the pelvis tips back and the spine
+    curls over it. Here the standing leg gives a little as it is planted and stretches through the ball, so that the hips come up, the trunk stays long
+    and the kicking knee snaps straight before the leg swings up. The standing boot stays where it was, and the kicking one at the ball too.
+    power: 0 for a side-footed pass, 1 for a shot, more for one with everything he has."""
+    g, was, o = clip.rotation, clip.joints(ref), ref["offset"]
+    upper, lower = (np.linalg.norm(o[INDEX[b]]) for b in ("Leg0", "Foot0"))
+    # The trunk: how much of the pelvis' backward tilt goes, and what the spine then no longer has to curl. The chest and the head stay.
+    pelvis = np.degrees(np.arctan2(-g[:, 0, 1, 2], g[:, 0, 2, 2]))
+    tip = np.where(pelvis > 0, pelvis * envelope(clip, (-.30, 0), (-.10, .55), (.30, .55), (.55, 0)), 0)
+    for f in range(len(clip)):
+        for b, share in (("Hips", 1.), ("Spine", .6), ("Ribs", .25)):
+            g[f, INDEX[b]] = euler(-tip[f] * share) @ g[f, INDEX[b]]
+    # The bend of the standing knee in degrees that a strike allows, from the plant to the end of the swing.
+    bend = np.radians(envelope(clip, (-.24, 60), (-.14, 32), (-.04, 40), (.03, 36), (.12, 20), (.24, 14), (.40, 30), (.55, 60)))
+    reach = np.sqrt(upper ** 2 + lower ** 2 + 2 * upper * lower * np.cos(bend))
+    now = clip.joints(ref)
+    away = np.linalg.norm(now[:, INDEX["Thigh0"], :2] - was[:, INDEX["Foot0"], :2], axis=1)
+    lift = was[:, INDEX["Foot0"], 2] + np.sqrt(np.maximum(reach ** 2 - away ** 2, .01)) - now[:, INDEX["Thigh0"], 2]
+    lift = np.maximum(lift, 0) * envelope(clip, (-.26, 0), (-.12, 1), (.30, 1), (.50, 0))
+    window = np.hanning(9)[1:-1]
+    clip.hips[:, 2] += np.convolve(np.pad(lift, 3, "edge"), window / window.sum(), "valid")
+    now = clip.joints(ref)
+    # Away from the ball the kicking foot goes up with the hips, and after it further.
+    free = envelope(clip, (-.16, 1), (-.03, 0), (.03, 0), (.14, 1))
+    straight = envelope(clip, (0, 0), (.06, .5 * min(power, 1)), (.16, .5 * min(power, 1)), (.34, 0))
+    for f in range(len(clip)):
+        for j in "01":
+            thigh, shin, foot = (INDEX[b + j] for b in ("Thigh", "Leg", "Foot"))
+            root, knee, ankle = now[f, thigh], was[f, shin], was[f, foot]
+            to = ankle + (0, 0, (now[f, 0, 2] - was[f, 0, 2]) * free[f] if j == "1" else 0)
+            if j == "1" and straight[f] > 0:
+                d = to - root
+                to = root + d * (1 + straight[f] * ((upper + lower) * .985 / np.linalg.norm(d) - 1))
+            pole = knee - (was[f, thigh] + ankle) / 2
+            bent, end = limb_ik(root, to, upper, lower, pole)
+            g[f, thigh] = rig.swing(knee - was[f, thigh], bent - root) @ g[f, thigh]
+            turn = rig.swing(ankle - knee, end - bent)
+            g[f, shin] = turn @ g[f, shin]
+            if j == "1":
+                # The boot goes with the shin except at the ball.
+                turn = from_rotvec(rotvec(turn) * free[f])
+                g[f, foot], g[f, INDEX["Toe1"]] = turn @ g[f, foot], turn @ g[f, INDEX["Toe1"]]
+    return clip
+
+
 def sprint(run, fast):
     """No free recording is faster than 5.3 m/s. Continue the change from run to fast run to a 8.6 m/s sprint:
     larger hip and arm swing, and a heel that folds up under the body."""
@@ -243,7 +289,7 @@ def dive(name, ref, hips, roll):
         (-.12, dict(hips=(x * .55, .04, z * .8 + .12), body=(8, roll * .62, 0), bend=(2, 10, 0), head=(-8, -14, -20), foot1=(.40, .02, .12), toe1=(38, -10),
                     foot0=(-.18, .16, .34), knee0=(.1, 1, .5), flat0=(.3,), hand0=(.10, .34, .26), hand1=(.12, .24, .36), elbow0=(-1, .4, 0), elbow1=(1, .1, -.4))),
         (0, dict(hips=(x, .04, z), body=(4, roll, 0), bend=(-6, 8, 0), head=(0, -14, -14), foot1=(x - .74, -.12, max(.12, z - .34)), foot0=(x - .52, .20, z + .06),
-                 knee0=(.6, 1, .2), knee1=(.2, 1, 0), hand0=(.10, .16, .50), hand1=(.02, .10, .55), **LYING)),
+                 knee0=(.6, 1, .2), knee1=(.2, 1, 0), hand0=(.20, .18, .58), hand1=(.04, .10, .60), **LYING)),
         (land * .6, dict(hips=(x + .13, .03, fall(land * .6)), body=(3, roll * .4 + 53, 0), bend=(-2, 0, 0), foot1=(x - .62, -.11, max(.12, fall(land * .6) - .22)),
                          foot0=(x - .45, .18, fall(land * .6) + .12), hand1=(-.04, .14, .53))),
         # Hip, side and shoulder take the ground one after the other, with the lower arm in front of him on the grass.
@@ -393,7 +439,7 @@ def library(ref):
     put("Run", carried(easy, ref, 6, 9, 13, .008)), put("Fast", carried(fast, ref, 8, 11, 14, .006))
     # Four other runners: one upright with his arms close, one low and driving, one who throws his arms and shoulders about and one who takes it easy.
     # Every footballer runs a little like one of them. And a walk of somebody who has all the time in the world.
-    put("Upright", carried(cycle(recording("35_22", ref), ref), ref, 4, 5, 9, .008)), put("Driving", carried(cycle(recording("127_07", ref), ref), ref, 12, 17, 18, .02))
+    put("Upright", carried(cycle(recording("35_22", ref), ref), ref, 4, 5, 9, .008)), put("Driving", carried(cycle(recording("127_07", ref), ref), ref, 10, 14, 17, .055))
     put("Loose", carried(cycle(recording("104_48", ref), ref), ref, 6, 11, 14, .010)), put("Easy", carried(cycle(recording("09_01", ref), ref), ref, 4, 7, 11, .008))
     put("Stroll", carried(cycle(recording("35_01", ref), ref), ref, 1, 1, 6, .014))
     # Sideways steps to the right.
@@ -413,19 +459,20 @@ def library(ref):
     bend.rotation, bend.hips = np.roll(bend.rotation, SAMPLES // 2, 0), np.roll(bend.hips, SAMPLES // 2, 0)
     put("Bend", carried(rounded(bend), ref, 9, 13, 15, .02))
     # Standing.
-    put("Stand", keyed("", ref, [(0, {}), (1.0, dict(hips=(.012, 0, .984), bend=(1, 0, 1), hand0=(-.13, .10, -.465))), (2.1, dict(hips=(-.014, .004, .981), body=(0, -.6, 0), bend=(3, .5, -1))), (3.2, {**STAND})]), loop=True)
+    put("Stand", keyed("", ref, [(0, {}), (1.0, dict(hips=(.012, 0, .984), bend=(1, 0, 1), hand0=(-.09, .10, -.48))), (2.1, dict(hips=(-.014, .004, .981), body=(0, -.6, 0), bend=(3, .5, -1))), (3.2, {**STAND})]), loop=True)
     put("Ready", keyed("", ref, [(0, READY), (.55, dict(hips=(.02, -.045, .910), hand0=(-.19, .25, -.33))), (1.1, dict(hips=(-.02, -.05, .898), hand1=(.19, .25, -.33))), (1.6, READY)], start={**STAND, **READY}), loop=True)
 
     # Kicks with the right foot, time 0 at contact.
-    put("Shot", kick("", "11_01", ref, .45, .60)), put("Shot2", kick("", "10_01", ref, .45, .60)), put("Shot3", kick("", "10_05", ref, .45, .55))
-    put("Snap", kick("", "74_04", ref, .36, .50)), put("Drive", kick("", "10_02", ref, .45, .55))
+    strike = lambda source, before, after, power=1.: struck(kick("", source, ref, before, after), ref, power)
+    put("Shot", strike("11_01", .45, .60)), put("Shot2", strike("10_01", .45, .60)), put("Shot3", strike("10_05", .45, .55))
+    put("Snap", strike("74_04", .36, .50)), put("Drive", strike("10_02", .45, .55))
     # With everything he has: the leg drawn far back and the arms flung out, then high through the ball.
     wide = ("Thigh1", "Leg1", "Arm0", "Arm1", "Spine", "Ribs")
     back, through = compact(kick("", "10_03", ref, .60, .60), wide, 1.15), compact(kick("", "11_01", ref, .60, .60), wide, 1.2)
-    put("Blast", mix(back, through, envelope(back, (-.60, 0), (-.13, 0), (.02, 1), (.60, 1))))
-    put("Lob", kick("", "10_06", ref, .45, .55)), put("Pass", compact(kick("", "74_05", ref, .36, .45), ("Thigh1", "Leg1", "Foot1", "Toe1"), .6))
+    put("Blast", struck(mix(back, through, envelope(back, (-.60, 0), (-.13, 0), (.02, 1), (.60, 1))), ref, 1.2))
+    put("Lob", strike("10_06", .45, .55, .6)), put("Pass", struck(compact(kick("", "74_05", ref, .36, .45), ("Thigh1", "Leg1", "Foot1", "Toe1"), .6), ref, .3))
     # Volley: the shot, hit waist high with the trunk falling away.
-    v = kick("", "11_01", ref, .45, .60)
+    v = strike("11_01", .45, .60)
     lift = envelope(v, (-.45, 0), (-.16, 6), (0, 26), (.2, 18), (.6, 0))
     r = local(v.rotation)
     for f in range(len(v)):
@@ -433,23 +480,39 @@ def library(ref):
         r[f, INDEX["Spine"]] = r[f, INDEX["Spine"]] @ euler(lift[f] * .7, -lift[f] * .5, 0)
     v.rotation = world(r)
     put("Volley", v)
-    # Headers: a recorded standing jump with an arched back that snaps through the ball.
+    # Headers: a recorded standing jump. The elbows go up and ahead for the lift, the back arches and one knee comes up; then he pulls his arms back and
+    # throws forehead and chest through the ball. The recorded man folds in half after it, which is taken out.
     c = facing(recording("118_20", ref), range(20))
     k = int(c.hips[:, 2].argmax())
     head = one_off(c, ref, k, .55, .62, rate=60)
-    bend = envelope(head, (-.55, 0), (-.30, 8), (-.10, -24), (-.04, -20), (.05, 34), (.22, 16), (.55, 0))
-    add(head, ("Spine", "Ribs", "Chest"), bend), add(head, ("Neck", "Head"), bend * .55)
-    put("Header", head)
+    arch = envelope(head, (-.55, 0), (-.30, 6), (-.11, -26), (-.05, -20), (.04, -4), (.10, -16), (.18, -28), (.30, -14), (.50, 0))
+    add(head, ("Spine", "Ribs", "Chest"), arch), add(head, ("Neck", "Head"), envelope(head, (-.30, 0), (-.11, -12), (-.04, -8), (.04, 12), (.14, 0), (.35, 0)))
+    r, knee = local(head.rotation), envelope(head, (-.36, 0), (-.16, 34), (-.04, 24), (.06, 0), (.16, -14), (.30, 0))
+    for f in range(len(head)):
+        r[f, INDEX["Thigh1"]] = euler(knee[f]) @ r[f, INDEX["Thigh1"]]
+        r[f, INDEX["Leg1"]] = r[f, INDEX["Leg1"]] @ euler(-max(knee[f], 0) * .7)
+    head.rotation = world(r)
+    arms = keyed("", ref, [
+        (-.55, dict(hand0=(-.16, -.22, -.38), hand1=(.16, -.26, -.36))), (-.34, dict(hand0=(-.18, -.10, -.40), hand1=(.18, -.14, -.38))),
+        (-.15, dict(hand0=(-.24, .36, .02), hand1=(.28, .30, -.06), elbow0=(-1, .1, -.1), elbow1=(1, .1, -.1))),
+        (-.05, dict(hand0=(-.30, .30, -.04), hand1=(.34, .20, -.12))), (.06, dict(hand0=(-.34, -.02, -.26), hand1=(.32, -.10, -.28), elbow0=(-.8, -.8, .2), elbow1=(.8, -.8, .2))),
+        (.20, dict(hand0=(-.29, .12, -.27), hand1=(.31, .06, -.26))), (.38, dict(hand0=(-.26, .20, -.30), hand1=(.28, .16, -.30))), (.62, STAND)], rate=60)
+    put("Header", mix(head, arms.sample(np.linspace(0, len(arms) - 1, len(head))), np.array([[float(b[:-1] in ("Clav", "Arm", "Fore", "Hand"))] for b in MBONES]).T.repeat(len(head), 0)))
     put("Nod", keyed("", ref, [
-        (-.34, {}), (-.12, dict(hips=(0, -.06, .92), body=(-4, 0, 0), bend=(-20, 0, 0), head=(-14, 0, 0), foot1=(.12, .20, .092), foot0=(-.13, -.16, .11), toe0=(18, 6), hand0=(-.36, .20, -.18), hand1=(.36, .20, -.18))),
-        (0, dict(hips=(0, .06, .94), body=(8, 0, 0), bend=(20, 0, 0), head=(10, 0, 0), hand0=(-.34, -.10, -.26), hand1=(.34, -.10, -.26))), (.16, dict(bend=(22, 0, 0), head=(4, 0, 0))), (.45, STAND)], rate=60))
-    # Receiving.
+        (-.34, {}), (-.12, dict(hips=(0, -.06, .93), body=(-4, 0, 0), bend=(-20, 0, 0), head=(-14, 0, 0), foot1=(.12, .20, .092), foot0=(-.13, -.16, .11), toe0=(18, 6),
+                                hand0=(-.26, .30, -.18), hand1=(.28, .20, -.24), elbow0=(-1, -.3, -.2), elbow1=(1, -.3, -.2))),
+        (0, dict(hips=(0, .06, .95), body=(6, 0, 0), bend=(10, 0, 0), head=(12, 0, 0), hand0=(-.24, .0, -.36), hand1=(.26, -.12, -.34), elbow0=(-.7, -1, 0), elbow1=(.7, -1, 0))),
+        (.12, dict(bend=(18, 0, 0), body=(8, 0, 0), head=(6, 0, 0), hand0=(-.24, -.10, -.36), hand1=(.24, -.18, -.34))), (.45, STAND)], rate=60))
+    # Receiving. The elbows hang bent beside him, one arm a little higher than the other.
     put("Chest", keyed("", ref, [
-        (-.32, {}), (-.10, dict(hips=(0, .02, .92), body=(-6, 0, 0), bend=(-22, 0, 0), head=(26, 0, 0), foot1=(.13, .18, .092), foot0=(-.14, -.18, .11), toe0=(16, 8), hand0=(-.44, .16, -.14), hand1=(.44, .16, -.14))),
-        (.03, dict(hips=(0, -.03, .88), bend=(-16, 0, 0))), (.22, dict(bend=(12, 0, 0), body=(4, 0, 0), hips=(0, 0, .91), head=(16, 0, 0), hand0=(-.30, .12, -.32), hand1=(.30, .12, -.32))), (.5, STAND)], rate=60))
+        (-.32, {}), (-.10, dict(hips=(0, .02, .92), body=(-6, 0, 0), bend=(-22, 0, 0), head=(26, 0, 0), foot1=(.13, .18, .092), foot0=(-.14, -.18, .11), toe0=(16, 8),
+                                hand0=(-.30, .20, -.24), hand1=(.27, .10, -.30), elbow0=(-1, -.6, -.1), elbow1=(.9, -.9, 0))),
+        (.03, dict(hips=(0, -.03, .89), bend=(-16, 0, 0), hand0=(-.33, .16, -.22))),
+        (.22, dict(bend=(12, 0, 0), body=(4, 0, 0), hips=(0, 0, .92), head=(16, 0, 0), hand0=(-.24, .16, -.34), hand1=(.22, .02, -.40))), (.5, STAND)], rate=60))
     put("Trap", keyed("", ref, [
-        (-.26, {}), (-.06, dict(hips=(-.07, 0, .92), body=(4, -4, 0), bend=(8, 0, 0), head=(16, 0, 0), foot1=(.12, .38, .16), toe1=(-14, -38), knee1=(.7, 1, 0), hand0=(-.36, .10, -.26), hand1=(.32, .02, -.32))),
-        (.05, dict(foot1=(.12, .26, .13), hips=(-.06, -.02, .91))), (.22, dict(foot1=(.13, .06, .12), hips=(-.02, 0, .94))), (.4, STAND)], rate=60))
+        (-.26, {}), (-.06, dict(hips=(-.07, 0, .935), body=(4, -4, 0), bend=(8, 0, 0), head=(16, 0, 0), foot1=(.12, .38, .16), toe1=(-14, -38), knee1=(.7, 1, 0),
+                                hand0=(-.27, .18, -.30), hand1=(.21, -.10, -.40), elbow0=(-.9, -.8, 0))),
+        (.05, dict(foot1=(.12, .26, .13), hips=(-.06, -.02, .925))), (.22, dict(foot1=(.13, .06, .12), hips=(-.02, 0, .95), hand0=(-.20, .16, -.38), hand1=(.18, .04, -.43))), (.4, STAND)], rate=60))
     # Defending.
     put("Stab", keyed("", ref, [
         (-.16, dict(hips=(0, 0, .88), body=(10, 0, 0), bend=(10, 0, 0), head=(-6, 0, 0), foot0=(-.16, .02, .092), foot1=(.16, -.14, .12), toe1=(20, 0), hand0=(-.30, .20, -.24), hand1=(.30, .10, -.28))),

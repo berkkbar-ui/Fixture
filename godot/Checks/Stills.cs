@@ -34,15 +34,13 @@ internal sealed class Stills : Checks
         }
         Choose(game);
         game.GetViewport().Disable3D = Game.Option("--flat") != null;
-        if (Game.Option("--size")?.Split('x') is [var wide, var high]) game.GetWindow().Size = new(int.Parse(wide), int.Parse(high));
-        if (Game.Option("--studio") != null) game.stadium.Empty();
         if (Game.Option("--pad") != null) Prompts.Pad = true;
         game.Prepare();
         RenderingServer.ViewportSetMeasureRenderTime(game.GetViewport().GetViewportRid(), true);
     }
 
-    // The light and the clubs that the command line asks for.
-    public static void Choose(Game game)
+    // The light, the clubs, the quality and the size that the command line asks for, or else those given here.
+    public static void Choose(Game game, string? usual = null, bool studio = false)
     {
         if (int.TryParse(Game.Option("--hour"), out int hour)) game.fixture.Hour = hour;
         if (Game.Option("--clubs") is string clubs) (game.fixture.Teams[0], game.fixture.Teams[1]) = (Lineup.Of(clubs[0] - '0'), Lineup.Of(clubs[2] - '0'));
@@ -56,6 +54,13 @@ internal sealed class Stills : Checks
             game.settings.Quality.Value = quality;
             game.Apply();
         }
+        // After the quality, which goes back to the size of the settings.
+        if ((Game.Option("--size") ?? usual)?.Split('x') is [var wide, var high])
+        {
+            game.GetWindow().Mode = Window.ModeEnum.Windowed;
+            game.GetWindow().Size = new(int.Parse(wide), int.Parse(high));
+        }
+        if (studio || Game.Option("--studio") != null) game.stadium.Empty();
         game.audio.Stop();
     }
 

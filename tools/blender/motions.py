@@ -2,6 +2,8 @@
 
     python motions.py -- build     recordings and key poses -> Motions.blend, one action per clip
     python motions.py -- export    Motions.blend -> godot/motion/Motions.bin
+    python motions.py -- draw Shot,Header [sheet.png]    stick figures of these clips from the side and from the front, one row each, out of moves.py itself.
+                                   It takes a second where a film of the game takes a minute: judge a clip here first.
 
 Edit any action in Motions.blend and run export to bring it into the game. An action's custom properties are:
 rate (key frames per second), start (time of its first frame; 0 is contact), loop, and for gaits speed and duration.
@@ -174,7 +176,42 @@ def export():
     print(f"{len(actions)} clips, {total} frames, {OUT.stat().st_size} bytes")
 
 
+def draw(names, out="build/clips.png", columns=12):
+    from PIL import Image, ImageDraw
+    ref = motion.reference()
+    clips = [c for c in moves.library(ref) if c.name in names]
+    wide, high, metre = 200, 290, 118
+    sheet = Image.new("RGB", (wide * columns, high * len(clips)), "#122230")
+    pen = ImageDraw.Draw(sheet)
+    limbs = [(range(6, 10), "#3aa866"), (range(10, 14), "#3aa866"), (range(1, 6), "#dddddd"), (range(14, 18), "#ff6644"), (range(18, 22), "#ff6644")]
+    for row, clip in enumerate(clips):
+        q, start = clip.joints(ref), clip.info.get("start", 0.)
+        for column, f in enumerate(np.linspace(0, len(clip) - 1, columns).round().astype(int)):
+            for view, middle in ((1, 62), (0, 150)):
+                at = lambda v: (column * wide + middle + metre * v[view], (row + 1) * high - 8 - metre * v[2])
+                for bones, colour in limbs:
+                    for b in bones:
+                        pen.line([at(q[f, motion.PARENTS[b]]), at(q[f, b])], fill=colour, width=5)
+                for j in "01":
+                    foot, toe = motion.INDEX["Foot" + j], motion.INDEX["Toe" + j]
+                    tip = q[f, toe] + clip.rotation[f, toe] @ (0, .08, 0)
+                    pen.line([at(q[f, foot]), at(q[f, toe]), at(tip)], fill="white", width=4)
+                turn = clip.rotation[f, motion.INDEX["Head"]]
+                head = q[f, motion.INDEX["Head"]] + turn @ (0, .02, .12)
+                x, y = at(head)
+                pen.ellipse([x - 12, y - 14, x + 12, y + 14], fill="#dddddd")
+                pen.line([(x, y), at(head + turn @ (0, .15, 0))], fill="#ffe000", width=3)
+            pen.text((column * wide + 4, row * high + 4), f"{clip.name} {start + f / clip.rate:.2f}", fill="#ffe000")
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out)
+    print(out)
+
+
 if __name__ == "__main__":
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["build", "export"]
-    for step in wanted:
-        dict(build=build, export=export)[step]()
+    if wanted[0] == "draw":
+        draw(wanted[1].split(","), *wanted[2:3])
+    else:
+        for step in wanted:
+            dict(build=build, export=export)[step]()

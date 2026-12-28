@@ -1,6 +1,7 @@
-"""Downloads what the asset scripts read into build/sources: about 1.6 GB, once.
+"""Downloads what the asset scripts read into build/sources, once.
 
-    python sources.py
+    python sources.py              everything, about 1.6 GB
+    python sources.py mpfb cmu     only these: mpfb (bodies, every script needs it), makehuman (skins, hair and kit), rocketbox (heads), cmu (movement)
 
 Git sources are pinned to a commit and the archive to its SHA-256. Licences are listed in CREDITS.txt.
 """
@@ -95,8 +96,6 @@ def takes(folder):
 
 
 if __name__ == "__main__":
-    home = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / "sources"
-    fill(home / "mpfb", body)
-    fill(home / "makehuman", pack)
-    fill(home / "rocketbox", men)
-    fill(home / "cmu", takes)
+    parts = dict(mpfb=body, makehuman=pack, rocketbox=men, cmu=takes)
+    for part in sys.argv[1:] or parts:
+        fill(ROOT / "build" / "sources" / part, parts[part])

@@ -42,11 +42,11 @@ internal sealed partial class Athlete
     {
         Span<Vector3> target = stackalloc Vector3[2];
         float drop = 0;
-        // How much shorter than its full length a leg stays: one who runs lands on a bent knee, 25 degrees, and a man who has come to rest straightens his
-        // all but 8. Not before: a leg near its full length snaps when its foot moves.
+        // How much shorter than its full length a leg stays: one who runs lands on a bent knee, 20 degrees, one who walks on a straighter one, and a man who has
+        // come to rest straightens his all but 8. A leg near its full length snaps when its foot moves, so the faster he goes, the more is left.
         bool rests = p.Speed < .2f;
         relaxed = jump ? rests ? 1 : 0 : Mathf.MoveToward(relaxed, rests ? 1 : 0, dt * (rests ? 1.2f : 5));
-        float give = Mathf.Lerp(.08f, .005f, Ease(0, 1, relaxed));
+        float give = Mathf.Lerp(Mathf.Lerp(.03f, .065f, Ease(1.2f, 2.2f, p.Speed)), .005f, Ease(0, 1, relaxed));
         for (int i = 0; i < 2; i++)
         {
             // The standing foot of a kick stays behind on the grass while the body goes on over it.
@@ -80,9 +80,9 @@ internal sealed partial class Athlete
                 if (!locked[i]) Spring(ref drift[i], ref driftRate[i], spot, 20, dt);
                 else if (dt > 0)
                 {
-                    // It comes to rest within two hundredths of a second and then does not move at all.
+                    // It comes to rest within three hundredths of a second and then does not move at all.
                     if (fresh) (settling[i], settleRate[i]) = (Vector3.Zero, glide + driftRate[i]);
-                    else Spring(ref settling[i], ref settleRate[i], Vector3.Zero, 170, dt);
+                    else Spring(ref settling[i], ref settleRate[i], Vector3.Zero, 115, dt);
                     driftRate[i] = (off + settling[i] - drift[i]) / dt;
                     drift[i] = off + settling[i];
                 }
