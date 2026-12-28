@@ -4,6 +4,8 @@
 
 Fixture is an 11-a-side football game for Windows, macOS and Linux with the controls and the presentation of a television match: walk-out, line-ups, replays from several angles, cards, statistics and a stadium that reacts. Play the computer at four levels or a friend, on the same machine or online, over halves of 3, 4, 5 or 6 minutes. Under the picture runs a deterministic simulation at 120 steps a second, in which every pass, shot, tackle and save is a timed physical contact with a ball that drags, spins, bounces and rolls as measured ones do.
 
+![The first page](docs/home.jpg)
+
 ![A match in progress](docs/match.jpg)
 
 docs/guide.md is what players get with the game: how to start it, the controls, online play and their data.

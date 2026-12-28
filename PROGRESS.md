@@ -5,13 +5,13 @@ What a fresh session has to know, and no more. Older history is in the commits a
 ## Now: 0.5.0, not released
 On the branch `claude/epic-ride-bwzmtk`, which holds everything of `cursor/play-feel-050-4677` (pull request 13). That one never had a green Build. What was mended on top of it:
 - **Controls.** Aim, power, finesse, low shots and fakes can change again until the boot is at the ball, and balls that come in high or bounce are played first time again. The scenario `Buttons` checks all of it with real button presses.
-- **Play.** Three loosened tests and two deleted checks are back as they were in 0.4.4. Keepers side-step as in 0.4.4: the new turning had made them save 32 of 32. `Netplay.Protocol` is 16.
+- **Play.** Loosened tests and deleted checks are back as they were in 0.4.4, except the through balls in `Assistance`: the reason stands there. Keepers side-step as in 0.4.4: the new turning had made them save 32 of 32. `Netplay.Protocol` is 16.
 - **Bodies.** Two men no longer run through each other (trunks closer than 15 cm in 1.6 % of pictures, 5.9 before, 5.1 in 0.4.4).
 - **Movement.** Kicks, headers, chest and first touch are new clips: the recorded men sat down into their kicks. Walking legs straighten.
 - **Name and look.** The game is called Fixture since 0.5.0, before that Football Kick Off. Settings are read once from the folder of the old name (`Settings.Load`). The new look is described in AGENTS.md. The owner chose it, step by step: keep to it.
 - **Work.** `tools/setup.sh`, `tools/check.py`, `motions.py -- draw`, quick films, and these instructions.
 
-MEASURED
+Measured with this version, the computer against itself: 0.87, 1.20, 1.44 and 1.85 goals a match at 3, 4, 5 and 6 minutes a half (aim 0.94, 1.22, 1.61, 1.90), the clubs between 47 and 52 % of the goals, a side rated 85 with 69 % against one rated 75. A pass leaves the boot 133 ms after a press of 100 ms, a shot after 200 ms (0.4.4: 225 and 300).
 
 ## Weak points, the worst first
 - Nobody has played it with a hand on the keys. Every judgement of feel is from programs that press buttons.
