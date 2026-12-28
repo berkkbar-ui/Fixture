@@ -12,7 +12,7 @@ internal sealed class RoomScreen : Screen
         cards = [new(menu, () => (Online.Meeting, 0), Left, "", 0), new(menu, () => (Online.Meeting, 1), Right - TeamCard.Width, "", 0)];
 
     public override bool Frosted => false;
-    public override bool Carded(Row row) => row.Area.Position.Y < Band;
+    public override bool Carded(Row row) => true;
     private Online Online => Menu.Online;
     private Room? Room => Online.Room;
     private int Seat => Online.Meeting.Seat;
@@ -31,13 +31,13 @@ internal sealed class RoomScreen : Screen
         {
             // How long it takes is for the host to say, before he is ready.
             if (Online.Hosting && !ready) Choice(Left, Band, TeamCard.Width, High, "Half length", () => $"{Fixture.HalfMinutes[Fixture.Half]} min", Longer, Look.Tile);
-            Button(Left + TeamCard.Width + Gap, Band, Right - Left - 2 * (TeamCard.Width + Gap), High, ready ? "Edit again" : "Ready", () => Room?.Say(!ready), true);
-            Button(Right - TeamCard.Width, Band, TeamCard.Width, High, "Leave", Menu.GoBack);
+            Button(Left + TeamCard.Width + Gap, Band + 8, Right - Left - 2 * (TeamCard.Width + Gap), High - 16, ready ? "Edit again" : "Ready", () => Room?.Say(!ready), true);
+            Button(Right - TeamCard.Width, Band + 8, TeamCard.Width - 8, High - 16, "Leave", Menu.GoBack);
         }
         else
         {
             if (Online.Waiting) Button(Empty + Inner, Top + TeamCard.Height - 188, Aside - 2 * Inner, 84, "Copy the code", Copy, true);
-            Button(Empty + Inner, Top + TeamCard.Height - 92, Aside - 2 * Inner, 60, "Cancel", Menu.GoBack);
+            Button(Empty + Inner, Top + TeamCard.Height - 92, Aside - 2 * Inner, 60, "Cancel", Menu.GoBack, !Online.Waiting);
         }
         if (Met && !ready) cards[Seat].Build(Rows);
     }
@@ -84,9 +84,10 @@ internal sealed class RoomScreen : Screen
         cards[Seat].Behind("You", Met ? Room!.Ready : null);
         if (!Met) { Alone(); return; }
         cards[1 - Seat].Behind("Your friend", Room!.TheyAreReady);
+        // Like the page Kick off: everything about the match on one bar.
+        Card(Left, Band, Right - Left, High);
         if (!Online.Hosting || Room.Ready)
         {
-            Card(Left, Band, TeamCard.Width, High);
             Paint.Text("Half length", Left + 22, Band + 38, 18, Palette.Quiet);
             Paint.Text($"{Fixture.HalfMinutes[Online.Meeting.Half]} min", Left + 22, Band + High - 26, 29, Palette.Ink, 0, Painter.Name);
         }
