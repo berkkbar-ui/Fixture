@@ -128,10 +128,11 @@ internal sealed partial class Hud
     private void Draw()
     {
         if (match == null) return;
-        if (Meter) FrameRate();
+        corner = Upper;
         if (IntroTime >= 0)
         {
             Intro();
+            if (Meter) FrameRate();
             return;
         }
         if (director.Replaying) ReplayTag();
@@ -161,9 +162,13 @@ internal sealed partial class Hud
         }
         if (match.Break > 60 && match.State is Phase.Goal or Phase.Interval) Skip();
         Wipe();
+        if (Meter) FrameRate();
         if (Line != null) Connection();
         if (Notice != "") Notify();
     }
+
+    // The signs at the upper right stand one below the other. How high the next one goes.
+    private float corner;
 
     // The line of an online match, to show how good it is, and what there is to say about it.
     public Netplay? Line;
@@ -174,7 +179,8 @@ internal sealed partial class Hud
     {
         if (Line!.Link != Link.Playing) return;
         int ms = (int)(Line.Trip * 1000), bars = Line.Waiting ? 0 : Math.Clamp(4 - ms / 50, 1, 4);
-        const float x = Edge - 112, y = Upper + 44;
+        const float x = Edge - 112;
+        float y = corner;
         paint.Box(x, y, 112, 32, Palette.Panel, Painter.Pill);
         for (int i = 0; i < 4; i++) paint.Box(x + 14 + i * 7, y + 21 - i * 4, 5, 5 + i * 4, i >= bars ? Palette.Rail : bars > 1 ? Palette.Ink : Palette.Amber);
         paint.Text(Painter.Number(Math.Min(ms, 999)), x + 78, y + 22, 16, Palette.Ink, -1, Painter.Figures);
@@ -194,8 +200,9 @@ internal sealed partial class Hud
     private void FrameRate()
     {
         double rate = Engine.GetFramesPerSecond();
-        paint.Box(Edge - 96, Upper, 96, 32, Palette.Panel, Painter.Pill);
-        paint.Text(Painter.Number(Math.Min((int)rate, 999)), Edge - 42, Upper + 22, 16, rate < 55 ? Palette.Amber : Palette.Ink, -1, Painter.Figures);
-        paint.Text("fps", Edge - 38, Upper + 22, 14, Palette.Quiet);
+        paint.Box(Edge - 96, corner, 96, 32, Palette.Panel, Painter.Pill);
+        paint.Text(Painter.Number(Math.Min((int)rate, 999)), Edge - 42, corner + 22, 16, rate < 55 ? Palette.Amber : Palette.Ink, -1, Painter.Figures);
+        paint.Text("fps", Edge - 38, corner + 22, 14, Palette.Quiet);
+        corner += 40;
     }
 }

@@ -61,6 +61,10 @@ public partial class Game : Node3D
         audio = new StadiumAudio(this);
         var layer = new CanvasLayer();
         AddChild(layer);
+        // Pages and the match display stay in the middle of a screen that is not 16:9. The stadium fills it.
+        void Centre() => layer.Offset = (GetViewport().GetVisibleRect().Size - new Vector2(1600, 900)) / 2;
+        GetViewport().SizeChanged += Centre;
+        Centre();
         hud = new Hud(layer);
         menu = new Menu(layer, fixture, settings, online)
         {

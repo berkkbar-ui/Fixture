@@ -66,7 +66,7 @@ internal sealed class Studio
         // On the first page the camera is nearer and looks past him to the left.
         var from = new Vector3(.16f * Mathf.Sin(time * .21f), 1.18f, 4.9f).Lerp(new(-.5f + .22f * Mathf.Sin(time * .17f), 1.24f, 3.7f), near);
         camera.Position = Spot + from;
-        camera.Fov = Mathf.Lerp(27, 31, near);
+        camera.See(Mathf.Lerp(27, 31, near));
         camera.LookAt(Spot + new Vector3(0, 1.06f, 0).Lerp(new(-.78f, 1.12f, 0), near));
         return 4.2f;
 

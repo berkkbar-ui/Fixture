@@ -25,7 +25,10 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
     public override void Behind()
     {
         // It is darker on the left as well, where the headline is.
-        Paint.Dusk(new(-400, -200, 1500, 1300), .7f, 0, 0, .7f);
+        const float dark = -400, clear = 1100;
+        var all = Painter.All;
+        Paint.Dusk(new(all.Position, new(dark - all.Position.X, all.Size.Y)), .7f, .7f, .7f, .7f);
+        Paint.Dusk(new(dark, all.Position.Y, clear - dark, all.Size.Y), .7f, 0, 0, .7f);
         Paint.Logo(Left, 52, 62, Palette.White);
         Headline();
         var last = Rows[^1].Area;

@@ -89,6 +89,7 @@ internal sealed partial class Hud
         paint.Box(Edge - w, Upper, w, 48, Palette.Panel, Painter.Pill);
         paint.Mark(Edge - w + 14, Upper + 10, 28);
         paint.Label("Replay", Edge - w + 54, Upper + 31, 19, Palette.Ink);
+        corner = Upper + 56;
         if (director.Scene is not Reel.Scene scene) return;
         // Whose moment it was: of a save the keeper's.
         int who = scene.What.Player, side = who / 11;

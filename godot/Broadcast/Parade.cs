@@ -40,7 +40,7 @@ internal static class Parade
         {
             float u = Mathf.SmoothStep(0, 1, t / Flyover);
             camera.Position = new Vector3(-46, 31, 26).Lerp(new(-14, 15, 33), u);
-            camera.Fov = Mathf.Lerp(62, 46, u);
+            camera.See(Mathf.Lerp(62, 46, u));
             camera.LookAt(new Vector3(10, 6, -22).Lerp(new(4, 4, -34), u));
             return 0;
         }
@@ -49,7 +49,7 @@ internal static class Parade
         {
             float u = t / Walkout;
             camera.Position = new Vector3(3.4f, 1.25f, -29.5f).Lerp(new(2.6f, 1.55f, -23.5f), u);
-            camera.Fov = 30;
+            camera.See(30);
             camera.LookAt(new Vector3(0, 1.25f, -38.5f + t * Pace));
             return 8;
         }
@@ -58,7 +58,7 @@ internal static class Parade
         float p = Mathf.SmoothStep(-.15f, 1.1f, (away ? t - Line : t) / Line);
         float side = away ? 1 : -1, x = side * Mathf.Lerp(away ? 2.2f : 9.9f, away ? 9.9f : 2.2f, p);
         camera.Position = new(x + side * .9f, 1.62f, LineZ + 2.7f);
-        camera.Fov = 36;
+        camera.See(36);
         camera.LookAt(new Vector3(x, 1.42f, LineZ));
         return 2.8f;
     }

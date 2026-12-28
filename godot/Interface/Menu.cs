@@ -43,7 +43,7 @@ internal sealed class Menu
     public Rect2 Light { get; private set; }
     private float open = 1;
     // The glass over the whole picture. It stays while one page follows another.
-    private readonly ColorRect frost = new() { Position = new(-400, -200), Size = new(2400, 1300), Material = Shaders.Material("frost"), MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly ColorRect frost = new() { Position = Painter.All.Position, Size = Painter.All.Size, Material = Shaders.Material("frost"), MouseFilter = Control.MouseFilterEnum.Ignore };
 
     public Menu(CanvasLayer layer, Fixture fixture, Settings settings, Online online)
     {

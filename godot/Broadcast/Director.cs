@@ -322,7 +322,7 @@ internal sealed class Director
                 }
                 var line = (look - anchor).Normalized();
                 camera.Position = anchor - line * (penalty ? 7.8f : 6.9f) + line.Cross(Vector3.Up) * (penalty ? 1.1f : .55f) + Vector3.Up * (penalty ? 2.3f : 2.05f);
-                camera.Fov = penalty ? 42 : 40;
+                camera.See(penalty ? 42 : 40);
                 camera.LookAt(look.Lerp(anchor, .25f) + Vector3.Up * 1.35f);
                 break;
             }
@@ -338,7 +338,7 @@ internal sealed class Director
                 }
                 var line = (look - anchor).Normalized();
                 camera.Position = anchor - line * 8.5f + Vector3.Up * 6.2f;
-                camera.Fov = 38;
+                camera.See(38);
                 camera.LookAt(look.Lerp(anchor, .22f) + Vector3.Up * .6f);
                 break;
             }
@@ -376,7 +376,7 @@ internal sealed class Director
                 // The home end or the visitors' corner, slowly along the rows.
                 bool visitors = match.ScoringTeam == 1;
                 camera.Position = visitors ? new(18, 3.4f, -24) : new(-30, 3.4f, -20);
-                camera.Fov = 27;
+                camera.See(27);
                 camera.LookAt(new Vector3((visitors ? 30 : -34) + Shown * .012f, 6.2f, -46));
                 break;
             }
@@ -404,7 +404,7 @@ internal sealed class Director
                 float side = Scene?.Side ?? Math.Sign(impact.X == 0 ? ball.X : impact.X);
                 Track(ball, dt, .22f);
                 camera.Position = new(side * 63.5f, 7.6f, anchor.Z * .35f + 5);
-                camera.Fov = Mathf.Clamp(Mathf.RadToDeg(2 * Mathf.Atan(6.5f / camera.Position.DistanceTo(anchor))), 16, 46);
+                camera.See(Mathf.Clamp(Mathf.RadToDeg(2 * Mathf.Atan(6.5f / camera.Position.DistanceTo(anchor))), 16, 46));
                 camera.LookAt(anchor + Vector3.Up * .7f);
                 break;
             }
@@ -422,7 +422,7 @@ internal sealed class Director
                 var line = (new Vector3(side * MathGame.End, 0, 0) - look).Normalized();
                 Track(ball, dt, .10f);
                 camera.Position = look - line * 7.5f + line.Cross(Vector3.Up) * (look.Z * side > 0 ? 1.8f : -1.8f) + Vector3.Up * 2.1f;
-                camera.Fov = 34;
+                camera.See(34);
                 camera.LookAt(anchor.Lerp(look + line * 9, .45f) + Vector3.Up * .9f);
                 break;
             }
@@ -432,7 +432,7 @@ internal sealed class Director
                 if (fresh) look = new(side * 38, 1.25f, near * 21);
                 Track(ball, dt, .14f);
                 camera.Position = look;
-                camera.Fov = Mathf.Clamp(Mathf.RadToDeg(2 * Mathf.Atan(2.5f / look.DistanceTo(anchor))), 9, 40);
+                camera.See(Mathf.Clamp(Mathf.RadToDeg(2 * Mathf.Atan(2.5f / look.DistanceTo(anchor))), 9, 40));
                 camera.LookAt(anchor with { Y = Mathf.Max(anchor.Y, .95f) });
                 focus = look.DistanceTo(anchor);
                 break;
@@ -441,7 +441,7 @@ internal sealed class Director
             {
                 zoom += dt;
                 camera.Position = new(-34 + zoom * 1.6f, 25 - zoom * .3f, 31);
-                camera.Fov = 58;
+                camera.See(58);
                 camera.LookAt(new Vector3(12 + zoom, 5, -26));
                 break;
             }
@@ -483,7 +483,7 @@ internal sealed class Director
     {
         Track(at, dt, lag);
         camera.Position = anchor + offset + Vector3.Up * height;
-        camera.Fov = fov;
+        camera.See(fov);
         camera.LookAt(anchor + Vector3.Up * aim);
     }
 }

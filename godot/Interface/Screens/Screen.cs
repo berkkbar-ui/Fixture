@@ -28,10 +28,11 @@ internal abstract class Screen(Menu menu)
     public virtual bool Frosted => true;
     public virtual void Dim()
     {
-        Paint.Dusk(new(-400, -200, 2400, 200), .7f, .7f, .7f, .7f);
-        Paint.Dusk(new(-400, 0, 2400, 260), .7f, .7f, 0, 0);
-        Paint.Dusk(new(-400, 560, 2400, 340), 0, 0, .75f, .75f);
-        Paint.Dusk(new(-400, 900, 2400, 200), .75f, .75f, .75f, .75f);
+        var (all, below) = (Painter.All, Painter.All.End.Y - 900);
+        Paint.Dusk(new(all.Position, new(all.Size.X, -all.Position.Y)), .7f, .7f, .7f, .7f);
+        Paint.Dusk(new(all.Position.X, 0, all.Size.X, 260), .7f, .7f, 0, 0);
+        Paint.Dusk(new(all.Position.X, 560, all.Size.X, 340), 0, 0, .75f, .75f);
+        Paint.Dusk(new(all.Position.X, 900, all.Size.X, below), .75f, .75f, .75f, .75f);
     }
     // Whether the page draws the top of the screen itself.
     public virtual bool Whole => false;

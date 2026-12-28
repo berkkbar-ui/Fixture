@@ -3,12 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// Drawing on one full-screen control of 1600 x 900 units: tiles, bars, type and the buttons to press. Emblems.cs draws shirts, crests and pitches.
+// Drawing on one control of 1600 x 900 units in the middle of the picture: tiles, bars, type and the buttons to press. Emblems.cs draws shirts, crests and pitches.
 internal sealed partial class Painter
 {
     // One family of type. Title: the page, and what a match is about. Name: names and headings. Body: what is read. Figures: scores and clocks, whose digits are all equally wide.
     public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = GD.Load<Font>("res://fonts/Body.ttf"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
         Signs = GD.Load<Font>("res://fonts/Icons.ttf");
+    // The whole picture on a screen of any shape, from 5:4 to 32:9.
+    public static readonly Rect2 All = new(-1000, -250, 3600, 1400);
     // How round the corners of a large tile, a row and a small sign are. Pill: as round as they can be.
     public const int Round = 28, Corner = 18, Small = 8, Pill = 44;
     private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), word = GD.Load<Texture2D>("res://textures/word.png");

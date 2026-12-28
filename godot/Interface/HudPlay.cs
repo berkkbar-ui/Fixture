@@ -46,7 +46,7 @@ internal sealed partial class Hud
         {
             Phase.Penalty => "Penalty",
             Phase.Play when match.Advantage => "Advantage",
-            _ => match.Period > 1 && match.State == Phase.Play ? "Extra time" : null
+            _ => match.Period > 1 && !kicks ? "Extra time" : null
         };
         if (note != null)
         {
@@ -57,12 +57,15 @@ internal sealed partial class Hud
         if (kicks) Shootout();
     }
 
+    // Below the score, and below the red cards that hang on it.
+    private float Under => Upper + 56 + (reds[0] + reds[1] > 0 ? 16 : 0);
+
     // The kicks from the spot: full for a goal, a cross for a miss, a ring for one still to come.
     private void Shootout()
     {
         for (int t = 0; t < 2; t++)
         {
-            float y = Upper + 56 + t * 40;
+            float y = Under + t * 40;
             const float w = 296;
             paint.Box(Rim, y, w, 36, Palette.Panel, Painter.Pill);
             paint.Dot(Rim + 20, y + 18, 6, fixture.Club(t).Shirt);
@@ -89,7 +92,7 @@ internal sealed partial class Hud
         {
             (factAt, factMinute, fact, age) = (tape.Now, (float)known.Minute, (fact + 1) % Facts.Strips, 0);
         }
-        if (age < 4.5) Facts.Strip(paint, fixture, known, fact, Rim, Upper + 56 + (reds[0] + reds[1] > 0 ? 16 : 0), Ease(age * 4) * Ease((4.5 - age) * 4));
+        if (age < 4.5) Facts.Strip(paint, fixture, known, fact, Rim, Under, Ease(age * 4) * Ease((4.5 - age) * 4));
     }
 
     // How much of the radar shows. It steps back while the ball is under it, as at a throw-in on the near side.
@@ -98,8 +101,8 @@ internal sealed partial class Hud
     private void Radar()
     {
         const float w = 232, h = 150, x = 800 - w / 2, y = 726, near = 40;
-        var screen = paint.Board.GetViewport();
-        var at = screen.GetCamera3D().UnprojectPosition(new(match.Ball.P.X, match.Ball.H, -match.Ball.P.Y)) * 1600 / screen.GetVisibleRect().Size.X;
+        // The corner of the board lies inside the picture when the screen is not 16:9.
+        var at = paint.Board.GetViewport().GetCamera3D().UnprojectPosition(new(match.Ball.P.X, match.Ball.H, -match.Ball.P.Y)) - paint.Board.GetGlobalTransformWithCanvas().Origin;
         bool under = at.X > x - near && at.X < x + w + near && at.Y > y - near;
         radar = Mathf.MoveToward(radar, under ? .3f : 1, (float)paint.Board.GetProcessDeltaTime() * 3);
         Color Seen(Color color) => color with { A = color.A * radar };
@@ -157,6 +160,8 @@ internal sealed partial class Hud
     }
 
     // The quick tactics on offer, laid out like the D-pad, or else the latest order.
+    // For so many seconds an order is confirmed.
+    private const float Said = 2.6f;
     private static readonly string[] Way = [Icon.Up, Icon.Left, Icon.Down, Icon.Right];
     private void Tactics(int t)
     {
@@ -182,8 +187,8 @@ internal sealed partial class Hud
             return;
         }
         float age = (tape.Now + ahead - told[t].At) / 120;
-        if (age > 2.6f) return;
-        float open = Ease(age * 6) * Ease((2.6f - age) * 4);
+        if (age > Said) return;
+        float open = Ease(age * 6) * Ease((Said - age) * 4);
         const float top = 768;
         if (open < .05f) return;
         paint.Box(x, top, wide * open, 40, Palette.Panel, Painter.Pill);
@@ -198,6 +203,8 @@ internal sealed partial class Hud
     {
         for (int t = 0; t < 2; t++)
         {
+            // An order that was just given stands in the same place, and so do the tactics on offer.
+            if (controls[t].Offer != null || tape.Now - told[t].At < Said * 120) continue;
             if (!fixture.Ours(t) || !match.Halted || match.Fresher(t) is not (>= 0 and var id, var bench)) continue;
             string text = $"{fixture.Named(t, match.Lineup(t).Bench[bench].Number)} for {fixture.Player(id)}", key = Prompts.Of("RT+A", controls[t]);
             float w = Painter.HintWidth(key, text) + 36, x = t == 0 ? Rim : Edge - w;

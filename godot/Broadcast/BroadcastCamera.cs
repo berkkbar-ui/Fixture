@@ -66,7 +66,7 @@ internal sealed class BroadcastCamera(Camera3D camera)
         // Behind the goal it stops in front of the stand.
         camera.Position = Along ? new(Mathf.Clamp(focus.X - Way * view.Back, -63, 63), height, focus.Z * .7f) : new(focus.X * view.Travel, height, view.Back);
         float distance = camera.Position.DistanceTo(focus);
-        camera.Fov = Mathf.Min(70, Mathf.RadToDeg(2 * Mathf.Atan(Mathf.Lerp(view.Frame, view.Wide, zoom) * near * .5f / distance)));
+        camera.See(Mathf.Min(70, Mathf.RadToDeg(2 * Mathf.Atan(Mathf.Lerp(view.Frame, view.Wide, zoom) * near * .5f / distance))));
         camera.LookAt(focus);
         KeepInFrame(ball);
     }

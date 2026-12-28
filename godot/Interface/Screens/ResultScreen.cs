@@ -7,7 +7,7 @@ internal sealed class ResultScreen(Menu menu) : Screen(menu)
     public override bool Frosted => false;
     public override bool Whole => true;
     // The figures of the match stand over this page, so it is dark only below them.
-    public override void Dim() => Paint.Dusk(new(-400, 820, 2400, 280), .3f, .3f, .8f, .8f);
+    public override void Dim() => Paint.Dusk(new(Painter.All.Position.X, 820, Painter.All.Size.X, Painter.All.End.Y - 820), .3f, .3f, .8f, .8f);
     private bool Online => Menu.Online.Line != null;
     // Online: whether the friend has left, and whether he wants to play again.
     private (bool Gone, bool Invited) shown;
