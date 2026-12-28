@@ -16,6 +16,9 @@ internal sealed partial class Athlete
     // How far each heel has come up over its toes, in radians, because the body has gone on ahead of it, and how many seconds that takes.
     private readonly float[] heel = new float[2], heelRate = new float[2];
     private const float HeelLead = .055f;
+    // What each leg keeps of its length at full stretch, as a share, and one that swings unevenly: near it a knee has to turn many times faster than the foot moves.
+    private readonly float[] spare = new float[2], spareRate = new float[2];
+    private const float FreeLeg = .16f;
     // In one-off moves a foot stays where it lands while its ankle is this close to standing height and slower than this.
     // A foothold further than LockReach from where the clip has the foot is given up for a new step.
     private const float LockHeight = .055f, LockSpeed = 1.6f, LockReach = .28f;
@@ -26,7 +29,7 @@ internal sealed partial class Athlete
     private float cutting, cuttingRate;
 
     // The larger of a height and nought, without a corner.
-    private static float Floor(float height) => .015f * Mathf.Log(1 + Mathf.Exp(height / .015f));
+    private static float Floor(float height, float soft) => soft * Mathf.Log(1 + Mathf.Exp(height / soft));
 
     // Whether a foot that stays where it is would hang in the air, however low the hips can go.
     private bool OutOfReach(int side, Vector3 ball, Vector3 place)
@@ -50,6 +53,8 @@ internal sealed partial class Athlete
         bool rests = p.Speed < .2f;
         relaxed = jump ? rests ? 1 : 0 : Mathf.MoveToward(relaxed, rests ? 1 : 0, dt * (rests ? 1.2f : 5));
         float give = Mathf.Lerp(Mathf.Lerp(.03f, .065f, Ease(1.2f, 2.2f, p.Speed)), .005f, Ease(0, 1, relaxed));
+        // Whoever sets off, brakes, cuts or steps aside swings his legs less evenly than in a steady run: they stay a little shorter and are lifted more gently.
+        float uneven = Mathf.Max(Mathf.Max(cutting, braking), Ease(.1f, .4f, new Vector2(push, sway).Length()));
         for (int i = 0; i < 2; i++)
         {
             // The standing foot of a kick stays behind on the grass while the body goes on over it.
@@ -93,7 +98,7 @@ internal sealed partial class Athlete
                 Spring(ref clearance[i], ref clearRate[i], clear, 30, dt);
             }
             float free = 1 - reaching[i];
-            target[i] = ankle + body.Here.Basis.Inverse() * drift[i] * free + Vector3.Up * Mathf.Lerp(Floor(clearance[i] * free - rig.Sole(i, .03f)), sole < 0 ? -sole : -sole * Mathf.Exp(-150 * sole * sole), hold[i] * free);
+            target[i] = ankle + body.Here.Basis.Inverse() * drift[i] * free + Vector3.Up * Mathf.Lerp(Floor(clearance[i] * free - rig.Sole(i, .03f + .07f * uneven), .015f + .01f * uneven), sole < 0 ? -sole : -sole * Mathf.Exp(-150 * sole * sole), hold[i] * free);
             reaching[i] = jump ? 0 : Mathf.MoveToward(reaching[i], 0, 8 * dt);
             if (footless == 0)
             {
@@ -109,10 +114,12 @@ internal sealed partial class Athlete
         for (int i = 0; i < 2; i++)
         {
             // In a run the heel begins to rise before the leg has run out, because it takes that long.
+            if (jump) (spare[i], spareRate[i]) = (give, 0);
+            else Spring(ref spare[i], ref spareRate[i], locked[i] ? give : Mathf.Max(give, FreeLeg * uneven * Ease(.3f, 2, p.Speed)), 22, dt);
             float rise = locked[i] ? rig.HeelFor(i, target[i], body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course)) * (p.Speed * HeelLead * Ease(5, 8, p.Speed))) : 0;
             if (jump) (heel[i], heelRate[i]) = (0, 0);
             else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
-            rig.ReachFoot(i, heel[i] > .001f ? rig.RaiseHeel(i, target[i], heel[i]) : target[i], give);
+            rig.ReachFoot(i, heel[i] > .001f ? rig.RaiseHeel(i, target[i], heel[i]) : target[i], spare[i]);
             var at = body.ToGlobal(rig.Ball(i));
             skim[i] = jump || dt <= 0 ? 0 : new Vector2(at.X - trod[i].X, at.Z - trod[i].Z).Length() / dt;
             trod[i] = at;
