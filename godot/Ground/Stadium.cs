@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // The ground: lighting, turf, stands, crowd, advertising and video screens. tools/blender/venue.py builds the models and
 // the seat list, crowd.py and grass.py the pictures. Everything here is set up once; per frame only shader values change.
@@ -51,34 +52,43 @@ internal sealed class Stadium
             if (child is Node3D node and not Light3D && node.Name != "Pitch") node.Visible = false;
     }
 
-    // 0 low to 2 high.
+    // 0 low to 3 ultra.
     public int Detail
     {
         set
         {
             detail = value;
-            environment.SsaoEnabled = value > 0;
+            foreach (var many in seats) many.Visible = true;
+            foreach (var model in models.Values) model.Visible = true;
+            environment.SsaoEnabled = value > 1;
             environment.GlowEnabled = value > 0;
             mirror.Visible = value > 0;
+            sun.ShadowEnabled = true;
             sun.DirectionalShadowMaxDistance = value == 0 ? 110 : 170;
-            // Two maps draw everybody twice instead of four times. The main camera stands 50 to 90 m from play: the second one, from 55 m on, is sharp enough for that.
-            sun.DirectionalShadowMode = value == 0 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Parallel4Splits;
-            sun.DirectionalShadowBlendSplits = value > 0;
+            sun.DirectionalShadowBlendSplits = value > 1;
             near = -1;
             Near(0);
             // In the evening the sun's shadow is the one that counts.
-            for (int i = 0; i < 4; i++) floods[i].ShadowEnabled = !sun.Visible && (value > 0 || i % 2 == 0);
+            for (int i = 0; i < 4; i++) floods[i].ShadowEnabled = !sun.Visible && (value > 1 || i % 2 == 0);
+            // How many times every point of the picture looks into the map of a shadow: 1, 4, 8 or 16 times. Four floodlights have four of them.
+            RenderingServer.DirectionalSoftShadowFilterSetQuality((RenderingServer.ShadowQuality)((int)RenderingServer.ShadowQuality.SoftVeryLow + Math.Min(value, sun.Visible ? 3 : 2)));
         }
     }
 
-    // What a quality adds to the light, each with the way to leave it out.
+    // What a quality adds to the light, and what stands here anyway, each with the way to leave it out.
     public IEnumerable<(string Name, Action Without)> Parts(int quality)
     {
+        yield return ("the shadows", () => { foreach (var light in floods.Append(sun)) light.ShadowEnabled = false; });
+        yield return ("the crowd and the seats", () => { foreach (var many in seats) many.Visible = false; });
+        yield return ("the stands", () => models["Stadium"].Visible = false);
+        yield return ("the pitch", () => models["Pitch"].Visible = false);
         if (quality == 0) yield break;
         yield return ("ambient occlusion", () => environment.SsaoEnabled = false);
         yield return ("glow", () => environment.GlowEnabled = false);
         yield return ("the stadium in reflections", () => mirror.Visible = false);
     }
+    private readonly List<MultiMeshInstance3D> seats = [];
+    private readonly Dictionary<string, Node3D> models = [];
 
     // Club colours for the supporters, the light ribbon and the screens.
     public void Dress(Color home, Color away)
@@ -101,8 +111,18 @@ internal sealed class Stadium
         float reach = subject <= 0 || subject > 9 ? 0 : subject < 2.5f ? 4 : 12;
         if (reach == near) return;
         near = reach;
-        sun.DirectionalShadowSplit1 = reach == 0 ? detail == 0 ? .5f : .16f : reach / sun.DirectionalShadowMaxDistance;
-        foreach (var flood in floods) flood.DirectionalShadowSplit1 = reach == 0 ? .4f : reach / flood.DirectionalShadowMaxDistance;
+        // Every map draws everybody once more. From the stand, 50 to 90 m from play, two are enough for the sun and one for each of the floodlights.
+        bool wide = reach == 0;
+        sun.DirectionalShadowMode = wide || detail == 0 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Parallel4Splits;
+        sun.DirectionalShadowSplit1 = wide ? .5f : reach / sun.DirectionalShadowMaxDistance;
+        foreach (var flood in floods)
+        {
+            flood.DirectionalShadowMode = wide ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel2Splits;
+            if (!wide) flood.DirectionalShadowSplit1 = reach / flood.DirectionalShadowMaxDistance;
+            // Soft by a fixed amount. Worked out from the size of the lamps, as the engine can do, it left bright dots in the shadow under every chin.
+            // Counted in points of the map, and those are twice as large when one map covers everything.
+            flood.ShadowBlur = wide ? .9f : 1.8f;
+        }
     }
 
     // Where a scorer celebrates, and how much the people near him surge towards him, from 0 to 1.
@@ -206,13 +226,13 @@ internal sealed class Stadium
     {
         var sun = new DirectionalLight3D
         {
-            LightAngularDistance = .5f,
+            // Soft by a fixed amount, like the floodlights below. Worked out from the size of the sun it takes up to 96 looks into the map for every point of the picture.
             ShadowEnabled = true,
             DirectionalShadowSplit2 = .30f,
             DirectionalShadowSplit3 = .52f,
             ShadowBias = .03f,
             ShadowNormalBias = 1.1f,
-            ShadowBlur = .8f
+            ShadowBlur = 1.1f
         };
         root.AddChild(sun);
         // Four banks of lamps under the roof, one over each corner. Each throws a pale shadow of its own.
@@ -232,8 +252,6 @@ internal sealed class Stadium
                 DirectionalShadowMaxDistance = 130,
                 ShadowBias = .04f,
                 ShadowNormalBias = 1.2f,
-                // Soft by a fixed amount. Worked out from the size of the lamps, as the engine can do, it left bright dots in the shadow under every chin.
-                ShadowBlur = 1.8f,
                 Visible = false
             };
             root.AddChild(floods[i]);
@@ -279,14 +297,39 @@ internal sealed class Stadium
     private void Build(string name)
     {
         var model = GD.Load<PackedScene>($"res://models/{name}.glb").Instantiate<Node3D>();
-        root.AddChild(model);
+        root.AddChild(models[name] = model);
         foreach (MeshInstance3D mesh in model.FindChildren("*", "MeshInstance3D", true, false))
             for (int i = 0; i < mesh.Mesh.GetSurfaceCount(); i++)
                 mesh.SetSurfaceOverrideMaterial(i, Surface(mesh.Mesh.SurfaceGetMaterial(i).ResourceName));
         if (name == "Stadium")
             foreach (MeshInstance3D mesh in model.FindChildren("*", "MeshInstance3D", true, false)) mesh.Layers = Bowl;
         if (name == "Pitch")
-            foreach (MeshInstance3D mesh in model.FindChildren("*", "MeshInstance3D", true, false)) mesh.Layers |= Ground;
+            foreach (MeshInstance3D mesh in model.FindChildren("*", "MeshInstance3D", true, false))
+            {
+                mesh.Layers |= Ground;
+                Level(mesh);
+            }
+    }
+
+    // The grass gets a mesh of its own, without a shadow. It lies below everything, so it cannot throw one on anything, but it would fill every map of every light.
+    private static void Level(MeshInstance3D pitch)
+    {
+        var all = pitch.Mesh;
+        ArrayMesh grass = new(), rest = new();
+        List<Material> worn = [];
+        MeshInstance3D? lawn = null;
+        for (int i = 0; i < all.GetSurfaceCount(); i++)
+        {
+            bool turf = all.SurfaceGetMaterial(i).ResourceName == "Turf";
+            (turf ? grass : rest).AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, all.SurfaceGetArrays(i));
+            var material = pitch.GetSurfaceOverrideMaterial(i);
+            if (turf) lawn = new() { Mesh = grass, MaterialOverride = material, Layers = pitch.Layers, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            else worn.Add(material);
+        }
+        if (lawn == null) return;
+        pitch.Mesh = rest;
+        for (int i = 0; i < worn.Count; i++) pitch.SetSurfaceOverrideMaterial(i, worn[i]);
+        pitch.AddChild(lawn);
     }
 
     private Material Surface(string name) => name switch
@@ -439,24 +482,31 @@ internal sealed class Stadium
         many.Buffer = buffer;
         var result = new MultiMeshInstance3D { Multimesh = many, MaterialOverride = material, Layers = Bowl, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         root.AddChild(result);
+        seats.Add(result);
         return result;
     }
 
-    // A tip-up seat: a pan and a back, facing +z.
+    // A tip-up seat: a pan and a back, facing +z. There are 37 000 of them, so not a point more than that takes.
     private static ArrayMesh Chair()
     {
-        Vector3[] outline = [new(-.22f, .46f, .24f), new(-.22f, .43f, -.12f), new(-.22f, .50f, -.18f), new(-.22f, .84f, -.25f)];
-        var tool = new SurfaceTool();
-        tool.Begin(Mesh.PrimitiveType.Triangles);
-        for (int i = 0; i + 1 < outline.Length; i++)
+        (Vector3 Low, Vector3 High)[] faces = [(new(.22f, .46f, .24f), new(.22f, .45f, -.17f)), (new(.22f, .47f, -.17f), new(.22f, .84f, -.25f))];
+        var mirrored = new Vector3(-1, 1, 1);
+        List<Vector3> points = [], normals = [];
+        List<int> index = [];
+        foreach (var (low, high) in faces)
         {
-            Vector3 a = outline[i], b = outline[i + 1], c = b * new Vector3(-1, 1, 1), d = a * new Vector3(-1, 1, 1);
-            foreach (var corner in new[] { a, b, c, a, c, d })
-            {
-                tool.SetNormal((c - a).Cross(b - a).Normalized());
-                tool.AddVertex(corner);
-            }
+            Vector3 a = low * mirrored, b = high * mirrored;
+            foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) index.Add(points.Count + k);
+            points.AddRange([a, b, high, low]);
+            normals.AddRange(Enumerable.Repeat((high - a).Cross(b - a).Normalized(), 4));
         }
-        return tool.Commit();
+        var all = new Godot.Collections.Array();
+        all.Resize((int)Mesh.ArrayType.Max);
+        all[(int)Mesh.ArrayType.Vertex] = points.ToArray();
+        all[(int)Mesh.ArrayType.Normal] = normals.ToArray();
+        all[(int)Mesh.ArrayType.Index] = index.ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, all);
+        return mesh;
     }
 }

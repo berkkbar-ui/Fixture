@@ -165,20 +165,21 @@ internal sealed partial class Athlete
             trailRate += (stiff * stiff * pull - 2 * damping * stiff * trailRate) * Mathf.Min(dt, .02f);
             trail += trailRate * Mathf.Min(dt, .02f);
         }
-        mesh.SetInstanceShaderParameter("sway", body.Basis.Inverse() * trail);
+        (small ? light : mesh).SetInstanceShaderParameter("sway", body.Basis.Inverse() * trail);
     }
 
     private void PlaceBody(BodyFrame p, float time, float dt, bool jump, int mark)
     {
-        body.Position = p.Position;
         if (jump) (heading, turnRate) = (p.Heading, 0);
         else Spring(ref heading, ref turnRate, heading + Mathf.AngleDifference(heading, p.Heading), 20 - 7 * cutting, dt);
-        body.Rotation = new(0, heading, 0);
-        ring.Visible = chevron.Visible = mark == 1;
-        nextRing.Visible = mark == 2;
-        if (mark == 1) ring.Place(body.Position, heading);
+        body.Stand(p.Position, heading);
+        Point(mark);
+        if (mark == 1)
+        {
+            ring.Place(body.Position, heading);
+            chevron.Position = body.Position + Vector3.Up * 2.2f;
+        }
         else if (mark == 2) nextRing.Place(body.Position);
-        chevron.Position = body.Position + Vector3.Up * 2.2f;
     }
 
     // When the pose leaps, because a clip starts, stops or gives way to another, go on from the old pose at the pace at which the joints were

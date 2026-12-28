@@ -35,7 +35,7 @@ internal sealed partial class Athlete
         if (p.Cheer >= 0) aim *= .2f;
         aim = new Vector2(Mathf.Clamp(aim.X + glance.X, -GazeWide, GazeWide), Mathf.Clamp(aim.Y + glance.Y, -GazeDown, GazeUp));
         eyes = jump ? aim : eyes.Lerp(aim, 1 - Mathf.Exp(-dt / .03f));
-        if (eyes.DistanceSquaredTo(eyesShown) > 1e-4f) head.SetInstanceShaderParameter("gaze", eyesShown = eyes);
+        if (eyes.DistanceSquaredTo(eyesShown) > 1e-4f) (small ? light : head).SetInstanceShaderParameter("gaze", eyesShown = eyes);
 
         bool struck = p.Contact != Touch.None;
         float down = p.Fall < 3 ? Window(0, .15f, 1.2f, 3, p.Fall) : 0;
@@ -54,7 +54,7 @@ internal sealed partial class Athlete
         if (p.Contact == Touch.Header) lids = Mathf.Max(lids, Window(-.06f, -.01f, .04f, .14f, p.Age));
         mood[Blink] = Mathf.Max(lids, .55f * Ease(.08f, GazeDown, -eyes.Y));
 
-        for (int k = 0; k < shapes.Length; k++)
+        for (int k = 0; !small && k < shapes.Length; k++)
         {
             if (Mathf.Abs(mood[k] - shown[k]) < .01f) continue;
             shown[k] = mood[k];

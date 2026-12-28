@@ -86,6 +86,8 @@ internal sealed class Touchline
             if (!up && !happy) body = body with { Gesture = Gesture.Sit };
             // Only a jump of joy takes them off the bench, in front of which there is just room to stand.
             if (!up && happy) body = body with { Position = place[i] + Vector3.Back * .62f * Mathf.SmoothStep(0, .35f, age) };
+            // On the bench, under its roof, nobody would see the shadow of a man.
+            people[i].Shaded = up;
             if (i >= 2 && !Full || !camera.IsPositionInFrustum(place[i] + Vector3.Up)) people[i].Visible(false);
             else people[i].Render(body, time, 0, people);
         }
@@ -115,6 +117,11 @@ internal sealed class Touchline
         heading[i] += Mathf.Clamp(Mathf.AngleDifference(heading[i], look), -5 * dt, 5 * dt);
         if (speed > .2f) stride[i] = Mathf.PosMod(stride[i] + dt * Mathf.Pi * speed / MathGame.StepLength(speed), Mathf.Tau);
         return BodyFrame.Standing(place[i], heading[i]) with { Speed = speed, Course = speed > .1f ? pace[i] > 0 ? -Mathf.Pi / 2 : Mathf.Pi / 2 : heading[i], Stride = stride[i] };
+    }
+
+    public void Fit(Vector3 camera, float points)
+    {
+        foreach (var who in people) who.Fit(points / Mathf.Max(who.Position.DistanceTo(camera), .1f));
     }
 
     public void Hide()

@@ -33,6 +33,10 @@ internal sealed partial class Athlete
     private Node3D? model;
     private MeshInstance3D mesh = null!, head = null!;
     private string[] slots = [], headSlots = [];
+    // What stands for both while he is small in the picture, and what throws his shadow then: see Light.
+    private MeshInstance3D light = null!, cast = null!;
+    private string[] lightSlots = [];
+    private bool small;
     // Which body and head he has, which twin of that head he is, and a number of his own for everything that makes him differ from others.
     private int build = -1, face = -1, twin, self;
 
@@ -40,7 +44,7 @@ internal sealed partial class Athlete
     public void Become(int club, int number, int? stranger = null)
     {
         self = club < 0 ? 200 + number : club * 20 + number;
-        body.Scale = Vector3.One * (.985f + self * 13 % 9 * .0045f);
+        body.Resize(.985f + self * 13 % 9 * .0045f);
         twin = Math.Max(club, 0);
         var man = club < 0 ? null : Squads.Clubs[club].Players[number - 1];
         Assemble(man == null ? Builds[number % 2].Body : man.Keeper ? Keepers[(club + number / 11) % 2] : Built(man), stranger ?? (club < 0 ? number % Men : Heads[club][number - 1]));
@@ -88,18 +92,27 @@ internal sealed partial class Athlete
         (build, face) = (newBuild, newFace);
         if (model != null)
         {
-            body.RemoveChild(model);
+            node.RemoveChild(model);
             model.QueueFree();
         }
         model = Model($"Body{build}");
-        body.AddChild(model);
+        node.AddChild(model);
         mesh = (MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0];
         // The rig measures itself, so contacts stay exact whatever his size.
         rig = new Rig(model);
         head = Attach(Model($"Head{face}"), rig.Skeleton);
         // Dives and jumps leave the box of the rest pose.
-        mesh.CustomAabb = head.CustomAabb = new Aabb(new(-1.6f, -.2f, -1.6f), new(3.2f, 3, 3.2f));
+        var box = mesh.CustomAabb = head.CustomAabb = new Aabb(new(-1.6f, -.2f, -1.6f), new(3.2f, 3, 3.2f));
         (slots, headSlots) = (Slots(mesh), Slots(head));
+        var (whole, named) = Light.Body($"Body{build}", mesh.Mesh, $"Head{face}", head.Mesh, mesh.Skin.GetBindCount());
+        var shadow = Light.Shadow($"Body{build}", mesh.Mesh, $"Head{face}", head.Mesh, mesh.Skin.GetBindCount());
+        // One skin for all of them: the engine works out every bone again for each.
+        var skin = mesh.Skin = Light.Skin(mesh.Skin, head.Skin);
+        rig.Skeleton.AddChild(light = new() { Mesh = whole, Skin = skin, CustomAabb = box, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        rig.Skeleton.AddChild(cast = new() { Mesh = shadow, Skin = skin, CustomAabb = box, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, MaterialOverride = Dark });
+        light.Skeleton = cast.Skeleton = new("..");
+        lightSlots = named;
+        Change(small);
         strikes.Clear();
         dirt = -1;
         FindFace();
@@ -140,6 +153,38 @@ internal sealed partial class Athlete
         return names;
     }
 
+    private static readonly StandardMaterial3D Dark = new();
+
+    // points: how many of the picture's points a metre at his place takes. From close by he is his full self.
+    public void Fit(float points)
+    {
+        // Between the two he stays as he is, or a camera that stands on the border would change him all the time.
+        if (points < (small ? 110 : 95) != small) Change(!small);
+    }
+
+    // Whether he throws a shadow while he is small in the picture.
+    public bool Shaded
+    {
+        set
+        {
+            if (shaded == value) return;
+            shaded = value;
+            cast.Visible = small && shaded;
+        }
+    }
+    private bool shaded = true;
+
+    private void Change(bool to)
+    {
+        small = to;
+        light.Visible = small;
+        cast.Visible = small && shaded;
+        mesh.Visible = head.Visible = !small;
+        // Only the one that is shown hears about eyes and faces.
+        eyesShown = new(9, 9);
+        Array.Fill(shown, -1);
+    }
+
     // Sweat and grass stains, 0 to 1. Some fall more often than others.
     public void Soil(float share)
     {
@@ -148,6 +193,7 @@ internal sealed partial class Athlete
         dirt = share;
         mesh.SetInstanceShaderParameter("dirt", share);
         head.SetInstanceShaderParameter("dirt", share);
+        light.SetInstanceShaderParameter("dirt", share);
     }
 
     // Dress a player of a club, or an official when there is no club. glaring: the colour of a goalkeeper, or null for the others. captain: whether he wears the
@@ -159,28 +205,33 @@ internal sealed partial class Athlete
         var suit = beside?.Cloth;
         var shirt = glaring ?? club?.Shirt ?? suit ?? Club.Official;
         var shorts = club == null ? suit ?? new Color("15171b") : keeper ? shirt.Darkened(.55f) : club.Shorts;
-        for (int s = 0; s < slots.Length; s++)
-            mesh.SetSurfaceOverrideMaterial(s, slots[s] switch
-            {
-                "Shirt" => Cloth(0),
-                "Shorts" => Cloth(1),
-                "Socks" => Cloth(2),
-                "Boots" => Boots(suit != null),
-                "Glove" => Made("glove", ("colour", shirt)),
-                _ => Made("skin", ("limbs", Shaders.Picture("limbs.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts))
-            });
         // A coach is twenty years older than his players, and his hair shows it.
         float grey = beside is { Coach: true } ? .6f : 0;
         bool fair = $" {Fair} ".Contains($" {face} ");
         var dye = fair ? Twins[twin].Fair : Twins[twin].Brown;
         int[] eyes = fair ? [3, 4, 6, 2] : [1, 5, 2];
-        for (int s = 0; s < headSlots.Length; s++)
-            head.SetSurfaceOverrideMaterial(s, headSlots[s] switch
+        var worn = new Dictionary<string, Material>();
+        foreach (var (on, names) in new[] { (mesh, slots), (head, headSlots), (light, lightSlots) })
+            for (int s = 0; s < names.Length; s++)
             {
-                "Eye" => Made("eye", ("colour", EyeColours[eyes[(face * 5 + twin) % eyes.Length]]), ("seed", self * 1.7f)),
-                "Strands" => Made("strands", ("colours", Shaders.Picture($"head{face}_hair.webp")), ("dye", dye), ("grey", grey)),
-                _ => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan))
-            });
+                string slot = names[s] == "Hand" ? "Skin" : names[s];
+                if (!worn.TryGetValue(slot, out var material)) worn[slot] = material = Of(slot);
+                on.SetSurfaceOverrideMaterial(s, material);
+            }
+
+        Material Of(string slot) => slot switch
+        {
+            "Shirt" => Cloth(0),
+            "Shorts" => Cloth(1),
+            "Socks" => Cloth(2),
+            "Boots" => Boots(suit != null),
+            "Glove" => Made("glove", ("colour", shirt)),
+            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts)),
+            "Eye" => Made("eye", ("colour", EyeColours[eyes[(face * 5 + twin) % eyes.Length]]), ("seed", self * 1.7f)),
+            "Strands" => Made("strands", ("colours", Shaders.Picture($"head{face}_hair.webp")), ("dye", dye), ("grey", grey)),
+            "Head" => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan)),
+            _ => throw new InvalidOperationException("Nothing to wear for " + slot)
+        };
 
         Material Cloth(int part)
         {

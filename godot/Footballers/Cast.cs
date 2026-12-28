@@ -30,6 +30,8 @@ internal sealed class Cast
     }
 
     public Vector3 Ball => ball.Position;
+    // For whoever wants to know what they cost.
+    public bool Hidden;
 
     // share: how much of the match has been played.
     public void Soil(float share)
@@ -96,6 +98,16 @@ internal sealed class Cast
         if (receiver >= 0) target.Place(People[receiver].Position);
     }
 
+    // How large each of them is in the picture, once the camera is in its place.
+    public void Fit(Camera3D camera)
+    {
+        // How many points of the picture one metre takes at a distance of one metre.
+        var view = camera.GetWindow();
+        float points = view.Size.Y * view.Scaling3DScale / (2 * Mathf.Tan(Mathf.DegToRad(camera.Fov) / 2));
+        foreach (var who in People) who.Fit(points / Mathf.Max(who.Position.DistanceTo(camera.Position), .1f));
+        Line.Fit(camera.Position, points);
+    }
+
     // The landing point of a corner or wide free kick, for whoever is taking it.
     public void Mark(System.Numerics.Vector2? at)
     {
@@ -109,7 +121,7 @@ internal sealed class Cast
         for (int i = 0; i < People.Length; i++)
         {
             var who = People[i];
-            if (camera.Y < 2.6f && new Vector2(who.Position.X - camera.X, who.Position.Z - camera.Z).Length() < 1.5f) who.Visible(false);
+            if (Hidden || camera.Y < 2.6f && new Vector2(who.Position.X - camera.X, who.Position.Z - camera.Z).Length() < 1.5f) who.Visible(false);
         }
     }
 

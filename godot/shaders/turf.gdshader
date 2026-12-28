@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D blades : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D noise : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 const vec2 HALF = vec2(52.5, 34.);
 const float PAINT = .06;       // half the width of a line
 varying vec3 world;
@@ -39,7 +39,12 @@ float lines(vec2 p, float px) {
 vec3 untiled(sampler2D sheet, vec2 uv, float patch) {
 	float k = patch * 7.;
 	vec2 a = sin(vec2(3., 7.) * floor(k)), b = sin(vec2(3., 7.) * (floor(k) + 1.)), dx = dFdx(uv), dy = dFdy(uv);
-	return mix(textureGrad(sheet, uv + a, dx, dy), textureGrad(sheet, uv + b, dx, dy), smoothstep(.35, .65, fract(k))).rgb;
+	// Only where one goes over into the other are both needed.
+	float share = smoothstep(.35, .65, fract(k));
+	vec3 c = vec3(0.);
+	if (share < 1.) c = textureGrad(sheet, uv + a, dx, dy).rgb * (1. - share);
+	if (share > 0.) c += textureGrad(sheet, uv + b, dx, dy).rgb * share;
+	return c;
 }
 
 void fragment() {

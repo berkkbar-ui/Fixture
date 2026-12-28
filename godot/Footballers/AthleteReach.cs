@@ -72,7 +72,7 @@ internal sealed partial class Athlete
         var from = toe - ball;
         from.Z = Mathf.Max(from.Z, .04f);
         from.Y = Mathf.Clamp(from.Y, -.03f, .05f);
-        var to = (ball + from.Normalized() * MathGame.R / body.Scale.Y - toe).LimitLength(.45f);
+        var to = (ball + from.Normalized() * MathGame.R / body.Size - toe).LimitLength(.45f);
         // Carry the hips the part of the way that the leg cannot stretch.
         Vector3 hip = rig.At[Bone.Thigh(side)], reach = rig.At[Bone.Foot(side)] + on + to - hip;
         float beyond = reach.Length() - (rig.Thigh + rig.Shin) * .97f;

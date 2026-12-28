@@ -94,12 +94,21 @@ public partial class Game : Node3D
         Input.JoyConnectionChanged += Plugged;
     }
 
-    internal void Apply() => settings.Apply(GetViewport(), stadium, cast.Line, director, hud, audio);
+    private Resolution? points;
+
+    internal void Apply()
+    {
+        cast.Hidden = false;
+        settings.Apply(GetViewport(), points ??= new(GetViewport()), stadium, cast.Line, director, hud, audio);
+    }
 
     // What can be left out of a picture at a quality, for whoever wants to know what it costs. Apply puts it back.
     internal IEnumerable<(string Name, Action Without)> Parts(int quality)
     {
         if (quality > 0) yield return ("the substitutes", () => cast.Line.Full = false);
+        yield return ("everybody on the pitch", () => cast.Hidden = true);
+        yield return ("smooth edges", () => (GetViewport().Msaa3D, GetViewport().ScreenSpaceAA) = (Viewport.Msaa.Disabled, Viewport.ScreenSpaceAAEnum.Disabled));
+        yield return ("three quarters of the points", () => GetViewport().Scaling3DScale /= 2);
         foreach (var part in stadium.Parts(quality)) yield return part;
     }
 
@@ -434,6 +443,7 @@ public partial class Game : Node3D
             StageTime += delta;
             Picture(dt, (float)Engine.GetPhysicsInterpolationFraction());
         }
+        points!.Watch(dt);
         checks?.Frame();
     }
 
@@ -445,16 +455,14 @@ public partial class Game : Node3D
     internal void Picture(float dt, float ahead)
     {
         studio.Open(stage == Stage.Menu);
-        if (stage == Stage.Menu)
-        {
-            Behind(dt);
-            return;
-        }
-        if (stage == Stage.Intro)
-        {
-            Intro(dt);
-            return;
-        }
+        if (stage == Stage.Menu) Behind(dt);
+        else if (stage == Stage.Intro) Intro(dt);
+        else Live(dt, ahead);
+        cast.Fit(camera);
+    }
+
+    private void Live(float dt, float ahead)
+    {
         director.Cue(ahead);
         cast.Swap(playing, director.Reeled?.Men);
         bool live = !director.Replaying;

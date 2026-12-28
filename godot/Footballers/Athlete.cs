@@ -7,7 +7,8 @@ using System.Collections.Generic;
 // simulation, AthletePose.cs turns that sample into a pose, and Rig.cs puts the pose on the skeleton.
 internal sealed partial class Athlete
 {
-    private readonly Node3D body;
+    private readonly Node3D node = new();
+    private readonly Place body;
     private Rig rig = null!;
     private readonly float[] reaching = new float[2];
     private readonly Dictionary<(MotionClip, bool), Vector3> strikes = new();
@@ -22,8 +23,8 @@ internal sealed partial class Athlete
     public Athlete(Node3D parent, int id)
     {
         this.id = id;
-        body = new Node3D();
-        parent.AddChild(body);
+        body = new(node);
+        parent.AddChild(node);
         Become(-1, id);
         var color = Palette.Markers[id / 11 % 2];
         ring = new(parent, color, .5f, .045f, .3f, 1, true);
@@ -40,7 +41,7 @@ internal sealed partial class Athlete
             MaterialOverride = new StandardMaterial3D { Roughness = .5f, AlbedoColor = new Color("f4631e") },
             Visible = id > 22
         };
-        body.AddChild(prop);
+        node.AddChild(prop);
         if (id == 22) return;
         prop.AddChild(new MeshInstance3D
         {
@@ -52,9 +53,19 @@ internal sealed partial class Athlete
 
     public bool Shown => body.Visible;
 
+    // The markers under his feet and over his head, see Render.
+    private void Point(int mark)
+    {
+        if (mark == marked) return;
+        marked = mark;
+        ring.Visible = chevron.Visible = mark == 1;
+        nextRing.Visible = mark == 2;
+    }
+    private int marked = -1;
+
     public void Visible(bool on)
     {
         body.Visible = on;
-        if (!on) ring.Visible = nextRing.Visible = chevron.Visible = false;
+        if (!on) Point(0);
     }
 }

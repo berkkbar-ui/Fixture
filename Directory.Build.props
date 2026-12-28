@@ -1,6 +1,8 @@
 <Project>
 <!-- Epic's SDK, where tools/sdk.py unpacks it. A game built without it has no online play. -->
 <PropertyGroup><EosSdk Condition="'$(EosSdk)' == ''">$(MSBuildThisFileDirectory)build/eos/SDK</EosSdk></PropertyGroup>
+<!-- Also while developing: without it the match takes eight times as long, and every check with it. -->
+<PropertyGroup><Optimize>true</Optimize></PropertyGroup>
 <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Fixture'">
 <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory).build/$(MSBuildProjectName)/obj/</BaseIntermediateOutputPath>
 <BaseOutputPath>$(MSBuildThisFileDirectory).build/$(MSBuildProjectName)/bin/</BaseOutputPath>

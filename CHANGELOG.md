@@ -11,6 +11,8 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - The change to a replay is two halves of a pitch that meet at the halfway line, green, or in the colour of the club that scored with its crest on the spot.
 - The radar steps back when the ball is under it.
 - The picture fills screens of every shape. On anything but 16:9, as on most laptops and wide monitors, there were black bars.
+- Every picture quality asks far less of the graphics card, most of all Medium and High and matches at night. A player in the wide picture throws his shadow from a simpler body, and close up he is drawn as before. High smooths edges a little less than it did: that is now Ultra, a new level above it.
+- A new setting, Resolution. Automatic draws the stadium a little less sharp only while the graphics card cannot keep up. The writing stays sharp.
 - "Extra time" stays on display through stoppages, and signs no longer lie on top of each other: the list of penalties and red cards, the replay sign and the frame rate, an order and the offer of a change.
 
 ### Movement

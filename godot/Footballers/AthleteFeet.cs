@@ -29,7 +29,7 @@ internal sealed partial class Athlete
     private bool OutOfReach(int side, Vector3 ball, Vector3 place)
     {
         var hip = rig.At[Bone.Thigh(side)];
-        var ankle = rig.At[Bone.Foot(side)] + body.GlobalTransform.Basis.Inverse() * (place - ball);
+        var ankle = rig.At[Bone.Foot(side)] + body.Here.Basis.Inverse() * (place - ball);
         float flat = new Vector2(ankle.X - hip.X, ankle.Z - hip.Z).Length(), leg = rig.Thigh + rig.Shin, height = hip.Y - .09f - ankle.Y + rig.Sole(side);
         return flat * flat + height * height > leg * leg;
     }
@@ -90,7 +90,7 @@ internal sealed partial class Athlete
                 Spring(ref clearance[i], ref clearRate[i], clear, 30, dt);
             }
             float free = 1 - reaching[i];
-            target[i] = ankle + body.GlobalTransform.Basis.Inverse() * drift[i] * free + Vector3.Up * Mathf.Lerp(Floor(clearance[i] * free - sole), sole < 0 ? -sole : -sole * Mathf.Exp(-150 * sole * sole), hold[i] * free);
+            target[i] = ankle + body.Here.Basis.Inverse() * drift[i] * free + Vector3.Up * Mathf.Lerp(Floor(clearance[i] * free - sole), sole < 0 ? -sole : -sole * Mathf.Exp(-150 * sole * sole), hold[i] * free);
             reaching[i] = jump ? 0 : Mathf.MoveToward(reaching[i], 0, 8 * dt);
             if (footless == 0)
             {

@@ -5,10 +5,15 @@ using System.Linq;
 using System.Collections.Generic;
 
 // --cost=TICK or --cost=goal: how long this machine takes for one picture of the match at that tick, or of the scorer as he celebrates the first goal, at each
-// quality, and what it drew. With --parts it also leaves out one thing after the other.
+// quality, and what it drew. With --parts it also leaves out one thing after the other. With --headless only what the game itself needs of the processor.
 internal sealed class Cost : Checks
 {
-    private const int Warm = 4, Pictures = 9, Celebrating = 330;
+    private const int Celebrating = 330;
+    // A processor that draws takes seconds for a picture, and always the same.
+    private static readonly bool Slow = RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu;
+    private static readonly int Warm = Slow ? 8 : 60, Pictures = Slow ? 2 : 60;
+    // The engine draws with shaders that can do everything, and are slow, until it has compiled the right ones on the side: then the count of those stands still.
+    private double compiled;
     private readonly List<(int Quality, string Name, Action Without)> runs = [];
     private readonly List<double> graphics = [], ours = [];
     private readonly System.Diagnostics.Stopwatch clock = new();
@@ -26,6 +31,11 @@ internal sealed class Cost : Checks
             until = game.match.Tick + Celebrating;
         }
         game.Enter(Game.Stage.Live);
+        if (DisplayServer.GetName() == "headless")
+        {
+            Alone();
+            return;
+        }
         while (game.match.Tick < until)
         {
             game.Step(null, null);
@@ -33,7 +43,8 @@ internal sealed class Cost : Checks
             if (scored) game.Picture(1 / 120f, 0);
         }
         RenderingServer.ViewportSetMeasureRenderTime(game.GetViewport().GetViewportRid(), true);
-        for (int quality = 0; quality <= (Game.Option("--upto") is string most ? int.Parse(most) : 2); quality++)
+        // --quality=N looks at that one only.
+        foreach (int quality in int.TryParse(Game.Option("--quality"), out int one) ? [one] : Enumerable.Range(0, Settings.Qualities.Length))
         {
             runs.Add((quality, "everything", () => { }));
             if (Game.Option("--parts") == null) continue;
@@ -41,17 +52,48 @@ internal sealed class Cost : Checks
         }
     }
 
+    // Without a screen: what the game itself needs of the processor, for a second of the match and for a picture of it, at 60 pictures a second.
+    private void Alone()
+    {
+        double match = 0;
+        for (int i = 0; i < 3600; i++)
+        {
+            clock.Restart();
+            Game.Step(null, null);
+            Game.Step(null, null);
+            match += clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
+            Game.Picture(1 / 60f, 0);
+            if (i >= 600) ours.Add(clock.Elapsed.TotalMilliseconds);
+        }
+        GD.Print($"The match needs {match / 60:F1} ms for a second of play, a picture {Middle(ours):F2} ms, the slowest in a hundred {ours.Order().ElementAt(ours.Count * 99 / 100):F2} ms, "
+            + $"{GC.CollectionCount(0)} collections of garbage");
+        Finish(true);
+    }
+
     public override bool Stepping => false;
     public override bool Drawing => false;
 
     public override void Frame()
     {
+        // Without a screen everything has been said.
+        if (runs.Count == 0) return;
         var view = Game.GetViewport().GetViewportRid();
+        double now = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsSpecialization) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsDraw)
+            + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsSurface) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsMesh);
+        if (now != compiled && frame > 0)
+        {
+            (compiled, frame) = (now, 1);
+            graphics.Clear();
+            ours.Clear();
+        }
         if (frame > Warm) graphics.Add(RenderingServer.ViewportGetMeasuredRenderTimeCpu(view) + RenderingServer.ViewportGetMeasuredRenderTimeGpu(view));
         if (frame > Warm + Pictures)
         {
+            string Drawn(RenderingServer.ViewportRenderInfoType kind) => $"{RenderingServer.ViewportGetRenderInfo(view, kind, RenderingServer.ViewportRenderInfo.DrawCallsInFrame)} draws "
+                + $"{RenderingServer.ViewportGetRenderInfo(view, kind, RenderingServer.ViewportRenderInfo.PrimitivesInFrame) / 1e6:F2} M triangles";
             GD.Print($"{Settings.Qualities[runs[run].Quality],-7} {runs[run].Name,-28} {Middle(graphics),7:F1} ms, of ours {Middle(ours):F2} ms, "
-                + $"{RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draws, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1e6:F2} million triangles");
+                + $"picture {Drawn(RenderingServer.ViewportRenderInfoType.Visible)}, shadows {Drawn(RenderingServer.ViewportRenderInfoType.Shadow)}");
             Game.GetViewport().GetTexture().GetImage().SavePng($"user://cost-{run}.png");
             (frame, run) = (0, run + 1);
             graphics.Clear();

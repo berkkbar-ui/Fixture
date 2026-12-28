@@ -13,7 +13,8 @@ internal sealed class Rig
     private readonly int[] parent, driver;
     // S swing of an upper limb, T forearm twist, C calf twist, F finger, B its middle joint, J jaw, R turns with its motion bone.
     private readonly char[] kinds;
-    private readonly string[] names;
+    // The side of a limb, or the hand of a finger, and which finger it is.
+    private readonly int[] sides, fingers;
     private readonly Quaternion[] world;
     private readonly int hipsBone;
     public readonly Quaternion[] G = new Quaternion[Bone.Count];
@@ -34,7 +35,7 @@ internal sealed class Rig
         parent = new int[n];
         driver = new int[n];
         kinds = new char[n];
-        names = new string[n];
+        (sides, fingers) = (new int[n], new int[n]);
         world = new Quaternion[n];
         var place = new Vector3[n];
         var player = (AnimationPlayer)model.FindChildren("*", "AnimationPlayer", true, false)[0];
@@ -53,10 +54,12 @@ internal sealed class Rig
             tpose[b] = (before * local[b]).Normalized();
             place[b] = (up < 0 ? Vector3.Zero : place[up]) + before * skeleton.GetBoneRest(b).Origin;
             inverseParent[b] = before.Inverse();
-            string name = names[b] = skeleton.GetBoneName(b);
+            string name = skeleton.GetBoneName(b);
             driver[b] = Driver(name);
             kinds[b] = name[..^1] is "Arm" or "Thigh" ? 'S' : name.StartsWith("Twist") ? 'T' : name.StartsWith("Calf") ? 'C'
                 : name.StartsWith("Finger") ? 'F' : name.StartsWith("Bend") ? 'B' : name == "Jaw" ? 'J' : 'R';
+            bool finger = kinds[b] is 'F' or 'B';
+            (sides[b], fingers[b]) = (name[finger ? ^2 : ^1] - '0', finger ? name[^1] - '0' : -1);
         }
         var index = new int[Bone.Count];
         for (int i = 0; i < Bone.Count; i++)
@@ -281,10 +284,8 @@ internal sealed class Rig
     {
         for (int b = 0; b < tpose.Length; b++)
         {
-            string name = names[b];
-            int bone = driver[b];
+            int bone = driver[b], side = sides[b];
             var turn = G[bone];
-            int side = name[^1] - '0';
             switch (kinds[b])
             {
                 case 'S':  // swing of the upper arm or thigh without its twist
@@ -309,8 +310,8 @@ internal sealed class Rig
                 }
                 case 'F' or 'B':
                 {
-                    int finger = name[^1] - '0', hand = name[^2] - '0';
-                    float sign = hand == 0 ? 1 : -1, bend = kinds[b] == 'B' ? 1.9f : 1;
+                    int finger = fingers[b];
+                    float sign = side == 0 ? 1 : -1, bend = kinds[b] == 'B' ? 1.9f : 1;
                     // The little finger curls more than the index, and the middle joint nearly as much again as the knuckle.
                     turn *= finger == 0 ? new Quaternion(Vector3.Up, sign * (.70f - spread * 1.4f)) * new Quaternion(Vector3.Back, sign * curl * .4f * bend)
                         : new Quaternion(Vector3.Back, sign * curl * (.6f + .12f * finger) * bend) * new Quaternion(Vector3.Up, sign * (2.5f - finger) * spread * .22f);

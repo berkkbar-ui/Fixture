@@ -20,6 +20,7 @@ python3 tools/check.py all                   # everything. Once, before a push t
 | A clip | `python tools/blender/motions.py -- draw Shot,Header sheet.png` (stick figures) | 7 s |
 | Movement in play | `godot --path godot -- --film=shot:2,turn:1 --alone --fps=30 --seed=8` | 30 s |
 | A face, a kit | `... --stills=face:900 --studio` | 1 min |
+| Speed | `... --cost=900 --quality=2 --hour=2`, with `--parts` for what costs how much, with `--headless` for our own work on the processor. Compare with the old code on the same machine, never quote it as a frame rate | 1 min each |
 | Light, grass, stadium | `... --stills=live:900,goal:200 --quality=2 --seed=8` | 5 min without a graphics card |
 
   Without a screen put `xvfb-run -a` in front. Pictures land in the user data folder (`~/.local/share/godot/app_userdata/Fixture`). Do not delete its `shader_cache`: filling it again costs minutes. `Checks/Stills.cs` and `Checks/Film.cs` list all views and moves.

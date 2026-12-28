@@ -69,7 +69,7 @@ internal sealed partial class Athlete
         if (man == null || man.body.Position.DistanceTo(body.Position) >= 1.4f) return default;
         // Where he would be if he did not give way himself.
         var trunk = man.Trunk;
-        var turned = man.body.GlobalBasis;
+        var turned = man.body.Basis;
         Vector3 low = body.ToLocal(trunk.Low - turned * man.gaveHips), high = body.ToLocal(trunk.High - turned * man.gaveNeck), hips = rig.At[Bone.Hips], neck = rig.At[Bone.Neck];
         float upright = Ease(.6f, .85f, (high - low).Normalized().Y) * Ease(.6f, .85f, (neck - hips).Normalized().Y), far = 0;
         // Away from where the other one stands, also when the two have already changed sides.

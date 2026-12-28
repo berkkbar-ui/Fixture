@@ -9,6 +9,9 @@ On the branch `claude/epic-ride-bwzmtk`, which holds everything of `cursor/play-
 - **Bodies.** Two men no longer run through each other (trunks closer than 15 cm in 1.6 % of pictures, 5.9 before, 5.1 in 0.4.4).
 - **Movement.** Kicks, headers, chest and first touch are new clips: the recorded men sat down into their kicks. Walking legs straighten.
 - **Name and look.** The game is called Fixture since 0.5.0, before that Football Kick Off. Settings are read once from the folder of the old name (`Settings.Load`). The new look is described in AGENTS.md. The owner chose it, step by step: keep to it.
+- **Every screen.** The picture fills any shape (`Lens`, `Painter.All`), pages and match display stay in the middle.
+- **Clock.** A half starts when the ball is kicked, as Law 8 has it. Until then the first match display names the main buttons.
+- **Speed.** The graphics card was the limit, not the processor: every one of 37 people was drawn eight times over for every shadow map. Now a man in the wide picture has a light body and throws his shadow from one simple mesh (`Light`, `AthleteLook.Fit`), floodlights need one map each, and shadows are softened by a fixed amount. `Resolution` lowers the points of the stadium when the card cannot keep up. `--cost` measures all of it, `--parts` says what costs how much.
 - **Work.** `tools/setup.sh`, `tools/check.py`, `motions.py -- draw`, quick films, and these instructions.
 
 Measured with this version, the computer against itself: 0.87, 1.20, 1.44 and 1.85 goals a match at 3, 4, 5 and 6 minutes a half (aim 0.94, 1.22, 1.61, 1.90), the clubs between 47 and 52 % of the goals, a side rated 85 with 69 % against one rated 75. A pass leaves the boot 133 ms after a press of 100 ms, a shot after 200 ms (0.4.4: 225 and 300).

@@ -39,9 +39,13 @@ internal sealed partial class Scenarios
         layer.QueueFree();
 
         // The menu and the scenes before a match are drawn, with people in them who have not been seen before.
+        // Without a screen the window has 64 points a side, and everybody would count as far away.
+        var window = Game.GetWindow();
+        (var little, window.Size) = (window.Size, new(1920, 1080));
         Game.Enter(Game.Stage.Menu);
         Game.Picture(0, 0);
         Check(Game.cast.People[Game.fixture.Captain(0)].Shown && !Game.cast.People[20].Shown && !Game.cast.People[1].Shown, "the captain of the player's club has the first page to himself");
+        bool whole = !Game.cast.People[Game.fixture.Captain(0)].Far;
         Game.menu.Enter(Menu.Page.Setup);
         Game.Picture(0, 0);
         bool stands = Game.camera.Position.Y > 1 && Game.cast.People[Game.fixture.Captain(0)].Shown && !Game.cast.People[1].Shown;
@@ -55,6 +59,9 @@ internal sealed partial class Scenarios
 
         // A match that fails ends in the menu with a word about it, and the next one can begin.
         Game.Enter(Game.Stage.Live);
+        Game.Picture(0, 0);
+        Check(whole && Game.cast.People.Take(Game.match.Players.Length).All(a => a.Far), "a man is drawn in full from close by, and as a light body from the stand");
+        window.Size = little;
         Game.Pause("The controller has lost its connection");
         Check(Game.stage == Game.Stage.Paused && Game.menu.Notice != "", "a lost controller pauses the match and says why");
         Game.Recover(new InvalidOperationException("a test of what happens when the game fails"));
@@ -348,7 +355,7 @@ internal sealed partial class Scenarios
         fresh = new Settings(first, second) { Path = Kept };
         fresh.Load();
         fresh.Recall(recalled = new Fixture());
-        Check(fresh.Quality.Value is >= 0 and < 3 && fresh.Assist.Value == 0 && fresh.Crowd.Share == 1 && recalled.Teams[0].Club == 0 && recalled.Level == 2 && recalled.Half is >= 0 and < 4, "a damaged settings file does no harm");
+        Check(fresh.Quality.Value >= 0 && fresh.Quality.Value < Settings.Qualities.Length && fresh.Assist.Value == 0 && fresh.Crowd.Share == 1 && recalled.Teams[0].Club == 0 && recalled.Level == 2 && recalled.Half is >= 0 and < 4, "a damaged settings file does no harm");
         Forget();
     }
 

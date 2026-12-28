@@ -3,7 +3,7 @@ using Godot;
 // Every setting in its group, with a word about the one under the cursor.
 internal sealed class SettingsScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = (Right - Left - Gap) / 2, High = 54, Head = 36, Second = Top + Head + 4 * High + 26;
+    private const float Wide = (Right - Left - Gap) / 2, High = 49, Head = 36;
 
     public override void Build()
     {
@@ -31,7 +31,8 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
     }
 
     private static float Column(int group) => group % 2 == 0 ? Left : Right - Wide;
-    private static float Line(int group) => group < 2 ? Top : Second;
+    // The two in a column follow each other at the same distance, however long the upper one is.
+    private float Line(int group) => group < 2 ? Top : Top + Head + Menu.Settings.Groups[group - 2].Settings.Length * High + 26;
 
     // Save a setting if it moved, and put it to work.
     private void Change(System.Action change)

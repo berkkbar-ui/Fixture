@@ -203,7 +203,7 @@ internal sealed partial class Athlete
     {
         float t = p.Age;
         // Standing reach: a ball below this is nodded with both feet on the ground.
-        var clip = p.Target.Y / body.Scale.Y > StrikeOf(Nod, false).Y + .06f ? Header : Nod;
+        var clip = p.Target.Y / body.Size > StrikeOf(Nod, false).Y + .06f ? Header : Nod;
         float weight = Window(-.45f, -.28f, .42f, .62f, t);
         if (weight <= 0) return;
         var strike = StrikeOf(clip, false);
@@ -214,7 +214,7 @@ internal sealed partial class Athlete
         {
             // Free flight: the extra or missing height of the jump follows the same parabola as the clip's.
             float air = Mathf.Max(0, 1 - t * t / (t < 0 ? rise * rise : .27f * .27f));
-            shift.Y += Mathf.Clamp(p.Target.Y / body.Scale.Y - strike.Y, -.24f, .22f) * air;
+            shift.Y += Mathf.Clamp(p.Target.Y / body.Size - strike.Y, -.24f, .22f) * air;
             if (t > -rise && t < .27f) footless = 1;
         }
         Play(clip, t, false, weight, 1, Ease(1.2f, 3, p.Speed) * (clip == Header ? 1 - Window(-.36f, -.24f, .22f, .36f, t) : 1));

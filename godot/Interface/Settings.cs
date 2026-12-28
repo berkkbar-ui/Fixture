@@ -42,9 +42,10 @@ internal sealed class Setting(string name, string help, string key, int usual, i
 // What the player can change, and where it is kept.
 internal sealed class Settings
 {
-    public static readonly string[] Qualities = ["Low", "Medium", "High"];
+    public static readonly string[] Qualities = ["Low", "Medium", "High", "Ultra"];
     public readonly Setting
-        Quality = Setting.Choice("Picture quality", "Shadows, edges and resolution. Choose a lower one if the picture is not smooth.", "quality", 2, Qualities),
+        Quality = Setting.Choice("Picture quality", "Shadows, light and edges. Choose a lower one if the picture is not smooth.", "quality", 2, Qualities),
+        Points = Setting.Choice("Resolution", "How sharp the stadium is drawn. Automatic lowers it only while your graphics card cannot keep up.", "points", 0, Resolution.Names),
         Full = Setting.Switch("Full screen", "Fill the whole screen, or play in a window. F11 changes it at any time.", "full", true),
         Sync = Setting.Switch("Vertical sync", "Wait for the screen before each picture. Without it buttons react a little sooner, but the picture can tear.", "sync", true),
         Meter = Setting.Switch("Show frame rate", "Pictures per second, in the top right corner during a match.", "meter", false),
@@ -73,7 +74,7 @@ internal sealed class Settings
     {
         (this.home, this.away) = (home, away);
         Quality.Usual = Suited();
-        Groups = [("Picture", [Quality, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist])];
+        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist])];
         all = [.. Groups.SelectMany(g => g.Settings)];
     }
 
@@ -196,7 +197,7 @@ internal sealed class Settings
         Keep();
     }
 
-    public void Apply(Viewport view, Stadium stadium, Touchline line, Director director, Hud hud, StadiumAudio audio)
+    public void Apply(Viewport view, Resolution points, Stadium stadium, Touchline line, Director director, Hud hud, StadiumAudio audio)
     {
         if (!Tested)
         {
@@ -204,19 +205,14 @@ internal sealed class Settings
             if (Full.On != (DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen)) DisplayServer.WindowSetMode(mode);
         }
         int quality = Quality.Value;
-        view.Msaa3D = quality < 2 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Msaa4X;
-        view.ScreenSpaceAA = quality == 0 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Smaa;
-        view.Scaling3DMode = quality == 0 ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
-        view.Scaling3DScale = quality == 0 ? .77f : 1;
+        view.Msaa3D = quality switch { 0 => Viewport.Msaa.Disabled, 3 => Viewport.Msaa.Msaa4X, _ => Viewport.Msaa.Msaa2X };
+        view.ScreenSpaceAA = quality < 2 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Smaa;
+        points.Set(Points.Value, quality == 0 ? .77f : 1);
         // Coarser bodies may be off by this many pixels before a finer one is drawn.
         view.MeshLodThreshold = quality == 0 ? 2 : 1;
-        RenderingServer.DirectionalShadowAtlasSetSize(quality == 0 ? 2048 : 4096, true);
-        RenderingServer.DirectionalSoftShadowFilterSetQuality(quality switch
-        {
-            0 => RenderingServer.ShadowQuality.SoftVeryLow,
-            1 => RenderingServer.ShadowQuality.SoftMedium,
-            _ => RenderingServer.ShadowQuality.SoftHigh
-        });
+        RenderingServer.DirectionalShadowAtlasSetSize(quality < 2 ? 2048 : 4096, true);
+        // Light that shines through skin. It takes three more passes over the picture, for something that only shows from close by.
+        RenderingServer.SubSurfaceScatteringSetQuality(quality < 2 ? RenderingServer.SubSurfaceScatteringQuality.Disabled : RenderingServer.SubSurfaceScatteringQuality.Low);
         DisplayServer.WindowSetVsyncMode(Sync.On ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
         hud.Meter = Meter.On;
         stadium.Detail = quality;
