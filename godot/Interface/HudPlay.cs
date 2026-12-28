@@ -237,7 +237,7 @@ internal sealed partial class Hud
             _ when match is { Period: 0, Clock: 0 } => ours ? Guide.WithBall : Guide.Without,
             Phase.Penalty or Phase.Shootout => ours ? Guide.FromSpot : Guide.OnLine,
             Phase.Throw => ours ? Guide.ByLine : null,
-            Phase.Corner or Phase.FreeKick => Free(),
+            Phase.Corner or Phase.FreeKick or Phase.GoalKick => Free(),
             Phase.Play when match.Placed => match.Throwing ? ours ? Guide.ByLine : null : Free(),
             _ => null
         };
@@ -250,12 +250,12 @@ internal sealed partial class Hud
         paint.Box(Edge - w - 32, y, w + 32, keys.Length * line + 20, Palette.Panel, Painter.Round);
         for (int i = 0; i < keys.Length; i++) paint.Hint(Prompts.Of(keys[i].Key, who), keys[i].What, Edge - w - 16, y + 10 + (i + .5f) * line, Palette.Ink);
 
-        (string Key, string What)[]? Free() => match.Shooting ? ours ? Guide.AtGoal : Guide.InWall : match.Crossing && ours ? Guide.IntoBox : null;
+        (string Key, string What)[]? Free() => match.Shooting ? ours ? Guide.AtGoal : Guide.InWall : !ours ? null : match.Crossing ? Guide.IntoBox : match.Long ? Guide.FarOff : null;
     }
 
     private void Skip()
     {
-        string button = controls[fixture.Seat].Gamepad ? "A" : "Enter";
+        string button = controls[fixture.Seat].Gamepad ? "A" : Prompts.Typed + "Enter";
         float w = Painter.HintWidth(button, "Skip") + 36;
         paint.Box(Edge - w, 820, w, 44, Palette.Panel, Painter.Pill);
         paint.Hint(button, "Skip", Edge - w + 16, 842, Palette.Ink);

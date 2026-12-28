@@ -145,11 +145,25 @@ internal sealed partial class Scenarios
         Gives("RB + A", Play(6, Button.Press, Button.Pass), Act.Pass, Style.Driven);
         Gives("RB + X", Play(6, Button.Press, Button.Cross), Act.Loft, Style.Driven);
         Gives("RB + Y", Play(6, Button.Press, Button.Through), Act.Through, Style.Driven);
-        Gives("LB + X", Play(6, Button.Switch, Button.Cross), Act.Cross);
+        Gives("LB + X", Play(6, Button.Switch, Button.Cross), Act.Loft, Style.High);
         Gives("LB + Y", Play(6, Button.Switch, Button.Through), Act.Through, Style.Chip);
         Gives("LB + RB + Y", Play(6, Button.Switch, Button.Press, Button.Through), Act.Through, Style.Power);
-        Gives("X twice", Sequence((6, [Button.Switch, Button.Cross]), (1, [Button.Switch]), (3, [Button.Switch, Button.Cross])), Act.Cross, Style.Low);
-        Gives("X three times", Sequence((4, [Button.Switch, Button.Cross]), (1, [Button.Switch]), (2, [Button.Switch, Button.Cross]), (1, [Button.Switch]), (2, [Button.Switch, Button.Cross])), Act.Cross, Style.Ground);
+        Gives("LB + RB + X", Play(6, Button.Switch, Button.Press, Button.Cross), Act.Loft, Style.Power);
+        Gives("Y twice", Sequence((6, [Button.Through]), (1, []), (3, [Button.Through])), Act.Through, Style.Low);
+        // Out on the wing the same button crosses.
+        List<Command> Wide(params (int Ticks, Button[] Held)[] steps)
+        {
+            Arena();
+            var p = m.Players[9];
+            (p.P, m.Ball) = (new V(34, 24), new Ball { P = new V(34.5f, 24), H = MathGame.R });
+            m.GiveBall(9);
+            Ready();
+            return Press(false, [.. steps, (8, [])]);
+        }
+        Gives("X on the wing", Wide((6, [Button.Cross])), Act.Cross);
+        Gives("RB + X on the wing", Wide((6, [Button.Press, Button.Cross])), Act.Cross, Style.Low);
+        Gives("LB + X on the wing", Wide((6, [Button.Switch, Button.Cross])), Act.Cross, Style.High);
+        Gives("X twice on the wing", Wide((6, [Button.Cross]), (1, []), (3, [Button.Cross])), Act.Cross, Style.Ground);
         Gives("RB + B", Play(6, Button.Press, Button.Shoot), Act.Shoot, Style.Finesse);
         Gives("LB + B", Play(6, Button.Switch, Button.Shoot), Act.Shoot, Style.Chip);
         Gives("LB + RB + B", Play(6, Button.Switch, Button.Press, Button.Shoot), Act.Shoot, Style.Power);
@@ -174,14 +188,18 @@ internal sealed partial class Scenarios
         Ready();
         for (int i = 0; i < 90 && m.Carrier >= 0; i++) m.Step(default(Command));
         Check(m.Carrier < 0 && Press(false, (20, [Button.Press]))[^1].Press, "RB held as the ball arrives lets it run");
-        // The D-pad: a page of four tactics behind up and down.
+        // The D-pad: every way opens a page, and the next press chooses from it.
         Button[] ways = [Button.TacticUp, Button.TacticLeft, Button.TacticDown, Button.TacticRight];
         Call Asked(params Button[] taps) => Sequence([.. taps.SelectMany(t => new (int, Button[])[] { (2, [t]), (2, []) })]).Find(o => o.Call != Call.None).Call;
-        Check(Asked(Button.TacticLeft) == Call.Calmer && Asked(Button.TacticRight) == Call.Bolder, "D-pad left and right: more cautious, more attacking");
         var up = ways.Select(w => Asked(Button.TacticUp, w)).ToArray();
-        var downwards = ways.Select(w => Asked(Button.TacticDown, w)).ToArray();
-        Check(up.SequenceEqual([Call.Trap, Call.Swap, Call.Hunt, Call.Join]), $"D-pad up: {string.Join(", ", up)}");
-        Check(downwards.SequenceEqual([Call.Counter, Call.Possession, Call.Pressure, Call.LongBall]), $"D-pad down: {string.Join(", ", downwards)}");
+        var left = ways.Select(w => Asked(Button.TacticLeft, w)).ToArray();
+        Check(up.SequenceEqual([Call.Trap, Call.Hunt, Call.Swap, Call.Join]), $"D-pad up: {string.Join(", ", up)}");
+        Check(left.SequenceEqual([Call.Counter, Call.Possession, Call.LongBall, Call.Pressure]), $"D-pad left: {string.Join(", ", left)}");
+        Check(Asked(Button.TacticRight, Button.TacticLeft) == Call.Calmer && Asked(Button.TacticRight, Button.TacticRight) == Call.Bolder, "D-pad right: more cautious, more attacking");
+        // A tired man makes room for the best on the bench.
+        Arena();
+        Ready();
+        Check(Press(false, (2, [Button.TacticDown]), (2, []), (2, [Button.TacticDown]), (2, [])).Exists(o => o.Call != Call.None) == (m.Fresher(0).Id >= 0), "D-pad down twice brings on a substitute, if one is due");
     }
 
     private void Defending()
@@ -209,7 +227,8 @@ internal sealed partial class Scenarios
         // The other side has just passed: the ball is travelling and nobody is the carrier.
         Meet();
         Ready();
-        m.Step(new Command(), new Command { Action = Act.Pass, Power = .4f, Move = -V.UnitX });
+        m.Players[21].P = m.Players[20].P + new V(0, 14);
+        m.Step(new Command(), new Command { Action = Act.Pass, Power = .4f, Move = V.UnitY });
         for (int i = 0; i < 40 && m.Carrier >= 0; i++) m.Step(new Command(), new Command());
         Check(m.Carrier < 0 && Press(false, (3, [Button.Shoot])).Exists(c => c.Action == Act.Tackle), "B still tackles while their pass is travelling");
         Check(!Press(false, (3, [Button.Shoot])).Exists(c => c.Action == Act.Shoot), "B does not shoot while their pass is travelling");
@@ -303,7 +322,10 @@ internal sealed partial class Scenarios
         Press(true, (30, [Button.Up]));
         Check(m.Routine.Mark.Y > before.Mark.Y + .5f, "free kick: the left stick aims");
         Press(true, (30, [Button.LookUp]), (30, [Button.LookLeft]));
-        Check(Math.Abs(m.Routine.Angle - before.Angle) > .1f && m.Routine.Back > before.Back + .2f, "the right stick moves the start of the run-up");
+        Check(Math.Abs(m.Routine.Curl - before.Curl) > .1f && Math.Abs(m.Routine.Dip - before.Dip) > .1f, "the right stick bends it and lets it dip");
+        float high = m.Routine.High;
+        Press(true, (30, [Button.Right]));
+        Check(m.Routine.High > high + .2f, "away from the taker is higher");
         // Before the ball is gone the order is kept with the taker, who runs up.
         Command Taken(Phase kind, V spot, params Button[] held)
         {
@@ -313,9 +335,16 @@ internal sealed partial class Scenarios
         }
         var (shot, hard) = (Taken(Phase.FreeKick, near, Button.Shoot), Taken(Phase.FreeKick, near, Button.Switch, Button.Shoot));
         Check(shot.Action == Act.Shoot && shot.Style == Style.Normal && hard.Action == Act.Shoot && hard.Style != Style.Normal, $"B shoots, LB + B shoots hard ({hard.Style})");
-        float bend = m.Routine.Curl;
-        Press(true, (12, [Button.Up]));
-        Check(m.Routine.Running && Math.Abs(m.Routine.Curl - bend) > .1f, "the left stick bends the ball during the run-up");
+        float bend = m.Routine.Curl, aim = m.Routine.Mark.Y;
+        Press(true, (12, [Button.Up, Button.LookUp]));
+        Check(m.Routine.Running && Math.Abs(m.Routine.Curl - bend) > .1f && m.Routine.Mark.Y > aim + .1f, "both sticks still count during the run-up");
+        // A goal kick is aimed like a cross, all over the pitch.
+        Place(Phase.GoalKick, new(-47, 5));
+        var (long1, far) = (m.Long, m.Routine.Mark);
+        Press(true, (40, [Button.Down]));
+        var moved = m.Routine.Mark;
+        Press(true, (8, [Button.Cross]), (4, []));
+        Check(long1 && moved.Y < far.Y - 4 && m.Routine.Order.Action == Act.Cross, "goal kick: the left stick moves the mark, X sends it there");
         foreach (var kind in new[] { Phase.FreeKick, Phase.Corner })
         {
             V spot = kind == Phase.Corner ? new(MathGame.End - .45f, 33.55f) : wide;
@@ -375,10 +404,10 @@ internal sealed partial class Scenarios
             return 999;
         }
         int walk = Reaches(), slow = Reaches(Button.Shield), quick = Reaches(Button.Sprint);
-        Check(walk < 700 && slow > walk + 5 && quick < walk - 5, $"left stick forward starts it and B shoots, LT slows it, RT speeds it up ({walk}, {slow}, {quick} ticks)");
+        Check(walk < 700 && slow > walk + 5 && quick < walk - 5, $"B starts it and shoots, LT slows it, RT speeds it up ({walk}, {slow}, {quick} ticks)");
         Place(0);
         Press(true, (1, [Button.Shoot]), (12, [Button.Shoot, Button.Up]));
-        Check(m.Routine.Mark.Y > .5f, "the left stick aims");
+        Check(m.Routine.Mark.Y > .2f, "the left stick aims, also on the way");
         // The keeper.
         Place(1);
         var keeper = m.Players[0];

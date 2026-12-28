@@ -579,7 +579,7 @@ namespace FootballSim
             {
                 Kick.Throw => Max(7, Sqrt(d * Gravity * .9f)),
                 Kick.Punt => Max(18, Sqrt(d * 10.5f)),
-                Kick.Loft when p.KickStyle is not (Style.Driven or Style.Power) => Loft(d),
+                Kick.Loft when p.KickStyle is not (Style.Driven or Style.Power) => Loft(d) * (p.KickStyle == Style.High ? .9f : 1),
                 Kick.Cross when p.KickStyle == Style.Ground => Launch(d, 8),
                 Kick.Cross when p.KickStyle == Style.High => Loft(d),
                 Kick.Cross when p.KickStyle == Style.Power => 1.18f * Whip(d),

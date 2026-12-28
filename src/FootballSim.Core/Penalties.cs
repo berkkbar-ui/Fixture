@@ -5,8 +5,8 @@ using static FootballSim.MathGame;
 
 namespace FootballSim
 {
-    // Penalties, in play and in a shootout. The taker chooses his run-up, sets off, picks his corner on the way and strikes
-    // the ball as hard and as high as he dares. The keeper moves along his line and goes when he wants to.
+    // Penalties, in play and in a shootout. The taker picks his spot, sets off as his button goes down, can still think again on the way and strikes
+    // the ball as hard as he dares. The keeper moves along his line and goes when he wants to.
     public sealed partial class Match
     {
         enum Duel11 : byte { Waiting, RunUp, Flight, Over }
@@ -42,7 +42,7 @@ namespace FootballSim
             }
             var taker = Players[Last];
             float inside = taker.Foot == 1 ? 1 : -1;
-            routine = new Routine { Caller = -1, Short = -1, Mark = new V(dir * End, 0), Angle = inside * .45f, Back = 3 };
+            routine = new Routine { Caller = -1, Short = -1, Mark = new V(dir * End, 0), High = .9f, Angle = inside * .45f, Back = 3 };
             setPiece = false;
             StancePenalty(taker);
             Place(taker);
@@ -147,23 +147,31 @@ namespace FootballSim
             }
         }
 
-        // Before he sets off he may choose a wider or straighter, longer or shorter run-up. Forward on the stick starts it.
+        // Before he sets off he aims, and may choose a wider or straighter, longer or shorter run-up. The button for a shot starts it.
         void Ready(Command c)
         {
             int dir = PenaltyEnd;
             routine.Angle = Math.Clamp(routine.Angle + c.Look.Y * dir * 1.3f * Dt, -1.25f, 1.25f);
             routine.Back = Math.Clamp(routine.Back - c.Look.X * dir * 2.2f * Dt, 1.8f, 5);
-            if (pause > 150 || c.Move.X * dir < .5f && c.Action != Act.Shoot) return;
+            Point(c, 1);
+            if (pause > 150 || c.Action != Act.Shoot) return;
             duel = Duel11.RunUp;
             routine.Order = new Command { Action = Act.Shoot, Power = .34f };
             Steer(c);
         }
 
-        // On the way the stick picks the corner. Pushed all the way to the side it points past the post.
+        void Point(Command c, float hand)
+        {
+            V push = Eased(c.Move) * (hand * Dt);
+            routine.Mark.Y = Math.Clamp(routine.Mark.Y + push.Y * AcrossGoal, -Post - 1, Post + 1);
+            routine.High = Math.Clamp(routine.High + push.X * PenaltyEnd * UpGoal, .15f, Bar + .6f);
+        }
+
+        // On the way he can still change his mind, though not altogether.
         void Steer(Command c)
         {
             ref var order = ref routine.Order;
-            routine.Mark.Y += (c.Move.Y * 4.3f - routine.Mark.Y) * 8 * Dt;
+            Point(c, .7f);
             (order.Jockey, order.Sprint) = (c.Jockey, c.Sprint);
             if (c.Action == Act.Shoot)
             {
@@ -188,6 +196,7 @@ namespace FootballSim
                 Jockey = Rand() < .2f,
                 Sprint = Rand() < .25f
             };
+            routine.High = .2f + 2.75f * Held(routine.Order.Power);
             routine.Back += 1.2f * Rand();
             taker.PlanPower = routine.Order.Power;
         }
@@ -249,12 +258,12 @@ namespace FootballSim
             // Power costs him accuracy, and so does holding on to it for too long.
             float wild = ((.44f - .31f * taker.Is(Stat.Penalties)) * (taker.Has(Talent.Specialist) ? .75f : 1) + .08f * Max(0, run)) * (1 + .5f * held + 2 * routine.Late);
             // A longer and faster run-up puts more on the ball, and makes it harder to place.
-            float speed = 20 + 1.5f * taker.Is(Stat.Penalties) + 6.5f * held + .9f * run + .7f * (routine.Back - 3), height = .2f + 2.75f * held;
+            float speed = 20 + 1.5f * taker.Is(Stat.Penalties) + 6.5f * held + .9f * run + .7f * (routine.Back - 3), height = routine.High + 5 * Max(0, held - Fullest);
             ball.Spin = ball.Top = 0;
             if (order.Style == Style.Finesse) { speed -= 3; wild *= .65f; ball.Spin = taker.Foot == 1 ? 30 : -30; }
             if (order.Style == Style.Power) { speed += 4; wild *= 1.35f; }
             // The chip down the middle.
-            if (order.Style == Style.Chip) { speed = 10 + 2 * held; height = .7f + 1.2f * held; ball.Top = -20; }
+            if (order.Style == Style.Chip) { speed = 10 + 2 * held; height = Math.Clamp(height, .7f, 1.9f); ball.Top = -20; }
             if (order.Style == Style.Low) height = .16f;
             spread = new V(1.65f, .85f) * wild;
             ball.Launch(new V(PenaltyEnd * End, routine.Mark.Y + across * 1.6f * wild), Max(R + .02f, height + up * wild), speed);

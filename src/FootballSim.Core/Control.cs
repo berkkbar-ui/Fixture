@@ -317,7 +317,8 @@ namespace FootballSim
             // Keepers may walk with the ball, throw-in takers a few steps along the line.
             if (!p.Keeper)
             {
-                float step = human ? order.Move.X * .26f : 0;
+                // Only a stick pushed along the line walks, any other one points at somebody.
+                float step = human && Abs(order.Move.X) > 2.2f * Abs(order.Move.Y) ? order.Move.X * .26f : 0;
                 order = new Command { Move = new V((p.P.X - spot.X) * step > 0 && Abs(p.P.X - spot.X) > 4 ? 0 : step, 0) };
             }
             order.Sprint = false;

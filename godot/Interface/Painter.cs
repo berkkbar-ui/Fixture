@@ -229,7 +229,7 @@ internal sealed partial class Painter
             else Text(part, x, y + 6, 17, Prompts.Face(part), w, Name);
             return w;
         }
-        if (part.Length > 2 && part[1] == ' ')
+        if (part[0] != Prompts.Typed && part.Length > 2 && part[1] == ' ')
         {
             int way = part[2] switch { 'u' => 0, 'l' => 1, 'd' => 2, _ => 3 };
             if (part[0] == 'D') Cross(middle, y, way, color, dark);
@@ -241,7 +241,7 @@ internal sealed partial class Painter
         else
         {
             Surface(new(x, y - 14, w, 28), Small, dark ? new(1, 1, 1, .2f) : Palette.Rail);
-            Text(Prompts.Word(part), x, y + 6, 16, dark ? Palette.White : Palette.Ink, w, Name);
+            Text(Prompts.Word(part).TrimStart(Prompts.Typed), x, y + 6, 16, dark ? Palette.White : Palette.Ink, w, Name);
         }
         return w;
     }
@@ -251,6 +251,7 @@ internal sealed partial class Painter
         "+" or "/" => 14,
         "," => 2,
         _ when part.Length == 1 && (Prompts.Round(part) || part is "L" or "R" or "D") => 30,
+        _ when part[0] == Prompts.Typed => Math.Max(30, Width(part[1..], 16, Name) + 18),
         _ when part.Length > 2 && part[1] == ' ' => part[0] == 'D' ? 30 : 46,
         _ => Math.Max(30, Width(Prompts.Word(part), 16, Name) + 18)
     };

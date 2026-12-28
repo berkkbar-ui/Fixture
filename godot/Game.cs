@@ -481,7 +481,7 @@ public partial class Game : Node3D
             cast.Show(a, b, t, moment, dt / steps, director.Rate, marks, receiver, live ? tape.Slips : inPlace);
         }
         drawn = director.Moment;
-        cast.Mark(match.Crossing && director.Now == Director.View.Box && playing.Ours(match.Last / 11) ? match.Routine.Mark : null);
+        cast.Mark((match.Crossing || match.Long) && director.Now == Director.View.Box && playing.Ours(match.Last / 11) ? match.Routine.Mark : null);
         Aim(live);
         cast.Line.Show(dt, camera, cast.Ball);
         director.Film(dt, cast, a.Ball, a.Impact);
@@ -511,19 +511,20 @@ public partial class Game : Node3D
         stadium.Update(dt, .3f, .3f, default, 9);
     }
 
-    // The marker of a free kick at goal or a penalty, for the person who takes it. With two people at one screen the keeper would see where a penalty
+    // The way of a dead ball and the marker on the goal line, for the person who takes it. With two people at one screen the keeper would see where a penalty
     // is going, so then neither does.
     private void Aim(bool live)
     {
         int team = match.Last / 11;
-        bool shown = live && match.Lining && playing.Ours(team) && director.Now == Director.View.Taker && (match.Shooting || !playing.TwoPlayers);
+        bool shown = live && playing.Ours(team) && (match.Lining && director.Now == Director.View.Taker && (match.Shooting || !playing.TwoPlayers) || (match.Crossing || match.Long) && director.Now == Director.View.Box);
         if (!shown)
         {
             cast.Sight.Hide();
             return;
         }
         var order = match.Routine.Running ? match.Routine.Order : pads[team].Shot;
-        cast.Sight.Show(match, order.Power, order.Style);
+        // Before he has begun to put anything into it: a kick of ordinary strength.
+        cast.Sight.Show(match, order.Action == Act.None ? match.Lining ? .6f : .3f : order.Power, order.Style);
     }
 
     private void Intro(float dt)

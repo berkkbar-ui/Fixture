@@ -20,7 +20,7 @@ using System.Collections.Generic;
 //   someone:                             close to somebody by chance a while later in the same match, or 60 ticks later from TICK 100 on
 internal sealed class Stills : Checks
 {
-    private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live cam goal card corner freekick half full wall cross spot shootout"
+    private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live cam goal card corner freekick half full wall cross goalkick spot shootout"
         + " body face back side keeper posture someone model legs hands head front profile eyes joy rear signs party").Split(' ');
     private readonly List<(string View, int Tick)> views = [];
     private int now, settle, chosen;
@@ -198,11 +198,11 @@ internal sealed class Stills : Checks
         waiting = view switch { "goal" => Moment.Goal, "card" => Moment.Yellow, "corner" => Moment.Corner, "freekick" => Moment.Foul, "half" => Moment.HalfTime, "full" => Moment.FullTime, _ => Moment.KickOff };
         if (waiting != Moment.KickOff) Game.Prepare();
         var match = Game.match;
-        var staged = view switch { "wall" or "cross" => Phase.FreeKick, "spot" => Phase.Penalty, "shootout" => Phase.Shootout, _ => Phase.Play };
+        var staged = view switch { "wall" or "cross" => Phase.FreeKick, "goalkick" => Phase.GoalKick, "spot" => Phase.Penalty, "shootout" => Phase.Shootout, _ => Phase.Play };
         if (staged != Phase.Play)
         {
             while (match.Tick < 1500 || match.State != Phase.Play) Step(false);
-            match.Stage(staged, 0, new(match.Direction(0) * (view == "cross" ? 36 : 30), view == "cross" ? 24 : 5));
+            match.Stage(staged, 0, new(match.Direction(0) * (view switch { "cross" => 36, "goalkick" => -47, _ => 30 }), view == "cross" ? 24 : 5));
             until = match.Tick + tick;
         }
         if (waiting != Moment.KickOff)
@@ -218,7 +218,8 @@ internal sealed class Stills : Checks
 
         void Step(bool draw)
         {
-            Game.Step(null, null);
+            // Somebody is at the controls of a dead ball that has been staged, and so sees where it goes.
+            Game.Step(staged != Phase.Play && match.Tick > 1500 ? default(Command) : null, null);
             Game.director.Cue(0);
             if (draw) Game.Picture(1 / 120f, 0);
         }

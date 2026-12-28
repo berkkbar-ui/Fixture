@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -33,7 +34,10 @@ internal static partial class Prompts
     }
 
     // A button of the menus.
-    public static string Menu(string button) => Pad ? button : button switch { "A" => "Enter", "B" => "Esc", "X" => "R", "Y" => "F", _ => button };
+    public static string Menu(string button) => Pad ? button : Typed + button switch { "A" => "Enter", "B" => "Esc", "X" => "R", "Y" => "F", _ => button };
+
+    // Stands before the name of a key on a keyboard, which has letters that a gamepad has as well.
+    public const char Typed = '\u2060';
 
     // The faces of a gamepad are round, and so are its buttons here.
     public static bool Round(string part) => part is "A" or "B" or "X" or "Y";
@@ -75,12 +79,12 @@ internal static partial class Prompts
             _ => One((button[0] switch { 'L' => Button.Up, 'R' => Button.LookUp, _ => Button.TacticUp }) + (button[2..] switch { "up" => 0, "left" => 1, "down" => 2, _ => 3 }))
         };
 
-        string One(Button b) => Name(who.Bindings[(int)b]);
+        string One(Button b) => Typed + Name(who.Bindings[(int)b]);
         // Four letters make one word. The arrows and other long names are known by their first.
         string Four(Button first)
         {
-            string all = One(first) + One(first + 1) + One(first + 2) + One(first + 3);
-            return all.Length == 4 ? all : One(first) == "Up" ? "Arrows" : $"{One(first)}...";
+            string one = Name(who.Bindings[(int)first]), all = one + string.Concat(Enumerable.Range(1, 3).Select(i => Name(who.Bindings[(int)first + i])));
+            return Typed + (all.Length == 4 ? all : one == "Up" ? "Arrows" : $"{one}...");
         }
     }
 }

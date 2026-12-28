@@ -292,7 +292,7 @@ internal sealed class Controls(bool away)
                 Act.Shoot => lb && rb ? Style.Power : lb ? Style.Chip : Style.Finesse,
                 Act.Through => lb && rb ? Style.Power : lb ? Style.Chip : Style.Driven,
                 Act.Cross => lb && rb ? Style.Power : lb ? Style.High : Style.Low,
-                Act.Loft => lb && rb ? Style.Power : rb ? Style.Driven : style,
+                Act.Loft => lb && rb ? Style.Power : lb ? Style.High : Style.Driven,
                 _ => rb ? Style.Driven : style
             };
         go |= charging == Act.Pass && lb;
@@ -375,7 +375,7 @@ internal sealed class Controls(bool away)
         order.Action = buffer.Read(ready);
         if (order.Action == Act.None) return order;
         order.Power = order.Action == Act.Shoot ? .34f + .66f * released : released;
-        order.Style = style;
+        if (order.Action is Act.Pass or Act.Through or Act.Loft or Act.Cross or Act.Shoot or Act.Tackle or Act.Slide) order.Style = style;
         order.GiveGo = order.Action == Act.Pass && go;
         return order;
     }

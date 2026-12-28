@@ -10,12 +10,14 @@ namespace FootballSim
     {
         // Where the ball is meant to go: a point on the grass for a cross, on the goal line for a shot.
         public V Mark;
+        // How high a shot crosses the goal line, in metres.
+        public float High;
         // Where the run-up starts: its angle from straight behind the ball (positive to the left) and its length in metres.
         public float Angle, Back;
         // The order the taker is running up with. Its action is None while he waits.
         public Command Order;
-        // Extra bend put on during the run-up, from -1 (to the right) to 1 (to the left).
-        public float Curl;
+        // How it is made to bend, from -1 (to the right) to 1 (to the left), and to dip, from 0 to 1. Both can be chosen until it is struck.
+        public float Curl, Dip;
         // At a penalty: seconds for which the button has been held on at full power. It costs him his aim.
         public float Late;
         // At a penalty: the computer has chosen, for its own man or for somebody who waited too long. The stick no longer counts.
@@ -40,7 +42,9 @@ namespace FootballSim
         public bool Shooting => Dead && restartKind == Phase.FreeKick && InRange(Last / 11, Ball.P);
         // A corner or wide free kick: the mark is where a cross comes down.
         public bool Crossing => Dead && (restartKind == Phase.Corner || restartKind == Phase.FreeKick && Ball.P.X * Direction(Last / 11) > 12 && !InRange(Last / 11, Ball.P));
-        bool Aimed => Shooting || Crossing;
+        // A goal kick, or a free kick far from goal, that somebody at the controls takes: the mark is where a long ball comes down.
+        public bool Long => Dead && restartKind is Phase.GoalKick or Phase.FreeKick && !Shooting && !Crossing && sides[Last / 11].Manned;
+        bool Aimed => Shooting || Crossing || Long;
         // The taker comes from a few steps away. At a kick-off he stands over the ball, at a throw-in he holds it.
         bool RunsUp => setPiece && restartKind is Phase.Corner or Phase.FreeKick or Phase.GoalKick;
 
@@ -53,9 +57,11 @@ namespace FootballSim
             V b = Ball.P;
             float side = b.Y >= 0 ? 1 : -1;
             routine = new Routine { Caller = -1, Short = -1 };
-            routine.Mark = Shooting ? new V(dir * End, 0) : Crossing ? new V(dir * (End - 8), -side * 1.5f) : b + new V(dir * 20, 0);
+            routine.Mark = Shooting ? new V(dir * End, 0) : Crossing ? new V(dir * (End - 8), -side * 1.5f) : b + new V(dir * 36, 0);
+            (routine.High, routine.Dip) = (1.6f, .5f);
             // A right-footed player comes from the left. At a corner he goes round the flag.
             float inside = taker.Foot == 1 ? 1 : -1;
+            routine.Curl = Crossing || Shooting ? inside * .6f : 0;
             bool outer = restartKind == Phase.Corner && (Left(Unit(routine.Mark - b)) * inside).X * dir > 0;
             routine.Angle = inside * (outer ? 1.15f : Shooting ? .6f : .5f);
             routine.Back = restartKind switch { Phase.Corner => 2.2f, Phase.GoalKick => 2.8f, _ => Shooting ? 2.9f : Crossing ? 2.4f : 1.3f };
@@ -94,8 +100,8 @@ namespace FootballSim
             var taker = Players[Last];
             if (routine.Running)
             {
-                V line = Unit(routine.Mark - Ball.P);
-                if (routine.Caller < 0) routine.Curl = Math.Clamp(routine.Curl + Cross2(line, c.Move) * 2.2f * Dt, -1, 1);
+                // On his way he still corrects his aim, with a steadier hand.
+                if (routine.Caller < 0 && Aimed) Aim(c, .45f);
                 // The kick starts on the press, so the hold still has to raise the power of the run-up already begun.
                 if (c.Action == routine.Order.Action && c.Power > routine.Order.Power) routine.Order.Power = c.Power;
                 // The button pressed again during the run-up keeps a cross down.
@@ -103,7 +109,7 @@ namespace FootballSim
                 else if (c.Action == routine.Order.Action) routine.Order.Style = c.Style;
                 return c;
             }
-            if (routine.Caller < 0 && Aimed) Aim(c);
+            if (routine.Caller < 0 && Aimed) Aim(c, 1);
             if (c.Jockey && Crossing && routine.Short < 0) routine.Short = NearestMate(taker, Ball.P);
             if (!Placed) return c;
             if (c.Action == Act.Switch && restartKind != Phase.GoalKick)
@@ -123,19 +129,46 @@ namespace FootballSim
             return c with { Action = Act.None };
         }
 
-        // The left stick moves the mark, the right one the start of the run-up.
-        void Aim(Command c)
+        // A light push moves a mark slowly and a full one fast: half the way out is a quarter of the pace.
+        static V Eased(V stick) => stick * Len(stick);
+
+        // Metres a second for a stick pushed all the way: along the goal line and up, over the box, and over the whole pitch.
+        const float AcrossGoal = 6, UpGoal = 2.4f, OverBox = 17, OverPitch = 30;
+
+        // The left stick moves the mark, up at a shot and further away otherwise. The right one bends the ball to its side, and makes a shot dip or keeps it from dipping.
+        void Aim(Command c, float hand)
         {
             int dir = Direction(Last / 11);
-            V line = Unit(routine.Mark - Ball.P);
-            if (Shooting) routine.Mark.Y = Math.Clamp(routine.Mark.Y + c.Move.Y * 4.5f * Dt, -Post - 5, Post + 5);
+            V line = Unit(routine.Mark - Ball.P), push = Eased(c.Move) * (hand * Dt), spin = Eased(c.Look) * Dt;
+            if (Shooting)
+            {
+                routine.Mark.Y = Math.Clamp(routine.Mark.Y + push.Y * AcrossGoal, -Post - 3, Post + 3);
+                routine.High = Math.Clamp(routine.High + push.X * dir * UpGoal, .15f, 3.2f);
+                routine.Dip = Math.Clamp(routine.Dip - V.Dot(line, spin) * 1.6f, 0, 1);
+            }
             else if (Crossing)
             {
-                V to = routine.Mark + c.Move * (12 * Dt);
+                V to = routine.Mark + push * OverBox;
                 routine.Mark = new V(dir * Math.Clamp(to.X * dir, End - 24, End - 1), Math.Clamp(to.Y, -20, 20));
             }
-            routine.Angle = Math.Clamp(routine.Angle + Cross2(line, c.Look) * 1.3f * Dt, -1.25f, 1.25f);
-            routine.Back = Math.Clamp(routine.Back - V.Dot(line, c.Look) * 2 * Dt, 1.2f, 4.5f);
+            else
+            {
+                V to = routine.Mark + push * OverPitch - Ball.P;
+                float far = Len(to);
+                to = Ball.P + Unit(to) * Math.Clamp(far, 12, Reach(Players[Last]));
+                routine.Mark = new V(Math.Clamp(to.X, 1 - End, End - 1), Math.Clamp(to.Y, 1 - Side, Side - 1));
+            }
+            routine.Curl = Math.Clamp(routine.Curl + Cross2(line, spin) * 1.6f, -1, 1);
+        }
+
+        // How far somebody kicks a ball that lies still, in metres.
+        static float Reach(Player p) => 52 + 5 * p.Is(Stat.LongPassing);
+
+        // The spin that a taker puts on for the bend that is asked of him: much with the inside of his foot, half as much with the outside.
+        static float Swerve(Player p, int foot, float curl)
+        {
+            float inside = foot == 1 ? 1 : -1, wrap = curl * inside;
+            return Bend(p) * inside * wrap * (wrap > 0 ? 62 : 32);
         }
 
         // Before a free kick at goal the defending side moves its wall across or forward, or sends a man out of it. The jump is
@@ -204,14 +237,14 @@ namespace FootballSim
         // The order is given. From here on only its bend and height can change.
         void Begin(Player p, Command order, bool human)
         {
-            if (Crossing && order.Action is Act.Loft or Act.Shoot || Shooting && order.Action == Act.Loft) order.Action = Act.Cross;
+            if ((Crossing || Long && human) && order.Action is Act.Loft or Act.Shoot || Shooting && order.Action == Act.Loft) order.Action = Act.Cross;
             // Nobody shoots from his own half.
             if (!Aimed && order.Action == Act.Shoot) order.Action = Act.Loft;
             if (Aimed && order.Action is Act.Pass or Act.Through)
             {
                 // To the man who came short, otherwise to whoever is best placed that way.
                 order.Action = Act.Pass;
-                if (human) p.PlanTarget = routine.Short >= 0 ? routine.Short : Choose(p, order.Move, true);
+                if (human) p.PlanTarget = routine.Short >= 0 ? routine.Short : Choose(p, order.Move == default && Long ? Unit(routine.Mark - Ball.P) : order.Move, true);
                 if (p.PlanTarget >= 0) (p.PlanDest, p.PlanAct) = (Players[p.PlanTarget].P, Act.Pass);
             }
             if (Shooting && order.Action == Act.Cross) routine.Mark.X = Direction(p.Team) * (End - 9);
@@ -272,7 +305,7 @@ namespace FootballSim
         {
             CountShot(p, Kick.Shot, composure);
             float scatter = FreeKickScatter(p, p.KickPower, composure), up = (Rand() + Rand() - 1) * scatter;
-            Ball = FreeKick(p, p.KickPower, p.KickStyle, p.KickHuman, (Rand() + Rand() + Rand() - 1.5f) * 1.3f * scatter, up);
+            Ball = FreeKick(p, p.KickPower, p.KickStyle, (Rand() + Rand() + Rand() - 1.5f) * 1.3f * scatter, up);
             HoldWall();
             if (OnTarget(Direction(p.Team))) Teams[p.Team].ShotsOnTarget++;
         }
@@ -282,53 +315,47 @@ namespace FootballSim
             Dist(Ball.P, routine.Mark) * (.05f + .03f * Held(power)) * (1.6f - composure) * (1 - .15f * p.Is(Stat.FreeKicks)) * (p.Has(Talent.Specialist) ? .75f : 1);
 
         // The ball as it leaves the boot, straying by so much across and up.
-        Ball FreeKick(Player p, float power, Style style, bool human, float across, float up)
+        Ball FreeKick(Player p, float power, Style style, float across, float up)
         {
             var ball = Ball;
-            float inside = p.Foot == 1 ? 1 : -1, ideal = .3f + .008f * Dist(ball.P, routine.Mark);
-            if (human) power = Held(power);
+            power = Held(power);
             // With LB (or RB, as in open play) it is driven: hard, with little spin.
             bool driven = style is Style.Power or Style.Chip or Style.Driven;
-            float height = Max(.2f, 1.95f + (power - ideal) * (driven ? 6 : 7.5f)) + up;
-            // The wider he comes, the more the inside of the foot wraps round the ball.
-            ball.Spin = driven ? 10 * routine.Curl : Bend(p) * (inside * (30 + 16 * Min(1, Abs(routine.Angle))) + 26 * routine.Curl);
-            ball.Top = driven ? 0 : 14;
-            ball.Launch(new V(Direction(p.Team) * End, routine.Mark.Y + across), Max(R, height), driven ? 25 + 7 * power : 17 + 9 * power, human);
+            // It comes down where he aims, unless he puts more into it than he can keep down.
+            float height = (style == Style.Low ? .2f : routine.High) + 5 * Max(0, power - Fullest) + up;
+            ball.Spin = Swerve(p, p.Foot, routine.Curl) * (driven ? .2f : 1);
+            ball.Top = driven ? 0 : 28 * routine.Dip;
+            ball.Launch(new V(Direction(p.Team) * End, routine.Mark.Y + across), Max(R, height), driven ? 25 + 7 * power : 17 + 9 * power);
             return ball;
         }
 
-        // A free kick at goal or a penalty as it would leave the taker's boot with this power, without what chance adds to it.
+        // The share of full power above which a dead ball rises over the mark.
+        const float Fullest = .82f;
+
+        // A free kick, a corner, a goal kick or a penalty as it would leave the taker's boot with this power, without what chance adds to it.
         // spread: how far across and up it may stray where it crosses the goal line. Nine out of ten stay within that ellipse.
         public Ball Preview(float power, Style style, out V spread)
         {
             var taker = Players[Last];
-            if (!Shooting) return PenaltyKick(taker, 0, 0, out spread);
+            spread = default;
+            if (State is Phase.Penalty or Phase.Shootout) return PenaltyKick(taker, 0, 0, out spread);
+            if (!Shooting)
+            {
+                var cross = Ball;
+                Swing(ref cross, taker, taker.Foot, routine.Mark, power, style);
+                return cross;
+            }
             float scatter = FreeKickScatter(taker, power, Composed(taker, Kick.Shot) * taker.Rate(Stat.FreeKicks));
             spread = new V(1.35f, .85f) * scatter;
-            return FreeKick(taker, power, style, true, 0, 0);
+            return FreeKick(taker, power, style, 0, 0);
         }
 
         // A cross to the mark: looped, driven the longer the button was held, low, or along the ground.
         void Deliver(Player p, float composure, Phase origin)
         {
             int t = p.Team;
-            float inside = p.KickFoot == 1 ? 1 : -1, power = p.KickPower;
-            V to = routine.Mark - Ball.P;
-            float d = Len(to), scatter = d * (.012f + .11f * Max(0, 1 - composure)) * (p.Has(Talent.Server) ? .7f : 1);
-            to += new V((Rand() + Rand() - 1) * scatter, (Rand() + Rand() - 1) * scatter);
-            d = Len(to);
-            Ball.Top = 0;
-            Ball.Spin = p.KickStyle == Style.Ground ? 0 : Bend(p) * (inside * 30 + 20 * routine.Curl);
-            float flight;
-            if (p.KickStyle == Style.Ground)
-            {
-                float pace = Min(27, Launch(d, 7));
-                Ball.Velocity = Unit(to) * pace;
-                Ball.Lift = 0;
-                flight = RollTime(pace, d);
-            }
-            else if (p.KickStyle == Style.Low) flight = Ball.Launch(Ball.P + to, .7f, Min(28, Whip(d) * 1.12f));
-            else flight = Ball.Launch(Ball.P + to, 1.85f, Min(28, Loft(d) + (Whip(d) * 1.15f - Loft(d)) * power));
+            float scatter = Dist(routine.Mark, Ball.P) * (.012f + .11f * Max(0, 1 - composure)) * (p.Has(Talent.Server) ? .7f : 1);
+            float flight = Swing(ref Ball, p, p.KickFoot, routine.Mark + new V((Rand() + Rand() - 1) * scatter, (Rand() + Rand() - 1) * scatter), p.KickPower, p.KickStyle);
             // It is meant for whoever gets there first.
             int id = -1;
             float first = float.MaxValue;
@@ -350,6 +377,29 @@ namespace FootballSim
             p.PlanTarget = -1;
         }
 
+        // The ball on its way to a mark from a foot. Returns how long it takes.
+        float Swing(ref Ball ball, Player p, int foot, V mark, float power, Style style)
+        {
+            float d = Dist(mark, ball.P);
+            ball.Top = 0;
+            ball.Spin = 0;
+            if (style == Style.Ground)
+            {
+                float pace = Min(27, Launch(d, 7));
+                ball.Velocity = Unit(mark - ball.P) * pace;
+                ball.Lift = 0;
+                return RollTime(pace, d);
+            }
+            ball.Spin = Swerve(p, foot, routine.Curl);
+            return style switch
+            {
+                Style.Low => ball.Launch(mark, .7f, Min(28, Whip(d) * 1.12f)),
+                Style.High => ball.Launch(mark, 1.85f, Min(28, Loft(d) * .92f)),
+                Style.Power => ball.Launch(mark, 1.3f, Min(30, Whip(d) * 1.2f)),
+                _ => ball.Launch(mark, 1.85f, Min(28, Loft(d) + (Whip(d) * 1.15f - Loft(d)) * power))
+            };
+        }
+
         // What the CPU does with a free kick in the other half or a corner.
         Command PlanSetPiece(Player p, Command c)
         {
@@ -362,9 +412,11 @@ namespace FootballSim
                 // Over the wall at the near post, or round it into the far corner.
                 bool near = Rand() < .55f;
                 routine.Mark.Y = (near ? side : -side) * (Post - .45f - .6f * Rand());
+                routine.High = near ? 2.05f : 1.65f;
+                routine.Curl = (p.Foot == 1 ? 1 : -1) * (.6f + .15f * Rand());
                 c.Action = p.PlanAct = Act.Shoot;
                 c.Style = distance > 24 && Rand() < .5f ? Style.Driven : Style.Finesse;
-                p.PlanPower = .27f + .008f * distance + (near ? .02f : -.03f);
+                p.PlanPower = .34f + .66f * (.27f + .008f * distance);
                 return c;
             }
             if (Rand() < .12f)

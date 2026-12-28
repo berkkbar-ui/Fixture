@@ -390,7 +390,8 @@ internal sealed partial class Scenarios
         var (freshHome, freshAway) = (new Controls(false), new Controls(true));
         new Settings(freshHome, freshAway) { Path = Kept }.Load();
         Check(freshHome.Bindings.SequenceEqual(first.Bindings) && freshAway.Bindings.SequenceEqual(second.Bindings), "keys load again");
-        Check(Prompts.Of("LB+B", first) == "U+V" && Prompts.Of("L", first) == "WASD" && Prompts.Of("L", second) == "Arrows", $"hints name the keys that are in use: {Prompts.Of("LB+B", first)}, {Prompts.Of("L", first)}, {Prompts.Of("LT / RT", second)}");
+        string Hint(string button, Controls who) => Prompts.Of(button, who).Replace($"{Prompts.Typed}", "");
+        Check(Hint("LB+B", first) == "U+V" && Hint("L", first) == "WASD" && Hint("L", second) == "Arrows", $"hints name the keys that are in use: {Hint("LB+B", first)}, {Hint("L", first)}, {Hint("LT / RT", second)}");
         Forget();
     }
 

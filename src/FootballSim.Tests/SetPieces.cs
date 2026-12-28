@@ -37,10 +37,13 @@ public class SetPieces(ITestOutputHelper log)
         var before = m.Routine;
         for (int i = 0; i < 60; i++) m.Step(new Command { Move = V.UnitY }, new Command());
         Assert.True(m.Routine.Mark.Y > before.Mark.Y + 1.5f);
-        var stand = m.Players[m.Last].P;
-        for (int i = 0; i < 90; i++) m.Step(new Command { Look = V.UnitY }, new Command());
-        Assert.NotEqual(before.Angle, m.Routine.Angle);
-        Assert.True(V.Distance(stand, m.Players[m.Last].P) > .5f, "he walks to the new start of his run-up");
+        // A light push is a fine one.
+        float full = m.Routine.Mark.Y - before.Mark.Y, was = m.Routine.Mark.Y;
+        for (int i = 0; i < 60; i++) m.Step(new Command { Move = V.UnitY * .4f }, new Command());
+        Assert.InRange(m.Routine.Mark.Y - was, .1f * full, .2f * full);
+        // Away from him is higher, and the right stick bends it.
+        for (int i = 0; i < 40; i++) m.Step(new Command { Move = V.UnitX, Look = V.UnitY }, new Command());
+        Assert.True(m.Routine.High > before.High + .5f && m.Routine.Curl != before.Curl);
         Assert.Equal(V.Zero, m.Ball.Velocity);
         Assert.True(m.Placed);
     }
@@ -55,7 +58,7 @@ public class SetPieces(ITestOutputHelper log)
                 // Half of the takers are left-footed: each foot bends the ball its own way to begin with.
                 var m = Given(Phase.FreeKick, new V(29, 0), seed);
                 foreach (var p in m.Players) p.Be(p.Who.Footed((int)(seed % 2)), p.Place, p.Role);
-                var ball = Take(m, new Command { Action = Act.Shoot, Power = .6f }, new Command { Move = new V(0, side) });
+                var ball = Take(m, new Command { Action = Act.Shoot, Power = .6f }, new Command { Look = new V(0, side) });
                 // Positive spin bends to the left of its flight, towards +y here.
                 if (side > 0) left += ball.Spin; else right += ball.Spin;
             }
@@ -153,9 +156,10 @@ public class SetPieces(ITestOutputHelper log)
     }
 
     [Fact]
-    public void APenaltyGoesWhereTheStickPointsAndTooFarMisses()
+    public void APenaltyGoesWhereItIsAimedAndPowerAloneDoesNotLiftIt()
     {
-        float Side(float stick, float power, out float height)
+        // Aimed for so many ticks before the button goes down.
+        float Side(int across, int up, float power, out float height)
         {
             float y = 0;
             height = 0;
@@ -165,20 +169,24 @@ public class SetPieces(ITestOutputHelper log)
                 m.Stage(Phase.Penalty, 0, default);
                 for (int i = 0; i < 60; i++) m.Step(new Command(), new Command());
                 int taker = m.Last;
+                for (int i = 0; i < Math.Abs(across); i++) m.Step(new Command { Move = new V(0, Math.Sign(across)) }, new Command());
+                for (int i = 0; i < up; i++) m.Step(new Command { Move = new V(1, 0) }, new Command());
                 m.Step(new Command { Action = Act.Shoot, Power = power }, new Command());
-                for (int i = 0; i < 400 && m.Players[taker].LastAction != m.Tick; i++) m.Step(new Command { Move = new V(0, stick) }, new Command());
+                for (int i = 0; i < 400 && m.Players[taker].LastAction != m.Tick; i++) m.Step(new Command(), new Command());
                 var at = AtGoal(m.Ball);
                 y += at.Y / 16;
                 height += at.H / 16;
             }
             return y;
         }
-        float half = Side(.6f, .5f, out float low), full = Side(1, .5f, out _), other = Side(-.6f, .95f, out float high);
-        log.WriteLine($"stick .6: {half:F1} m, stick 1: {full:F1} m, stick -.6: {other:F1} m; height {low:F1} and {high:F1} m");
-        Assert.InRange(half, 1.6f, MathGame.Post);
+        float half = Side(50, 0, .5f, out float low), full = Side(120, 0, .5f, out _), other = Side(-50, 0, .8f, out float hard), up = Side(0, 60, .5f, out float high);
+        log.WriteLine($"50 ticks: {half:F1} m, 120 ticks: {full:F1} m, 50 the other way: {other:F1} m; height {low:F1}, struck hard {hard:F1} and aimed up {high:F1} m");
+        Assert.InRange(half, 2, 3);
         Assert.True(full > MathGame.Post);
-        Assert.InRange(other, -MathGame.Post, -1.6f);
-        Assert.True(high > low + .8f);
+        Assert.InRange(other, -3, -2);
+        Assert.InRange(up, -.5f, .5f);
+        Assert.InRange(hard, low - .3f, low + .3f);
+        Assert.InRange(high, low + .8f, low + 1.6f);
     }
 
     [Fact]

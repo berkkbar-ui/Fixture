@@ -336,7 +336,7 @@ namespace FootballSim
                 c.Jockey = p.Shield > .3f;
                 return c;
             }
-            if (Aimed) return PlanSetPiece(p, c);
+            if (Shooting || Crossing) return PlanSetPiece(p, c);
             float pressure = p.Felt;
             var plan = Decide(p, pressure);
             // Trapped deep in his own half with nothing on: up the pitch with it.

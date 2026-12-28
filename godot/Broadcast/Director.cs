@@ -274,13 +274,16 @@ internal sealed class Director
                 return age < Pause ? View.Play : age < Winners && match.Winner >= 0 ? View.Scorer : Highlights(ahead, match.Winner >= 0 ? View.Scorer : View.Play);
             case Phase.Penalty or Phase.Shootout:
                 return View.Taker;
+            // His own goal kick is ready as soon as the ball lies there.
+            case Phase.GoalKick when match.Long && age > 100:
+                return View.Box;
             case Phase.GoalKick or Phase.Corner when subject >= 0 && age < 185:
                 return age <= 45 ? View.Play : coach >= 0 ? View.Bench : View.Reaction;
             // The man who was fouled or offside. A free kick at goal needs the time for aiming.
             case Phase.FreeKick when subject >= 0 && age < 110 && !match.Shooting:
                 return View.Reaction;
             case Phase.FreeKick or Phase.Corner:
-                return age < 40 ? Now : match.Shooting ? View.Taker : match.Crossing ? View.Box : View.Play;
+                return age < 40 ? Now : match.Shooting ? View.Taker : match.Crossing || match.Long ? View.Box : View.Play;
             case Phase.Play:
                 subject = -1;
                 // Stay until the ball is on its way: past the wall, or halfway into the box.
@@ -332,8 +335,8 @@ internal sealed class Director
                 {
                     anchor = new(match.Ball.P.X, 0, -match.Ball.P.Y);
                     float end = match.Direction(match.Last / 11);
-                    // Between the middle of the box and the mark, so that both stay in the picture.
-                    var middle = new Vector3(end * (MathGame.End - 9), 0, 0).Lerp(new(match.Routine.Mark.X, 0, -match.Routine.Mark.Y), .35f);
+                    // Between the middle of the box and the mark, so that both stay in the picture. A long ball has only its mark.
+                    Vector3 mark = new(match.Routine.Mark.X, 0, -match.Routine.Mark.Y), middle = match.Long ? anchor + (mark - anchor).Normalized() * 32 : new Vector3(end * (MathGame.End - 9), 0, 0).Lerp(mark, .35f);
                     look = fresh ? middle : look.Lerp(middle, 1 - Mathf.Exp(-dt * 3));
                 }
                 var line = (look - anchor).Normalized();
