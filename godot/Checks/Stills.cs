@@ -20,6 +20,8 @@ using System.Collections.Generic;
 //   someone:                             close to somebody by chance a while later in the same match, or 60 ticks later from TICK 100 on
 internal sealed class Stills : Checks
 {
+    private static readonly string[] Known = ("home menu settings keys credits squad online ask pause room intro live cam goal card corner freekick half full wall cross spot shootout"
+        + " body face back side keeper posture someone model legs hands head front profile eyes joy rear signs party").Split(' ');
     private readonly List<(string View, int Tick)> views = [];
     private int now, settle, chosen;
     private float angle, near;
@@ -30,6 +32,11 @@ internal sealed class Stills : Checks
         foreach (string part in list.Split(','))
         {
             var pair = part.Split(':');
+            if (!Known.Contains(pair[0]))
+            {
+                GD.PrintErr($"FAIL there is no view {pair[0]}. There are: {string.Join(" ", Known)}");
+                System.Environment.Exit(1);
+            }
             views.Add((pair[0], pair.Length > 1 ? int.Parse(pair[1]) : 0));
         }
         Choose(game);

@@ -164,7 +164,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         float play = inside[0] * 4000f / (22 * matches * ticks), after = inside[1] * 4000f / (22 * matches * Match.Celebration);
         GD.Print($"  an arm inside somebody in {play:F2} of 1000 pictures of a player in play and in {after:F2} after a goal");
         Check(play < 2 && after < 1.5f, "arms hardly ever go through other people");
-        // 0.4.4 had 4.5 %, before anything kept trunks apart.
+        // 0.4.4 had 5.1 %, before anything kept trunks apart.
         float both = 100f * crossed / seen;
         Check(both < 2.5f, $"two upright men are in the same place in {both:F1} % of the pictures of open play");
     }

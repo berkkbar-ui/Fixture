@@ -324,7 +324,8 @@ internal sealed partial class Scenarios
             m.Happened += e =>
             {
                 if (m.Period == 0 && e.Kind is Moment.Goal or Moment.Save or Moment.Miss) before++;
-                if (e.Kind == Moment.Goal && !m.OwnGoal) goals++;
+                // In a shootout nobody runs to the scorer.
+                if (e.Kind == Moment.Goal && !m.OwnGoal && m.State != Phase.Shootout) goals++;
             };
             while (m.State != Phase.Finished) m.Step(null, null);
             return before > 0 && goals > 0;

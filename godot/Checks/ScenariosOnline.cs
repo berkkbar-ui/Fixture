@@ -91,7 +91,7 @@ internal sealed partial class Scenarios
         Game.fixture.Send(0, Lineup.Of(2));
         var before = Game.fixture.Teams[0];
         Game.Enter(Game.Stage.Menu);
-        Press(Key.Down);
+        Press(Key.Right);
         Press(Key.Enter);
         Check(Game.menu.Now == Menu.Page.Online && Game.menu.RowName == "Open a match", "the first page leads to online play");
         Press(Key.Enter);

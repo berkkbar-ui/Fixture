@@ -22,7 +22,7 @@ python3 tools/check.py all                   # everything. Once, before a push t
 | A face, a kit | `... --stills=face:900 --studio` | 1 min |
 | Light, grass, stadium | `... --stills=live:900,goal:200 --quality=2 --seed=8` | 5 min without a graphics card |
 
-  Without a screen put `xvfb-run -a` in front. Pictures land in the user data folder (`~/.local/share/godot/app_userdata/Fixture`). Do not delete its `shader_cache`: filling it again costs minutes. `Checks/Stills.cs` and `Checks/Film.cs` list all views and moves; an unknown one waits for ever.
+  Without a screen put `xvfb-run -a` in front. Pictures land in the user data folder (`~/.local/share/godot/app_userdata/Fixture`). Do not delete its `shader_cache`: filling it again costs minutes. `Checks/Stills.cs` and `Checks/Film.cs` list all views and moves.
 - **Balance**: `dotnet run -c Release --project tools/Lab -- play 400 240` gives goals, shots and passes in a minute; `-- clubs`, `-- rated 85 75`, `-- passes 20 0` and `-- speed` the rest.
 - Run independent things at the same time. Stop when the picture is right: a second round of polish needs a reason somebody would notice while playing.
 
