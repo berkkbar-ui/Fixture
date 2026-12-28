@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 // --film=MOVE[:N],MOVE[:N]...: every picture of the Nth such move of a CPU match, saved to the user data folder as film-MOVE-N-0001.png and so on.
 // MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), throw (a throw-in), pickup (of its ball), run or a tick.
-// Or else one of the kicks that somebody at the keyboard takes, with everything on the screen: freekick, penalty or powershot.
+// Or else what somebody at the keyboard does: freekick, penalty or powershot with everything on the screen, and dribble (a jog, turns, a sprint, a stop and a feint).
 // --fps=30, 60 or 120 (60)     --from=side, front, back or television (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
 internal sealed class Film : Checks
 {
@@ -22,6 +22,8 @@ internal sealed class Film : Checks
     {
         ["freekick"] = [(20, 90, Button.Right), (100, 150, Button.Left), (170, 192, Button.Shoot)],
         ["penalty"] = [(60, 86, Button.Shoot), (70, 260, Button.Up), (70, 260, Button.Left)],
+        ["dribble"] = [(0, 130, Button.Right), (130, 220, Button.Up), (220, 300, Button.Left), (300, 460, Button.Right), (330, 460, Button.Sprint), (500, 620, Button.Right), (560, 568, Button.LookUp), (620, 700, Button.Down),
+            (700, 790, Button.Down), (700, 790, Button.Shield)],
         ["powershot"] = [(0, 190, Button.Right), (0, 130, Button.Sprint), (142, 184, Button.Up), (138, 176, Button.Switch), (138, 176, Button.Press), (142, 170, Button.Shoot)]
     };
     private int ready;
@@ -33,6 +35,8 @@ internal sealed class Film : Checks
         if (!take.Played) return null;
         if (take.Name != "freekick" || Game.match.Placed) ready++;
         Hold(Game.home, [.. Keys[take.Name].Where(k => ready >= k.From && ready < k.To).Select(k => k.Key)]);
+        // Nobody may come and take the ball away.
+        if (take.Name == "dribble") foreach (var p in Game.match.Players) if (p.Id != 9 && !p.Keeper) p.P = new(-45, p.Id * 2 - 32);
         return Game.home.Read(false, Game.match, Game.director.Steer);
     }
 
@@ -93,7 +97,7 @@ internal sealed class Film : Checks
             var match = Game.match;
             while (match.State != Phase.Play) match.Step(null, null);
             ready = 0;
-            if (takes[now].Name == "powershot") Break(match);
+            if (takes[now].Name is "powershot" or "dribble") Break(match, takes[now].Name == "dribble" ? -20 : 22);
             else match.Stage(takes[now].Name == "penalty" ? Phase.Penalty : Phase.FreeKick, 0, new(31, 7));
             for (int i = 0; i < 60 || takes[now].Name == "freekick" && !match.Placed; i++)
             {
@@ -116,12 +120,12 @@ internal sealed class Film : Checks
     }
 
     // A forward away on his own, with everybody but the goalkeeper behind him.
-    private static void Break(Match match)
+    private static void Break(Match match, float x)
     {
         foreach (var p in match.Players)
-            if (!p.Keeper) (p.P, p.Velocity) = (new(Math.Min(p.P.X, 8), p.P.Y), default);
-        match.Players[9].P = new(22, -3);
-        match.Ball = new Ball { P = new(22.5f, -3), H = MathGame.R };
+            if (!p.Keeper) (p.P, p.Velocity) = (new(Math.Min(p.P.X, x - 14), x < 0 ? p.Id - 32 : p.P.Y), default);
+        match.Players[9].P = new(x, -3);
+        match.Ball = new Ball { P = new(x + .5f, -3), H = MathGame.R };
         match.GiveBall(9);
     }
 
@@ -184,8 +188,8 @@ internal sealed class Film : Checks
         for (int i = 0; i < 120 / fps; i++) Game.Step(Hands(), null);
         Game.Picture(1f / fps, 0);
         saved++;
-        Game.hud.Shown = take.Played || from == "television";
-        if (from == "television" || take.Played && take.Name != "powershot") return;
+        Game.hud.Shown = take.Played && take.Name != "dribble" || from == "television";
+        if (from == "television" || take.Played && take.Name is not ("powershot" or "dribble")) return;
         if (take.Played) (take.Who, take.Spot, take.Ahead) = (9, Game.cast.People[9].Position, Vector3.Right);
         // A camera on the grass that follows the player only by turning, so that a sliding foot shows. It runs along with a staged shot.
         var side = take.Ahead.Cross(Vector3.Up);

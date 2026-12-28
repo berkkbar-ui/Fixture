@@ -85,6 +85,13 @@ internal sealed partial class Athlete
             // Hold the opponent off with a low, wide base and a raised arm.
             Ready.Sample(0, layer);
             pose.BlendUpper(layer, .75f * p.Shield);
+            // On the spot he stands side on, with the near arm out against the man behind him.
+            float side = Ease(.15f, .5f, p.Shield) * (1 - Ease(.8f, 2.2f, p.Speed));
+            if (side > 0)
+            {
+                Guard.Sample(p.Stride / Mathf.Tau, layer, p.Brace.X > 0 || p.Brace.X == 0 && id % 2 == 0);
+                pose.Blend(layer, side);
+            }
         }
         if (p.Holding)
         {
@@ -118,7 +125,7 @@ internal sealed partial class Athlete
                 Play(Chest, t, id % 2 == 0, Window(-.14f, -.02f, .25f, .5f, t), 1, Ease(1.2f, 3, p.Speed));
                 break;
             case Touch.Tackle or Touch.Block when !p.Slide:
-                Play(p.Contact == Touch.Block ? Block : p.Take % 2 == 0 ? Lunge : Stab, t + (p.Contact == Touch.Block ? .1f : -.075f), left, Window(p.Contact == Touch.Block ? -.12f : -.05f, .01f, .28f, .5f, t), .5f, Ease(1.2f, 3, p.Speed) * Ease(.06f, .24f, t));
+                PlayTackle(p);
                 break;
             case Touch.Tackle:
                 Play(p.Take % 2 == 0 ? Hook : Slide, t, left, Window(-.05f, .03f, .92f, 1.12f, t));
@@ -131,15 +138,45 @@ internal sealed partial class Athlete
         if (p.Stumble is >= 0 and < .6f)
         {
             // Staggered, he throws out his arms.
-            Stumble.Sample(p.Stumble, layer, id % 2 == 0);
+            Stumble.Sample(p.Stumble, layer, p.Knock.X > 0);
             pose.BlendUpper(layer, .85f * Window(0, .12f, .3f, .6f, p.Stumble), true);
+            // A hard one takes a step out of him as well.
+            pose.BlendLegs(layer, .6f * Window(0, .1f, .22f, .45f, p.Stumble) * Ease(.45f, .9f, p.Knock.Length()));
+        }
+        if (p.Hop is > -.24f and < .34f)
+        {
+            Play(Hurdle, p.Hop, id % 2 == 0, Window(-.24f, -.12f, .18f, .34f, p.Hop), .6f);
+            if (p.Hop is > -.14f and < .14f) footless = 1;
         }
         if (p.Fall is >= -.04f and < 1.95f)
         {
-            Play(p.Way switch { Tumble.Roll => Tumbling, Tumble.Back => Topple, _ => Fall }, p.Fall, id % 2 == 0, Window(-.04f, .06f, 1.72f, 1.92f, p.Fall));
-            if (p.Fall < 1.4f) footless = 1;
+            var clip = p.Down switch { Tumble.Roll => Tumbling, Tumble.Back => Topple, Tumble.Hands => Trip, Tumble.Side => Swept, _ => Fall };
+            // Who wants to go on does not wait until he stands straight.
+            float up = Mathf.Lerp(1.72f, 1.42f, Ease(.6f, 2, p.Speed));
+            Play(clip, p.Fall, p.Down == Tumble.Side ? p.Knock.X < 0 : id % 2 == 0, Window(-.04f, .06f, up, up + .2f, p.Fall));
+            if (p.Fall < 1.3f) footless = 1;
         }
     }
+
+    // Which tackle it is follows from where the ball lies: one in front of him is blocked with the side of the foot, one further off lunged at, and one that
+    // is almost gone poked at with the toe. After a miss he is stretched out for longer than after a ball won, which he runs on with.
+    private void PlayTackle(BodyFrame p)
+    {
+        float t = p.Age;
+        if (p.Contact == Touch.Block)
+        {
+            Play(Block, t, p.Foot == 0, Window(-.12f, -.01f, .22f, .44f, t), .5f, Ease(1.2f, 3, p.Speed) * Ease(.06f, .24f, t));
+            return;
+        }
+        var ball = body.ToLocal(p.Target);
+        float far = new Vector2(ball.X, ball.Z).Length();
+        if (t < -.05f) reachFar = far;
+        var clip = reachFar < .62f ? Front : reachFar > .95f ? p.Take % 2 == 0 ? Poke : Lunge : p.Take % 3 == 0 ? Lunge : p.Take % 3 == 1 ? Front : Stab;
+        bool won = p.Power > 0;
+        Play(clip, t, p.Foot == 0, Window(-.15f, -.05f, won ? .16f : .30f, won ? .36f : .56f, t), .5f, Ease(1.2f, 3, p.Speed) * Ease(won ? .04f : .12f, won ? .18f : .34f, t));
+    }
+    // How far off the ball is that he tackles for, in metres.
+    private float reachFar;
 
     private void PlaySkill(BodyFrame p)
     {

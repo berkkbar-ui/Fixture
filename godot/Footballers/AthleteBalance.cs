@@ -44,6 +44,37 @@ internal sealed partial class Athlete
         rig.Turn(Bone.Neck, new Quaternion(axis, -.6f * (hips + chest)));
     }
 
+    // With the ball at his feet: lower, the knees bent and the arms a little out, the more so near an opponent. Before a touch to one side the hips turn there first and the
+    // shoulders follow. A man who is good at it sinks lower and swings more freely, one who is not stays stiff and upright.
+    private void Carry(BodyFrame p, float dt, bool jump)
+    {
+        bool has = p.Carry && !p.Keeper && !p.Holding && p.Skill == Trick.None && (p.Age > .35f || p.Age < -.4f);
+        float near = Mathf.Max(Ease(3, 1, distance), p.Shield), free = 1 - given;
+        float side = has && p.Due < .12f && p.DueKind is 0 or 1 && p.Way != default ? Mathf.Clamp(Mathf.Atan2(p.Way.X, -p.Way.Z), -1.3f, 1.3f) : 0;
+        if (jump) (settled, settledRate, swerve, swerveRate) = (has ? 1 : 0, 0, 0, 0);
+        else
+        {
+            Spring(ref settled, ref settledRate, has ? 1 : 0, 9, dt);
+            Spring(ref swerve, ref swerveRate, side, side == 0 ? 8 : 20, dt);
+        }
+        float w = settled * free * Ease(.4f, 2, p.Speed);
+        if (w < .01f && Mathf.Abs(swerve) < .01f) return;
+        float loose = .6f + .8f * p.Craft;
+        Span<Vector3> ankle = [rig.At[Bone.Foot(0)], rig.At[Bone.Foot(1)]];
+        rig.Move(Vector3.Down * w * (.022f + .024f * near + .014f * p.Craft) * (1 - .5f * Ease(6, 8.5f, p.Speed)));
+        for (int i = 0; i < 2; i++) rig.Put(i, ankle[i]);
+        float turn = swerve * loose * free;
+        TiltHips(new Quaternion(Vector3.Up, -.22f * turn) * new Quaternion(Vector3.Back, -.06f * turn) * new Quaternion(Vector3.Right, -w * (.03f + .05f * near)));
+        rig.Turn(Bone.Chest, new Quaternion(Vector3.Up, .16f * turn) * new Quaternion(Vector3.Back, -.05f * turn));
+        for (int i = 0; i < 2; i++)
+        {
+            float beside = i == 0 ? -1 : 1, reach = Mathf.Max(0, -beside * turn);
+            rig.Turn(Bone.Arm(i), new Quaternion(Vector3.Back, beside * w * (.10f + .14f * near + .08f * loose) + beside * .30f * reach));
+        }
+    }
+    // How far he has settled into that, and how far his body leads the next touch to one side.
+    private float settled, settledRate, swerve, swerveRate;
+
     // Shoulder to shoulder: his weight goes into the opponent, wherever he is, and the arms keep him off.
     private void Shoulder(BodyFrame p)
     {

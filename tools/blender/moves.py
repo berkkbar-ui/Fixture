@@ -421,6 +421,34 @@ def topple(ref):
     return rest_on_grass(up_again(a, b, ref, 14), ref, .3)
 
 
+def trip(ref):
+    """Caught on the ankle: he pitches over it onto his hands and one knee, stays there for a moment and pushes himself up. Nothing of him but these touches the grass."""
+    down = dict(hand0=(-.08, .46, -.16), hand1=(.08, .48, -.14), wrist0=(70, 0, 0), wrist1=(70, 0, 0), elbow0=(-1, -.6, 0), elbow1=(1, -.6, 0))
+    return rest_on_grass(keyed("Trip", ref, [
+        (-.04, RUN),
+        (.10, dict(hips=(0, .10, .86), body=(34, 4, 0), bend=(16, 2, 0), head=(-24, 0, 0), foot0=(-.10, -.40, .30), foot1=(.12, .10, .14), toe0=(56, 0), hand0=(-.24, .40, -.10), hand1=(.24, .40, -.12), elbow0=(-1, -.3, -.3), elbow1=(1, -.3, -.3))),
+        (.26, dict(hips=(.01, .12, .60), body=(58, 6, 0), bend=(10, 0, 0), head=(-34, 0, 0), foot0=(-.12, -.56, .16), foot1=(.12, -.22, .12), flat0=(0,), flat1=(.4,), toe0=(50, 0), toe1=(40, 0), knee0=(-.2, .7, -.8), knee1=(.2, 1, -.4), **down)),
+        (.40, dict(hips=(.02, .06, .47), body=(72, 4, 0), bend=(8, 0, 0), head=(-30, 0, 0), foot0=(-.13, -.50, .10), foot1=(.13, -.44, .11), flat1=(0,), hand0=(-.08, .50, -.08), hand1=(.10, .51, -.04))),
+        (.80, dict(hips=(.02, .02, .45), body=(66, -2, 0), bend=(12, 0, 0), head=(-14, 0, 0), hand0=(-.08, .50, -.12), hand1=(.10, .50, -.10))),
+        (1.15, dict(hips=(0, 0, .50), body=(46, -4, 0), bend=(22, 0, 0), head=(-22, 0, 0), foot1=(.13, .16, .092), flat1=(1,), toe1=(0, -6), knee1=(.2, 1, .2), hand0=(-.10, .42, -.26), hand1=(.06, .34, -.30), wrist1=(20, 0, 0))),
+        (1.45, dict(hips=(0, .04, .72), body=(26, -2, 0), bend=(20, 0, 0), head=(-20, 0, 0), foot0=(-.12, -.26, .16), toe0=(56, 0), knee0=(-.1, 1, -.2), hand0=(-.16, .18, -.42), hand1=(.14, .24, -.38), wrist0=(10, 0, 0), wrist1=(10, 0, 0))),
+        (1.90, STAND)], rate=60), ref, .3)
+
+
+def swept(ref):
+    """The legs are taken from under him to the left: he drops on his right hip and forearm, sits up over them and comes to his feet."""
+    return rest_on_grass(keyed("Swept", ref, [
+        (-.04, RUN),
+        (.10, dict(hips=(.10, .04, .80), body=(10, 26, 0), bend=(10, -8, 0), head=(-6, -10, 0), foot0=(-.30, .10, .30), foot1=(-.12, .22, .22), flat0=(.3,), flat1=(.3,), toe0=(20, 0), toe1=(20, 0),
+                   hand0=(-.44, .16, .10), hand1=(.42, .20, -.10), elbow0=(-1, -.2, .1), elbow1=(1, -.3, -.2))),
+        (.26, dict(hips=(.26, .02, .38), body=(6, 58, 0), bend=(12, -14, 0), head=(-4, -22, 0), foot0=(-.40, .32, .34), foot1=(-.34, .40, .18), flat0=(0,), flat1=(0,), hand0=(-.36, .26, .16), hand1=(.24, .36, -.22), wrist1=(50, 0, 0))),
+        (.38, dict(hips=(.32, 0, .17), body=(0, 68, 0), bend=(16, -20, 0), head=(-6, -24, 0), foot0=(-.36, .44, .24), foot1=(-.32, .46, .12), hand1=(.12, .42, -.16), elbow1=(1, .2, -.6))),
+        (.62, dict(hips=(.32, -.02, .15), body=(-6, 62, 0), foot0=(-.26, .42, .13), foot1=(-.24, .30, .11), knee0=(-.2, .5, 1), knee1=(.4, .8, .6), hand0=(-.10, .32, -.30))),
+        (1.0, dict(hips=(.26, -.04, .22), body=(4, 40, 0), bend=(22, -12, 0), head=(-10, -10, 0), foot0=(-.08, .36, .10), flat0=(1,), toe0=(0, 6), knee0=(-.2, 1, .5), foot1=(.02, .06, .11), hand0=(-.12, .26, -.34), hand1=(.26, .10, -.36))),
+        (1.35, dict(hips=(.10, .06, .52), body=(28, 10, 0), bend=(24, -4, 0), head=(-20, 0, 0), foot0=(-.13, .24, .092), foot1=(.14, -.24, .15), toe1=(56, 0), knee0=(-.1, 1, 0), knee1=(.2, 1, -.2), hand1=(.18, .22, -.40), wrist1=(20, 0, 0), hand0=(-.16, .26, -.32), elbow1=(1, -.6, 0))),
+        (1.90, STAND)], rate=60), ref, .3)
+
+
 def library(ref):
     out = []
 
@@ -528,6 +556,25 @@ def library(ref):
         (-.02, dict(hips=(-.08, .08, .76), body=(8, -8, 0), bend=(20, -4, 0), head=(-6, 4, 0), foot0=(-.22, .0, .092), foot1=(.12, .52, .13), toe1=(-6, -66), knee1=(.9, .8, 0), hand0=(-.46, .20, -.08), hand1=(.46, .04, -.14))),
         (.08, dict(hips=(-.06, .10, .76), foot1=(.10, .56, .12))), (.24, dict(hips=(-.02, .04, .84), foot1=(.16, .24, .11), toe1=(0, -20), knee1=(.4, 1, 0), bend=(12, 0, 0))), (.44, STAND)], rate=60))
     put("Slide", slide(ref)), put("Hook", hook(ref)), put("Fall", fall(ref)), put("Tumble", tumble(ref)), put("Topple", topple(ref))
+    put("Trip", trip(ref)), put("Swept", swept(ref))
+    # The toe stretched out at a ball that is almost gone, and the block tackle: the side of the foot square behind the ball, the knee and the weight over it.
+    put("Poke", keyed("", ref, [
+        (-.16, dict(hips=(0, 0, .87), body=(10, 0, 0), bend=(10, 0, 0), head=(-8, 0, 0), foot0=(-.14, .06, .092), foot1=(.12, -.16, .14), toe1=(24, 0), hand0=(-.24, .24, -.28), hand1=(.28, .0, -.32))),
+        (-.02, dict(hips=(-.02, .22, .72), body=(-6, 8, 0), bend=(20, 4, 0), head=(4, -6, 0), foot0=(-.15, -.20, .12), toe0=(36, 6), knee0=(-.3, 1, -.2), foot1=(.12, .94, .12), toe1=(18, 0), flat1=(.6,), knee1=(.1, 1, .2), hand0=(-.44, .10, -.06), hand1=(.40, .12, -.16))),
+        (.07, dict(hips=(-.02, .26, .71), foot1=(.13, .97, .12))), (.24, dict(hips=(0, .12, .80), body=(10, 2, 0), bend=(14, 0, 0), foot1=(.14, .46, .10), flat1=(1,), toe1=(0, -4), foot0=(-.13, -.24, .13), hand0=(-.30, .16, -.24), hand1=(.30, .10, -.28))), (.46, STAND)], rate=60))
+    put("Front", keyed("", ref, [
+        (-.16, dict(hips=(0, -.02, .87), body=(14, 0, 0), bend=(12, 0, 0), head=(-10, 0, 0), foot0=(-.15, .10, .092), toe0=(0, 16), foot1=(.15, -.24, .20), toe1=(24, -20), hand0=(-.34, .26, -.18), hand1=(.34, -.02, -.26))),
+        (-.02, dict(hips=(-.02, .16, .78), body=(20, -6, 8), bend=(16, -2, 0), head=(-16, 2, 0), foot0=(-.16, .08, .092), foot1=(.06, .46, .12), toe1=(-4, -64), knee0=(-.3, 1, 0), knee1=(.8, .9, 0), hand0=(-.46, .14, -.10), hand1=(.40, .16, -.14))),
+        (.08, dict(hips=(0, .22, .78), body=(22, -4, 4), foot1=(.06, .54, .12))), (.26, dict(hips=(0, .14, .85), body=(12, 0, 0), foot1=(.13, .32, .10), toe1=(0, -18), knee1=(.3, 1, 0), foot0=(-.13, -.18, .13), toe0=(24, 6), hand0=(-.26, .20, -.28), hand1=(.28, .08, -.30))), (.46, STAND)], rate=60))
+    # Over somebody who slides in: off the right foot, both knees up, and down on the left.
+    put("Hurdle", keyed("", ref, [
+        (-.26, RUN), (-.14, dict(hips=(0, .02, .92), body=(6, 0, 0), bend=(6, 0, 0), foot1=(.11, -.26, .16), toe1=(60, 0), foot0=(-.12, .30, .46), flat0=(.3,), toe0=(10, 0), hand0=(-.24, .10, -.24), hand1=(.30, .36, -.06))),
+        (0, dict(hips=(0, 0, 1.22), body=(16, 0, 0), bend=(18, 0, 0), head=(-10, 0, 0), foot0=(-.13, .44, .66), foot1=(.15, -.06, .62), knee1=(.4, 1, 0), flat1=(.2,), toe1=(40, 0), hand0=(-.42, .16, .02), hand1=(.40, .26, .04), elbow0=(-1, -.4, 0), elbow1=(1, -.4, 0))),
+        (.16, dict(hips=(0, .02, .98), body=(12, 0, 0), foot0=(-.11, .26, .16), flat0=(1,), toe0=(-6, 0), foot1=(.13, .04, .46), hand0=(-.36, .06, -.14), hand1=(.34, .22, -.12))), (.36, RUN)], rate=60))
+    # Side on to a man behind him: wide and low, the near arm out against his chest and the ball under the far foot's guard.
+    put("Guard", keyed("", ref, [
+        (0, dict(hips=(0, -.06, .84), body=(6, -10, 24), bend=(16, 4, 10), head=(-8, 0, -20), foot0=(-.26, -.12, .092), toe0=(0, 24), foot1=(.22, .20, .092), toe1=(0, -10), knee0=(-.5, 1, 0), knee1=(.3, 1, 0), hand0=(-.44, -.06, -.12), elbow0=(-1, -.3, .3), hand1=(.24, .22, -.28), elbow1=(1, -.5, 0))),
+        (.6, dict(hips=(.02, -.08, .83), hand0=(-.45, -.09, -.10))), (1.2, dict(hips=(0, -.06, .84), hand0=(-.44, -.06, -.12)))], start={**STAND}), loop=True)
     put("Stumble", keyed("", ref, [
         (0, RUN), (.10, dict(hips=(.04, .06, .86), body=(20, 12, 0), bend=(16, 6, 0), head=(-16, 0, 0), foot1=(.18, .30, .13), foot0=(-.10, -.30, .22), toe0=(40, 0), hand0=(-.46, .16, -.04), hand1=(.40, .22, -.10))),
         (.26, dict(hips=(.02, .04, .88), body=(16, -4, 0), bend=(14, -4, 0), foot0=(-.16, .28, .12), toe0=(0, 0), foot1=(.14, -.26, .18), toe1=(36, 0), hand0=(-.36, .20, -.20), hand1=(.40, .06, -.16))), (.5, RUN)], rate=60))

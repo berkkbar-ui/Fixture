@@ -338,9 +338,10 @@ namespace FootballSim
             else if (p.LungeTick > Tick - 14 && p.LungeTick > 0) order.Move *= .3f;
             if (p.Id == Carrier && !p.Holding && !setPiece)
             {
+                bool halts = Len(order.Move) < .1f;
                 order.Move = Gather(p, order.Move);
                 // He runs to a ball that is too far ahead for what he means to do with it.
-                if (p.IntentUntil >= Tick && Dist(p.P, Ball.P) > .85f) (order.Sprint, order.Jockey) = (true, false);
+                if ((p.IntentUntil >= Tick || halts) && Dist(p.P, Ball.P) > (halts ? 1.1f : .85f)) (order.Sprint, order.Jockey) = (true, false);
             }
             if (human && Receiver == p.Id && Carrier < 0) order = Meet(p, order);
             if (human && !setPiece && Settling(p, order)) order.Jockey = true;

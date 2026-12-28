@@ -12,13 +12,15 @@ internal sealed partial class Athlete
     private Vector3 carry, carryRate;     // how far the hips are carried after a boot that the leg alone would not bring to the ball
     private readonly Vector3[] pull = new Vector3[2], pullRate = new Vector3[2], driftRate = new Vector3[2];     // how far each boot is off its clip
     private readonly bool[] pulled = new bool[2];
+    // How far each boot is turned from its clip for a touch, out and up, and which way it has just sent the ball.
+    private readonly Vector3[] twist = new Vector3[2], twistRate = new Vector3[2], sent = new Vector3[2];
     private readonly Vector3[] plain = new Vector3[2];    // the toes as the clip has them
 
     private void ReachBall(BodyFrame p, Vector3 promised, float dt)
     {
         // The boot meets the ball where the simulation plays it: in a dribble and at a first touch, in a kick and in a tackle.
         if (p.Due < Notice && p.DueKind != 9 && p.Meet.Y < .8f && busy < .6f)
-            Boot(p.DueFoot, p.Meet, promised - plain[p.DueFoot], p.Due, dt);
+            Boot(p.DueFoot, p.Meet, promised - plain[p.DueFoot], p.Due, dt, p.DueKind == 3 ? default : p.Way);
         if (p.Contact is Touch.Instep or Touch.Laces && p.Kick is not (Kick.Throw or Kick.Header) && p.Age is > -Notice and <= .004f)
         {
             // The nearer the strike, the more it counts where the boot is and the less where the clip should have taken it: a short swing starts in another pose.
@@ -26,10 +28,10 @@ internal sealed partial class Athlete
             var strike = StrikeOf(clip, p.Foot == 0) + Vector3.Back * MathGame.R;
             Boot(p.Foot, body.ToLocal(p.Target), (strike + Towards(p, StrikeOf(clip, p.Foot == 0), .42f) - shift - plain[p.Foot]) * Ease(0, .05f, -p.Age), -p.Age, dt);
         }
-        if (p.Contact == Touch.Tackle && !p.Slide && p.Age is > 0 and < .08f || p.Contact == Touch.Block && p.Age is > -.12f and <= .004f)
+        if (p.Contact == Touch.Tackle && !p.Slide && p.Age is > -.11f and < .05f || p.Contact == Touch.Block && p.Age is > -.12f and <= .004f)
         {
             var to = body.ToLocal(p.Target);
-            if (to.Z < -.2f && to.Y < .7f && to.LengthSquared() < 1.4f) Boot(p.Foot, to, Vector3.Zero, p.Contact == Touch.Block ? -p.Age : .08f - p.Age, dt);
+            if (to.Z < -.2f && to.Y < .7f && to.LengthSquared() < 1.7f) Boot(p.Foot, to, Vector3.Zero, Mathf.Max(-p.Age, 0), dt);
         }
         // In a jump the hands go up before the ball is in them.
         float grip = p.Contact == Touch.Save && p.Dive == 0 && p.Slide ? Mathf.Max(p.Grip, Window(-.17f, -.03f, .06f, .3f, p.Age - Stretch)) : p.Grip;
@@ -64,15 +66,35 @@ internal sealed partial class Athlete
         }
     }
 
-    // Bring a boot's tip to the near side of the ball within the time left, as evenly as that allows. on: how far the clip will have
-    // taken it by then.
-    private void Boot(int side, Vector3 ball, Vector3 on, float left, float dt)
+    // Bring a boot to the ball within the time left, as evenly as that allows. on: how far the clip will have taken it by then. way: where it sends
+    // the ball, and with it which part of the boot meets it. Without one it is the tip that gets there first.
+    private void Boot(int side, Vector3 ball, Vector3 on, float left, float dt, Vector3 way = default)
     {
-        var toe = rig.Toe(side) + on;
-        var from = toe - ball;
-        from.Z = Mathf.Max(from.Z, .04f);
-        from.Y = Mathf.Clamp(from.Y, -.03f, .05f);
-        var to = (ball + from.Normalized() * MathGame.R / body.Size - toe).LimitLength(.45f);
+        Vector3 to;
+        if (way == default)
+        {
+            var toe = rig.Toe(side) + on;
+            var from = toe - ball;
+            from.Z = Mathf.Max(from.Z, .04f);
+            from.Y = Mathf.Clamp(from.Y, -.03f, .05f);
+            to = ball + from.Normalized() * MathGame.R / body.Size - toe;
+        }
+        else
+        {
+            // Across himself he plays it with the inside of the foot, outwards with the outside and straight on with the laces, the toes a little in and down.
+            float beside = side == 0 ? -1 : 1, angle = Mathf.Atan2(way.X, -way.Z) * beside;
+            float inside = Ease(.2f, .6f, -angle), outside = Ease(.25f, .7f, angle), laces = 1 - inside - outside;
+            float turn = inside * Mathf.Clamp(Mathf.Pi / 2 + angle, -.5f, .95f) - outside * Mathf.Clamp(Mathf.Pi / 2 - angle, -.35f, .55f) - laces * .14f;
+            // The place on the boot, from the ankle: outwards, up and back.
+            var part = inside * new Vector3(-.05f, -.04f, -.09f) + outside * new Vector3(.05f, -.05f, -.13f) + laces * new Vector3(.01f, -.03f, -.17f);
+            var foot = rig.Forward(Bone.Foot(side));
+            float now = Mathf.Atan2(foot.X, -foot.Z), down = -.42f * laces - .16f * outside;
+            Arrive(ref twist[side], ref twistRate[side], new Vector3(Mathf.Clamp(Mathf.AngleDifference(now, turn * beside), -.9f, .9f), Mathf.Clamp(down - Mathf.Asin(Mathf.Clamp(foot.Y, -1, 1)), -.5f, .5f), 0), left, dt);
+            var place = new Basis(Vector3.Up, -turn * beside) * (part with { X = part.X * beside });
+            to = ball - way * MathGame.R / body.Size - place - rig.At[Bone.Foot(side)] - on;
+            sent[side] = way;
+        }
+        to = to.LimitLength(.45f);
         // Carry the hips the part of the way that the leg cannot stretch.
         Vector3 hip = rig.At[Bone.Thigh(side)], reach = rig.At[Bone.Foot(side)] + on + to - hip;
         float beyond = reach.Length() - (rig.Thigh + rig.Shin) * .97f;
@@ -112,17 +134,34 @@ internal sealed partial class Athlete
         bool asked = pulled[0] || pulled[1];
         for (int i = 0; i < 2; i++)
         {
-            if (jump) pull[i] = pullRate[i] = Vector3.Zero;
-            else if (!pulled[i]) Spring(ref pull[i], ref pullRate[i], Vector3.Zero, 22, dt);
+            if (jump) pull[i] = pullRate[i] = twist[i] = twistRate[i] = sent[i] = Vector3.Zero;
+            else if (!pulled[i])
+            {
+                // It follows the ball for a moment.
+                pullRate[i] += sent[i] * 1.5f;
+                sent[i] = Vector3.Zero;
+                Spring(ref pull[i], ref pullRate[i], Vector3.Zero, 22, dt);
+                Spring(ref twist[i], ref twistRate[i], Vector3.Zero, 18, dt);
+            }
             pulled[i] = false;
             reaching[i] = Mathf.Max(reaching[i], Ease(.03f, .12f, pull[i].Length()));
         }
         if (jump) carry = carryRate = Vector3.Zero;
         else if (!asked) Spring(ref carry, ref carryRate, Vector3.Zero, 22, dt);
         Span<Vector3> ankle = [rig.At[Bone.Foot(0)], rig.At[Bone.Foot(1)]];
-        if (carry.IsZeroApprox() && pull[0].IsZeroApprox() && pull[1].IsZeroApprox()) return;
+        if (carry.IsZeroApprox() && pull[0].IsZeroApprox() && pull[1].IsZeroApprox() && twist[0].IsZeroApprox() && twist[1].IsZeroApprox()) return;
         rig.Move(carry);
-        for (int i = 0; i < 2; i++) rig.Put(i, ankle[i] + pull[i]);
+        for (int i = 0; i < 2; i++)
+        {
+            // Knee and foot turn together, out of the hip.
+            if (twist[i].LengthSquared() > 1e-5f)
+            {
+                rig.Turn(Bone.Thigh(i), new Quaternion((rig.At[Bone.Thigh(i)] - rig.At[Bone.Foot(i)]).Normalized(), -.45f * twist[i].X));
+                var across = rig.Forward(Bone.Foot(i)).Cross(Vector3.Up);
+                rig.Turn(Bone.Foot(i), new Quaternion(Vector3.Up, -.55f * twist[i].X) * new Quaternion(across.Normalized(), twist[i].Y));
+            }
+            rig.Put(i, ankle[i] + pull[i]);
+        }
     }
 
     // The card and the flag in the hand of an official.

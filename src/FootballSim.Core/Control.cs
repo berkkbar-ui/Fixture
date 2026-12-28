@@ -218,14 +218,16 @@ namespace FootballSim
             // At any speed the ball stays where the next step can play it another way. Further than that it goes only when he asks for it (see KnockOn).
             float lead = (close ? .45f : .46f + (order.Press ? .02f : .032f) * speed * (1 - .5f * near)) * (1 - .1f * p.Is(Stat.Dribbling));
 
-            bool behind = V.Dot(rel, heading) < lead * .7f && speed > .6f;
+            bool behind = V.Dot(rel, heading) < lead * (moving ? .7f : .4f) && speed > .6f;
             bool astray = Abs(Cross2(heading, rel)) > .42f;
             bool stopped = !moving && speed < .6f && dist > .62f;
+            // Let go of the stick and the next foot takes the pace out of the ball.
+            bool halt = !moving && !guard && speed > 1 && V.Dot(Ball.Velocity, heading) > speed * .8f;
             bool cut = moving && Ball.Velocity.LengthSquared() > .3f && V.Dot(Unit(Ball.Velocity), want) < .85f;
-            bool due = guard && V.Dot(rel, heading) < .15f || behind || astray || stopped || cut;
+            bool due = guard && V.Dot(rel, heading) < .15f || behind || astray || stopped || cut || halt;
             if (!due || Tick - p.TouchTick < 8 || dist > Leg) return;
             // A runner touches the ball in his stride. Only a turn, or a ball about to be lost, cannot wait for the foot to come forward.
-            bool urgent = guard || cut || stopped || V.Dot(rel, heading) < .25f || Abs(Cross2(heading, rel)) > .6f || dist > .8f;
+            bool urgent = guard || cut || stopped || halt || V.Dot(rel, heading) < .25f || Abs(Cross2(heading, rel)) > .6f || dist > .8f;
             if (speed > 1.5f && !urgent && Min(OffSwing(p, 0), OffSwing(p, 1)) > .1f) return;
 
             // The touch is weighted for where his legs will have carried him by the next one, so in a sharp turn the ball goes round with him.
@@ -237,7 +239,7 @@ namespace FootballSim
             float interval = turning ? .32f : close ? .34f : Math.Clamp(2 * StepLength(Max(speed, 1)) / Max(speed, 1), .3f, .5f) * (1 - .3f * near);
             // A man of poor feet needs a longer way round: the ball goes out wider of his turn.
             if (turning) lead += .3f * Loose(p) * speed / 5;
-            V goal = !moving && speed < .6f ? p.P + (guard ? heading * .5f : p.Face * .4f) : Carried(p, heading, moving ? interval : .1f, order.Sprint, order.Press) + heading * lead;
+            V goal = halt ? p.P + p.Velocity * (interval * .8f) + heading * .5f : !moving && speed < .6f ? p.P + (guard ? heading * .5f : p.Face * .4f) : Carried(p, heading, moving ? interval : .1f, order.Sprint, order.Press) + heading * lead;
             V move = goal - Ball.P, way = Unit(move);
             Ball.Play(Rotate(way, sloppy) * Min(Ball.Push(Len(move), interval, way), 11));
             p.TouchTick = Tick;

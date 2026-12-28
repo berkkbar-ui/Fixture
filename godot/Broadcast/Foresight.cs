@@ -2,13 +2,16 @@ using Godot;
 using FootballSim;
 using System;
 
-// The next touch of the ball by one player: when, with which foot, and where the ball lies then, seen from his body.
-internal readonly record struct Meeting(int Tick, int Foot, int Kind, Vector3 Ball)
+// The next touch of the ball by one player: when, with which foot, where the ball lies then and which way it is sent, seen from his body.
+internal readonly record struct Meeting(int Tick, int Foot, int Kind, Vector3 Ball, Vector3 Way)
 {
     public static Meeting Of(Player p, Match m)
     {
         var to = m.Ball.P - p.P;
-        return new(m.Tick, p.TouchFoot, p.TouchKind, new(to.X * p.Face.Y - to.Y * p.Face.X, m.Ball.H, -(to.X * p.Face.X + to.Y * p.Face.Y)));
+        // Seen from somebody who runs along, a ball that he pushes ahead goes ahead and one that he stops comes back.
+        var sent = m.Ball.Velocity - p.Velocity * .6f;
+        Vector3 Seen(System.Numerics.Vector2 v, float h) => new(v.X * p.Face.Y - v.Y * p.Face.X, h, -(v.X * p.Face.X + v.Y * p.Face.Y));
+        return new(m.Tick, p.TouchFoot, p.TouchKind, Seen(to, m.Ball.H), sent.LengthSquared() < .09f ? default : Seen(sent / sent.Length(), 0));
     }
 }
 

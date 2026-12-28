@@ -14,6 +14,7 @@ internal sealed partial class Athlete
         Shot = Motions.Get("Shot"), Shot2 = Motions.Get("Shot2"), Shot3 = Motions.Get("Shot3"), Snap = Motions.Get("Snap"), Blast = Motions.Get("Blast"), Drive = Motions.Get("Drive"), Lob = Motions.Get("Lob"), Pass = Motions.Get("Pass"), Volley = Motions.Get("Volley"),
         Header = Motions.Get("Header"), Nod = Motions.Get("Nod"), Chest = Motions.Get("Chest"), Trap = Motions.Get("Trap"),
         Stab = Motions.Get("Stab"), Lunge = Motions.Get("Lunge"), Block = Motions.Get("Block"), Slide = Motions.Get("Slide"), Hook = Motions.Get("Hook"),
+        Poke = Motions.Get("Poke"), Front = Motions.Get("Front"), Hurdle = Motions.Get("Hurdle"), Guard = Motions.Get("Guard"), Trip = Motions.Get("Trip"), Swept = Motions.Get("Swept"),
         Fall = Motions.Get("Fall"), Tumbling = Motions.Get("Tumble"), Topple = Motions.Get("Topple"), Stumble = Motions.Get("Stumble"),
         DiveLow = Motions.Get("DiveLow"), DiveMid = Motions.Get("DiveMid"), DiveHigh = Motions.Get("DiveHigh"),
         Catch = Motions.Get("Catch"), Gather = Motions.Get("Gather"), Punch = Motions.Get("Punch"), Roll = Motions.Get("Roll"), Throw = Motions.Get("Throw"),
@@ -93,6 +94,7 @@ internal sealed partial class Athlete
         rig.Solve(pose);
         (plain[0], plain[1]) = (rig.Toe(0), rig.Toe(1));
         LeanBody(p);
+        Carry(p, jump ? 0 : dt, jump);
         Shoulder(p);
         Reel(p);
         rig.Move(shift);
