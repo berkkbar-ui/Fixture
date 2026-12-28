@@ -71,7 +71,7 @@ internal sealed class Fixture
     // The side of the person at this machine. When two play at it, the other side is the second one's.
     public int Seat;
     // Hour: when the match is played, see Stadium.HourNames.
-    public int Half, Level = 2, Hour = 2;
+    public int Half, Level = 2, Hour = 1;
     // The level that would make for a closer match after one that was won or lost by so many goals, or null when this one fits.
     public int? Fitting(int margin) => TwoPlayers ? null : margin >= 2 && Level < Levels.Length - 1 ? Level + 1 : margin <= -2 && Level > 0 ? Level - 1 : null;
 

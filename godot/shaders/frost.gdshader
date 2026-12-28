@@ -1,6 +1,6 @@
 shader_type canvas_item;
-// Frosted glass: whatever lies behind, far out of focus, with stronger colours and a veil of white over it. What is drawn with it gives the shape. Red
-// says whether it is glass, 1, or the shadow under it, 0, and blue how white the veil is.
+// Frosted glass: whatever lies behind, far out of focus, with stronger colours and a veil over it. What is drawn with it gives the shape. Red says
+// whether it is glass, 1, or the shadow under it, 0, green how light the veil is, and blue how thick.
 render_mode unshaded;
 
 uniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
@@ -22,5 +22,5 @@ void fragment() {
 	// The sum of the weights above.
 	seen /= 7.5319;
 	seen = clamp(mix(vec3(dot(seen, vec3(.2126, .7152, .0722))), seen, VIVID), 0., 1.);
-	COLOR.rgb = COLOR.r < .5 ? vec3(0.) : mix(seen, vec3(1.), COLOR.b);
+	COLOR.rgb = COLOR.r < .5 ? vec3(0.) : mix(seen, vec3(COLOR.g), COLOR.b);
 }

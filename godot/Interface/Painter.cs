@@ -9,8 +9,8 @@ internal sealed partial class Painter
     // One family of type. Title: the page, and what a match is about. Name: names and headings. Body: what is read. Figures: scores and clocks, whose digits are all equally wide.
     public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = GD.Load<Font>("res://fonts/Body.ttf"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
         Signs = GD.Load<Font>("res://fonts/Icons.ttf");
-    // How round the corners of a large tile, a row and a small sign are.
-    public const int Round = 26, Corner = 16, Small = 8;
+    // How round the corners of a large tile, a row and a small sign are. Pill: as round as they can be.
+    public const int Round = 28, Corner = 18, Small = 8, Pill = 44;
     private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), word = GD.Load<Texture2D>("res://textures/word.png");
     private static readonly string[] Numbers = [.. Enumerable.Range(0, 200).Select(i => i.ToString())];
     private readonly Dictionary<(Color, float), StyleBoxFlat> boxes = [];
@@ -71,10 +71,10 @@ internal sealed partial class Painter
         (surface.ShadowSize, surface.ShadowColor) = ((int)(34 * shadow), new(0, 0, 0, .16f * shadow));
     }
 
-    // Frosted glass on which rows or figures stand, with a soft shadow. white: how white it is.
-    public void Glass(Rect2 area, int radius, float white, float shadow = .6f)
+    // Light frosted glass on which rows or figures stand, with a soft shadow.
+    public void Glass(Rect2 area, int radius, float shadow = .6f)
     {
-        Dress(radius, new(1, 1, white), shadow);
+        Dress(radius, new(1, 1, Palette.Pane), shadow);
         surface.Draw(glass, area);
     }
 
@@ -82,22 +82,22 @@ internal sealed partial class Painter
     public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.Grass, 3);
 
     // The mark of the game, a piece of pitch so high from its upper left corner, and with the name beside it.
-    public void Mark(float x, float y, float h) => Board.DrawTextureRect(mark, new(x, y, h, h), false, Palette.Grass);
-    public void Logo(float x, float y, float h)
+    // Its lines are left out of the picture, so there is chalk behind it. The shares are those of tools/icon.py.
+    public void Mark(float x, float y, float h)
+    {
+        Dot(x + h / 2, y + h / 2, h * .33f, Colors.White);
+        Box(x + h * .45f, y + .5f, h * .1f, h - 1, Colors.White);
+        Board.DrawTextureRect(mark, new(x, y, h, h), false, Palette.Grass);
+    }
+    public void Logo(float x, float y, float h, Color color)
     {
         Mark(x, y, h);
-        Board.DrawTextureRect(word, new(x + h, y, h * word.GetWidth() / word.GetHeight(), h), false, Palette.Ink);
+        Board.DrawTextureRect(word, new(x + h, y, h * word.GetWidth() / word.GetHeight(), h), false, color);
     }
 
-    // From one colour on the left to another on the right.
-    private readonly Color[] sides = new Color[4];
-    public void Shade(float x, float y, float w, float h, Color left, Color right) => Shade(x, y, w, h, left, right, right, left);
-    public void Shade(float x, float y, float w, float h, Color a, Color b, Color c, Color d)
-    {
-        (corners[0], corners[1], corners[2], corners[3]) = (new(x, y), new(x + w, y), new(x + w, y + h), new(x, y + h));
-        (sides[0], sides[1], sides[2], sides[3]) = (a, b, c, d);
-        Board.DrawPolygon(corners, sides);
-    }
+    // Darkness from one corner to the next, 0 to 1, from the upper left one round with the clock. It lies under the glass.
+    public void Dusk(Rect2 area, float a, float b, float c, float d) =>
+        RenderingServer.CanvasItemAddPolygon(glass, [area.Position, new(area.End.X, area.Position.Y), area.End, new(area.Position.X, area.End.Y)], [new(0, 0, 0, a), new(0, 0, 0, b), new(0, 0, 0, c), new(0, 0, 0, d)]);
 
     // A sign from the icon typeface, with its middle at a point.
     public void Icon(string sign, float x, float y, int size, Color color) => Board.DrawString(Signs, new(x - size / 2f, y + size / 2f), sign, HorizontalAlignment.Left, -1, size, color);
@@ -121,13 +121,6 @@ internal sealed partial class Painter
     // A small heading over what it belongs to.
     public void Label(string text, float x, float baseline, int size, Color color, float width = 0) => Text(text, x, baseline, size, color, width, Name);
     public static float LabelWidth(string text, int size) => Width(text, size, Name);
-
-    // White on the picture itself, with a shadow that keeps it readable over anything bright.
-    public void Over(string text, float x, float baseline, int size, Font? font = null)
-    {
-        Text(text, x, baseline + 2, size, new(0, 0, 0, .45f), 0, font);
-        Text(text, x, baseline, size, Colors.White, 0, font);
-    }
 
     // As large as it can be up to a size without being wider than that.
     public void Fit(string text, float x, float baseline, int size, Color color, float widest, Font font)
@@ -210,7 +203,7 @@ internal sealed partial class Painter
         float w = KeyWidth(part);
         if (part is "+" or "/")
         {
-            Text(part, x, y + 6, 16, Palette.Quiet, w);
+            Text(part, x, y + 6, 16, ink ?? Palette.Quiet, w);
             return w;
         }
         bool round = part.Length == 1 && Prompts.Round(part);

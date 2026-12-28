@@ -54,8 +54,10 @@ python3 tools/check.py all                   # everything. Once, before a push t
 - **Controls answer first.** What a button does is decided as late as possible: aim, power and style may change until the boot is at the ball. The scenario `Buttons` holds this.
 
 ## The look
-- **Brand**: Fixture, in the manner of Apple: plain, quiet, monochrome. The mark is the centre circle cut by the halfway line (`tools/icon.py`). White surfaces on light grey paper, near-black Inter, the chosen row white on ink. Colour belongs to the clubs, the cards and good or bad figures, never to the interface.
-- **What looks made by a machine, and is out**: dark blue or black pages with one neon accent, gradients, glow, outlined rounded boxes in rows of three, icons on tiles, small spaced capitals over headings, slanted type, a line that explains what a word already says.
+- **Brand**: Fixture, in the manner of Apple, and football at first sight. The mark is a piece of pitch: centre circle, halfway line, spot (`tools/icon.py`). One typeface, Inter.
+- **The standard of every page**, set by `HomeScreen`: the live stadium fills the picture, dark at the edges (`Screen.Dim`) or out of focus behind dark glass (`Frosted`). Large white type on it, and light glass (`Paint.Glass`) under everything that is chosen or read. Rows that belong together touch and share one surface, buttons are capsules, and the main pages have one bar of tabs. Grass green is the only tint and means "chosen". Other colours belong to the clubs, the cards and good or bad figures.
+- **Over a match** the same in small: white capsules, crests, no blocks of colour.
+- **What looks made by a machine, and is out**: dark blue or black pages with one neon accent, gradients for show, glow, outlined rounded boxes in rows of three, icons on tiles, small spaced capitals over headings, slanted type, a line that explains what a word already says.
 - **Movement**: weight on a foot that stays where it stands, a standing leg that stretches through a kick, arms that swing bent. Never judge it by a still.
 - **People**: grown men who differ as people do. Chin to collarbone about 5.5 % of a man's height, shoulders at 82 %. If something is wrong, look for the cause in the base and not in the details.
 - Compare the new picture with the old one side by side. If you have to look for the improvement, it is none.

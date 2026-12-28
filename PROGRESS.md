@@ -8,7 +8,7 @@ On the branch `claude/epic-ride-bwzmtk`, which holds everything of `cursor/play-
 - **Play.** Three loosened tests and two deleted checks are back as they were in 0.4.4. Keepers side-step as in 0.4.4: the new turning had made them save 32 of 32. `Netplay.Protocol` is 16.
 - **Bodies.** Two men no longer run through each other (trunks closer than 15 cm in 1.6 % of pictures, 5.9 before, 5.1 in 0.4.4).
 - **Movement.** Kicks, headers, chest and first touch are new clips: the recorded men sat down into their kicks. Walking legs straighten.
-- **Look.** New logo, title type, menus and match display.
+- **Name and look.** The game is called Fixture since 0.5.0, before that Football Kick Off. Settings are read once from the folder of the old name (`Settings.Load`). The new look is described in AGENTS.md. The owner chose it, step by step: keep to it.
 - **Work.** `tools/setup.sh`, `tools/check.py`, `motions.py -- draw`, quick films, and these instructions.
 
 MEASURED

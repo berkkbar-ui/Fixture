@@ -32,12 +32,12 @@ internal static class Facts
     {
         const float w = 348, h = 36;
         if (open < .05f) return;
-        paint.Box(x, y, w * open, h, Palette.Panel, Painter.Small);
+        paint.Box(x, y, w * open, h, Palette.Panel, Painter.Pill);
         if (open < .9f) return;
         var (left, right) = Figures(match, row);
-        for (int t = 0; t < 2; t++) paint.Box(t == 0 ? x + 9 : x + w - 15, y + 9, 6, h - 18, fixture.Club(t).Shirt, 3);
-        paint.Text(Painter.Number(left) + Unit(row), x + 24, y + 25, 19, Palette.Ink, 0, Painter.Figures);
-        paint.Text(Painter.Number(right) + Unit(row), x + w - 24, y + 25, 19, Palette.Ink, -1, Painter.Figures);
+        for (int t = 0; t < 2; t++) paint.Dot(t == 0 ? x + 20 : x + w - 20, y + h / 2, 6, fixture.Club(t).Shirt);
+        paint.Text(Painter.Number(left) + Unit(row), x + 34, y + 25, 19, Palette.Ink, 0, Painter.Figures);
+        paint.Text(Painter.Number(right) + Unit(row), x + w - 34, y + 25, 19, Palette.Ink, -1, Painter.Figures);
         paint.Text(Names[row], x, y + 24, 16, Palette.Quiet, w);
     }
 
@@ -46,7 +46,7 @@ internal static class Facts
         var (a, b) = (match.Teams[0], match.Teams[1]);
         const float head = 152, score = 190, low = 12, high = (Height - head - 2 * low) / 7;
         float middle = x + w / 2;
-        paint.Glass(new(x, y, w, Height), Painter.Round, Palette.Card);
+        paint.Glass(new(x, y, w, Height), Painter.Round);
         for (int t = 0; t < 2; t++)
         {
             var club = fixture.Club(t);

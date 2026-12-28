@@ -6,6 +6,8 @@ internal sealed class ResultScreen(Menu menu) : Screen(menu)
     private const float Y = 734, Wide = 360, High = 62, Middle = 800 - Wide / 2;
     public override bool Frosted => false;
     public override bool Whole => true;
+    // The figures of the match stand over this page, so it is dark only below them.
+    public override void Dim() => Paint.Dusk(new(-400, 820, 2400, 280), .3f, .3f, .8f, .8f);
     private bool Online => Menu.Online.Line != null;
     // Online: whether the friend has left, and whether he wants to play again.
     private (bool Gone, bool Invited) shown;
@@ -43,7 +45,7 @@ internal sealed class ResultScreen(Menu menu) : Screen(menu)
         string say = shown.Gone ? "Your friend has left" : shown.Invited ? "Your friend wants a rematch" : "";
         if (say == "") return;
         float w = Painter.Width(say, 20) + 56;
-        Paint.Box(800 - w / 2, 120, w, 40, new(Palette.Paper, .88f), Painter.Corner);
+        Paint.Box(800 - w / 2, 120, w, 40, Palette.Panel, Painter.Pill);
         Paint.Text(say, 800 - w / 2, 147, 20, Palette.Ink, w);
     }
 

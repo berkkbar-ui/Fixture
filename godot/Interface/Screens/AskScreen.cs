@@ -21,7 +21,7 @@ internal sealed class AskScreen(Menu menu) : Screen(menu)
 
     public override void Behind()
     {
-        Paint.Glass(new(Edge, Upper, Wide, 268), Painter.Round, Palette.Card, 1);
+        Paint.Glass(new(Edge, Upper, Wide, 268), Painter.Round, 1);
         Paint.Text(question, Edge + Inner + 4, Upper + 74, 36, Palette.Ink, 0, Painter.Name);
         Paint.Text(detail, Edge + Inner + 4, Upper + 118, 21, Palette.Quiet);
     }

@@ -38,7 +38,7 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
     public void Behind(string player, bool? decided = null)
     {
         var paint = menu.Paint;
-        paint.Glass(new(x, Y, Width, Height), Painter.Round, Palette.Pane);
+        paint.Glass(new(x, Y, Width, Height), Painter.Round);
         string first = prefix != "" ? prefix : player, second = prefix != "" ? player : decided switch { true => "Ready", false => "Editing", _ => "" };
         paint.Label(first, x + 24, Y + 34, 17, Palette.Ink);
         paint.Text(second, x + Width - 24, Y + 35, 18, decided == true ? Palette.Good : Palette.Quiet, -1);

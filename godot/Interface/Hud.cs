@@ -175,7 +175,7 @@ internal sealed partial class Hud
         if (Line!.Link != Link.Playing) return;
         int ms = (int)(Line.Trip * 1000), bars = Line.Waiting ? 0 : Math.Clamp(4 - ms / 50, 1, 4);
         const float x = Edge - 112, y = Upper + 44;
-        paint.Box(x, y, 112, 32, Palette.Panel, Painter.Small);
+        paint.Box(x, y, 112, 32, Palette.Panel, Painter.Pill);
         for (int i = 0; i < 4; i++) paint.Box(x + 14 + i * 7, y + 21 - i * 4, 5, 5 + i * 4, i >= bars ? Palette.Rail : bars > 1 ? Palette.Ink : Palette.Amber);
         paint.Text(Painter.Number(Math.Min(ms, 999)), x + 78, y + 22, 16, Palette.Ink, -1, Painter.Figures);
         paint.Text("ms", x + 82, y + 22, 14, Palette.Quiet);
@@ -184,7 +184,7 @@ internal sealed partial class Hud
     private void Notify()
     {
         float w = Painter.Width(Notice, 19) + 76, x = 800 - w * .5f;
-        paint.Box(x, 104, w, 46, Palette.Amber, Painter.Corner);
+        paint.Box(x, 104, w, 46, Palette.Amber, Painter.Pill);
         paint.Icon(Icon.Wait, x + 30, 127, 22, Palette.Paper);
         paint.Text(Notice, x + 52, 134, 19, Palette.Paper);
     }
@@ -194,7 +194,7 @@ internal sealed partial class Hud
     private void FrameRate()
     {
         double rate = Engine.GetFramesPerSecond();
-        paint.Box(Edge - 96, Upper, 96, 32, Palette.Panel, Painter.Small);
+        paint.Box(Edge - 96, Upper, 96, 32, Palette.Panel, Painter.Pill);
         paint.Text(Painter.Number(Math.Min((int)rate, 999)), Edge - 42, Upper + 22, 16, rate < 55 ? Palette.Amber : Palette.Ink, -1, Painter.Figures);
         paint.Text("fps", Edge - 38, Upper + 22, 14, Palette.Quiet);
     }

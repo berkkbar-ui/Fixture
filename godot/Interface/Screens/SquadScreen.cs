@@ -154,7 +154,7 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
         Card(Pitch.Position.X, Seats, Pitch.Size.X, Bottom - Seats, Painter.Corner);
         Heading("Bench", Pitch.Position.X, Seats - 32);
         string say = Menu.Online.Room is Room room ? room.TheyAreReady ? "Your friend is ready" : "Your friend is editing" : Live != null ? $"{Live.Left} changes left" : "";
-        if (say != "") Paint.Text(say, Pitch.End.X - 2, Seats - 9, 17, Palette.Quiet, -1);
+        if (say != "") Paint.Text(say, Pitch.End.X - 2, Seats - 9, 17, Palette.Soft, -1);
         Strength();
     }
 

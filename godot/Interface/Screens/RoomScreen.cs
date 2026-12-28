@@ -86,7 +86,7 @@ internal sealed class RoomScreen : Screen
         cards[1 - Seat].Behind("Your friend", Room!.TheyAreReady);
         if (!Online.Hosting || Room.Ready)
         {
-            Card(Left, Band, TeamCard.Width, High, Painter.Corner);
+            Card(Left, Band, TeamCard.Width, High);
             Paint.Text("Half length", Left + 22, Band + 38, 18, Palette.Quiet);
             Paint.Text($"{Fixture.HalfMinutes[Online.Meeting.Half]} min", Left + 22, Band + High - 26, 29, Palette.Ink, 0, Painter.Name);
         }
@@ -99,7 +99,7 @@ internal sealed class RoomScreen : Screen
                 _ => "Change what you like. The match begins when both are ready."
             };
         float w = Painter.Width(say, 19) + 56;
-        Paint.Box(800 - w / 2, Band - Gap - 48, w, 42, Quiet ? Palette.Amber : new(Palette.Paper, .88f), Painter.Corner);
+        Paint.Box(800 - w / 2, Band - Gap - 48, w, 42, Quiet ? Palette.Amber : Palette.Panel, Painter.Pill);
         Paint.Text(say, 800 - w / 2, Band - Gap - 20, 19, Quiet ? Palette.Paper : Palette.Ink, w);
     }
 

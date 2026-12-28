@@ -5,9 +5,10 @@ Up to version 0.4.4 the game was called Football Kick Off.
 ## 0.5.0
 
 ### A new name and a new face
-- The game is called Fixture. Its mark is the centre circle, cut by the halfway line. Your settings come along from the old version.
-- Every page, the match display and the graphics are new: white, black and quiet, with colour only for the clubs, the cards and what is good or bad. The first page is four words, the next fixture and your captain.
-- The change to a replay is two halves that meet and form the mark, or carry the crest of the club that scored.
+- The game is called Fixture. Its mark is a piece of pitch: the centre circle, the halfway line and the spot. Your settings come along from the old version.
+- Every page, the match display and the graphics are new: the live stadium, darkened or out of focus, with white type on it and light glass over it. The only tint is grass green. Other colours belong to the clubs, the cards and what is good or bad.
+- The first page is the next fixture in large type, your captain, and one bar with what there is to do. The same bar stands at the top of every other page.
+- The change to a replay is two halves of a pitch that meet at the halfway line, green, or in the colour of the club that scored with its crest on the spot.
 - The radar steps back when the ball is under it.
 
 ### Movement

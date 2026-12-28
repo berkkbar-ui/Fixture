@@ -98,9 +98,9 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         Part(Second, "Join your friend", "Enter the code you were sent.");
         string say = Menu.Notice != "" ? Menu.Notice : Online.Trouble;
         if (say != "") Tell(say, Top + High + Gap);
-        Paint.Text("Then you see each other's teams, and the match begins when both are ready. It works between Windows, Mac and Linux.", Left + 2, 652, 20, Palette.Ink);
-        Paint.Text("Online play runs over Epic Online Services. Epic sees your internet address and a made-up number for this device.", Left + 2, 690, 18, Palette.Quiet);
-        Paint.Text("Your friend does not see your address.", Left + 2, 716, 18, Palette.Quiet);
+        Paint.Text("Then you see each other's teams, and the match begins when both are ready. It works between Windows, Mac and Linux.", Left + 4, 652, 20, Palette.White);
+        Paint.Text("Online play runs over Epic Online Services. Epic sees your internet address and a made-up number for this device.", Left + 4, 690, 18, Palette.Soft);
+        Paint.Text("Your friend does not see your address.", Left + 4, 716, 18, Palette.Soft);
     }
 
     private void Part(float x, string name, string help)

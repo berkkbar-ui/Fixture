@@ -1,19 +1,19 @@
 using Godot;
 using System;
 
-// The colours of the menus and of everything that is drawn over a match, and the measures they have to pass. The stadium gives the colour: over it lies
-// white frosted glass, with ink for what is read and quiet for what stands beside it. The only tint is grass, which is the ground of the mark and of what
-// is chosen. Other colours belong to the clubs, to cards and to figures that are good or bad. Text stands out from what is behind it by at least 4.5 to 1. Good and bad differ to every kind of colour vision,
+// The colours of the menus and of everything that is drawn over a match, and the measures they have to pass. The stadium gives the colour. It is darkened
+// where white type stands on it, and figures and choices lie on light frosted glass, in ink for what is read and quiet for what stands beside it. The only
+// tint is grass, which is the ground of the mark and of what is chosen. Other colours belong to the clubs, to cards and to figures that are good or bad. Text stands out from what is behind it by at least 4.5 to 1. Good and bad differ to every kind of colour vision,
 // and a word, a number or a shape always says the same as the colour.
 internal static class Palette
 {
-    public static readonly Color Paper = new("f5f5f7"), Ink = new("1d1d1f"), Quiet = new("55555a"), Grass = new("18763a"),
+    public static readonly Color Paper = new("f5f5f7"), Ink = new("1d1d1f"), Quiet = new("55555a"), White = Colors.White, Soft = new("ffffffdb"), Grass = new("18763a"),
         // A sign over a match, a surface, what stands out from it, what a bar runs in, the line between two rows, and the ground of rows on a card.
         Panel = new("fffffff2"), Tile = new("ffffff"), Lifted = new("ececf0"), Rail = new("dcdce1"), Hair = new("0000001f"), Inlay = new("1d1d1f0f"),
         // What is good and what needs attention, the two cards, and mown grass where a pitch is drawn.
         Good = Grass, Amber = new("b93815"), Yellow = new("f5cb2e"), Red = new("d3222f"), Turf = new("2f7d46"), Mown = new("35884d");
-    // How white frosted glass is: over a whole page, and as a card on that or on the picture itself. Text stands out from it even over black.
-    public const float Page = .8f, Card = .93f, Pane = .84f;
+    // How dark the glass over a whole page is, and how white a card of it: type stands out from the one even over white and from the other over black.
+    public const float Page = .6f, Pane = .86f;
     // The rings and arrows of the first and the second player.
     public static readonly Color[] Markers = [new("ffe45c"), new("9fdcff")];
 
@@ -25,6 +25,9 @@ internal static class Palette
         new(.367322f, .860646f, -.227968f, .280085f, .672501f, .047413f, -.011820f, .042940f, .968881f),
         new(1.255528f, -.076749f, -.178779f, -.078411f, .930809f, .147602f, .004733f, .691367f, .303900f)
     ];
+
+    // White or ink, whichever stands out more from a colour.
+    public static Color On(Color ground) => Contrast(Colors.White, ground) > Contrast(Ink, ground) ? Colors.White : Ink;
 
     // From 1 to 21, as WCAG defines it.
     public static float Contrast(Color a, Color b)

@@ -2,8 +2,8 @@ using Godot;
 using System;
 using System.Collections.Generic;
 
-// How a row looks: a line with its value at the end, a tile with its value under the name, a button, the one thing most people came for, one of the few
-// large words of the first page, or nothing, because the page draws it.
+// How a row looks: a line with its value at the end, a tile with its value under the name, a button, the one thing most people came for, one of the
+// words in the bar of the first page, or nothing, because the page draws it.
 internal enum Look { Line, Tile, Button, Main, Item, Bare }
 
 // Something the cursor can stand on. Act: what choosing it does. Turn: what left and right do; a row with only that is a choice.
@@ -13,7 +13,8 @@ internal sealed record Row(Rect2 Area, string Name, Look Look, Action? Act, Acti
 internal abstract class Screen(Menu menu)
 {
     // The grid of every page: its edges, where its body begins and ends, and the space between large tiles. Rows touch.
-    protected const float Left = 64, Right = 1536, Top = 148, Bottom = 796, Gap = 16;
+    public const float Right = 1536;
+    protected const float Left = 64, Top = 148, Bottom = 796, Gap = 16;
     protected readonly Menu Menu = menu;
     protected Painter Paint => Menu.Paint;
     protected Fixture Fixture => Menu.Fixture;
@@ -23,19 +24,22 @@ internal abstract class Screen(Menu menu)
     public abstract void Build();
     // The row on which the cursor begins.
     public virtual int First => 0;
-    // Whether frosted glass lies over the whole picture behind the page.
+    // Whether the whole picture behind the page is out of focus, as behind dark glass. Otherwise it is only darker at the edges, where something is written on it.
     public virtual bool Frosted => true;
+    public virtual void Dim()
+    {
+        Paint.Dusk(new(-400, -200, 2400, 200), .7f, .7f, .7f, .7f);
+        Paint.Dusk(new(-400, 0, 2400, 260), .7f, .7f, 0, 0);
+        Paint.Dusk(new(-400, 560, 2400, 340), 0, 0, .75f, .75f);
+        Paint.Dusk(new(-400, 900, 2400, 200), .75f, .75f, .75f, .75f);
+    }
     // Whether the page draws the top of the screen itself.
     public virtual bool Whole => false;
-    // Whether the line at the bottom stands on a strip of glass where there is none over the whole picture, and where it ends on the right.
-    public virtual bool Banded => true;
-    public virtual float Edge => Right;
     // What other buttons do on this page, for the line at the bottom.
     public virtual IEnumerable<(string Button, string What)> More => [];
-    // Whether a row stands on a white card, where a white one would not be seen.
+    // Whether a row stands on glass already.
     public virtual bool Carded(Row row) => false;
-    // A card of glass, whiter where there is glass already.
-    protected void Card(float x, float y, float w, float h, int radius = Painter.Round) => Paint.Glass(new(x, y, w, h), radius, Frosted ? Palette.Card : Palette.Pane);
+    protected void Card(float x, float y, float w, float h, int radius = Painter.Round) => Paint.Glass(new(x, y, w, h), radius);
     // How round the corners are of a row that the page draws itself.
     public virtual int Rounding(Row row) => Painter.Corner;
     public virtual void Behind() { }
@@ -56,10 +60,10 @@ internal abstract class Screen(Menu menu)
     // A word across the page that has to be seen.
     protected void Tell(string say, float y)
     {
-        Paint.Box(Left, y, Right - Left, 48, Palette.Amber, Painter.Corner);
+        Paint.Box(Left, y, Right - Left, 48, Palette.Amber, Painter.Pill);
         Paint.Text(say, Left, y + 31, 20, Palette.Paper, Right - Left);
     }
 
     // The name of a group of rows.
-    protected void Heading(string name, float x, float y) => Paint.Label(name, x + 2, y + 24, 19, Palette.Ink);
+    protected void Heading(string name, float x, float y) => Paint.Label(name, x + 4, y + 24, 19, Palette.White);
 }

@@ -74,12 +74,12 @@ internal sealed partial class Scenarios
         Press(Key.Up);
         Check(menu.RowName is "Home team" or "Away team", $"up from kick off lead the teams: {menu.RowName}");
         // Each choice with either of the two, and back again.
-        (string Row, Menu.Page Page, string Way)[] tiles = [("Kick off", Menu.Page.Setup, ""), ("Play online", Menu.Page.Online, "D"), ("My team", Menu.Page.Squad, "DD"), ("Settings", Menu.Page.Settings, "DDD")];
+        (string Row, Menu.Page Page, string Way)[] tiles = [("Kick off", Menu.Page.Setup, ""), ("Play online", Menu.Page.Online, "R"), ("My team", Menu.Page.Squad, "RR"), ("Settings", Menu.Page.Settings, "RRR")];
         foreach (var (row, page, way) in tiles)
             foreach (bool pad in new[] { true, false })
             {
                 menu.Open(Menu.Page.Home);
-                // Down from the first word, and no press more than that.
+                // To the right from the first word, and no press more than that.
                 foreach (char to in way) if (pad) Pad(to == 'D' ? JoyButton.DpadDown : to == 'L' ? JoyButton.DpadLeft : JoyButton.DpadRight); else Press(to == 'D' ? Key.Down : to == 'L' ? Key.Left : Key.Right);
                 Check(menu.RowName == row, $"{way.Length} presses lead to {row}: {menu.RowName}");
                 if (pad) Pad(JoyButton.A); else Press(Key.Enter);
@@ -380,11 +380,12 @@ internal sealed partial class Scenarios
     // Text can be read, and teams, marks and signs can be told apart, whatever colours somebody sees.
     private void Colours()
     {
+        static Color Grey(float light) => new(light, light, light);
         GD.Print("Colours");
         (string Name, Color Ink, Color On)[] texts =
         [
             ("text on the page", Palette.Ink, Palette.Paper), ("quiet text on the page", Palette.Quiet, Palette.Paper), ("text on a tile", Palette.Ink, Palette.Tile), ("quiet text on a tile", Palette.Quiet, Palette.Tile),
-            ("text on the chosen tile", Palette.Ink, Palette.Lifted), ("quiet text on the chosen tile", Palette.Quiet, Palette.Lifted), ("the chosen row", Colors.White, Palette.Grass), ("text on a pitch", Colors.White, Palette.Turf), ("quiet text on glass over black", Palette.Quiet, new(Palette.Page, Palette.Page, Palette.Page)), ("text on a sign", Palette.Ink, Palette.Rail),
+            ("text on the chosen tile", Palette.Ink, Palette.Lifted), ("quiet text on the chosen tile", Palette.Quiet, Palette.Lifted), ("the chosen row", Colors.White, Palette.Grass), ("text on a pitch", Colors.White, Palette.Turf), ("quiet text on glass over black", Palette.Quiet, Grey(Palette.Pane)), ("text on dark glass over white", Palette.White, Grey(1 - Palette.Page)), ("soft text on it", Grey(1 - Palette.Page).Lerp(Palette.White, Palette.Soft.A), Grey(1 - Palette.Page)), ("text on a sign", Palette.Ink, Palette.Rail),
             ("what is good on the page", Palette.Good, Palette.Paper), ("what is good on a tile", Palette.Good, Palette.Tile), ("what is good on the chosen tile", Palette.Good, Palette.Lifted),
             ("a notice", Palette.Paper, Palette.Amber), ("a warning on the page", Palette.Amber, Palette.Paper), ("a warning on a tile", Palette.Amber, Palette.Tile), ("a warning on the chosen tile", Palette.Amber, Palette.Lifted), ("a position on a white sign", Palette.Paper, Palette.Ink)
         ];

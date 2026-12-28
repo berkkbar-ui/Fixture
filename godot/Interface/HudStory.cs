@@ -56,7 +56,7 @@ internal sealed partial class Hud
         paint.Label(title, left + (card == null ? 0 : 20), line, small, Palette.Quiet);
         paint.Text(name, left - 1, y + (large ? 98 : 41), size, Palette.Ink, 0, face);
         if (end == 0) return;
-        paint.Box(Rim + w - end, y + 8, end - 8, h - 16, Palette.Rail, Painter.Corner);
+        paint.Box(Rim + w - end - 1, y + 22, 1.5f, h - 44, Palette.Hair);
         paint.Text(figure, Rim + w - end, y + (large ? 74 : 53), large ? 40 : 25, Palette.Ink, end - 8, Painter.Figures);
         if (under != "") paint.Text(under, Rim + w - end, y + 104, 19, Palette.Quiet, end - 8, Painter.Figures);
     }
@@ -73,7 +73,7 @@ internal sealed partial class Hud
         {
             var (team, on, off) = changes[i];
             float top = y + i * (row + 7);
-            paint.Box(Rim, top, w * open, row, Palette.Panel, Painter.Corner);
+            paint.Box(Rim, top, w * open, row, Palette.Panel, Painter.Round);
             paint.Crest(fixture.Club(team), Rim + row / 2, top + row / 2, .42f);
             if (open < .9f) continue;
             paint.Icon(Icon.Up, Rim + row + 14, top + 22, 20, Palette.Good);
@@ -85,10 +85,10 @@ internal sealed partial class Hud
 
     private void ReplayTag()
     {
-        float w = Painter.LabelWidth("Replay", 19) + 72;
-        paint.Box(Edge - w, Upper, w, 44, Palette.Panel, Painter.Corner);
-        paint.Mark(Edge - w + 12, Upper + 9, 26);
-        paint.Label("Replay", Edge - w + 54, Upper + 29, 19, Palette.Ink);
+        float w = Painter.LabelWidth("Replay", 19) + 76;
+        paint.Box(Edge - w, Upper, w, 48, Palette.Panel, Painter.Pill);
+        paint.Mark(Edge - w + 14, Upper + 10, 28);
+        paint.Label("Replay", Edge - w + 54, Upper + 31, 19, Palette.Ink);
         if (director.Scene is not Reel.Scene scene) return;
         // Whose moment it was: of a save the keeper's.
         int who = scene.What.Player, side = who / 11;
@@ -109,11 +109,11 @@ internal sealed partial class Hud
             float inner = middle + (side == 0 ? -open : open);
             paint.Box(side == 0 ? inner - reach : inner, -300, reach, 1500, goal ? fixture.Club(match.ScoringTeam).Shirt : Palette.Turf);
             for (int i = 1; !goal && i * strip < reach; i += 2) paint.Box(side == 0 ? inner - (i + 1) * strip : inner + i * strip, -300, strip, 1500, Palette.Mown);
-            paint.Box(side == 0 ? inner - chalk : inner, -300, chalk, 1500, Colors.White);
+            paint.Box(side == 0 ? inner - chalk : inner, -300, chalk, 1500, Palette.White);
             float up = side == 0 ? MathF.PI / 2 : -MathF.PI / 2;
-            paint.Arc(inner, 450, circle, up + .015f, up + MathF.PI - .015f, Colors.White, 2 * chalk);
+            paint.Arc(inner, 450, circle, up + .015f, up + MathF.PI - .015f, Palette.White, 2 * chalk);
         }
-        if (!goal && open < 1) paint.Dot(middle, 450, 24, Colors.White);
+        if (!goal && open < 1) paint.Dot(middle, 450, 24, Palette.White);
         if (goal && open < 1) paint.Crest(fixture.Club(match.ScoringTeam), middle, 450, 2.3f);
     }
 
@@ -138,24 +138,22 @@ internal sealed partial class Hud
     private void Versus(float open)
     {
         if (open <= 0) return;
-        const float half = 460, y = 634, h = 124, gap = 104;
+        const float half = 500, y = 634, h = 132;
         float wide = half * open;
-        for (int side = 0; side < 2; side++)
+        paint.Box(800 - wide, y, 2 * wide, h, Palette.Panel, Painter.Round + 8);
+        for (int side = 0; open >= .95f && side < 2; side++)
         {
             var club = fixture.Club(side);
-            float x = side == 0 ? 800 - gap / 2 - wide : 800 + gap / 2;
-            paint.Box(x, y, wide, h, Palette.Panel, Painter.Round);
-            if (open < .95f) continue;
-            float middle = side == 0 ? x + 76 : x + wide - 76;
+            float middle = side == 0 ? 800 - wide + 82 : 800 + wide - 82;
             paint.Crest(club, middle, y + h / 2, .86f);
             paint.Text(club.Name, side == 0 ? middle + 66 : middle - 66, y + 70, 40, Palette.Ink, side == 0 ? 0 : -1, Painter.Title);
             paint.Stars(fixture.Teams[side].Rating, side == 0 ? middle + 76 : middle - 76 - 4 * 23.5f, y + 94, 10);
         }
-        paint.Text("v", 800 - gap / 2, y + 74, 34, Palette.Ink, gap, Painter.Name);
         if (open < .95f) return;
+        paint.Text("v", 760, y + 77, 34, Palette.Quiet, 80, Painter.Name);
         string where = $"{fixture.Club(0).Name} Park";
         float w = Painter.LabelWidth(where, 18) + 48, left = 800 - w / 2;
-        paint.Box(left, y + h + 14, w, 40, Palette.Panel, Painter.Corner);
+        paint.Box(left, y + h + 14, w, 40, Palette.Panel, Painter.Pill);
         paint.Label(where, left, y + h + 40, 18, Palette.Ink, w);
     }
 

@@ -47,6 +47,6 @@ internal sealed class KeysScreen(Menu menu) : Screen(menu)
         }
         const float y = Bottom - 48;
         if (Menu.Notice != "") Tell(Menu.Notice, y);
-        else Paint.Text(Listening ? "Press the new key, or Escape to keep the old one" : "In the middle: the same button on a gamepad", Left, y + 31, 19, Listening ? Palette.Ink : Palette.Quiet, Right - Left);
+        else Paint.Text(Listening ? "Press the new key, or Escape to keep the old one" : "In the middle: the same button on a gamepad", Left, y + 31, 19, Listening ? Palette.White : Palette.Soft, Right - Left);
     }
 }
