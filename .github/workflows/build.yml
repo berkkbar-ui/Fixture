@@ -37,7 +37,7 @@ jobs:
           DOTNET_EnableAVX2: "0"
 
   # A match between two machines sends only commands, so every processor must play the same match.
-  # Intel Macs are in mac.yml: GitHub may take a while to give a machine, and they cost ten times the minutes.
+  # Macs are in mac.yml: GitHub may take a while to give a machine.
   processors:
     strategy:
       fail-fast: false

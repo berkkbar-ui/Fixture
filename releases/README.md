@@ -9,7 +9,7 @@ A free 11-a-side football game with the controls and the presentation of a telev
 | System | File |
 |---|---|
 | Windows 10 or 11 | Fixture-VERSION-windows.zip |
-| macOS 12 or later, Apple Silicon or Intel | Fixture-VERSION-macos.zip |
+| macOS 12 or later, Apple Silicon | Fixture-VERSION-macos.zip |
 | Linux on x86-64, glibc 2.34 or later | Fixture-VERSION-linux.tar.gz |
 
 The game is a beta and has no paid signature, so Windows and macOS warn before the first start.

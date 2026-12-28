@@ -1,7 +1,6 @@
 name: Mac
-# Run it by hand, before each release and after a change to how a match is computed. It is apart from the main build because Mac
-# runners cost ten times the minutes. GitHub has given this workflow no machine with Apple's processor; the Intel Mac is the check.
-# If GitHub gives that job no machine, it is cancelled after about 15 minutes: start Mac again.
+# Run it by hand, before each release and after a change to how a match is computed. It is apart from the main build because GitHub may take a while to give a machine
+# with Apple's processor, the only one the game supports. If the job gets none, it is cancelled after about 15 minutes: start Mac again.
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +12,7 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -30,6 +29,7 @@ jobs:
         run: |
           game=$(bash tools/unpack.sh)
           codesign --verify --deep --strict "${game%/Contents/*}"
+          test "$(lipo -archs "$game")" = arm64
           "$game" --headless --fixed-fps 60 -- --smoke
         env:
           EOS_SDK_TOKEN: ${{ secrets.EOS_SDK_TOKEN }}

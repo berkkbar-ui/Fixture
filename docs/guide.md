@@ -8,72 +8,61 @@ The game has no paid signature, so Windows and macOS warn before the first start
 
 **Windows 10 or 11.** Extract the whole ZIP and start Fixture.exe in the folder. If a blue window says "Windows protected your PC", choose "More info" and then "Run anyway".
 
-**macOS 12 or later, on Apple Silicon or Intel.** Open the ZIP and move Fixture to your Applications. Open it once. macOS says that it could not check the app: choose "Done". Then open System Settings, Privacy & Security, scroll down to the line about Fixture, choose "Open Anyway" and confirm. Up to macOS 14 it is shorter: hold Control, click the app, choose "Open" twice.
+**macOS 12 or later, on a Mac with Apple Silicon (M1 or later).** Open the ZIP and move Fixture to your Applications. Open it once. macOS says that it could not check the app: choose "Done". Then open System Settings, Privacy & Security, scroll down to the line about Fixture, choose "Open Anyway" and confirm. Up to macOS 14 it is shorter: hold Control, click the app, choose "Open" twice.
 
 **Linux on x86-64.** Extract the archive with `tar xzf` and start Fixture.x86_64 in the folder. It needs glibc 2.34 or later, as in Ubuntu 22.04, Debian 12 and Fedora 35.
 
 ## Controls
 
-The gamepad layout is that of the FC and FIFA series. The keyboard has the same buttons. Every key can be changed in the settings.
+The gamepad has the Classic layout of the FIFA and FC series, and the keyboard has the same buttons. Xbox and PlayStation signs change by themselves with the gamepad in your hands. Every key can be changed in the settings, and Controls in the menu shows all of this too.
 
-| Button | In possession | Defending | Player 1 | Player 2 |
+| Button (PlayStation) | In possession | Defending | Player 1 | Player 2 |
 |---|---|---|---|---|
 | Left stick | Move and aim | Move | W A S D | Arrows |
-| A | Pass | Contain | K | Num 2 |
-| B | Shoot | Standing tackle | L | Num 6 |
-| X | Lob, cross when wide | Slide tackle | J | Num 4 |
-| Y | Through ball | Keeper comes out | I | Num 8 |
-| LB | Send a team-mate on a run | Change player | U | Num 7 |
-| RB | Finesse and driven kicks | Second man presses | O | Num 9 |
-| RT | Sprint | Sprint | Shift | Num 0 |
-| LT | Shield the ball | Jockey | Space | Num . |
+| A (Cross) | Pass | Contain | K | Num 2 |
+| B (Circle) | Shoot | Standing tackle | L | Num 6 |
+| X (Square) | Lob, from the wing a cross | Slide tackle | J | Num 4 |
+| Y (Triangle) | Through ball | Keeper comes out | I | Num 8 |
+| LB (L1) | Send a team-mate on a run | Change player | U | Num 7 |
+| RB (R1) | Close control at a run | A team-mate presses | O | Num 9 |
+| RT (R2) | Sprint | Sprint | Shift | Num 0 |
+| LT (L2) | Shield the ball | Jockey | Space | Num . |
 | Right stick | Skill moves | Change player that way | T F G H | Home Del End PgDn |
-| D-pad left, right | More cautious, more attacking | The same | 2, 4 | Num * and + |
-| D-pad up, down | Quick tactics | The same | 1, 3 | Num / and - |
+| D-pad left, right | More careful, bolder | The same | 2, 4 | Num * and + |
+| D-pad up, down | Orders, substitute | The same | 1, 3 | Num / and - |
 
-The kick starts when you press, and holding longer still gives more power. Until the boot is at the ball you can change your mind about aim, power and style. A kick pressed before the ball arrives is played first time. While the other side has the ball, or has just passed it, B tackles and does not shoot.
+Hold a kick for more power. What you have pointed at is shown while you hold it: the way of the ball, the place where it comes down, the man who gets it, and for a shot the part of the goal it can end up in. Until the boot is at the ball you can change aim, power and style. A kick pressed before the ball arrives is played first time.
 
-| Combination | Result |
+| Together | Result |
 |---|---|
-| LB + A | Pass and go |
-| RB + A, RB + X, RB + Y | Driven pass, bouncing lob, threaded through ball |
-| LB + X, LB + Y | Early cross, lofted through ball |
-| X twice, three times | Low cross, cross along the ground |
-| RB + B, LB + B | Finesse shot, chip |
-| LB + RB + B | Power shot: a longer backswing, in which the ball can be taken away, then much faster and less exact |
-| B then B | Low shot, with RB as well |
-| B then A, X then A | Fake shot, fake cross |
-| Right stick flicked sideways, held sideways, up, down | Feint, ball roll, stepover, drag back |
-| LB + right stick, RT + right stick | Spin, long touch that way |
-| RB tapped, RB held as the ball arrives | A team-mate comes short, the ball runs through |
-| Standing tackle held, slide tackle again | Pull the shirt, get up early |
-| RT + A while a change is offered at the edge of the picture | Make that substitution |
+| RB + A, LB + A | Driven pass, pass and go |
+| RB + Y, LB + Y | Hard through ball, lobbed through ball |
+| RB + X, LB + X | Low and hard, high |
+| RB + B, LB + B, LB + RB + B | Curled shot, chip, power shot |
+| B twice, B then A | Low shot, fake shot |
+| Right stick up, sideways, down | Stepover, feint, drag back |
+| LB or RT + right stick | Turn round the man, knock the ball ahead |
+| X again after a slide | Get up |
 
-| Set piece | Controls |
-|---|---|
-| Free kick and corner | The left stick aims and the right stick moves the start of the run-up. B shoots, LB + B shoots hard, X crosses, A plays it short. LT calls a man short and LB takes over a man in the box. During the run-up the left stick bends the ball. A marker on the goal line and dots along the first third of the way show where it is heading, and the marker is as wide as the ball may stray: the harder, the wider. |
-| Wall | Y jumps, A sends a man out, RB creeps forward, LT and RT move it sideways. |
-| Penalty | The right stick chooses the run-up. Left stick forward starts it and then aims, LT slows it, RT speeds it up, B shoots: held longer it goes harder and higher, held too long the aim suffers. The marker shows both. It is hidden when two play at one screen. The keeper moves with the left stick and dives with the right one. |
+**Set pieces.** The left stick aims, and the kick is the same as in play: B shoots, X crosses, A plays it short, and holding longer is harder. In a wall Y jumps, LT and RT move it across. A keeper facing a penalty moves with the left stick and dives with the right one.
 
-D-pad up offers the offside trap, wingers swapping sides, a team press and a centre-back going forward. D-pad down offers counter-attack, possession, high pressure and long ball. The next press on the D-pad picks one.
+**Orders.** D-pad up opens four of them, and the next press picks one: offside trap, team press, swapped wings, a centre-back forward. D-pad down twice brings on the best substitute.
 
-A standing tackle takes one step and a foot to the ball, and he stays on his legs if it fails. A slide tackle reaches much further, but whoever misses lies on the grass for a while. A press on the wrong one is never turned into the other.
-
-A skips scenes and replays. Start or Escape pauses. With one gamepad in a two-player match, player 2 holds it. The number pad needs Num Lock.
+A skips scenes and replays. Start or Escape pauses. In the menus the stick or the D-pad only moves the choice, A opens it, B goes back, LB and RB turn the page. With one gamepad in a two-player match, player 2 holds it. The number pad needs Num Lock.
 
 ## Changing the team during a match
 
-Pause and choose Team. There you change the formation (4-4-2, 4-3-3, 3-5-2, 4-2-3-1, 5-3-2 or 3-4-3), move players to other places, give them another role and bring on substitutes: five of the seven on the bench. Everything takes effect at once except a substitution, which waits until the ball is out of play. When somebody is tired the game offers a change by itself while play goes on, and one press accepts it. The computer changes its own team too.
+Pause and choose Team. There you change the formation (4-4-2, 4-3-3, 3-5-2, 4-2-3-1, 5-3-2 or 3-4-3), move players to other places, give them another role and bring on substitutes: five of the seven on the bench. Everything takes effect at once except a substitution, which waits until the ball is out of play. The computer changes its own team too.
 
 ## Levels, cameras and sound
 
-There are four levels: Beginner, Amateur, Professional and World Class. A higher one reacts sooner and judges better, but runs no faster and kicks no harder. After a match won or lost by two goals the game offers the next level for the rematch.
+There are four levels: Beginner, Amateur, Professional and World Class. They differ in what the computer sees and dares, how well it stands and how calm it stays under pressure. It runs, kicks, tackles and reacts like you on every one of them. After a match won or lost by two goals the game offers the next level for the rematch.
 
 The settings hold five cameras, each with its height and zoom, four levels of picture quality, the resolution of the stadium, and the loudness of the crowd, the kicks and the referee.
 
 ## Online
 
-Play online leads to a match against a friend on another machine, whatever system either of you has. One opens a match and passes on the code, the other enters or pastes it. Then you see both teams, and each can change his club, formation and squad. Ready locks your team, and you can take it back until your friend is ready too. The match begins when both are. Afterwards you can play again without a new code. Both need the same version of the game.
+Play online leads to a match against a friend on another machine, whatever system either of you has. One opens a match and passes on the code, the other enters or pastes it. Then you see both teams, and each can change club, formation and squad. Ready locks your team, and you can take it back until your friend is ready too. The match begins when both are. Afterwards you can play again without a new code. Both need the same version of the game.
 
 The bars at the top right show the time a button takes to the other side and back. The menu does not stop an online match, and a scene is skipped when both press A. If the other one leaves or his line fails for six seconds, the computer plays on for him.
 
