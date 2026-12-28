@@ -7,7 +7,8 @@ namespace FootballSim.Tests;
 // The limits lie between what it was like before there was this help and what it does now: "before" stands beside them.
 public class Assistance(ITestOutputHelper log)
 {
-    private static readonly Lazy<Passes.Result[]> played = new(() => Passes.Measure(8, 0));
+    // Eight matches hold 529 through balls to an open man, and by chance alone a share of them is off by two points either way. In 24 it is one.
+    private static readonly Lazy<Passes.Result[]> played = new(() => Passes.Measure(24, 0));
 
     private Passes.Result[] Some(string what, string kind)
     {
