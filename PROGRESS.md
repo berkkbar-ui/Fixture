@@ -2,8 +2,8 @@
 
 What a fresh session has to know, and no more. Older history is in the commits and in CHANGELOG.md. Keep this file under two pages: replace what is no longer true instead of adding to it.
 
-## Now: 0.5.0, not released
-On the branch `claude/epic-ride-bwzmtk`, which holds everything of `cursor/play-feel-050-4677` (pull request 13). That one never had a green Build, this one has. What was mended on top of it:
+## Now: 0.5.0, released
+Published from main on 28 December 2026 as `v0.5.0`, tested by Build 52339561085. The branch `claude/epic-ride-bwzmtk` is ahead of it by the check `Chance` (buttons at random). Two machines, Linux and Windows, have played whole matches over Epic with a package of this version. No Mac has tried it: GitHub gave none. What is in it, and why:
 - **Controls.** Aim, power, finesse, low shots and fakes can change again until the boot is at the ball, and balls that come in high or bounce are played first time again. The scenario `Buttons` checks all of it with real button presses.
 - **Play.** Loosened tests and deleted checks are back as they were in 0.4.4, except the through balls in `Assistance`: the reason stands there. Keepers side-step as in 0.4.4: the new turning had made them save 32 of 32. `Netplay.Protocol` is 16.
 - **Bodies.** Two men no longer run through each other (trunks closer than 15 cm in 1.6 % of pictures, 5.9 before, 5.1 in 0.4.4).
