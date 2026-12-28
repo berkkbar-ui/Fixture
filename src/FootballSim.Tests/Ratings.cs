@@ -140,7 +140,7 @@ public class Ratings(ITestOutputHelper log)
         [Stat.Balance] = new(v => Mean(1500, s => Barged(s, v)), false, 1.4, "of knocks that shake the ball loose"),
         [Stat.Reactions] = new(v => Mean(1500, s => Fooled(s, Stat.Reactions, 75, Stat.Reactions, v)), false, 1.3, "m past him with a step-over"),
         [Stat.Composure] = new(v => Mean(3000, s => Straight(Kick(s, Stat.Composure, v, new V(38, 4), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), foe: new V(-.9f, .3f))) ? 1 : 0), true, 1.08, "of shots with a man at his shoulder between the posts"),
-        [Stat.Marking] = new(v => Mean(72, s => Gap(s, v)), false, 1.1, "m between an attacker near goal and his nearest defender"),
+        [Stat.Marking] = new(Gap, false, 1.1, "m between an attacker near goal and his nearest defender"),
         [Stat.StandingTackle] = new(v => Mean(1500, s => Tackle(s, v)), true, 1.3, "of standing tackles that win the ball"),
         [Stat.SlidingTackle] = new(v => Mean(1500, s => SlideAt(s, v)), true, 1.2, "of slides at a rolling ball that reach it"),
         [Stat.Interceptions] = new(v => Whole(72, Stat.Interceptions, v, Field, m => m.Teams[0].Interceptions), true, 1.12, "interceptions a match"),
@@ -172,7 +172,7 @@ public class Ratings(ITestOutputHelper log)
     {
         var trial = Trials[stat];
         double low = trial.Measure(60), high = trial.Measure(90);
-        log.WriteLine($"{stat}: {low:0.###} at 60, {high:0.###} at 90 ({trial.What})");
+        log.WriteLine($"{stat}: {low:0.###} at 60, {trial.Measure(75):0.###} at 75, {high:0.###} at 90 ({trial.What})");
         double factor = trial.More ? high / low : low / high;
         Assert.True(factor > trial.Factor, $"{stat}: {low:0.###} at 60 and {high:0.###} at 90 {trial.What}, a factor of {factor:0.##}");
     }
@@ -234,7 +234,7 @@ public class Ratings(ITestOutputHelper log)
         m.Players[9].P = V.Zero;
         m.Ball = new Ball { P = new V(.5f, 0), Velocity = new V(-15, 0), H = MathGame.R };
         m.Last = 8;
-        Scenes.Invoke(m, "Control", m.Players[9], new Command(), true, 15f, .2f);
+        Scenes.Invoke(m, "Control", m.Players[9], new Command(), true, 15f);
         for (int i = 0; i < 36; i++) m.Ball.Step();
         return MathGame.Dist(m.Ball.P, new V(.5f, 0));
     }
@@ -258,7 +258,14 @@ public class Ratings(ITestOutputHelper log)
     }
 
     // While the other side has the ball in the half that he defends, how free are those of its men who are near both the goal and the ball?
-    private static double Gap(uint seed, int value)
+    private static double Gap(int value)
+    {
+        // Not a mean of matches: in some there is no such moment.
+        var all = Enumerable.Range(1, 72).AsParallel().Select(i => Gap((uint)i * 7919, value)).ToArray();
+        return all.Sum(m => m.Sum) / all.Sum(m => m.Count);
+    }
+
+    private static (double Sum, int Count) Gap(uint seed, int value)
     {
         var m = new Match(seed, With(Lineup.Plain(0), Stat.Marking, value, Field), Lineup.Plain(1), 180, false);
         double sum = 0;
@@ -274,14 +281,18 @@ public class Ratings(ITestOutputHelper log)
                 sum += Enumerable.Range(1, 10).Min(j => MathGame.Dist(m.Players[i].P, m.Players[j].P));
             }
         }
-        return sum / count;
+        return (sum, count);
     }
 
+    // He sends his boot at the ball of a man who walks or runs with it, from in front to square at his side.
     private static double Tackle(uint seed, int value)
     {
-        var m = Scene(seed, With(Lineup.Plain(0), Stat.StandingTackle, value, 9), Lineup.Plain(1), new V(.55f, 0));
-        (m.Players[14].P, m.Players[14].Face) = (new V(1.1f, 0), -V.UnitX);
-        m.Players[9].P = new V(-.15f, 0);
+        var dice = new Random((int)seed);
+        var m = Scene(seed, With(Lineup.Plain(0), Stat.StandingTackle, value, 9), Lineup.Plain(1), V.Zero);
+        V from = MathGame.Rotate(V.UnitX, 3 * dice.NextSingle() - 1.5f);
+        (m.Players[14].P, m.Players[14].Face, m.Players[14].Velocity) = (new V(-.3f - .4f * dice.NextSingle(), 0), V.UnitX, V.UnitX * (6 * dice.NextSingle()));
+        var p = m.Players[9];
+        (p.P, p.Face, p.Velocity, p.LungeAt) = (from * (.7f + .5f * dice.NextSingle()), -from, -from * (4 * dice.NextSingle()), V.Zero);
         m.GiveBall(14);
         Scenes.Invoke(m, "ResolveLunge", m.Players[9]);
         return m.Teams[0].StandingWon;
@@ -293,7 +304,7 @@ public class Ratings(ITestOutputHelper log)
         var dice = new Random((int)seed);
         var m = Scene(seed, With(Lineup.Plain(0), Stat.SlidingTackle, value, 9), Lineup.Plain(1), new V(3 + dice.NextSingle(), .35f + .4f * dice.NextSingle()));
         var p = m.Players[9];
-        (p.P, p.Velocity, p.Face, p.Slide) = (V.Zero, new V(7.5f, 0), V.UnitX, Match.SlideTicks);
+        (p.P, p.Velocity, p.Face, p.Slide, p.SlidePace) = (V.Zero, new V(7.5f, 0), V.UnitX, Match.SlideTicks, 7.5f);
         m.Last = 14;
         for (int i = 0; i < 45 && m.Teams[0].SlidesWon == 0; i++) Scenes.Invoke(m, "SlideStep", p);
         return m.Teams[0].SlidesWon;
