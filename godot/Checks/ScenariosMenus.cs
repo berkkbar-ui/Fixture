@@ -74,12 +74,12 @@ internal sealed partial class Scenarios
         Press(Key.Up);
         Check(menu.RowName is "Home team" or "Away team", $"up from kick off lead the teams: {menu.RowName}");
         // Each choice with either of the two, and back again.
-        (string Row, Menu.Page Page, string Way)[] tiles = [("Kick off", Menu.Page.Setup, ""), ("Play online", Menu.Page.Online, "D"), ("My team", Menu.Page.Squad, "DL"), ("Settings", Menu.Page.Settings, "DR")];
+        (string Row, Menu.Page Page, string Way)[] tiles = [("Kick off", Menu.Page.Setup, ""), ("Play online", Menu.Page.Online, "D"), ("My team", Menu.Page.Squad, "DD"), ("Settings", Menu.Page.Settings, "DDD")];
         foreach (var (row, page, way) in tiles)
             foreach (bool pad in new[] { true, false })
             {
                 menu.Open(Menu.Page.Home);
-                // Down, left or right from the first tile, and no press more than that.
+                // Down from the first word, and no press more than that.
                 foreach (char to in way) if (pad) Pad(to == 'D' ? JoyButton.DpadDown : to == 'L' ? JoyButton.DpadLeft : JoyButton.DpadRight); else Press(to == 'D' ? Key.Down : to == 'L' ? Key.Left : Key.Right);
                 Check(menu.RowName == row, $"{way.Length} presses lead to {row}: {menu.RowName}");
                 if (pad) Pad(JoyButton.A); else Press(Key.Enter);
@@ -383,14 +383,14 @@ internal sealed partial class Scenarios
         GD.Print("Colours");
         (string Name, Color Ink, Color On)[] texts =
         [
-            ("text on the page", Palette.Chalk, Palette.Coal), ("quiet text on the page", Palette.Ash, Palette.Coal), ("text on a tile", Palette.Chalk, Palette.Tile), ("quiet text on a tile", Palette.Ash, Palette.Tile),
-            ("text on the chosen tile", Palette.Chalk, Palette.Lifted), ("quiet text on the chosen tile", Palette.Ash, Palette.Lifted), ("the main button", Palette.Coal, Palette.Grass), ("text on a sign", Palette.Chalk, Palette.Rail),
-            ("what is chosen on the page", Palette.Grass, Palette.Coal), ("what is chosen on a tile", Palette.Grass, Palette.Tile), ("a sign of the chosen tile", Palette.Grass, Palette.Lifted),
-            ("a notice", Palette.Coal, Palette.Amber), ("a warning on the page", Palette.Amber, Palette.Coal), ("a warning on a tile", Palette.Amber, Palette.Tile), ("a warning on the chosen tile", Palette.Amber, Palette.Lifted), ("a position on a white sign", Palette.Coal, Palette.Chalk)
+            ("text on the page", Palette.Ink, Palette.Paper), ("quiet text on the page", Palette.Quiet, Palette.Paper), ("text on a tile", Palette.Ink, Palette.Tile), ("quiet text on a tile", Palette.Quiet, Palette.Tile),
+            ("text on the chosen tile", Palette.Ink, Palette.Lifted), ("quiet text on the chosen tile", Palette.Quiet, Palette.Lifted), ("the chosen row", Palette.Paper, Palette.Ink), ("its value", Palette.Rail, Palette.Ink), ("text on a sign", Palette.Ink, Palette.Rail),
+            ("what is good on the page", Palette.Good, Palette.Paper), ("what is good on a tile", Palette.Good, Palette.Tile), ("what is good on the chosen tile", Palette.Good, Palette.Lifted),
+            ("a notice", Palette.Paper, Palette.Amber), ("a warning on the page", Palette.Amber, Palette.Paper), ("a warning on a tile", Palette.Amber, Palette.Tile), ("a warning on the chosen tile", Palette.Amber, Palette.Lifted), ("a position on a white sign", Palette.Paper, Palette.Ink)
         ];
         foreach (var (name, ink, on) in texts) Check(Palette.Contrast(ink, on) >= 4.5f, $"{name}: contrast {Palette.Contrast(ink, on):F1}");
-        Check(Palette.Apart(Palette.Chalk, Palette.Amber) >= .2f, $"good and bad are {Palette.Apart(Palette.Chalk, Palette.Amber):F2} apart");
-        Check(Palette.Apart(Palette.Tile, Palette.Grass) >= .2f && Palette.Apart(Palette.Lifted, Palette.Grass) >= .2f, $"the line around what is chosen is {Palette.Apart(Palette.Lifted, Palette.Grass):F2} from its tile");
+        Check(Palette.Apart(Palette.Ink, Palette.Amber) >= .2f && Palette.Apart(Palette.Ink, Palette.Good) >= .2f, $"good and bad are {Palette.Apart(Palette.Ink, Palette.Good):F2} and {Palette.Apart(Palette.Ink, Palette.Amber):F2} from what is neither");
+        Check(Palette.Apart(Palette.Tile, Palette.Ink) >= .2f && Palette.Apart(Palette.Lifted, Palette.Ink) >= .2f, $"what is chosen is {Palette.Apart(Palette.Lifted, Palette.Ink):F2} from its tile");
         Check(Palette.Apart(Palette.Yellow, Palette.Red) >= .2f, $"the two cards are {Palette.Apart(Palette.Yellow, Palette.Red):F2} apart");
         Check(Palette.Apart(Palette.Markers[0], Palette.Markers[1]) >= Club.Alike, $"the markers of two players are {Palette.Apart(Palette.Markers[0], Palette.Markers[1]):F2} apart");
         foreach (var club in Club.All) Check(Palette.Contrast(club.Print, club.Shirt) >= 4.5f, $"the name of {club.Name} on its shirt: contrast {Palette.Contrast(club.Print, club.Shirt):F1}");

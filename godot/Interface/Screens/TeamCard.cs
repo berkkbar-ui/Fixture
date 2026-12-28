@@ -40,9 +40,9 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         var paint = menu.Paint;
         paint.Card(x, Y, Width, Height);
         string first = prefix != "" ? prefix : player, second = prefix != "" ? player : decided switch { true => "Ready", false => "Editing", _ => "" };
-        paint.Label(first, x + 24, Y + 34, 17, Palette.Chalk);
-        paint.Text(second, x + Width - 24, Y + 35, 18, decided == true ? Palette.Grass : Palette.Ash, -1);
-        if (decided == true) paint.Tick(x + Width - 44 - Painter.Width("Ready", 18), Y + 29, 7, Palette.Grass);
+        paint.Label(first, x + 24, Y + 34, 17, Palette.Ink);
+        paint.Text(second, x + Width - 24, Y + 35, 18, decided == true ? Palette.Good : Palette.Quiet, -1);
+        if (decided == true) paint.Tick(x + Width - 44 - Painter.Width("Ready", 18), Y + 29, 7, Palette.Good);
     }
 
     // The crest and the figures. free: whether the team can be changed here.
@@ -53,9 +53,9 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         float middle = x + Width / 2;
         bool on = free && menu.On(club);
         if (on) paint.Surface(new(x + Inner, From, Wide, Block), Painter.Corner, Palette.Lifted);
-        for (int way = -1; free && way < 2; way += 2) paint.Arrow(middle + way * 150, From + 88, way, on ? 13 : 10, on ? Palette.Grass : Palette.Ash);
+        for (int way = -1; free && way < 2; way += 2) paint.Arrow(middle + way * 150, From + 88, way, on ? 13 : 10, on ? Palette.Ink : Palette.Quiet);
         paint.Crest(wears, middle, From + 88, 1.16f);
-        paint.Text(wears.Name, x, From + 202, 38, Palette.Chalk, Width, Painter.Name);
+        paint.Text(wears.Name, x, From + 202, 38, Palette.Ink, Width, Painter.Name);
         const float star = 11;
         paint.Stars(side.Rating, middle - 2 * star * 2.35f, From + 232, star);
         var (attack, centre, defence) = Lines(side);
@@ -64,13 +64,13 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         for (int i = 0; i < parts.Length; i++)
         {
             float left = x + Inner + i * wide, line = From + Block;
-            paint.Text(Painter.Number(parts[i].Value), left, line + 36, 30, Palette.Chalk, wide, Painter.Figures);
-            paint.Label(parts[i].Name, left, line + 59, 12, Palette.Ash, wide);
+            paint.Text(Painter.Number(parts[i].Value), left, line + 36, 30, Palette.Ink, wide, Painter.Figures);
+            paint.Label(parts[i].Name, left, line + 60, 14, Palette.Quiet, wide);
         }
         if (free) return;
-        paint.Card(x + Inner, Low, Wide, Line, Painter.Corner);
-        paint.Text("Formation", x + Inner + 20, Low + Line / 2 + 7, 19, Palette.Ash);
-        paint.Text(Fixture.Shapes[(int)side.Shape], x + Width - Inner - 20, Low + Line / 2 + 7, 19, Palette.Chalk, -1);
+        paint.Box(x + Inner, Low, Wide, Line, Palette.Lifted, Painter.Corner);
+        paint.Text("Formation", x + Inner + 20, Low + Line / 2 + 7, 19, Palette.Quiet);
+        paint.Text(Fixture.Shapes[(int)side.Shape], x + Width - Inner - 20, Low + Line / 2 + 7, 19, Palette.Ink, -1);
     }
 
     // How good the parts of a team are on average.

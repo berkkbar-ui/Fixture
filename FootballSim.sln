@@ -9,7 +9,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FootballSim.Core", "src\Foo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FootballSim.Tests", "src\FootballSim.Tests\FootballSim.Tests.csproj", "{A8FB80F2-C303-431A-A2F2-BEB9E392EFE6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FootballKickOff", "godot\FootballKickOff.csproj", "{1688E0B8-BE47-4B78-B031-1176BCBC3A05}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fixture", "godot\Fixture.csproj", "{1688E0B8-BE47-4B78-B031-1176BCBC3A05}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
 EndProject

@@ -44,7 +44,10 @@ Free to use, also in products. The data itself may not be resold, even converted
 Cut, looped, retargeted and combined with hand-made key poses.
 
 Typefaces
-Archivo. Copyright 2020 The Archivo Project Authors
+Inter. Copyright 2020 The Inter Project Authors
+https://github.com/rsms/inter
+SIL Open Font License 1.1, in licences/Inter.txt
+Archivo, on shirts and boards. Copyright 2020 The Archivo Project Authors
 https://github.com/Omnibus-Type/Archivo
 SIL Open Font License 1.1, in licences/Archivo.txt
 Material Icons, a part of them. Copyright Google LLC

@@ -2,9 +2,9 @@ using Godot;
 using System;
 using System.Collections.Generic;
 
-// How a row looks: a line with its value at the end, a tile with its value under the name, a button, the one thing most people came for, or nothing,
-// because the page draws it.
-internal enum Look { Line, Tile, Button, Main, Bare }
+// How a row looks: a line with its value at the end, a tile with its value under the name, a button, the one thing most people came for, one of the few
+// large words of the first page, or nothing, because the page draws it.
+internal enum Look { Line, Tile, Button, Main, Item, Bare }
 
 // Something the cursor can stand on. Act: what choosing it does. Turn: what left and right do; a row with only that is a choice.
 internal sealed record Row(Rect2 Area, string Name, Look Look, Action? Act, Action<int>? Turn = null, Func<string>? Value = null, string Help = "", Func<float>? Share = null);
@@ -23,12 +23,17 @@ internal abstract class Screen(Menu menu)
     public abstract void Build();
     // The row on which the cursor begins.
     public virtual int First => 0;
-    // How dark the picture behind the page is. 1: it cannot be seen, and the stadium at night takes its place.
+    // How much of the picture behind the page is covered. 1: it cannot be seen.
     public virtual float Cover => 1;
     // Whether the page draws the top of the screen itself.
     public virtual bool Whole => false;
+    // Whether the line at the bottom has a ground of its own, and where it ends on the right.
+    public virtual bool Banded => true;
+    public virtual float Edge => Right;
     // What other buttons do on this page, for the line at the bottom.
     public virtual IEnumerable<(string Button, string What)> More => [];
+    // Whether a row stands on a white card, where a white one would not be seen.
+    public virtual bool Carded(Row row) => false;
     // How round the corners are of a row that the page draws itself.
     public virtual int Rounding(Row row) => Painter.Corner;
     public virtual void Behind() { }
@@ -50,9 +55,9 @@ internal abstract class Screen(Menu menu)
     protected void Tell(string say, float y)
     {
         Paint.Box(Left, y, Right - Left, 48, Palette.Amber, Painter.Corner);
-        Paint.Text(say, Left, y + 31, 20, Palette.Coal, Right - Left);
+        Paint.Text(say, Left, y + 31, 20, Palette.Paper, Right - Left);
     }
 
     // The name of a group of rows.
-    protected void Heading(string name, float x, float y) => Paint.Label(name, x + 2, y + 24, 17, Palette.Chalk);
+    protected void Heading(string name, float x, float y) => Paint.Label(name, x + 2, y + 24, 19, Palette.Ink);
 }

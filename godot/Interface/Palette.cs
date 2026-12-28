@@ -1,18 +1,17 @@
 using Godot;
 using System;
 
-// The colours of the menus and of everything that is drawn over a match, and the measures they have to pass. There is one set: coal and tiles, chalk for
-// what is read, ash for what stands beside it, and the green of grass for what is chosen. Text stands out from what is behind it by at least 4.5 to 1.
-// Good is chalk and bad is amber, which every kind of colour vision tells apart, and a word, a number or a shape always says the same as the colour.
+// The colours of the menus and of everything that is drawn over a match, and the measures they have to pass. The game itself is black and white: white
+// surfaces on light grey paper, ink for what is read, quiet for what stands beside it, and ink under what is chosen. Colour belongs to the clubs, to cards
+// and to figures that are good or bad. Text stands out from what is behind it by at least 4.5 to 1. Good and bad differ to every kind of colour vision,
+// and a word, a number or a shape always says the same as the colour.
 internal static class Palette
 {
-    public static readonly Color Coal = new("0b0d11"), Chalk = new("f3f4f6"), Ash = new("a2a8b3"), Grass = new("4cb356"),
-        // What lies under tiles and before a match, a tile, and the one under the cursor. Rail is what a bar runs in and what an emptied sign has.
-        Panel = new("0b0d11d9"), Tile = new("161a21f0"), Lifted = new("262d39f5"), Rail = new("39414f"),
-        // The fine line around a card and over the bottom of the screen.
-        Hair = new("2b323ee6"),
-        // What needs attention, the two cards, and mown grass where a pitch is drawn.
-        Amber = new("ff6d33"), Yellow = new("f5cb2e"), Red = new("d3222f"), Turf = new("22402f"), Mown = new("274936");
+    public static readonly Color Paper = new("f5f5f7"), Ink = new("1d1d1f"), Quiet = new("66666b"),
+        // A card, a row, what stands out from both, what a bar runs in and what an emptied sign has, and the line around a card.
+        Panel = new("fffffff2"), Tile = new("ffffff"), Lifted = new("ececf0"), Rail = new("dcdce1"), Hair = new("0000001a"),
+        // What is good and what needs attention, the two cards, and mown grass where a pitch is drawn.
+        Good = new("1b7f3b"), Amber = new("b93815"), Yellow = new("f5cb2e"), Red = new("d3222f"), Turf = new("2f7d46"), Mown = new("35884d");
     // The rings and arrows of the first and the second player.
     public static readonly Color[] Markers = [new("ffe45c"), new("9fdcff")];
 

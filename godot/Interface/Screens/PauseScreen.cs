@@ -4,7 +4,7 @@ using Godot;
 internal sealed class PauseScreen(Menu menu) : Screen(menu)
 {
     private const float Wide = 400, High = 68;
-    public override float Cover => .6f;
+    public override float Cover => .72f;
 
     public override void Build()
     {

@@ -361,7 +361,7 @@ internal sealed class Stadium
         const int width = 2048, strip = 128;
         (string Text, string Back, string Ink)[] sponsors =
         [
-            ("NORTHGATE BANK", "0b2a5b", "ffffff"), ("VOLTRA ENERGY", "f4c20d", "14171d"), ("MERIDIAN AIR", "b3122a", "ffffff"), ("KICK OFF", "0c1016", "d6ff4a"),
+            ("NORTHGATE BANK", "0b2a5b", "ffffff"), ("VOLTRA ENERGY", "f4c20d", "14171d"), ("MERIDIAN AIR", "b3122a", "ffffff"), ("FIXTURE", "ffffff", "1d1d1f"),
             ("ARDEN TYRES", "e8e9ea", "15181d"), ("LUMEN MOBILE", "0f7a5f", "ffffff"), ("CASTELL COFFEE", "3b2115", "f2dcc0"), ("POLAR SPRING", "0a6fb5", "ffffff")
         ];
         var page = Page(width, strip * sponsors.Length);
@@ -382,8 +382,8 @@ internal sealed class Stadium
     private (SubViewport, Label) Screen()
     {
         var page = Page(832, 396);
-        page.AddChild(new ColorRect { Color = new Color("0a1424"), Size = new(832, 396) });
-        page.AddChild(new ColorRect { Color = new Color("d6ff4a"), Size = new(832, 12) });
+        page.AddChild(new ColorRect { Color = new Color("1d1d1f"), Size = new(832, 396) });
+        page.AddChild(new ColorRect { Color = new Color("f5f5f7"), Size = new(832, 12) });
         var label = Print(page, "", GD.Load<Font>("res://fonts/Print.ttf"), 132, Vector2.Zero, new(832, 396), Colors.White, true);
         return (page, label);
     }

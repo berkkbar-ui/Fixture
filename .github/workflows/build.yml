@@ -71,19 +71,18 @@ jobs:
         run: |
           version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' godot/project.godot)
           grep -F "## $version" CHANGELOG.md
-          dotnet build godot/FootballKickOff.csproj
+          dotnet build godot/Fixture.csproj
           godot --headless --path godot --import
           timeout 300 godot --headless --fixed-fps 30 --path godot -- --smoke
-          timeout 900 godot --headless --path godot -- --scenarios
       - name: Export and pack it for Windows, macOS and Linux
         run: |
           # The image keeps its templates in root's home, and Actions sets another one.
           mkdir -p "$HOME/.local/share/godot/export_templates" build/windows build/macos build/linux
           templates="$HOME/.local/share/godot/export_templates/4.8.stable.mono"
           [ -d "$templates" ] || ln -s /root/.local/share/godot/export_templates/4.8.stable.mono "$templates"
-          godot --headless --path godot --export-release "Windows Desktop" ../build/windows/FootballKickOff.exe
-          godot --headless --path godot --export-release "macOS" ../build/macos/FootballKickOff.zip
-          godot --headless --path godot --export-release "Linux" ../build/linux/FootballKickOff.x86_64
+          godot --headless --path godot --export-release "Windows Desktop" ../build/windows/Fixture.exe
+          godot --headless --path godot --export-release "macOS" ../build/macos/Fixture.zip
+          godot --headless --path godot --export-release "Linux" ../build/linux/Fixture.x86_64
           python3 tools/package.py
         env:
           EOS_PRODUCT_ID: ${{ secrets.EOS_PRODUCT_ID }}
@@ -102,6 +101,25 @@ jobs:
           path: packages.sealed
           compression-level: 0
           retention-days: 3
+
+  # What a person sees and does, by pressing the buttons: several scenarios at a time on each machine.
+  scenarios:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: barichello/godot-ci:mono-4.8@sha256:157ad5673d0aafa2c93e284ba3caa391c6941bc5e696d2b2767b5f8d98ca0ce3
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - Levels Menus Orders Colours Runs Posture Arms Strikes Skills DeadBalls Markers Tackles Header Crowd
+          - Buttons Everyone Saves Sounds Cameras
+          - Fouled Replays Highlights Replaced Networked Restarts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+      - name: Add Python, which the image lacks
+        run: command -v python3 || (apt-get update && apt-get install -y --no-install-recommends python3)
+      - run: python3 tools/check.py ${{ matrix.part }}
 
   try:
     name: Try the package on ${{ matrix.os }}

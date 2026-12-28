@@ -1,6 +1,8 @@
-# Football Kick Off
+![Fixture](docs/logo.png)
 
-Football Kick Off is an 11-a-side football game for Windows, macOS and Linux with the controls and the presentation of a television match: walk-out, line-ups, replays from several angles, cards, statistics and a stadium that reacts. Play the computer at four levels or a friend, on the same machine or online, over halves of 3, 4, 5 or 6 minutes. Under the picture runs a deterministic simulation at 120 steps a second, in which every pass, shot, tackle and save is a timed physical contact with a ball that drags, spins, bounces and rolls as measured ones do.
+# Fixture
+
+Fixture is an 11-a-side football game for Windows, macOS and Linux with the controls and the presentation of a television match: walk-out, line-ups, replays from several angles, cards, statistics and a stadium that reacts. Play the computer at four levels or a friend, on the same machine or online, over halves of 3, 4, 5 or 6 minutes. Under the picture runs a deterministic simulation at 120 steps a second, in which every pass, shot, tackle and save is a timed physical contact with a ball that drags, spins, bounces and rolls as measured ones do.
 
 ![A match in progress](docs/match.jpg)
 
@@ -10,16 +12,16 @@ docs/guide.md is what players get with the game: how to start it, the controls, 
 
 The clubs are in src/FootballSim.Core/Squads.txt, which explains itself.
 
-You need the .NET SDK 11.0.101, Godot 4.8 .NET and, to export, its Mono templates.
+You need the .NET SDK 11.0.101, Godot 4.8 .NET and, to export, its Mono templates. On a bare Ubuntu `bash tools/setup.sh` fetches them.
 
 ~~~sh
-dotnet test --project src/FootballSim.Tests -c Release
-dotnet build godot/FootballKickOff.csproj
-godot --headless --path godot --import
-godot --path godot
+dotnet build godot/Fixture.csproj
+godot --headless --path godot --import      # once, takes a few minutes
+godot --path godot                          # play
+python3 tools/check.py                      # check what your changes touch
 ~~~
 
-AGENTS.md describes the layout, the rules of the code, the checks and the asset pipeline. docs/multiplayer.md describes online play. It needs Epic's SDK and keys, without which the game builds all the same.
+AGENTS.md describes the layout, the quick ways to see and check a change, the rules of the simulation and the assets. PROGRESS.md says where the work stands. docs/multiplayer.md describes online play. It needs Epic's SDK and keys, without which the game builds all the same.
 
 ## Releases
 

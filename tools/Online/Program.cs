@@ -29,7 +29,7 @@ var keys = Keys.FromEnvironment();
 Lobby player;
 try
 {
-    player = new Lobby(new EpicPlayer(keys, host ? "Host" : "Guest", Path.Combine(Path.GetTempPath(), "kickoff-epic"), line => Console.WriteLine($"     Epic: {line}")));
+    player = new Lobby(new EpicPlayer(keys, host ? "Host" : "Guest", Path.Combine(Path.GetTempPath(), "fixture-epic"), line => Console.WriteLine($"     Epic: {line}")));
 }
 catch (Exception e)
 {

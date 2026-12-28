@@ -6,35 +6,16 @@ using System.Linq;
 // Drawing on one full-screen control of 1600 x 900 units: tiles, bars, type and the buttons to press. Emblems.cs draws shirts, crests and pitches.
 internal sealed partial class Painter
 {
-    // One family of type. Title: the page, and what a match is about, always in capitals. Name: names and headings. Body: what is read. Figures: scores and clocks, whose digits are all equally wide.
-    public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = Wider("Body"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
+    // One family of type. Title: the page, and what a match is about. Name: names and headings. Body: what is read. Figures: scores and clocks, whose digits are all equally wide.
+    public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = GD.Load<Font>("res://fonts/Body.ttf"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
         Signs = GD.Load<Font>("res://fonts/Icons.ttf");
     // How round the corners of a large tile, a row and a small sign are.
-    public const int Round = 10, Corner = 6, Small = 4;
-    private static readonly Texture2D stadium = GD.Load<Texture2D>("res://textures/backdrop.webp"), mark = GD.Load<Texture2D>("res://textures/mark.png"), logo = GD.Load<Texture2D>("res://textures/logo.png");
-    // Small headings: Name in capitals with some air between them.
-    private static readonly FontVariation Labels = Spaced();
+    public const int Round = 22, Corner = 13, Small = 7;
+    private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), logo = GD.Load<Texture2D>("res://textures/logo.png");
     private static readonly string[] Numbers = [.. Enumerable.Range(0, 200).Select(i => i.ToString())];
-    private static readonly Dictionary<string, string> capitals = [];
     private readonly Dictionary<(Color, float), StyleBoxFlat> boxes = [];
     private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3], star = new Vector2[10];
     public readonly Control Board = new() { Size = new(1600, 900), MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps };
-
-    // Small text with two pixels more between its words, which the font sets too close to be read at a glance.
-    private static FontVariation Wider(string name)
-    {
-        var font = new FontVariation { BaseFont = GD.Load<Font>($"res://fonts/{name}.ttf") };
-        font.SetSpacing(TextServer.SpacingType.Space, 2);
-        return font;
-    }
-
-    private static FontVariation Spaced()
-    {
-        var font = new FontVariation { BaseFont = GD.Load<Font>("res://fonts/Name.ttf") };
-        font.SetSpacing(TextServer.SpacingType.Glyph, 1);
-        font.SetSpacing(TextServer.SpacingType.Space, 2);
-        return font;
-    }
 
     public Painter(Node layer, Action draw)
     {
@@ -42,13 +23,8 @@ internal sealed partial class Painter
         Board.Draw += draw;
     }
 
-    // Text for a number, and a word in capitals, without making a new string every frame.
+    // Text for a number, without making a new string every frame.
     public static string Number(int n) => n >= 0 && n < Numbers.Length ? Numbers[n] : n.ToString();
-    public static string Capitals(string text)
-    {
-        if (!capitals.TryGetValue(text, out string? large)) capitals[text] = large = text.ToUpperInvariant();
-        return large;
-    }
 
     public void Box(float x, float y, float w, float h, Color color, float radius = 0)
     {
@@ -66,35 +42,29 @@ internal sealed partial class Painter
         Board.DrawStyleBox(box, new(x, y, w, h));
     }
 
-    // The stadium behind the pages, also beside them on a wider or taller screen.
-    public void Backdrop() => Board.DrawTextureRect(stadium, new(-400, -225, 2400, 1350), false);
-
     // A smooth surface with round corners, a soft shadow under it and, if it has a width, a line around it.
-    private readonly StyleBoxFlat surface = new() { AntiAliasing = true, AntiAliasingSize = 1.2f, CornerDetail = 16, ShadowOffset = new(0, 6) };
+    private readonly StyleBoxFlat surface = new() { AntiAliasing = true, AntiAliasingSize = 1.2f, CornerDetail = 16, ShadowOffset = new(0, 8) };
     public void Surface(Rect2 area, int radius, Color fill, float shadow = 0, Color line = default, int width = 0)
     {
         surface.BgColor = fill;
         surface.SetCornerRadiusAll(radius);
         surface.SetBorderWidthAll(width);
         surface.BorderColor = line;
-        (surface.ShadowSize, surface.ShadowColor) = ((int)(24 * shadow), new(0, 0, 0, .45f * shadow));
+        (surface.ShadowSize, surface.ShadowColor) = ((int)(34 * shadow), new(0, 0, 0, .16f * shadow));
         Board.DrawStyleBox(surface, area);
     }
 
-    // A dark surface on which tiles or figures stand, with a fine edge.
-    public void Card(float x, float y, float w, float h, int radius = Round) => Surface(new(x, y, w, h), radius, Palette.Panel, 0, Palette.Hair, 1);
+    // A white surface on which rows or figures stand, with a soft shadow.
+    public void Card(float x, float y, float w, float h, int radius = Round) => Surface(new(x, y, w, h), radius, Palette.Panel, .6f);
 
     // The line around what the cursor stands on.
-    public void Ring(Rect2 area, int radius) => Surface(area.Grow(4), radius + 4, default, 0, Palette.Grass, 3);
+    public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.Ink, 3);
 
-    // The mark of the game, and the mark with the name beside it, so high from its upper left corner. The pictures have 4 pixels around them.
-    public void Mark(float x, float y, float h) => Whole(mark, x, y, h);
-    public void Logo(float x, float y, float h) => Whole(logo, x, y, h);
-    private void Whole(Texture2D picture, float x, float y, float h)
-    {
-        float unit = h / (picture.GetHeight() - 8);
-        Board.DrawTextureRect(picture, new(x - 4 * unit, y - 4 * unit, picture.GetWidth() * unit, picture.GetHeight() * unit), false);
-    }
+    // The mark of the game, and the mark with the name beside it, so high from its upper left corner.
+    public void Mark(float x, float y, float h, Color color) => Whole(mark, x, y, h, color);
+    public void Logo(float x, float y, float h, Color color) => Whole(logo, x, y, h, color);
+    private void Whole(Texture2D picture, float x, float y, float h, Color color) =>
+        Board.DrawTextureRect(picture, new(x, y, h * picture.GetWidth() / picture.GetHeight(), h), false, color);
 
     // From one colour on the left to another on the right.
     private readonly Color[] sides = new Color[4];
@@ -125,15 +95,15 @@ internal sealed partial class Painter
         Board.DrawString(font, new(x, baseline), text, width > 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left, width > 0 ? width : -1, size, color);
     }
 
-    // A small heading in capitals over what it belongs to.
-    public void Label(string text, float x, float baseline, int size, Color color, float width = 0) => Text(Capitals(text), x, baseline, size, color, width, Labels);
-    public static float LabelWidth(string text, int size) => Width(Capitals(text), size, Labels);
+    // A small heading over what it belongs to.
+    public void Label(string text, float x, float baseline, int size, Color color, float width = 0) => Text(text, x, baseline, size, color, width, Name);
+    public static float LabelWidth(string text, int size) => Width(text, size, Name);
 
-    // The same straight on the picture, with a shadow that keeps it readable over anything bright.
-    public void Over(string text, float x, float baseline, int size, Color color, float width = 0, Font? font = null)
+    // White on the picture itself, with a shadow that keeps it readable over anything bright.
+    public void Over(string text, float x, float baseline, int size, Font? font = null)
     {
-        Text(text, x + 1.5f, baseline + 1.5f, size, new(0, 0, 0, .6f), width, font);
-        Text(text, x, baseline, size, color, width, font);
+        Text(text, x, baseline + 2, size, new(0, 0, 0, .45f), 0, font);
+        Text(text, x, baseline, size, Colors.White, 0, font);
     }
 
     // As large as it can be up to a size without being wider than that.
@@ -166,11 +136,11 @@ internal sealed partial class Painter
         Board.DrawColoredPolygon(corners, color);
     }
 
-    // A strip that leans as the mark does, 10 degrees. x: where its lower left corner is.
-    public void Blade(float x, float y, float w, float h, Color color)
+    // The left or the right half of the mark, with its inner edge at x.
+    public void Half(int side, float x, float y, float h, Color color)
     {
-        float lean = .1763f * h;
-        Four(new(x + lean, y), new(x + lean + w, y), new(x + w, y + h), new(x, y + h), color);
+        float half = mark.GetWidth() / 2f;
+        Board.DrawTextureRectRegion(mark, new(side == 0 ? x - h / 2 : x, y, h / 2, h), new(side * half, 0, half, mark.GetHeight()), color);
     }
 
     // How good a team is, in five stars and halves of them. The middle of the first is at x. 60 has one star and 85 all five.
@@ -224,12 +194,12 @@ internal sealed partial class Painter
         float w = KeyWidth(part);
         if (part is "+" or "/")
         {
-            Text(part, x, y + 6, 16, Palette.Ash, w);
+            Text(part, x, y + 6, 16, Palette.Quiet, w);
             return w;
         }
         bool round = part.Length == 1 && Prompts.Round(part);
-        Surface(new(x, y - 14, w, 28), round ? 14 : Small, default, 0, ink ?? Palette.Ash, 2);
-        Text(part, x, y + 6, 16, round ? Prompts.Face(part) : ink ?? Palette.Chalk, w, Name);
+        Surface(new(x, y - 14, w, 28), round ? 14 : Small, default, 0, ink ?? Palette.Quiet, 2);
+        Text(part, x, y + 6, 16, round ? Prompts.Face(part) : ink ?? Palette.Ink, w, Name);
         return w;
     }
 
@@ -239,7 +209,7 @@ internal sealed partial class Painter
     public float Hint(string button, string what, float x, float y, Color? ink = null)
     {
         foreach (string part in Prompts.Parts(button)) x += Key(part, x, y, ink) + 4;
-        Text(what, x + 6, y + 6, Said, ink ?? Palette.Ash);
+        Text(what, x + 6, y + 6, Said, ink ?? Palette.Quiet);
         return x + 6 + Width(what, Said);
     }
 

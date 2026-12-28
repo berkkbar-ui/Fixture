@@ -256,7 +256,7 @@ public partial class Game : Node3D
         catch (Exception worse)
         {
             GD.PushError(worse.ToString());
-            OS.Alert($"The game cannot go on. Its log is in\n{ProjectSettings.GlobalizePath("user://logs")}", "Football Kick Off");
+            OS.Alert($"The game cannot go on. Its log is in\n{ProjectSettings.GlobalizePath("user://logs")}", "Fixture");
             Leave(1);
         }
     }

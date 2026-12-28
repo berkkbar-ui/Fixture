@@ -21,6 +21,7 @@ def papers(folder):
     godot = folder / "Godot.txt"
     subprocess.run([os.environ.get("GODOT", "godot"), "--headless", "--script", ROOT / "tools" / "licences.gd", "--", godot], check=True, stdout=subprocess.DEVNULL)
     files["licences/Godot.txt"] = godot
+    files["licences/Inter.txt"] = ROOT / "godot" / "fonts" / "Inter-OFL.txt"
     files["licences/Archivo.txt"] = ROOT / "godot" / "fonts" / "Archivo-OFL.txt"
     files["licences/Material Icons.txt"] = ROOT / "godot" / "fonts" / "Icons-LICENSE.txt"
     files["licences/Microsoft Rocketbox.txt"] = ROOT / "godot" / "models" / "Heads-LICENSE.txt"
@@ -52,23 +53,23 @@ def main():
     OUT.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as folder:
         extra = papers(pathlib.Path(folder))
-        name = f"FootballKickOff-{VERSION}"
+        name = f"Fixture-{VERSION}"
         game = sorted(p for p in (BUILD / "windows").rglob("*") if p.is_file())
         with zipfile.ZipFile(OUT / f"{name}-windows.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for file in game:
-                z.write(file, f"Football Kick Off/{file.relative_to(BUILD / 'windows').as_posix()}")
+                z.write(file, f"Fixture/{file.relative_to(BUILD / 'windows').as_posix()}")
             for title, file in extra.items():
-                z.write(file, f"Football Kick Off/{title}")
+                z.write(file, f"Fixture/{title}")
         # Godot has packed and signed the app already: nothing inside it may change.
-        shutil.copy(BUILD / "macos" / "FootballKickOff.zip", OUT / f"{name}-macos.zip")
+        shutil.copy(BUILD / "macos" / "Fixture.zip", OUT / f"{name}-macos.zip")
         with zipfile.ZipFile(OUT / f"{name}-macos.zip", "a", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for title, file in extra.items():
                 z.write(file, title)
         with tarfile.open(OUT / f"{name}-linux.tar.gz", "w:gz", compresslevel=9) as t:
             for file in sorted(p for p in (BUILD / "linux").rglob("*") if p.is_file()):
-                t.add(file, f"Football Kick Off/{file.relative_to(BUILD / 'linux').as_posix()}")
+                t.add(file, f"Fixture/{file.relative_to(BUILD / 'linux').as_posix()}")
             for title, file in extra.items():
-                t.add(file, f"Football Kick Off/{title}")
+                t.add(file, f"Fixture/{title}")
     clean()
     for file in sorted(OUT.iterdir()):
         print(f"{file.name}  {file.stat().st_size / 1e6:.0f} MB")

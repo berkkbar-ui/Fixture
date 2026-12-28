@@ -29,7 +29,7 @@ internal sealed partial class Painter
     public void Grass(float x, float y, float w, float h, int strips = 10)
     {
         for (int i = 0; i < strips; i++) Box(x + i * w / strips, y, w / strips, h, i % 2 == 0 ? Palette.Turf : Palette.Mown);
-        Pitch(x + 8, y + 8, w - 16, h - 16, new(Palette.Chalk, .65f), 1.6f);
+        Pitch(x + 8, y + 8, w - 16, h - 16, new(Colors.White, .7f), 1.6f);
     }
 
     // A pitch that lies before the viewer and is attacked away from him, as television shows a line-up: where a point of it is seen. along: from the own
@@ -47,7 +47,7 @@ internal sealed partial class Painter
         const int strips = 12;
         for (int i = 0; i < strips; i++)
             Four(Onto(area, i / (float)strips, 0), Onto(area, (i + 1f) / strips, 0), Onto(area, (i + 1f) / strips, 1), Onto(area, i / (float)strips, 1), new(i % 2 == 0 ? Palette.Turf : Palette.Mown, .97f));
-        var chalk = new Color(Palette.Chalk, .5f);
+        var chalk = new Color(Colors.White, .6f);
         Frame(.012f, .988f, .02f, .98f);
         Draw(Onto(area, .5f, .02f), Onto(area, .5f, .98f));
         for (int k = 0; k < round.Length; k++) round[k] = Onto(area, .5f + 9.15f / 105 * MathF.Sin(k * MathF.Tau / 32), .5f + 9.15f / 68 * MathF.Cos(k * MathF.Tau / 32));
@@ -96,9 +96,9 @@ internal sealed partial class Painter
         if (keeper == null)
             for (int way = -1; way < 2; way += 2)
                 Four(new Vector2(x, y) + new Vector2(way * 45, -23) * scale, new Vector2(x, y) + new Vector2(way * 52, -14) * scale, new Vector2(x, y) + new Vector2(way * 37, -2) * scale, new Vector2(x, y) + new Vector2(way * 31, -9) * scale, club.Second);
-        Board.DrawPolyline(seam, new(Palette.Coal, .55f), 1.4f, true);
+        Board.DrawPolyline(seam, new(Palette.Ink, .35f), 1.4f, true);
         int size = (int)(46 * scale);
-        if (size >= 10) Text(Number(number), x - 50 * scale, y + 22 * scale, size, keeper == null ? club.Print : Palette.Coal, 100 * scale, Figures);
+        if (size >= 10) Text(Number(number), x - 50 * scale, y + 22 * scale, size, keeper == null ? club.Print : Palette.Ink, 100 * scale, Figures);
     }
 
     // The right half of a badge in one colour, and its edge as a line.

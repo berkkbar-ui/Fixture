@@ -222,7 +222,7 @@ def kits():
     s.sleeves(1, .180, .192, long=True)
     s.collar(1)
     s.maker()
-    s.word("KICK OFF", 0, 1.205, .039, 7)
+    s.word("FIXTURE", 0, 1.205, .039, 7)
     s.save("kit4.png")
 
 

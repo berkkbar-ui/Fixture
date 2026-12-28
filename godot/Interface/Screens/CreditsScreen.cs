@@ -22,7 +22,7 @@ internal sealed class CreditsScreen(Menu menu) : Screen(menu)
         foreach (var work in works)
         {
             if (y + High * work.Length > Bottom - 14) (x, y) = (x + 486, Top + 40);
-            for (int i = 0; i < work.Length; i++, y += High) Paint.Fit(work[i], x, y, i == 0 ? 17 : 14, i == 0 ? Palette.Chalk : Palette.Ash, 462, i == 0 ? Painter.Name : Painter.Body);
+            for (int i = 0; i < work.Length; i++, y += High) Paint.Fit(work[i], x, y, i == 0 ? 17 : 14, i == 0 ? Palette.Ink : Palette.Quiet, 462, i == 0 ? Painter.Name : Painter.Body);
             y += 11;
         }
     }

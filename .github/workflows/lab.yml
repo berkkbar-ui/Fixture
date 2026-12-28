@@ -74,7 +74,7 @@ jobs:
       - run: |
           apt-get update
           apt-get install -y --no-install-recommends mesa-vulkan-drivers xvfb xauth ffmpeg
-          dotnet build godot/FootballKickOff.csproj
+          dotnet build godot/Fixture.csproj
           godot --headless --path godot --import
       # Split into words on purpose: these are the arguments.
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" godot --path godot --audio-driver Dummy -- $RUN
@@ -83,7 +83,7 @@ jobs:
       - if: always()
         run: |
           mkdir -p out
-          cd "$XDG_DATA_HOME/godot/app_userdata/Football Kick Off"
+          cd "$XDG_DATA_HOME/godot/app_userdata/Fixture"
           shopt -s nullglob
           for first in film-*-0000.png; do
             name=${first%-0000.png}

@@ -1,12 +1,27 @@
-# Football Kick Off changelog
+# Fixture changelog
+
+Up to version 0.4.4 the game was called Football Kick Off.
 
 ## 0.5.0
 
+### A new name and a new face
+- The game is called Fixture. Its mark is the centre circle, cut by the halfway line. Your settings come along from the old version.
+- Every page, the match display and the graphics are new: white, black and quiet, with colour only for the clubs, the cards and what is good or bad. The first page is four words, the next fixture and your captain.
+- The change to a replay is two halves that meet and form the mark, or carry the crest of the club that scored.
+- The radar steps back when the ball is under it.
+
+### Movement
+- Shots, passes, volleys and headers are made anew. The standing leg stretches through the kick, the kicking knee snaps straight, and a header is a jump with an arched back and not a fold.
+- First touches and chest control with bent arms and a soft knee. Players walk and jog on straighter legs.
+- Two players no longer run through each other: they meet shoulder to shoulder.
+
 ### Match play
-- A defender tackles while the other side's pass is travelling. A tap that cannot be played yet dies, instead of renewing itself until the ball arrives.
-- A cut starts the new way at once. Braking no longer uses all the grip, so a player who has turned to face the stick is not still running the old way.
-- A kick begins on the press. Charging and the backswing overlap, and the hold still sets the power, also during a free-kick run-up.
+- A kick begins when you press, and you can still change your mind: aim, power, finesse, a low shot and a fake count until the boot is at the ball.
+- High and bouncing balls from the opponent are headed and volleyed again.
+- A defender tackles while the other side's pass is travelling. A tap that cannot be played yet dies, instead of coming back later as something else.
+- A cut starts the new way at once. A player who has turned to face the stick is not still running the old way.
 - A through ball looks for a man running in behind. Any other reception lets the stick bend the run more than before.
+- The computer's shots are a little more accurate from Amateur up, so that matches have as many goals as before.
 - After a restart, a kick that was waiting is dropped. Until the dead ball is struck, nobody presses the taker.
 - Results of matches change, and both players of an online match need this version.
 

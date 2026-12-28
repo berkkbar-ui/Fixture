@@ -14,6 +14,7 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
     private bool Complete => !code.Contains(' ');
 
     public override void Opened() => Typing = false;
+    public override bool Carded(Row row) => true;
 
     public override void Build()
     {
@@ -97,16 +98,16 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         Part(Second, "Join your friend", "Enter the code you were sent.");
         string say = Menu.Notice != "" ? Menu.Notice : Online.Trouble;
         if (say != "") Tell(say, Top + High + Gap);
-        Paint.Text("Then you see each other's teams, and the match begins when both are ready. It works between Windows, Mac and Linux.", Left + 2, 652, 20, Palette.Chalk);
-        Paint.Text("Online play runs over Epic Online Services. Epic sees your internet address and a made-up number for this device.", Left + 2, 690, 18, Palette.Ash);
-        Paint.Text("Your friend does not see your address.", Left + 2, 716, 18, Palette.Ash);
+        Paint.Text("Then you see each other's teams, and the match begins when both are ready. It works between Windows, Mac and Linux.", Left + 2, 652, 20, Palette.Ink);
+        Paint.Text("Online play runs over Epic Online Services. Epic sees your internet address and a made-up number for this device.", Left + 2, 690, 18, Palette.Quiet);
+        Paint.Text("Your friend does not see your address.", Left + 2, 716, 18, Palette.Quiet);
     }
 
     private void Part(float x, string name, string help)
     {
         Paint.Card(x, Top, Wide, High);
-        Paint.Text(name, x + Inner, Top + 62, 34, Palette.Chalk, 0, Painter.Name);
-        Paint.Text(help, x + Inner, Top + 98, 20, Palette.Ash);
+        Paint.Text(name, x + Inner, Top + 62, 34, Palette.Ink, 0, Painter.Name);
+        Paint.Text(help, x + Inner, Top + 98, 20, Palette.Quiet);
     }
 
     public override void Over()
@@ -117,9 +118,9 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         {
             float x = row.Area.Position.X + i * Step, y = row.Area.Position.Y, h = row.Area.Size.Y;
             bool here = Typing ? i == place : Menu.On(row);
-            Paint.Surface(new(x, y, Letter, h), Painter.Corner, here ? Palette.Lifted : new(Palette.Rail, .45f), 0, Palette.Grass, Typing && here ? 3 : 0);
-            Paint.Text(code[i].ToString(), x, y + 74, 60, Palette.Chalk, Letter, Painter.Figures);
-            if (code[i] == ' ') Paint.Box(x + 26, y + 74, Letter - 52, 4, here ? Palette.Chalk : Palette.Ash);
+            Paint.Surface(new(x, y, Letter, h), Painter.Corner, here ? Palette.Lifted : new(Palette.Rail, .45f), 0, Palette.Ink, Typing && here ? 3 : 0);
+            Paint.Text(code[i].ToString(), x, y + 74, 60, Palette.Ink, Letter, Painter.Figures);
+            if (code[i] == ' ') Paint.Box(x + 26, y + 74, Letter - 52, 4, here ? Palette.Ink : Palette.Quiet);
         }
     }
 }

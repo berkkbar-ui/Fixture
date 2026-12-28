@@ -36,9 +36,9 @@ internal static class Facts
         if (open < .9f) return;
         var (left, right) = Figures(match, row);
         for (int t = 0; t < 2; t++) paint.Box(t == 0 ? x + 9 : x + w - 15, y + 9, 6, h - 18, fixture.Club(t).Shirt, 3);
-        paint.Text(Painter.Number(left) + Unit(row), x + 24, y + 25, 19, Palette.Chalk, 0, Painter.Figures);
-        paint.Text(Painter.Number(right) + Unit(row), x + w - 24, y + 25, 19, Palette.Chalk, -1, Painter.Figures);
-        paint.Text(Names[row], x, y + 24, 16, Palette.Ash, w);
+        paint.Text(Painter.Number(left) + Unit(row), x + 24, y + 25, 19, Palette.Ink, 0, Painter.Figures);
+        paint.Text(Painter.Number(right) + Unit(row), x + w - 24, y + 25, 19, Palette.Ink, -1, Painter.Figures);
+        paint.Text(Names[row], x, y + 24, 16, Palette.Quiet, w);
     }
 
     public static void Draw(Painter paint, Fixture fixture, Match match, float x, float y, float w, string title)
@@ -51,21 +51,21 @@ internal static class Facts
         {
             var club = fixture.Club(t);
             paint.Crest(club, t == 0 ? x + 72 : x + w - 72, y + head / 2 + 6, .84f);
-            paint.Text(Painter.Capitals(club.Name), t == 0 ? x + 134 : x + w - 134, y + head / 2 + 18, 34, Palette.Chalk, t == 0 ? 0 : -1, Painter.Title);
+            paint.Text(club.Name, t == 0 ? x + 134 : x + w - 134, y + head / 2 + 18, 34, Palette.Ink, t == 0 ? 0 : -1, Painter.Title);
         }
-        paint.Label(title, middle - score / 2, y + 38, 15, Palette.Ash, score);
-        paint.Text(Painter.Number(a.Goals), middle - score / 2, y + 104, 62, Palette.Chalk, score / 2 - 12, Painter.Figures);
-        paint.Box(middle - 9, y + 79, 18, 5, Palette.Ash, 2);
-        paint.Text(Painter.Number(b.Goals), middle + 12, y + 104, 62, Palette.Chalk, score / 2 - 12, Painter.Figures);
-        if (a.Kicks + b.Kicks > 0) paint.Text($"{a.Penalties} - {b.Penalties} on penalties", middle - score / 2, y + 136, 17, Palette.Ash, score);
+        paint.Label(title, middle - score / 2, y + 40, 18, Palette.Quiet, score);
+        paint.Text(Painter.Number(a.Goals), middle - score / 2, y + 104, 62, Palette.Ink, score / 2 - 12, Painter.Figures);
+        paint.Box(middle - 9, y + 79, 18, 5, Palette.Quiet, 2);
+        paint.Text(Painter.Number(b.Goals), middle + 12, y + 104, 62, Palette.Ink, score / 2 - 12, Painter.Figures);
+        if (a.Kicks + b.Kicks > 0) paint.Text($"{a.Penalties} - {b.Penalties} on penalties", middle - score / 2, y + 136, 17, Palette.Quiet, score);
         // Two bars in the colours of the clubs, which share a line as the two share the figure.
         for (int i = 0; i < Names.Length; i++)
         {
             var (left, right) = Figures(match, i);
             float top = y + head + low + i * high, wide = w - 64, one = left + right == 0 ? .5f : (float)left / (left + right);
-            paint.Text(Painter.Number(left) + Unit(i), x + 32, top + 27, 23, Palette.Chalk, 0, Painter.Figures);
-            paint.Text(Painter.Number(right) + Unit(i), x + w - 32, top + 27, 23, Palette.Chalk, -1, Painter.Figures);
-            paint.Label(Names[i], x, top + 24, 14, Palette.Ash, w);
+            paint.Text(Painter.Number(left) + Unit(i), x + 32, top + 27, 23, Palette.Ink, 0, Painter.Figures);
+            paint.Text(Painter.Number(right) + Unit(i), x + w - 32, top + 27, 23, Palette.Ink, -1, Painter.Figures);
+            paint.Label(Names[i], x, top + 25, 17, Palette.Quiet, w);
             if (left + right == 0) { paint.Box(x + 32, top + 36, wide, 6, Palette.Rail, 3); continue; }
             paint.Box(x + 32, top + 36, Mathf.Max(0, wide * one - 2), 6, fixture.Club(0).Shirt, 3);
             paint.Box(x + 34 + wide * one, top + 36, Mathf.Max(0, wide * (1 - one) - 2), 6, fixture.Club(1).Shirt, 3);

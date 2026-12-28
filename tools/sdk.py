@@ -27,7 +27,7 @@ class Away(urllib.request.HTTPRedirectHandler):
 
 
 def get(url, accept):
-    request = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "kick-off", "Authorization": f"Bearer {os.environ.get('EOS_SDK_TOKEN', '').strip()}"})
+    request = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "fixture", "Authorization": f"Bearer {os.environ.get('EOS_SDK_TOKEN', '').strip()}"})
     try:
         return urllib.request.build_opener(Away).open(request).read()
     except urllib.error.HTTPError as error:

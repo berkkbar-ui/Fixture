@@ -34,7 +34,7 @@ def ask(client, secret):
     """What Epic answers to this pair: nothing when it is accepted, or the name of the error."""
     pair = base64.b64encode(f"{client}:{secret}".encode()).decode()
     body = urllib.parse.urlencode({"grant_type": "client_credentials", "deployment_id": keys["EOS_DEPLOYMENT_ID"]}).encode()
-    request = urllib.request.Request("https://api.epicgames.dev/auth/v1/oauth/token", body, {"Authorization": f"Basic {pair}", "User-Agent": "kick-off"})
+    request = urllib.request.Request("https://api.epicgames.dev/auth/v1/oauth/token", body, {"Authorization": f"Basic {pair}", "User-Agent": "fixture"})
     try:
         urllib.request.urlopen(request, timeout=30).read()
         return ""

@@ -1,4 +1,4 @@
-# Football Kick Off
+# Fixture
 
 A free football game for one or two people, on one machine or over the internet, for Windows, macOS and Linux.
 
@@ -6,11 +6,11 @@ A free football game for one or two people, on one machine or over the internet,
 
 The game has no paid signature, so Windows and macOS warn before the first start. It needs a graphics card with Vulkan, Direct3D 12 or Metal, which nearly every computer since 2016 has, and about 500 MB of disk space.
 
-**Windows 10 or 11.** Extract the whole ZIP and start FootballKickOff.exe in the folder. If a blue window says "Windows protected your PC", choose "More info" and then "Run anyway".
+**Windows 10 or 11.** Extract the whole ZIP and start Fixture.exe in the folder. If a blue window says "Windows protected your PC", choose "More info" and then "Run anyway".
 
-**macOS 12 or later, on Apple Silicon or Intel.** Open the ZIP and move Football Kick Off to your Applications. Open it once. macOS says that it could not check the app: choose "Done". Then open System Settings, Privacy & Security, scroll down to the line about Football Kick Off, choose "Open Anyway" and confirm. Up to macOS 14 it is shorter: hold Control, click the app, choose "Open" twice.
+**macOS 12 or later, on Apple Silicon or Intel.** Open the ZIP and move Fixture to your Applications. Open it once. macOS says that it could not check the app: choose "Done". Then open System Settings, Privacy & Security, scroll down to the line about Fixture, choose "Open Anyway" and confirm. Up to macOS 14 it is shorter: hold Control, click the app, choose "Open" twice.
 
-**Linux on x86-64.** Extract the archive with `tar xzf` and start FootballKickOff.x86_64 in the folder. It needs glibc 2.34 or later, as in Ubuntu 22.04, Debian 12 and Fedora 35.
+**Linux on x86-64.** Extract the archive with `tar xzf` and start Fixture.x86_64 in the folder. It needs glibc 2.34 or later, as in Ubuntu 22.04, Debian 12 and Fedora 35.
 
 ## Controls
 
@@ -90,9 +90,9 @@ All clubs, players and brands are invented, and so are the faces.
 The game stores settings in its own folder on your machine and sends nothing anywhere unless you play online. Then Epic Online Services receives your internet address, the kind of system you use and the number it made up for your device, brings the two players together and carries the packets between them. There is no account, no name, no advertising and no statistics about you. Epic's own terms are at https://www.epicgames.com/site/en-US/privacypolicy.
 
 The settings, and the log to send along when something goes wrong, are in
-- Windows: %APPDATA%\Godot\app_userdata\Football Kick Off
-- macOS: ~/Library/Application Support/Godot/app_userdata/Football Kick Off
-- Linux: ~/.local/share/godot/app_userdata/Football Kick Off
+- Windows: %APPDATA%\Godot\app_userdata\Fixture
+- macOS: ~/Library/Application Support/Godot/app_userdata/Fixture
+- Linux: ~/.local/share/godot/app_userdata/Fixture
 
 CREDITS.txt names everybody whose work is in the game and under which licence.
 

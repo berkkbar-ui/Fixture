@@ -90,8 +90,9 @@ internal sealed class Settings
     public void Load()
     {
         file.Clear();
-        // At the first start there is none.
+        // At the first start there is none, unless the game was here before it was called Fixture: then they lie in the folder of its old name.
         var read = file.Load(Path);
+        if (read == Error.FileNotFound && !Tested) read = file.Load(OS.GetUserDataDir().GetBaseDir().PathJoin("Football Kick Off").PathJoin(Path.GetFile()));
         if (read is not (Error.Ok or Error.FileNotFound)) GD.PushWarning($"The settings in {Path} could not be read and begin anew: {read}");
         foreach (var setting in all) setting.Read(file);
         for (int side = 0; side < 2; side++)

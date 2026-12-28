@@ -54,6 +54,6 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
     public override void Behind()
     {
         for (int g = 0; g < Menu.Settings.Groups.Length; g++) Heading(Menu.Settings.Groups[g].Name, Column(g), Line(g));
-        if (Menu.Row is { Help: not "" } row) Paint.Text(row.Help, Left + 2, Bottom - 16, 19, Palette.Ash);
+        if (Menu.Row is { Help: not "" } row) Paint.Text(row.Help, Left + 2, Bottom - 16, 19, Palette.Quiet);
     }
 }

@@ -79,7 +79,7 @@ public sealed class EpicPlayer : ILobbyService
         (this.name, this.log) = (name, log);
         if (!running)
         {
-            var start = new InitializeOptions { ProductName = "Football Kick Off", ProductVersion = "1" };
+            var start = new InitializeOptions { ProductName = "Fixture", ProductVersion = "1" };
             Must(PlatformInterface.Initialize(ref start), "start");
             running = true;
             LoggingInterface.SetLogLevel(LogCategory.AllCategories, LogLevel.Warning);

@@ -26,9 +26,9 @@ TAG = "v" + VERSION
 NOTES = ROOT / "releases" / f"{TAG}.md"
 # What a package must hold, and Epic's library, without which there is no online play.
 NEEDED = {
-    f"FootballKickOff-{VERSION}-windows.zip": ("FootballKickOff.exe", "FootballKickOff.pck", "EOSSDK-Win64-Shipping.dll"),
-    f"FootballKickOff-{VERSION}-macos.zip": ("Info.plist", "Football Kick Off.pck", "libEOSSDK-Mac-Shipping.dylib"),
-    f"FootballKickOff-{VERSION}-linux.tar.gz": ("FootballKickOff.x86_64", "FootballKickOff.pck", "libEOSSDK-Linux-Shipping.so"),
+    f"Fixture-{VERSION}-windows.zip": ("Fixture.exe", "Fixture.pck", "EOSSDK-Win64-Shipping.dll"),
+    f"Fixture-{VERSION}-macos.zip": ("Info.plist", "Fixture.pck", "libEOSSDK-Mac-Shipping.dylib"),
+    f"Fixture-{VERSION}-linux.tar.gz": ("Fixture.x86_64", "Fixture.pck", "libEOSSDK-Linux-Shipping.so"),
 }
 PAPERS = ("README.txt", "CREDITS.txt", "Godot.txt", "dotNET.txt")
 # These may change after the tested build, because no player ever gets them.
@@ -119,7 +119,7 @@ def publish(repo, sums):
     listing.write_text("".join(f"{sha}  {name}\n" for name, sha in sums.items()))
     # gh makes a draft, uploads everything and only then publishes it.
     beta = VERSION.startswith("0.")
-    run("gh", "release", "create", TAG, "-R", repo, "--title", f"Football Kick Off {VERSION}" + (" beta" if beta else ""), "--notes-file", str(NOTES),
+    run("gh", "release", "create", TAG, "-R", repo, "--title", f"Fixture {VERSION}" + (" beta" if beta else ""), "--notes-file", str(NOTES),
         *(["--prerelease"] if beta else []), *(str(PACKAGES / name) for name in sums), str(listing))
     release = json.loads(run("gh", "api", f"repos/{repo}/releases/tags/{TAG}"))
     print(release["html_url"])

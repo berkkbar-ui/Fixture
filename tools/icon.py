@@ -1,139 +1,102 @@
-"""Draws the mark of the game and everything made of it. Needs numpy and pillow, and the typefaces of tools/fonts.py.
+"""Draws the mark and the name of the game and everything made of them. Needs pillow, and the typefaces of tools/fonts.py.
 
     python tools/icon.py
 
 Writes godot/icon.png            the icon of the program, 512 pixels
        godot/splash.png          what stands on the screen while the game starts
-       godot/textures/mark.png   the mark alone, for the menus and the graphics of a match
-       godot/textures/logo.png   mark and name without a ground, for the first page
-       docs/logo.png             mark and name, for README.md
+       godot/textures/mark.png   the mark alone, white on nothing: the game gives it its colour
+       godot/textures/logo.png   mark and name, likewise
+       docs/logo.png             mark and name, black on white, for README.md
 
-The mark is a K at full speed: an upright, and a blade folded out of one strip that shoots off it. The slant is that of the type beside it.
+The mark is the spot where every fixture begins: the centre circle, cut by the halfway line. It has one colour and nothing around it.
 """
 from pathlib import Path
 
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 # Each pixel is the mean of FINE by FINE.
-FINE = 4
-SLANT = np.tan(np.radians(10))
+FINE = 8
+PAPER, INK = "#ffffff", "#1d1d1f"
+# Mown grass in the light and in the shade, the ground of the icon from top to bottom.
+GRASS = (0x4c, 0xc2, 0x5f), (0x1e, 0x93, 0x43)
+# How wide the halfway line is in shares of the circle, and the space between mark and name in shares of the height of a capital.
+LINE, NEXT = .105, .36
+# The mark beside the name is a little taller than its capitals, as a round shape has to be to look equally tall.
+ROUND = 1.12
+# Letters stand closer the larger they are, in shares of the size.
+TRACK = -.022
+FACE = ROOT / "godot" / "fonts" / "Title.ttf"
 
 
-def rgb(text):
-    return np.array([int(text[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+def mark(size):
+    """Coverage of the mark, size pixels across."""
+    big = Image.new("L", (size * FINE,) * 2, 0)
+    pen = ImageDraw.Draw(big)
+    pen.ellipse([0, 0, size * FINE - 1, size * FINE - 1], fill=255)
+    half = LINE * size * FINE / 2
+    pen.rectangle([size * FINE / 2 - half, 0, size * FINE / 2 + half - 1, size * FINE], fill=0)
+    return big.resize((size, size), Image.BOX)
 
 
-# COAL and CHALK are those of Palette.cs. Its GRASS lies in the middle of the blade.
-COAL, CHALK = rgb("0b0d11"), rgb("f3f4f6")
-
-# The mark in a box from 0 to 1 before it is slanted. Each part: its corners, and from where to where which colours run across it.
-WIDE, UPRIGHT, SPLIT, STRIP = 1.06, .27, .062, .30
-X0 = UPRIGHT + SPLIT
-PARTS = [
-    ([(0, 0), (UPRIGHT, 0), (UPRIGHT, 1), (0, 1)], (0, 0), (0, 1), ("ffffff", "c4ccd8")),
-    ([(X0, .5), (WIDE - STRIP - .04, 0), (WIDE - .04, 0), (X0 + STRIP, .5)], (X0, .5), (WIDE, 0), ("2fae55", "4cc45c", "a6ee62")),
-    ([(X0, .5), (X0 + STRIP, .5), (WIDE, 1), (WIDE - STRIP, 1)], (X0, .5), (WIDE, 1), ("0c5a30", "1b8745", "37b358")),
-]
-
-
-def surface(w, h, colour=None):
-    out = np.zeros((h * FINE, w * FINE, 4))
-    if colour is not None:
-        out[:] = [*colour, 1]
-    return out
-
-
-def grid(paint):
-    y, x = np.mgrid[0:paint.shape[0], 0:paint.shape[1]]
-    return (x + .5) / FINE, (y + .5) / FINE
-
-
-def mark(paint, left, top, high):
-    """The mark, as high as that. Returns where its lower right corner is."""
-    at = lambda p: np.array([left + (p[0] + (1 - p[1]) * SLANT) * high, top + p[1] * high])
-    x, y = grid(paint)
-    for corners, start, end, colours in PARTS:
-        shape = Image.new("1", (paint.shape[1], paint.shape[0]))
-        ImageDraw.Draw(shape).polygon([tuple(at(p) * FINE) for p in corners], fill=1)
-        inside = np.array(shape)
-        a, way = at(start), at(end) - at(start)
-        share = np.clip(((x - a[0]) * way[0] + (y - a[1]) * way[1]) / (way @ way), 0, 1)[inside]
-        stops = np.array([rgb(c) for c in colours])
-        paint[inside, :3] = np.stack([np.interp(share, np.linspace(0, 1, len(stops)), stops[:, i]) for i in range(3)], -1)
-        paint[inside, 3] = 1
-    return left + WIDE * high
-
-
-def picture(paint):
-    """Averaged in light as it adds up, so that edges come out even."""
-    h, w = paint.shape[0] // FINE, paint.shape[1] // FINE
-    small = paint.reshape(h, FINE, w, FINE, 4)
-    alpha = small[..., 3:].mean((1, 3))
-    colour = (small[..., :3] ** 2.2 * small[..., 3:]).mean((1, 3)) / np.maximum(alpha, 1e-6)
-    # Clear pixels are light, or a smaller copy of the picture would get dark edges.
-    colour = np.where(alpha > 0, colour ** (1 / 2.2), CHALK)
-    # A little noise, less than one step of brightness, keeps soft shades free of bands.
-    noise = np.random.default_rng(1).random((h, w, 1)) if np.unique(colour[0].round(4)).size > 3 else .5
-    return Image.fromarray(np.concatenate([np.clip(colour * 255 + noise, 0, 255), alpha * 255 + .5], -1).astype(np.uint8))
-
-
-def light(paint, cx, cy, reach, strength=1.):
-    """Coal that is lit from the upper left."""
-    x, y = grid(paint)
-    far = np.clip(np.hypot(x - cx, y - cy) / reach, 0, 1)[..., None]
-    return COAL + (rgb("2a3340") - COAL) * strength * (1 - far) ** 2
-
-
-def type_(image, text, x, baseline, capitals, colour, space=0., draw=True):
-    """Type whose capitals are so many pixels high, with some space between its letters in shares of its size. Returns where it ends."""
-    size = capitals / .686
-    face, pen = ImageFont.truetype(ROOT / "godot" / "fonts" / "Title.ttf", size), ImageDraw.Draw(image)
+def word(capital):
+    """Coverage of the name with capitals so many pixels high. Its upper edge is that of the capital."""
+    size = capital * FINE * 1000 / -ImageFont.truetype(FACE, 1000).getbbox("F", anchor="ls")[1]
+    face, x = ImageFont.truetype(FACE, size), 0
+    big = Image.new("L", (round(size * 5), round(capital * FINE * 1.3)), 0)
+    text, pen = "Fixture", ImageDraw.Draw(big)
+    left = -face.getbbox("F", anchor="ls")[0]
+    # The dot of the i reaches above the capital.
+    down = round(capital * FINE * .12)
     for i, letter in enumerate(text):
-        if draw:
-            pen.text((x, baseline), letter, font=face, fill=tuple(int(c * 255 + .5) for c in colour), anchor="ls")
-        x += face.getlength(text[i:i + 2]) - face.getlength(text[i + 1:i + 2]) + space * size
-    return x - space * size
+        pen.text((left + x, down + capital * FINE), letter, font=face, fill=255, anchor="ls")
+        x += face.getlength(text[i:i + 2]) - face.getlength(text[i + 1:i + 2]) + TRACK * size
+    big = big.crop((0, 0, -(-big.getbbox()[2] // FINE) * FINE, big.height // FINE * FINE))
+    return big.resize((big.width // FINE, big.height // FINE), Image.BOX), down / FINE
 
 
-def lockup(w, h, high, ground=None):
-    """Mark and name side by side in the middle. ground: coal, lit coal, or nothing.
-    Without a width it is as wide as it has to be."""
-    big, small, gap = high * .60, high * .225, high * .30
-    probe = Image.new("RGB", (8, 8))
-    wide = type_(probe, "KICK OFF", 0, 0, big, CHALK, -.012, draw=False)
-    span = type_(probe, "FOOTBALL", 0, 0, small, CHALK, draw=False)
-    all_ = WIDE * high + gap + wide + SLANT * high * .4
-    w = w or round(all_ + 8)
-    left, top = (w - all_) / 2, (h - high) / 2
-    paint = surface(w, h, COAL if ground else None)
-    if ground == "lit":
-        paint[..., :3] = light(paint, w * .28, -h * .1, w * .8, .8)
-    x = mark(paint, left, top, high) + gap
-    out = picture(paint)
-    if ground:
-        out = out.convert("RGB")
-    type_(out, "KICK OFF", x, top + high, big, CHALK, -.012)
-    # FOOTBALL runs the whole width of the line below it.
-    line = top + small
-    space = (wide - span - .06 * high) / 7 / (small / .686)
-    type_(out, "FOOTBALL", x + (high - small) * SLANT, line, small, rgb("a2a8b3"), space)
+def lockup(capital, edge=0):
+    """Coverage of mark and name side by side."""
+    size = round(capital * ROUND)
+    letters, down = word(capital)
+    out = Image.new("L", (size + round(capital * NEXT) + letters.width + 2 * edge, size + 2 * edge), 0)
+    out.paste(mark(size), (edge, edge))
+    out.paste(letters, (edge + size + round(capital * NEXT), edge + round((size - capital) / 2 - down)))
     return out
+
+
+def clear(cover):
+    out = Image.new("RGBA", cover.size, "white")
+    out.putalpha(cover)
+    return out
+
+
+def on(cover, w, h, ground, colour):
+    out = Image.new("RGB", (w, h), ground)
+    out.paste(colour, ((w - cover.width) // 2, (h - cover.height) // 2), cover)
+    return out
+
+
+def icon(size=512, edge=20):
+    """A tile whose edge bends into its corners without a break: a superellipse of the fifth degree."""
+    big, n = Image.new("L", (size * 4,) * 2, 0), 5
+    half = size * 2 - edge * 4
+    across = [half * (1 - abs(y / half) ** n) ** (1 / n) if abs(y) < half else 0 for y in (k + .5 - size * 2 for k in range(size * 4))]
+    pen = ImageDraw.Draw(big)
+    for y, x in enumerate(across):
+        if x > 0:
+            pen.line([size * 2 - x, y, size * 2 + x - 1, y], fill=255)
+    shade = Image.linear_gradient("L").resize((size, size), Image.BICUBIC)
+    ground = Image.merge("RGB", [shade.point([round(a + (b - a) * i / 255) for i in range(256)]) for a, b in zip(*GRASS)])
+    disc = mark(248)
+    ground.paste("white", ((size - 248) // 2,) * 2, disc)
+    ground.putalpha(big.resize((size, size), Image.BOX))
+    return ground
 
 
 if __name__ == "__main__":
-    icon = surface(512, 512)
-    x, y = grid(icon)
-    # A tile with round corners, 10 pixels from the edge, and the mark in its middle.
-    corner, high = 112, 300
-    tile = np.hypot(np.maximum(np.abs(x - 256) - 246 + corner, 0), np.maximum(np.abs(y - 256) - 246 + corner, 0)) < corner
-    icon[tile] = np.concatenate([light(icon, 120, 40, 560), np.ones((*tile.shape, 1))], -1)[tile]
-    mark(icon, 256 - (WIDE + SLANT * .8) * high / 2, 256 - high / 2, high)
-    picture(icon).save(ROOT / "godot" / "icon.png")
-    alone = surface(320, 256)
-    mark(alone, 4, 4, 248)
-    picture(alone).save(ROOT / "godot" / "textures" / "mark.png")
-    lockup(0, 208, 200).save(ROOT / "godot" / "textures" / "logo.png")
-    lockup(1200, 300, 150, "flat").save(ROOT / "godot" / "splash.png")
-    lockup(1280, 360, 160, "lit").save(ROOT / "docs" / "logo.png")
+    icon().save(ROOT / "godot" / "icon.png")
+    clear(mark(256)).save(ROOT / "godot" / "textures" / "mark.png")
+    clear(lockup(128)).save(ROOT / "godot" / "textures" / "logo.png")
+    on(lockup(76), 1200, 300, PAPER, INK).save(ROOT / "godot" / "splash.png")
+    on(lockup(104), 1280, 360, PAPER, INK).save(ROOT / "docs" / "logo.png")
