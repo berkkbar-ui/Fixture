@@ -51,7 +51,7 @@ public class Determinism
             }
         }
         Assert.DoesNotContain(Enum.GetValues<Phase>(), phase => (seen >> (int)phase & 1) == 0);
-        h.Check(0x9b883670b8616b82, "matches of people");
+        h.Check(0x2a2fa502ffbdb9f8, "matches of people");
     }
 
     [Fact]

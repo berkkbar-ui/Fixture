@@ -62,8 +62,7 @@ internal sealed partial class Athlete
             // The foot that he plants for a sharp turn comes down nearer to its place and stays there until it has pushed him off, however far his body goes over it.
             bool plants = i == p.CutFoot && p.Cut < CutTime && !jump;
             var spot = plants ? ((p.CutAt - ground) with { Y = 0 }).LimitLength(.3f) : Vector3.Zero;
-            // The cut foot plants even if it was not already locked: a sharper turn otherwise drags it over the grass.
-            loaded |= plants;
+            loaded |= plants && locked[i];
             if (jump || footless > 0 || reaching[i] > 0) loaded = false;
             if (!loaded || drift[i].Length() < .05f) stepping[i] = false;
             if (loaded && !locked[i] && !stepping[i]) foothold[i] = ground + drift[i];

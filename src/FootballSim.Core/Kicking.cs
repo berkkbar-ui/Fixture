@@ -178,7 +178,10 @@ namespace FootballSim
             int k = Math.Max(0, p.KickStrike - Tick);
             bool own = Carrier == p.Id;
             if (p.KickHuman && Restyle(p, order, k, own)) return;
+            int strikeWas = p.KickStrike;
             if (p.KickHuman) Charge(p, order);
+            // The hold lengthens the backswing, so the ball is set again for the new strike.
+            if (own && p.KickStrike != strikeWas && !p.Holding && !setPiece) SetUp(p);
             if (!own && Carrier >= 0)
             {
                 // Someone else took the ball: abandon the strike.
