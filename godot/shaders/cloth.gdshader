@@ -77,6 +77,27 @@ float knit(vec2 at, float close) {
 	return rings * slack * .0042 * (1. - .75 * guard) + guard * .0022 + band * .0020 + smoothstep(.15, .85, rib) * mix(.0005, .0010, band) * close;
 }
 
+// How far a loose shirt stands off where it wrinkles, in metres. It hangs in long folds from the chest, gathers over the waistband, pulls from under the arms towards the
+// middle, and all of that shifts as he moves. x: from the spine to the reader's right, z: height, wide: how far it reaches there.
+float drape(vec2 p, float wide, float turn) {
+	float out_ = clamp(abs(p.x) / wide, 0., 1.), low = smoothstep(1.36, 1.02, p.y), gathered = smoothstep(1.02, .90, p.y);
+	vec2 bent = p + .035 * vec2(noise(p * 7. + turn), noise(p * 6. + turn + 9.));
+	// Long folds, nearly upright, that lean inwards on the way down.
+	float hang = 1. - abs(noise(vec2(bent.x * 21. + sign(p.x) * bent.y * 7. + turn, bent.y * 3.2 - turn)) * 2. - 1.);
+	// From the armpit across the ribs.
+	float pull = 1. - abs(noise(vec2(bent.y * 24. + abs(bent.x) * 19. + turn, abs(bent.x) * 5. + turn * 1.7)) * 2. - 1.);
+	// Rolls that lie across, over the shorts.
+	float roll = 1. - abs(noise(vec2(bent.x * 6. - turn, bent.y * 34. + sin(bent.x * 17. + turn) * .8)) * 2. - 1.);
+	return hang * hang * low * .0062 + pull * pull * smoothstep(.45, .95, out_) * smoothstep(1.08, 1.22, p.y) * smoothstep(1.44, 1.34, p.y) * .0058 + roll * roll * gathered * .0046;
+}
+
+// The same for a sleeve: rings around the arm that gather at the bend, and the wide hem that stands off. around: about the arm, along: from the shoulder, in metres.
+float cuff(vec2 p, float turn) {
+	vec2 bent = p + .02 * vec2(noise(p * 11. + turn), noise(p * 9. - turn));
+	float ring = 1. - abs(noise(vec2(bent.x * 9. + bent.y * 12. + turn, bent.y * 26. + bent.x * 14.)) * 2. - 1.);
+	return ring * ring * .0052 * smoothstep(.02, .10, p.y);
+}
+
 float value(vec3 c) { return dot(c, vec3(.3, .6, .1)); }
 
 // Plain print takes the shirt's colour where it would vanish on the pattern.
@@ -149,6 +170,24 @@ void fragment() {
 		float drop = smoothstep(.95, .62, z), at = (abs(x) - .10) * mix(46., 30., drop) + (x < 0. ? 17. : 0.) + (back ? 41. : 0.) + seed * 9.;
 		slope.x = (noise(vec2(at + .12, z * 5.)) - noise(vec2(at - .12, z * 5.))) * 1.5 * mix(.25, 1., drop) * sign(x);
 	}
+	float crease = 0.;
+	if (part == 0 && v < COLLAR - .003) {
+		// Far away the folds are smaller than a point of the picture: their shade stays, their shape goes.
+		float turn = seed * 31. + dot(sway, vec3(3.1, 1.7, 2.3)) * 4.;
+		vec2 step_ = vec2(.004, 0.);
+		if (v < SHOULDER + .001) {
+			vec2 at = vec2(UV2.x * SPAN, (SHOULDER - v) * SPAN);
+			float here = cuff(at, turn);
+			slope = (vec2(cuff(at + step_.xy, turn), cuff(at - step_.yx, turn)) - here) / step_.x;
+			crease = 1. - here / .0052;
+		} else {
+			vec2 at = vec2(x, z);
+			float wide = side(z), here = drape(at, wide, turn);
+			slope = (vec2(drape(at + step_.xy, wide, turn), drape(at + step_.yx, wide, turn)) - here) / step_.x;
+			crease = 1. - here / .0062;
+		}
+		slope *= suited ? 1.3 : 2.1;
+	}
 	if (part == 2 && suited) {
 		// Trousers crease where they meet the shoes.
 		vec2 at = vec2(UV2.x * 5. + seed, v * 13.), step_ = vec2(.02, 0.);
@@ -162,6 +201,7 @@ void fragment() {
 		gather = clamp(1. - here / .0035, 0., 1.) * .8;
 	}
 	float shade = part == 2 ? 1. : mix(1., max(f.b * f.b, .42), .85);
+	shade *= 1. - .28 * crease * crease;
 	shade *= 1. - (part == 2 ? .34 : .16 * (1. - clamp(fwidth(UV2.x * 110.), 0., 1.))) * gather;
 	// The weave: small dimples in rows, open mesh down the flanks. It melts into the colour with distance.
 	vec2 k = UV2 * SPAN / .0024;
@@ -180,8 +220,8 @@ void fragment() {
 	float wet = part == 0 && v > SHOULDER ? dirt * smoothstep(.17, .02, abs(x) + .12 * (g.g - .5)) * smoothstep(1.12, 1.30, z) : 0.;
 	ALBEDO = c * (1. - .20 * wet);
 	// Shorts are of a smoother cloth than shirts, socks of cotton.
-	ROUGHNESS = mix(mix(part == 1 ? .62 : part == 2 ? .92 : .70, .55, ink), .55, wet);
-	SPECULAR = part == 2 ? .12 : .34;
+	ROUGHNESS = mix(mix(part == 1 ? .66 : part == 2 ? .92 : .78, .58, ink), .55, wet);
+	SPECULAR = part == 2 ? .12 : .24;
 	NORMAL_MAP = part == 2 ? normalize(vec3(-slope, 1.)) * .5 + .5 : vec3(f.rg - slope * .5, 1.);
 	NORMAL_MAP_DEPTH = part == 2 ? 1. : 1.25;
 	AO = part == 2 ? 1. : f.b;
@@ -194,6 +234,6 @@ void fragment() {
 	ALBEDO *= 1. - .6 * hidden;
 	SPECULAR *= 1. - hidden;
 	BACKLIGHT *= 1. - hidden;
-	RIM = .20 * (1. - hidden);
+	RIM = .10 * (1. - hidden);
 	RIM_TINT = .85;
 }

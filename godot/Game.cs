@@ -459,6 +459,7 @@ public partial class Game : Node3D
         else if (stage == Stage.Intro) Intro(dt);
         else Live(dt, ahead);
         cast.Fit(camera);
+        stadium.Look(camera);
     }
 
     private void Live(float dt, float ahead)
@@ -469,7 +470,7 @@ public partial class Game : Node3D
         // Behind the taker of a free kick or penalty the marker would hang in the middle of the picture.
         bool marked = live && director.Now != Director.View.Taker;
         for (int i = 0; i < 22; i++) marks[i] = marked ? Mark(i) : 0;
-        int receiver = live && match.State == Phase.Play && playing.Ours(match.Last / 11) && match.Carrier == match.Selected[match.Last / 11] ? Target(match.Last / 11) : -1;
+        int receiver = live && match.State == Phase.Play ? Seen() : -1;
         // Bodies move in steps of a sixtieth of a second or less, however few pictures are drawn, so that a boot meets the ball at any rate.
         double gone = director.Moment - drawn;
         int steps = gone is > 0 and < 12 ? (int)Math.Ceiling(gone / 2.2) : 1;
@@ -482,7 +483,7 @@ public partial class Game : Node3D
         }
         drawn = director.Moment;
         cast.Mark((match.Crossing || match.Long) && director.Now == Director.View.Box && playing.Ours(match.Last / 11) ? match.Routine.Mark : null);
-        Aim(live);
+        Aim(live, dt);
         cast.Line.Show(dt, camera, cast.Ball);
         director.Film(dt, cast, a.Ball, a.Impact);
         cast.Soil(Mathf.Min(match.Minute / 90, 1));
@@ -494,6 +495,7 @@ public partial class Game : Node3D
         stadium.Update(dt, Tension(0), Tension(1), a.Impact, a.Ripple);
         // Behind a scene from earlier they are as they are now.
         stadium.Surge(dt, cast.People[match.Last].Position, match.State == Phase.Goal && !match.OwnGoal && !director.Replaying && director.Age > 200);
+        for (int t = 0; t < 2; t++) hud.Place(t, cast.People[match.Selected[t]].Position);
         hud.Update(ahead);
     }
 
@@ -513,18 +515,21 @@ public partial class Game : Node3D
 
     // The way of a dead ball and the marker on the goal line, for the person who takes it. With two people at one screen the keeper would see where a penalty
     // is going, so then neither does.
-    private void Aim(bool live)
+    private void Aim(bool live, float dt)
     {
         int team = match.Last / 11;
+        if (live && match.State == Phase.Play) cast.Sight.Play(match.Direction(holder) * MathGame.End, camera.Position);
         bool shown = live && playing.Ours(team) && (match.Lining && director.Now == Director.View.Taker && (match.Shooting || !playing.TwoPlayers) || (match.Crossing || match.Long) && director.Now == Director.View.Box);
         if (!shown)
         {
-            cast.Sight.Hide();
+            if (match.State != Phase.Play || !live) cast.Sight.Hide();
+            else cast.Sight.Settle(dt);
             return;
         }
         var order = match.Routine.Running ? match.Routine.Order : pads[team].Shot;
         // Before he has begun to put anything into it: a kick of ordinary strength.
-        cast.Sight.Show(match, order.Action == Act.None ? match.Lining ? .6f : .3f : order.Power, order.Style);
+        cast.Sight.Show(match, order.Action == Act.None ? match.Lining ? .6f : .3f : order.Power, order.Style, camera.Position);
+        cast.Sight.Settle(dt);
     }
 
     private void Intro(float dt)
@@ -553,6 +558,27 @@ public partial class Game : Node3D
         bool defending = match.Carrier >= 0 && match.Carrier / 11 != team;
         return defending && match.NextSwitch(team) == id ? 2 : 0;
     }
+
+    // Whom the ball would find if a side played it now, or -1. A kick that is being held is played out first, and then the strip on the grass shows it too.
+    private int Seen()
+    {
+        for (int t = 0; t < 2; t++)
+        {
+            var stick = pads[t].Aim;
+            cast.People[match.Selected[t]].Steered = playing.Ours(t) && stick.Length() > .3f ? Mathf.Atan2(-stick.X, stick.Y) : null;
+            var self = match.Players[match.Selected[t]];
+            if (!playing.Ours(t) || !self.KickHuman || !self.Kicking(match.Tick)) continue;
+            holder = t;
+            cast.Sight.Look(match, t, stick);
+            if (cast.Sight.Held is Match.Kicked kick) return kick.For;
+        }
+        cast.Sight.Rest();
+        int team = match.Last / 11;
+        return playing.Ours(team) && match.Carrier == match.Selected[team] ? Target(team) : -1;
+    }
+
+    // The side whose kick is shown.
+    private int holder;
 
     private int Target(int team)
     {

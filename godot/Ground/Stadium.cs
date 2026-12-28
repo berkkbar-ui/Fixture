@@ -24,6 +24,8 @@ internal sealed class Stadium
     private readonly SubViewport screen;
     private readonly float[] mood = new float[2];
     private float near;
+    private ShaderMaterial? turf;
+    private readonly Blades blades;
 
     public Stadium(Node3D parent)
     {
@@ -39,6 +41,7 @@ internal sealed class Stadium
         (sun, floods, house, sky, environment) = Light();
         foreach (string name in new[] { "Pitch", "Goals", "Stadium" }) Build(name);
         Seat();
+        blades = new Blades(root, turf!);
         root.AddChild(mirror);
     }
 
@@ -58,6 +61,7 @@ internal sealed class Stadium
         set
         {
             detail = value;
+            blades.Detail = value;
             foreach (var many in seats) many.Visible = true;
             foreach (var model in models.Values) model.Visible = true;
             environment.SsaoEnabled = value > 1;
@@ -124,6 +128,9 @@ internal sealed class Stadium
             flood.ShadowBlur = wide ? .9f : 1.8f;
         }
     }
+
+    // Once the camera is in its place.
+    public void Look(Camera3D camera) => blades.Follow(camera);
 
     // Where a scorer celebrates, and how much the people near him surge towards him, from 0 to 1.
     public void Surge(float dt, Vector3 scorer, bool now)
@@ -334,7 +341,7 @@ internal sealed class Stadium
 
     private Material Surface(string name) => name switch
     {
-        "Turf" => Turf(),
+        "Turf" => turf = Turf(),
         "Net" => net,
         "Boards" => boards,
         "Ribbon" => ribbon,

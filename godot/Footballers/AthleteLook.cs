@@ -226,7 +226,7 @@ internal sealed partial class Athlete
             "Socks" => Cloth(2),
             "Boots" => Boots(suit != null),
             "Glove" => Made("glove", ("colour", shirt)),
-            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts)),
+            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.jpg")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts)),
             "Eye" => Made("eye", ("colour", EyeColours[eyes[(face * 5 + twin) % eyes.Length]]), ("seed", self * 1.7f)),
             "Strands" => Made("strands", ("colours", Shaders.Picture($"head{face}_hair.webp")), ("dye", dye), ("grey", grey)),
             "Head" => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan)),

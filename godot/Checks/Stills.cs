@@ -339,5 +339,6 @@ internal sealed class Stills : Checks
         Game.camera.Position = who.Position + at + Vector3.Up * height;
         Game.camera.LookAt(who.Position + Vector3.Up * (view == "face" ? 1.62f : view == "someone" ? near > 3 ? 1.52f : .75f + .7f / near : .95f));
         Game.camera.Fov = fov;
+        Game.stadium.Look(Game.camera);
     }
 }

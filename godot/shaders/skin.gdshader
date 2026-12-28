@@ -6,6 +6,7 @@ uniform sampler2D limbs : hint_default_white, filter_linear_mipmap_anisotropic;
 // The sheet of his head, which keeps the colour of his skin in its lower right corner.
 uniform sampler2D colours : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
 uniform float tan_ = 1.;
+uniform sampler2D grain : hint_default_white, filter_linear_mipmap, repeat_enable;
 // Long sleeves and trousers instead of bare limbs, for the people beside the pitch.
 uniform bool suited = false;
 uniform vec3 suit : source_color = vec3(.1);
@@ -28,9 +29,12 @@ void fragment() {
 	float dark = smoothstep(.30, .06, tone.r);
 	vec3 skin = mix(tone, vec3(.46, .27, .19), .7 * dark * sheet.b) * sheet.r * 2.;
 	skin.r *= mix(1., sheet.g * 2., .5);
+	// Skin is never one colour: blood and sun leave it mottled, and close by there are pores.
+	vec3 broad = texture(grain, UV * 5.).rgb, fine = texture(grain, UV * 47.).rgb;
+	skin *= mix(vec3(1.), vec3(.93, .84, .82) + vec3(.14, .30, .34) * broad.g, .8) * (.94 + .12 * fine.r);
 	bool cloth = clothed(UV);
 	ALBEDO = cloth ? suit : skin;
-	ROUGHNESS = cloth ? .85 : .56 - .12 * dirt;
+	ROUGHNESS = cloth ? .85 : .60 - .16 * dirt - .16 * (fine.g - .5);
 	SPECULAR = cloth ? .2 : .36;
 	SSS_STRENGTH = cloth ? 0. : .18;
 }
