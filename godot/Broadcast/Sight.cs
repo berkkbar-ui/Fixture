@@ -1,90 +1,117 @@
 using Godot;
 using FootballSim;
+using System;
 
-// What the taker of a dead ball sees before he strikes: the way the ball is going to take, as a line of dots, and at a shot an ellipse on the goal line where it is
-// heading, as wide as it may stray.
+// Where the ball would go if the kick were let go of now: its way as a strip of light, a ring where it comes down or meets nobody yet, and at a shot an ellipse on the goal
+// line, as wide as it may stray. The same for a dead ball and for one in play.
 internal sealed class Sight
 {
-    private const int Dots = 28;
-    // How far off the first dots are and how large, in metres, close to the camera and far away from it.
-    private const float Near = .05f, Far = .17f;
+    // How fast it comes and goes, a second.
+    private const float Quick = 9;
     private readonly MeshInstance3D marker;
     private readonly ShaderMaterial paint = Shaders.Material("sight");
-    private readonly MultiMeshInstance3D way;
+    private readonly Ribbon way;
+    private readonly Marker landing;
     private readonly Vector3[] flown = new Vector3[600];
+    private readonly Ball[] path = new Ball[400];
+    private Match? ahead;
+    private int looked = -1, count;
+    private float strength;
+    private bool wanted;
 
     public Sight(Node3D parent)
     {
         marker = new MeshInstance3D { Mesh = new QuadMesh(), MaterialOverride = paint, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        way = new MultiMeshInstance3D
-        {
-            Multimesh = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                UseColors = true,
-                Mesh = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 12, Rings = 6 },
-                InstanceCount = Dots
-            },
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha },
-            Visible = false,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-        };
         parent.AddChild(marker);
-        parent.AddChild(way);
+        way = new Ribbon(parent);
+        landing = new Marker(parent, Colors.White, .7f, .05f, .22f, .9f);
     }
 
-    public bool Shown => marker.Visible;
+    public bool Shown => marker.Visible && wanted;
     // Half the width of the marker in metres.
     public float Wide { get; private set; }
     // Its middle on the goal line, across and up.
     public Vector2 Spot { get; private set; }
+    // What the kick in play that is being held would bring, or null.
+    public Match.Kicked? Held { get; private set; }
 
-    public void Hide() => marker.Visible = way.Visible = false;
+    public void Hide() => marker.Visible = way.Visible = landing.Visible = wanted = false;
 
-    // power and style: of the kick as it is being charged, or as it has been ordered.
-    public void Show(Match match, float power, Style style)
+    // Play the kick that a side holds on a copy of the match, once for every other tick. stick: where it points at present.
+    public void Look(Match match, int team, System.Numerics.Vector2 stick)
+    {
+        if (match.Tick == looked || match.Tick == looked + 1 && Held != null) return;
+        looked = match.Tick;
+        Held = match.Foretell(ahead ??= match.Snapshot(), team, stick, path, out int length);
+        if (Held == null) return;
+        count = Math.Min(length, flown.Length);
+        for (int i = 0; i < count; i++) flown[i] = Place(path[i]);
+    }
+
+    // Nobody holds a kick.
+    public void Rest() => (Held, looked) = (null, -1);
+
+    // A kick in play. end: the goal line it goes for.
+    public void Play(float end, Vector3 camera)
+    {
+        if (Held is not Match.Kicked kick) { wanted = false; return; }
+        wanted = true;
+        way.Visible = true;
+        way.Lay(flown.AsSpan(0, count), kick.Shot ? .92f : 1, camera);
+        landing.Visible = !kick.Shot && kick.For < 0 || kick.Air && !kick.Shot;
+        if (landing.Visible) landing.Place(Place(kick.End));
+        marker.Visible = kick.Shot;
+        if (kick.Shot) Mark(kick.End, end, new(kick.Stray.X, kick.Stray.Y));
+    }
+
+    // A dead ball. power and style: of the kick as it is being charged, or as it has been ordered.
+    public void Show(Match match, float power, Style style, Vector3 camera)
     {
         bool penalty = match.State is Phase.Penalty or Phase.Shootout, shot = penalty || match.Shooting;
         var ball = match.Preview(power, style, out var spread);
         var start = ball.P;
         float end = (penalty ? Mathf.Sign(match.Routine.Mark.X) : match.Direction(match.Last / 11)) * MathGame.End, whole = Mathf.Abs(end - start.X);
         // A shot up to just before the goal line, where it could strike a post and come back. Anything else until it comes down.
-        int count = 0;
+        count = 0;
         while (count < flown.Length && (shot ? Mathf.Abs(ball.P.X - start.X) < whole - .4f : count < 10 || ball.H > MathGame.R + .02f))
         {
             ball.Step();
-            flown[count++] = new(ball.P.X, ball.H, -ball.P.Y);
+            flown[count++] = Place(ball);
         }
-        way.Visible = !penalty && count > Dots;
-        if (way.Visible) Trace(count, match.Shooting ? .72f : .97f);
+        (wanted, strength) = (true, 1);
+        way.Visible = !penalty;
+        way.Strength = 1;
+        if (way.Visible) way.Lay(flown.AsSpan(0, count), match.Shooting ? .8f : 1, camera);
+        landing.Visible = false;
         marker.Visible = shot;
-        if (!shot) return;
-        float rest = Mathf.Abs(ball.Velocity.X) > 1 ? (end - ball.P.X) / ball.Velocity.X : 0;
-        ball.P += ball.Velocity * rest;
-        ball.H = Mathf.Max(MathGame.R, ball.H + ball.Lift * rest);
+        if (shot) Mark(ball.Carried(end), end, new(spread.X, spread.Y));
+    }
+
+    // It comes at once and goes softly.
+    public void Settle(float dt)
+    {
+        strength = Mathf.MoveToward(strength, wanted ? 1 : 0, dt * Quick);
+        way.Strength = strength;
+        landing.Strength = strength;
+        paint.SetShaderParameter("strength", strength);
+        if (strength <= 0) Hide();
+    }
+
+    private static Vector3 Place(Ball ball) => new(ball.P.X, ball.H, -ball.P.Y);
+
+    // The ellipse where a ball crosses the goal line.
+    private void Mark(Ball ball, float end, Vector2 spread)
+    {
         Spot = new Vector2(-ball.P.Y, ball.H);
         Wide = spread.X;
-        var half = new Vector2(spread.X, spread.Y) + Vector2.One * .15f;
+        var half = spread + Vector2.One * .15f;
         ((QuadMesh)marker.Mesh).Size = half * 2;
         marker.Position = new Vector3(end, ball.H, -ball.P.Y);
         marker.Rotation = new Vector3(0, end > 0 ? -Mathf.Pi / 2 : Mathf.Pi / 2, 0);
         paint.SetShaderParameter("half_size", half);
-        paint.SetShaderParameter("spread", new Vector2(spread.X, spread.Y));
+        paint.SetShaderParameter("spread", spread);
         // Another colour, and crossed out, once the middle of it misses the goal.
         paint.SetShaderParameter("tint", ball.InMouth ? Palette.Yellow : Palette.Amber);
         paint.SetShaderParameter("missed", ball.InMouth ? 0 : 1);
-    }
-
-    // Dots at even times along a share of the way, which fade out towards its end. They grow with the distance, so that they look alike.
-    private void Trace(int count, float share)
-    {
-        for (int i = 0; i < Dots; i++)
-        {
-            float part = (i + 1f) / Dots;
-            var at = flown[Mathf.Min((int)(count * share * part), count - 1)];
-            float size = Mathf.Lerp(Near, Far, Mathf.Min(1, at.DistanceTo(flown[0]) / 45));
-            way.Multimesh.SetInstanceTransform(i, new Transform3D(Basis.FromScale(Vector3.One * size), at));
-            way.Multimesh.SetInstanceColor(i, new Color(1, 1, 1, .9f * (1 - .75f * part * part)));
-        }
     }
 }

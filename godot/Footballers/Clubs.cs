@@ -104,7 +104,7 @@ internal sealed class Fixture
         return fixture;
     }
 
-    // The level is the opponent's. Against the CPU the player's own team-mates stay at Professional.
+    // The level is the opponent's. The player's own team-mates are never less clever than a professional.
     public Match Kickoff(uint seed) =>
-        new MatchSetup(seed, Teams[0], Teams[1], HalfMinutes[Half] * 60, true, TwoPlayers ? Level : 2, Level).Kickoff();
+        new MatchSetup(seed, Teams[0], Teams[1], HalfMinutes[Half] * 60, true, TwoPlayers ? Level : Math.Max(2, Level), Level).Kickoff();
 }

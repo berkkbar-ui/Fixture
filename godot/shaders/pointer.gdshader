@@ -6,10 +6,12 @@ render_mode unshaded, shadows_disabled, depth_draw_never, cull_disabled;
 uniform vec3 tint : source_color = vec3(1.);
 // Its share of the height of the picture.
 uniform float size = .018;
+// 1 for the one who is next: only its edge.
+uniform float hollow = 0.;
 
 void vertex() {
 	vec3 middle = (MODELVIEW_MATRIX * vec4(0., 0., 0., 1.)).xyz;
-	float high = clamp(-middle.z / PROJECTION_MATRIX[1][1] * 2. * size, .12, .62);
+	float high = clamp(-middle.z / PROJECTION_MATRIX[1][1] * 2. * size, .12, .62) * (1. - .3 * hollow);
 	POSITION = PROJECTION_MATRIX * vec4(middle + vec3(VERTEX.xy * high, 0.), 1.);
 }
 
@@ -21,5 +23,6 @@ void fragment() {
 	float soft = fwidth(d) + .01;
 	float body = smoothstep(soft, -soft, d + .13), edge = smoothstep(soft, -soft, d);
 	ALBEDO = mix(vec3(.01, .02, .04), tint * (1. - .18 * smoothstep(-.5, .6, p.y)), body);
-	ALPHA = edge * mix(.72, 1., body);
+	float open = smoothstep(-soft, soft, d + .3);
+	ALPHA = edge * mix(.72, 1., body) * mix(1., open * .85, hollow);
 }

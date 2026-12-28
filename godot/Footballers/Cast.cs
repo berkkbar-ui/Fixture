@@ -24,7 +24,7 @@ internal sealed class Cast
         parent.AddChild(ball);
         spares = new Spares(parent, leather.Mesh, leather.MaterialOverride);
         // The team-mate a pass would go to.
-        target = new(parent, Colors.White, .46f, .03f, .1f, .8f, false, 6);
+        target = new(parent, Colors.White, .5f, .045f, .16f, .8f);
         // Where a cross from a set piece comes down.
         mark = new(parent, Palette.Yellow, 1.1f, .09f, .34f);
         shade = new Shade(parent);
@@ -99,7 +99,10 @@ internal sealed class Cast
         if (dt > 0 && spin.LengthSquared() > .001f) ball.Rotate(spin.Normalized(), spin.Length() * dt * rate);
         shade.Cast(People, ball.Position);
         target.Visible = receiver >= 0;
-        if (receiver >= 0) target.Place(People[receiver].Position);
+        if (receiver < 0) return;
+        target.Place(People[receiver].Position);
+        // Faint for whoever would get it, and bright once a pass to him is being held.
+        target.Strength = Sight.Held != null ? 1 : .42f;
     }
 
     // How large each of them is in the picture, once the camera is in its place.

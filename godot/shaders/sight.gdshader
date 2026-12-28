@@ -8,6 +8,7 @@ uniform vec2 half_size = vec2(1);
 uniform vec2 spread = vec2(.5);
 // 1 when the shot goes past the goal: crossed out, so that the colour is not the only sign.
 uniform float missed = 0;
+uniform float strength = 1.;
 
 void fragment() {
 	vec2 at = (UV * 2.0 - 1.0) * half_size;
@@ -20,5 +21,5 @@ void fragment() {
 	vec2 q = abs(at / spread);
 	float across = missed * step(r, 1.0) * (1.0 - smoothstep(.02, .02 + soft, abs(q.x - q.y) * min(spread.x, spread.y) * .7));
 	ALBEDO = tint;
-	ALPHA = max(max(line, max(middle, across)), .16 * step(r, 1.0));
+	ALPHA = strength * max(max(line, max(middle, across)), .16 * step(r, 1.0));
 }

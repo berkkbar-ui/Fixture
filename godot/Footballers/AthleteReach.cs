@@ -33,6 +33,8 @@ internal sealed partial class Athlete
             var to = body.ToLocal(p.Target);
             if (to.Z < -.2f && to.Y < .7f && to.LengthSquared() < 1.7f) Boot(p.Foot, to, Vector3.Zero, Mathf.Max(-p.Age, 0), dt);
         }
+        if (p.Rests) Rest(body.ToLocal(p.Target), dt);
+        else resting = -1;
         // In a jump the hands go up before the ball is in them.
         float grip = p.Contact == Touch.Save && p.Dive == 0 && p.Slide ? Mathf.Max(p.Grip, Window(-.17f, -.03f, .06f, .3f, p.Age - Stretch)) : p.Grip;
         int hands = grip > p.Grip ? 3 : p.Hands;
@@ -102,6 +104,24 @@ internal sealed partial class Athlete
         Arrive(ref carry, ref carryRate, beyond > 0 ? reach.Normalized() * Mathf.Min(beyond, .14f) : Vector3.Zero, left, dt);
         pulled[side] = true;
         reaching[side] = Mathf.Max(reaching[side], 1 - left / Notice);
+    }
+
+    // With time on the ball he puts a sole on it: the foot goes up and over, and the toes stay a little higher than the heel. The other leg carries him.
+    private int resting = -1;     // the foot that does it
+    private void Rest(Vector3 ball, float dt)
+    {
+        if (resting < 0) resting = ball.X < 0 ? 0 : 1;
+        int side = resting;
+        // The ball of the foot, a boot's thickness above the top of the ball and a little behind it.
+        var to = ball + new Vector3(0, (MathGame.R + .035f) / body.Size, .025f) - rig.Ball(side);
+        // Up first, then forward.
+        float up = Ease(.02f, .14f, pull[side].Y);
+        Spring(ref pull[side], ref pullRate[side], new Vector3(to.X * up, to.Y + .03f * (1 - up), to.Z * up).LimitLength(.6f), 9, dt);
+        Spring(ref twist[side], ref twistRate[side], new Vector3(0, .22f, 0), 9, dt);
+        // He stands on the other leg, his weight over it.
+        Spring(ref carry, ref carryRate, new Vector3(side == 0 ? .035f : -.035f, 0, .02f), 7, dt);
+        pulled[side] = true;
+        reaching[side] = 1;
     }
 
     // Move something so that it is there, and at rest, when the time is up.

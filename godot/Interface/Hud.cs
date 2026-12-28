@@ -147,7 +147,9 @@ internal sealed partial class Hud
                 for (int t = 0; t < 2 && !rest; t++)
                 {
                     PlayerBar(t);
-                    if (fixture.Ours(t)) Tactics(t);
+                    if (!fixture.Ours(t)) continue;
+                    Over(t);
+                    Tactics(t);
                 }
                 DeadBall();
                 if (match.State != Phase.Shootout) Fact();

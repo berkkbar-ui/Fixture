@@ -16,6 +16,9 @@ internal sealed partial class Athlete
     private Vector3 trail, trailRate;
     private readonly Marker ring, nextRing;
     private readonly MeshInstance3D chevron;
+    private readonly ShaderMaterial arrow = Shaders.Material("pointer");
+    // Where the stick of whoever steers him points, as a heading. Without one the ring shows where he looks.
+    public float? Steered;
     private readonly MeshInstance3D? prop;
     private readonly int id;
 
@@ -29,9 +32,8 @@ internal sealed partial class Athlete
         var color = Palette.Markers[id / 11 % 2];
         ring = new(parent, color, .5f, .045f, .3f, 1, true);
         nextRing = new(parent, color, .44f, .028f, .06f, .62f, false, 8);
-        var tint = Shaders.Material("pointer");
-        tint.SetShaderParameter("tint", color);
-        chevron = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * 2 }, MaterialOverride = tint, ExtraCullMargin = 2, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+        arrow.SetShaderParameter("tint", color);
+        chevron = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * 2 }, MaterialOverride = arrow, ExtraCullMargin = 2, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         parent.AddChild(chevron);
         if (id is < 22 or >= Tape.People) return;
         // A card for the referee, a flag for the assistants.
@@ -58,7 +60,9 @@ internal sealed partial class Athlete
     {
         if (mark == marked) return;
         marked = mark;
-        ring.Visible = chevron.Visible = mark == 1;
+        ring.Visible = mark == 1;
+        chevron.Visible = mark > 0;
+        arrow.SetShaderParameter("hollow", mark == 2 ? 1 : 0);
         nextRing.Visible = mark == 2;
     }
     private int marked = -1;

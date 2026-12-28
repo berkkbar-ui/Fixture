@@ -186,7 +186,14 @@ internal sealed partial class Painter
         Board.DrawColoredPolygon(triangle, color);
     }
 
-    // The sign for yes.
+    // An arrow head that points any way.
+    public void Pointer(Vector2 at, Vector2 way, float size, Color color)
+    {
+        var side = way.Orthogonal();
+        (triangle[0], triangle[1], triangle[2]) = (at + way * size, at + (side * .8f - way * .6f) * size, at - (side * .8f + way * .6f) * size);
+        Board.DrawColoredPolygon(triangle, color);
+    }
+
     // The sign beside a value that can be opened: one way up, one way down.
     public void Choices(float x, float y, float size, Color color)
     {
@@ -197,6 +204,7 @@ internal sealed partial class Painter
         }
     }
 
+    // The sign for yes.
     public void Tick(float x, float y, float size, Color color)
     {
         Line(x - size, y, x - size * .3f, y + size * .7f, color, size * .45f);

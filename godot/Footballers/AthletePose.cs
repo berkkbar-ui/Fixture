@@ -176,12 +176,9 @@ internal sealed partial class Athlete
         else Spring(ref heading, ref turnRate, heading + Mathf.AngleDifference(heading, p.Heading), 20 - 7 * cutting, dt);
         body.Stand(p.Position, heading);
         Point(mark);
-        if (mark == 1)
-        {
-            ring.Place(body.Position, heading);
-            chevron.Position = body.Position + Vector3.Up * 2.2f;
-        }
+        if (mark == 1) ring.Place(body.Position, Steered ?? heading);
         else if (mark == 2) nextRing.Place(body.Position);
+        if (mark > 0) chevron.Position = body.Position + Vector3.Up * 2.2f;
     }
 
     // When the pose leaps, because a clip starts, stops or gives way to another, go on from the old pose at the pace at which the joints were

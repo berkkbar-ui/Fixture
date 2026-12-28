@@ -121,9 +121,8 @@ internal sealed partial class Hud
         paint.Dot(bx, by, 3.4f, Seen(Palette.White));
     }
 
-    // Who is under control on each side: his number and name, how fresh he is, and how hard the kick will be that is being held.
+    // Who is under control on each side: his number and name, and how fresh he is.
     private const float Foot = 822;
-    private static readonly float[] Marks = [.6f, .82f];
     private void PlayerBar(int t)
     {
         int id = match.Selected[t];
@@ -140,22 +139,47 @@ internal sealed partial class Hud
         float from = left ? x + inner + block + 14 : Edge - inner - block - 14, length = w - block - inner - 38;
         paint.Text(who, from, Foot + 28, 20, Palette.Ink, left ? 0 : -1, Painter.Name);
         if (player.Bookings > 0) paint.Box(left ? from + text + 12 : from - text - 22, Foot + 13, 10, 15, Palette.Yellow, 2);
-        // The arrow over his head.
-        if (fixture.Ours(t)) paint.Arrow(left ? x + w + 22 : x - 22, Foot + h / 2 - 1, 0, 9, Palette.Markers[t]);
         // His breath, and behind it what is left of it for the match.
         paint.Box(left ? from : from - length, Foot + 37, length, bar, Palette.Rail, 2);
         Length(player.Fresh, Palette.Quiet);
         Length(player.Stamina, player.Stamina > .3f ? Palette.Ink : Palette.Amber);
-        // Power of the kick being held, with marks where it begins to be a lot and too much.
-        float power = fixture.Ours(t) ? controls[t].Power : 0;
-        if (power <= 0) return;
-        const float high = 14, reach = 270;
-        float first = left ? Rim : Edge - reach;
-        paint.Box(first, Foot - high - 8, reach, high, Palette.Panel, Painter.Pill);
-        paint.Box(first + 3, Foot - high - 5, Mathf.Max((reach - 6) * power, high - 6), high - 6, power > .82f ? Palette.Amber : power > .6f ? Palette.Yellow : Palette.Good, 4);
-        for (int i = 0; i < Marks.Length; i++) paint.Box(first + 2 + (reach - 6) * Marks[i], Foot - high - 8, 2, high, Palette.Ink);
-
         void Length(float share, Color color) => paint.Box(left ? from : from - length * share, Foot + 37, Mathf.Max(length * share, bar), bar, color, 2);
+    }
+
+    // Where the man under control stands, from whoever draws him.
+    private readonly Vector3[] stands = new Vector3[2];
+    public void Place(int t, Vector3 at) => stands[t] = at;
+
+    // Over his head: how hard the kick will be that is being held, with marks where it begins to be a lot and too much. When he is outside the picture an arrow at its edge says where.
+    private static readonly float[] Marks = [.6f, .82f];
+    private void Over(int t)
+    {
+        const float wide = 84, high = 12, rim = 34;
+        var camera = paint.Board.GetViewport().GetCamera3D();
+        var corner = paint.Board.GetGlobalTransformWithCanvas().Origin;
+        var size = paint.Board.GetViewportRect().Size;
+        var head = stands[t] + Vector3.Up * 2.2f;
+        bool behind = camera.IsPositionBehind(head), dead = director.Now != Director.View.Play;
+        var at = camera.UnprojectPosition(head);
+        bool away = !dead && (behind || at.X < 0 || at.X > size.X || at.Y < 0 || camera.UnprojectPosition(stands[t]).Y > size.Y);
+        if (away)
+        {
+            var middle = size / 2;
+            var way = ((behind ? middle * 2 - at : at) - middle).Normalized();
+            float far = Mathf.Min((middle.X - rim) / Mathf.Max(Mathf.Abs(way.X), .001f), (middle.Y - rim) / Mathf.Max(Mathf.Abs(way.Y), .001f));
+            at = middle + way * far;
+            var edge = at - corner;
+            paint.Dot(edge.X, edge.Y, 21, Palette.Panel);
+            paint.Pointer(edge, way, 11, Palette.Ink);
+            paint.Arc(edge.X, edge.Y, 21, 0, Mathf.Tau, Palette.Markers[t], 3);
+        }
+        float power = controls[t].Power;
+        if (power <= 0) return;
+        // Behind a dead ball he stands in the middle of the picture, and it lies below him.
+        float x = dead ? 800 - wide : Mathf.Clamp(at.X, wide / 2 + 12, size.X - wide / 2 - 12) - corner.X - wide / 2, y = dead ? Foot + 24 : at.Y - corner.Y - (away ? 42 : 30), w = dead ? 2 * wide : wide;
+        paint.Box(x, y, w, high, new(Palette.Ink, .72f), high / 2);
+        paint.Box(x + 2, y + 2, Mathf.Max((w - 4) * power, high - 4), high - 4, power > .82f ? Palette.Hot : power > .6f ? Palette.Yellow : Palette.White, (high - 4) / 2);
+        foreach (float mark in Marks) paint.Box(x + 2 + (w - 4) * mark - .75f, y + 2, 1.5f, high - 4, power > mark ? new(Palette.Ink, .55f) : new(Palette.White, .55f));
     }
 
     // The quick tactics on offer, laid out like the D-pad, or else the latest order.

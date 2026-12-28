@@ -279,7 +279,7 @@ internal sealed partial class Athlete
         }
         if (action == Touch.Tackle && !sliding)
         {
-            if (p.LungeTick == match.Tick) contact = World(p.LungeAt, MathGame.R);
+            if (p.LungeTick <= match.Tick && match.Tick < p.LungeTick + Match.Lunge) contact = World(p.LungeAt, MathGame.R);
             // Whether he got it says how he comes out of it.
             if (p.LungeTick + Match.Lunge == match.Tick) power = p.TackleMet;
         }

@@ -11,7 +11,7 @@ internal static class Palette
         // A sign over a match, a surface, what stands out from it, what a bar runs in, the line between two rows, and the ground of rows on a card.
         Panel = new("fffffff2"), Tile = new("ffffff"), Lifted = new("ececf0"), Rail = new("dcdce1"), Hair = new("0000001f"), Inlay = new("1d1d1f0f"),
         // What is good and what needs attention, the two cards, and mown grass where a pitch is drawn.
-        Good = Grass, Amber = new("b93815"), Yellow = new("f5cb2e"), Red = new("d3222f"), Turf = new("2f7d46"), Mown = new("35884d");
+        Good = Grass, Amber = new("b93815"), Yellow = new("f5cb2e"), Hot = new("ff6a3d"), Red = new("d3222f"), Turf = new("2f7d46"), Mown = new("35884d");
     // How dark the glass over a whole page is, and how white a card of it: type stands out from the one even over white and from the other over black.
     public const float Page = .6f, Pane = .86f;
     // The rings and arrows of the first and the second player.

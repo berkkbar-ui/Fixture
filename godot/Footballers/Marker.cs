@@ -21,6 +21,8 @@ internal sealed class Marker
         parent.AddChild(quad);
     }
 
+    public float Strength { set => light.SetShaderParameter("strength", value); }
+
     public bool Visible { get => quad.Visible; set => quad.Visible = value; }
 
     // heading: the direction in which it points.
