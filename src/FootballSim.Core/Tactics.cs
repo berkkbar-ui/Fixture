@@ -197,7 +197,7 @@ namespace FootballSim
             for (int i = team * 11; i < team * 11 + 11; i++)
                 if (Players[i].RunUntil > Tick) runners++;
             bool breaking = Breaking(team);
-            if (runners >= (breaking || sides[team].Mentality > 0 ? 3 : 2) || bx <= -30 || V.Dot(carrier.Face, new V(dir, 0)) <= .2f
+            if (runners >= (breaking || sides[team].Mentality > 0 || bx > 15 ? 3 : 2) || bx <= -30 || V.Dot(carrier.Face, new V(dir, 0)) <= .2f
                 || Tick < sides[team].NextRun || Rand() >= (.32f + .06f * Grade(team)) * 2.2f * (breaking ? 2 : 1)) return;
             Player? runner = null;
             float bestGap = 3, across = 0;
@@ -217,7 +217,7 @@ namespace FootballSim
             }
             if (runner == null) return;
             Send(runner, new V(dir * Min(End - 7, line + 10), across * .85f), breaking);
-            sides[team].NextRun = Tick + (int)((breaking ? 32 : 73) * (1 - .25f * sides[team].Mentality) * (sides[team].Plan switch { Call.Possession => 1.3f, Call.LongBall => .75f, _ => 1 }));
+            sides[team].NextRun = Tick + (int)((breaking ? 30 : bx > 15 ? 45 : 65) * (1 - .25f * sides[team].Mentality) * (sides[team].Plan switch { Call.Possession => 1.3f, Call.LongBall => .75f, _ => 1 }));
             Teams[team].Runs++;
         }
 
@@ -319,6 +319,8 @@ namespace FootballSim
                 else if (row == 2) target = new V(dir * Min(line - .3f, 46), -s * 3.5f);
                 else if (row == 1 && Abs(slot.Y) < 15 && !Plays(p, Role.Holds)) target = Plays(p, Role.Attacks) ? new V(dir * Min(line - .3f, 41), -s) : new V(dir * Min(line - .3f, 36), s * 4);
             }
+            // With the ball in front of the box the far winger comes in to the far post and a midfielder to its edge, so that there is somebody to find.
+            else if (carrier != null && bx > 20 && row >= 1 && wide && slot.Y * dir * b.Y <= 0) target = new V(dir * Min(line - .4f, 44), Sign(slot.Y * dir) * 9);
             else if (carrier != null && (row >= 1 ? supports < (plan == Call.Possession ? 3 : 2) && Dist(p.P, b) < 22 : supports < 1 && Dist(p.P, b) < 18))
             {
                 target = Support(p, carrier, line, target);
@@ -397,7 +399,10 @@ namespace FootballSim
             float w = Bursting(mark) ? .84f : own < -30 ? .8f : own < -10 ? .7f : .4f;
             w += .4f * p.Is(Stat.Marking) - .35f * p.Strange + (Plays(p, Role.StepsOut) ? .15f : 0);
             if (Dist(mark.P, b) > 30) w *= .4f;
-            return Lerp(zone, goalSide, Math.Clamp(w + .04f * (Grade(team) - 2), 0, .9f));
+            V at = Lerp(zone, goalSide, Math.Clamp(w + .04f * (Grade(team) - 2), 0, .9f));
+            // The back line holds its height: nobody lets a forward who stands on his shoulder push him back into his own goal. Only a run in behind is gone along with.
+            if (Row(p) == 0 && !Bursting(mark)) at.X = dir * Max(at.X * dir, zone.X * dir - 2);
+            return at;
         }
 
         // Running in behind, by plan or by pace toward the other goal.
@@ -416,7 +421,8 @@ namespace FootballSim
             // The line steps up together, to leave whoever is behind it offside.
             if (InForce(p.Team, Call.Trap) && Row(p) == 0) step += 10;
             if (Row(p) == 2 && Abs(slot.Y) > 12) slot.X -= 5 * Math.Clamp((18 - bx) / 18, 0, 1);
-            float x = Math.Clamp(bx * .66f + slot.X - 9 + step + Idle(p), -45.5f, 30);
+            // The back line stands some 20 m behind a ball in the middle of the pitch and just inside its own area when the ball is in front of that. The others close up to it.
+            float x = Row(p) == 0 ? Max(-42, bx * .68f - 21 + step + (slot.X + 20) * .5f + Idle(p)) : Math.Clamp(bx * .66f + slot.X - 9 + step + Idle(p), -41, 30);
             // The back line keeps the gaps between its men small.
             return new V(dir * x, Math.Clamp(slot.Y * dir * (Row(p) == 0 ? .58f : .8f) + .35f * Ball.P.Y, -30, 30));
         }

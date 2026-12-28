@@ -112,13 +112,14 @@ namespace FootballSim
             }
         }
 
-        // Second thoughts during the backswing: the button pressed again keeps the ball down, pass turns the kick into a fake.
+        // Second thoughts during the backswing: the button pressed again keeps a shot down, plays a cross along the ground and dinks a through ball over a leg. Pass turns the kick into a fake.
         bool Restyle(Player p, Command order, int left, bool own)
         {
             // The last two ticks of the swing cannot be called back.
             if (left < 3) return false;
             if (p.KickAct == Act.Shoot && order.Style == Style.Low) p.KickStyle = Style.Low;
             if (p.KickKind == Kick.Cross && order.Style is Style.Low or Style.Ground) p.KickStyle = order.Style;
+            if (p.KickAct == Act.Through && order.Style == Style.Low && own) (p.KickStyle, p.KickKind) = (Style.Low, Kick.Loft);
             if (order.Trick != Trick.FakeShot || p.KickKind is not (Kick.Shot or Kick.Cross or Kick.Loft) || !own || setPiece) return false;
             p.KickKind = Kick.None;
             p.TrickTick = -1000;

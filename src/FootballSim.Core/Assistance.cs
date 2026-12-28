@@ -16,8 +16,8 @@ namespace FootballSim
         // Whether somebody at the buttons can mean this man: he stands within 60 degrees of where the stick points and not many times as far away as the button was
         // held for. If not, he is only the nearest guess. The ball then goes where the stick points and as far as the button says, and he may run for it. Before,
         // a tap towards an empty side was hit at a man 30 m away, at 23 m/s, and ran across the pitch when he did not get it.
-        bool Meant(Player p, Player q, bool air) =>
-            p.KickAim == default || V.Dot(Unit(q.P - Ball.P), Unit(p.KickAim)) >= .5f && Dist(q.P, Ball.P) < 10 + 2 * ((air ? 14 : 6) + 30 * p.KickPower);
+        bool Meant(Player q, V aim, float power, bool air) =>
+            aim == default || V.Dot(Unit(q.P - Ball.P), Unit(aim)) >= .5f && Dist(q.P, Ball.P) < 10 + 2 * ((air ? 14 : 6) + 30 * power);
 
         // Where a man on the move and a pass played to him now meet. Semi-assisted passes lead him only a little. Assisted ones go to his feet or a good
         // step to either side of them, wherever an opponent has the longest way.

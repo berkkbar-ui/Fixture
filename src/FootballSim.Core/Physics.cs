@@ -30,7 +30,9 @@ namespace FootballSim
         Power,
         Chip,
         Driven,
-        Ground
+        Ground,
+        // A cross that hangs, for a man to climb to.
+        High
     }
 
     // Skill moves on the ball (see Skills.cs).
@@ -115,7 +117,7 @@ namespace FootballSim
     {
         public V Move;
         public Act Action;
-        // Jockey doubles as the "close control" modifier in possession and as give-and-go on a pass.
+        // Jockey shields the ball in possession.
         public bool Sprint, Jockey;
         public float Power;
         public Assist Assist;
@@ -124,7 +126,7 @@ namespace FootballSim
         // Right stick: side of a skill move, or the direction in which to look for the next player to control.
         public V Look;
         // Held in defence: contain the carrier, send a second man to press, call the keeper out, and hold on to the carrier's
-        // shirt. Press held by whom a pass is meant for lets it run through his legs.
+        // shirt. Press held by whom a pass is meant for lets it run through his legs, and by the man on the ball it is a run with close control.
         public bool Contain, Press, Rush, Pull;
         // A pass and move: the passer runs on for the return ball.
         public bool GiveGo;
@@ -139,9 +141,9 @@ namespace FootballSim
         public const float Dt = 1f / 120, Jog = 5.4f, R = .11f, End = 52.5f, Side = 34, Post = 3.66f, Bar = 2.44f;
         // FIFA posts and bar are 12 cm tubes; centres sit one radius outside the 7.32 x 2.44 m mouth.
         public const float Tube = .06f, Gravity = 9.81f;
-        // What the legs can do, in m/s². Professionals push off with 7.4 to 7.8 N per kilogram and brake harder than that. The same
-        // studs hold him in a bend. The last step or two into a strike or a challenge stretches further than that.
-        public const float PushOff = 7.6f, Studs = 9, Stretch = 13;
+        // What the legs can do, in m/s². PushOff gives 10 m from standing in 1.8 s, as professionals run them (1.7 to 1.85 s), and it fades to nothing at top speed.
+        // Studs is what holds him when he brakes or bends his run. Stretch is the last step or two into a strike or a challenge.
+        public const float PushOff = 13, Studs = 13, Stretch = 16;
         public static float Len(V v) => Sqrt(v.X * v.X + v.Y * v.Y);
         public static float Dist(V a, V b) => Len(a - b);
         public static V Unit(V v) => v.LengthSquared() < .00001f ? default : v / Len(v);
@@ -483,11 +485,15 @@ namespace FootballSim
     {
         public Player Copy() => (Player)MemberwiseClone();
         public int Id, Cooldown, LastAction, Decision;
-        // Tick a person began running at this CPU carrier, or -1.
-        public int PressTick = -1;
+        // How pressed the computer's man on the ball feels, from 0 to 1. He takes a moment to notice (see Match.Feel).
+        public float Felt;
         // Tick of the latest tackle attempt, whether or not it reached the ball (read by presentation).
         public int TackleTick = -1000, DiveTick = -1000;
-        // The latest jump in a wall (see Match.Rise).
+        // How well his latest standing tackle met the ball (see Match.ResolveLunge): 0 missed, for the picture.
+        public float TackleMet;
+        // Whether he went in hard, by order.
+        public bool TackleHard;
+        // The latest jump, in a wall or over a leg (see Match.Rise).
         public int LeapTick = -1000;
         // Ticks left in a slide tackle or keeper dive (steering locked while > 0).
         public int Slide, Down, Bookings, Offences, FallTick = -999;
@@ -532,7 +538,7 @@ namespace FootballSim
         public void Be(Profile who, Position place, Role role)
         {
             (Who, Place, Role, Strange) = (who, place, role, 1 - who.Fit(place));
-            Pace = 7.7f + .57f * Is(Stat.SprintSpeed);
+            Pace = 8 + .6f * Is(Stat.SprintSpeed);
             Drive = MathGame.PushOff * (1 + .115f * Is(Stat.Acceleration)) * (Has(Talent.Starter) ? 1.06f : 1);
             Grip = MathGame.Studs * (1 + .15f * Is(Stat.Agility));
         }
@@ -611,8 +617,8 @@ namespace FootballSim
         public bool Kicking(int tick) => KickKind != Kick.None && tick <= KickStrike;
 
         // Ticks left of a plant-and-cut, or below 0 until he can plant again: the foot goes down hard outside his own way and turns the whole man round it. It stands for
-        // about a quarter of a second (0.252 +- 0.059 s in planned cuts of 90 degrees), and pushes harder than a running step does. How much harder is tuned by feel, below
-        // the one and a half times his weight that is measured, so that nobody pushes with more than 11 m/s². CutWay is the turn in radians, left positive, for the picture.
+        // about a quarter of a second (0.252 +- 0.059 s in planned cuts of 90 degrees), and pushes harder than a running step does, up to the one and a half times his weight that
+        // is measured. CutWay is the turn in radians, left positive, for the picture.
         public int Cut;
         public float CutWay;
         public int PlantFoot => CutWay > 0 ? 1 : 0;
@@ -635,7 +641,8 @@ namespace FootballSim
         {
             // With both triggers he keeps facing the ball, or the man in front of him, at a run.
             float top = input.Jockey ? input.Sprint ? 5 : 3.6f : input.Sprint ? Top : Jog;
-            if (carrying) top *= input.Jockey ? .8f : input.Sprint ? .92f : .9f;
+            // Between a jog and a sprint he can run with the ball close to his boot.
+            if (carrying) top = input.Jockey ? .8f * top : input.Press ? Brisk : input.Sprint ? .92f * top : .9f * top;
             V desired = Limit(input.Move, 1) * top;
             // Getting up after a slide or dive: slow, heavy first steps.
             if (Down > 0) { Down--; desired *= .3f; }
@@ -644,8 +651,8 @@ namespace FootballSim
             float run = carrying ? 1 : input.Jockey ? 0 : Math.Clamp((Len(desired) - 1.6f) / 1.6f, 0, 1);
             V turn = Unit(desired) * run + Unit(ball - P) * (1 - run);
             float angle = turn.LengthSquared() < .01f ? 0 : Atan2(Face.X * turn.Y - Face.Y * turn.X, V.Dot(Face, turn));
-            bool pivot = carrying && !input.Sprint;
-            float nimble = 1 + .18f * Is(Stat.Agility), rate = Dt * nimble * (pivot || Cut > 0 ? 14f : Max(4.2f, 12 - .9f * Len(Velocity)));
+            bool pivot = carrying && (!input.Sprint || input.Press);
+            float nimble = 1 + .18f * Is(Stat.Agility), rate = Dt * nimble * (pivot || Cut > 0 ? 15f : Max(6, 14 - .9f * Len(Velocity)));
             Face = Unit(Rotate(Face, Math.Clamp(angle * 18 * nimble * Dt, -rate, rate)));
             // Running speed is tied to where the body faces: a player cannot sprint sideways or backwards.
             if (!input.Jockey && V.Dot(desired, Face) < .7f * Len(desired)) desired = Limit(desired, 4.2f);
@@ -664,6 +671,9 @@ namespace FootballSim
             Cooldown--;
             Brace = Max(0, Brace - 3 * Dt);
         }
+
+        // How fast he runs with the ball under control, short of a sprint, in m/s.
+        public float Brisk => Jog + .5f * (.92f * Top - Jog);
 
         // Fatigue trims the sprint gradually: a spent player is slower, never unusable.
         public float Top => Pace * (.88f + .12f * Stamina);
@@ -727,11 +737,13 @@ namespace FootballSim
         }
 
         // Cover the ground of one tick without leaving the pitch surround.
+        // How far from the lines anybody goes, in metres.
+        public const float Outside = 2.5f;
         public void Travel()
         {
             P += Velocity * Dt;
-            P.X = Math.Clamp(P.X, -End - 2.5f, End + 2.5f);
-            P.Y = Math.Clamp(P.Y, -Side - 2.5f, Side + 2.5f);
+            P.X = Math.Clamp(P.X, -End - Outside, End + Outside);
+            P.Y = Math.Clamp(P.Y, -Side - Outside, Side + Outside);
         }
 
         // Advance the gait phase from ground speed so footfalls match the distance covered (two steps per cycle).

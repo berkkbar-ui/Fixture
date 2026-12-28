@@ -67,9 +67,9 @@ namespace FootballSim
         {
             if (restartKind is Phase.KickOff or Phase.Throw)
             {
-                takeFace = restartKind == Phase.Throw ? Unit(new V(Direction(taker.Team) * .6f, -Sign(Ball.P.Y))) : Unit(new V(Direction(taker.Team), 0));
+                takeFace = restartKind == Phase.Throw ? Unit(new V(Direction(taker.Team) * .6f, -Sign(spot.Y))) : Unit(new V(Direction(taker.Team), 0));
                 // The ball sits at the contact point of his stronger foot, or in his hands.
-                takeSpot = restartKind == Phase.Throw ? Ball.P - takeFace * .25f : Ball.P - ContactPoint(default, takeFace, taker.Foot, Kick.Pass);
+                takeSpot = restartKind == Phase.Throw ? spot - takeFace * .25f : Ball.P - ContactPoint(default, takeFace, taker.Foot, Kick.Pass);
                 return;
             }
             V way = Unit(routine.Mark - Ball.P);
@@ -271,15 +271,15 @@ namespace FootballSim
         void ShootFreeKick(Player p, float composure)
         {
             CountShot(p, Kick.Shot, composure);
-            float scatter = FreeKickScatter(p, p.KickPower, p.KickHuman, composure), up = (Rand() + Rand() - 1) * scatter;
+            float scatter = FreeKickScatter(p, p.KickPower, composure), up = (Rand() + Rand() - 1) * scatter;
             Ball = FreeKick(p, p.KickPower, p.KickStyle, p.KickHuman, (Rand() + Rand() + Rand() - 1.5f) * 1.3f * scatter, up);
             HoldWall();
             if (OnTarget(Direction(p.Team))) Teams[p.Team].ShotsOnTarget++;
         }
 
         // How far a free kick strays, in metres on the goal line. The harder it is struck, the further.
-        float FreeKickScatter(Player p, float power, bool human, float composure) =>
-            Dist(Ball.P, routine.Mark) * (human ? .044f + .03f * Held(power) : .1f) * (1.6f - composure) * (1 - .15f * p.Is(Stat.FreeKicks)) * (p.Has(Talent.Specialist) ? .75f : 1);
+        float FreeKickScatter(Player p, float power, float composure) =>
+            Dist(Ball.P, routine.Mark) * (.05f + .03f * Held(power)) * (1.6f - composure) * (1 - .15f * p.Is(Stat.FreeKicks)) * (p.Has(Talent.Specialist) ? .75f : 1);
 
         // The ball as it leaves the boot, straying by so much across and up.
         Ball FreeKick(Player p, float power, Style style, bool human, float across, float up)
@@ -303,7 +303,7 @@ namespace FootballSim
         {
             var taker = Players[Last];
             if (!Shooting) return PenaltyKick(taker, 0, 0, out spread);
-            float scatter = FreeKickScatter(taker, power, true, Composed(taker, Kick.Shot) * taker.Rate(Stat.FreeKicks));
+            float scatter = FreeKickScatter(taker, power, Composed(taker, Kick.Shot) * taker.Rate(Stat.FreeKicks));
             spread = new V(1.35f, .85f) * scatter;
             return FreeKick(taker, power, style, true, 0, 0);
         }

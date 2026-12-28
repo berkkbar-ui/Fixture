@@ -4,6 +4,8 @@
 //   dotnet run -c Release --project tools/Lab -- rated HIGHER LOWER [GAMES] [HALF SECONDS]     the same clubs with everyone rated so
 //   dotnet run -c Release --project tools/Lab -- passes [MATCHES] [DEGREES]     who gets a pass that somebody with a stick points roughly at a man
 //   dotnet run -c Release --project tools/Lab -- feel [PART] [SIZE]     what somebody who plays notices: idle, tackles, keepers, turns, jumps, referee, reading or all
+//   dotnet run -c Release --project tools/Lab -- respond [SIZE]     whether a man does what the stick says: turns, releases, receiving, aiming, and time without a shot
+//   dotnet run -c Release --project tools/Lab -- attacks [GAMES] [HALF SECONDS]     how far possessions get and what ends them
 //   dotnet run -c Release --project tools/Lab -- players          every player's main stats and overalls
 //   dotnet run -c Release --project tools/Lab -- trace SEED TICKS     every CPU decision, missed kick and incident
 //   dotnet run -c Release --project tools/Lab -- speed                cost of a tick and of a snapshot
@@ -31,6 +33,12 @@ switch (args.Length > 0 ? args[0] : "play")
         break;
     case "feel":
         Feel.Run(args.Length > 1 ? args[1] : "all", Arg(2, 20));
+        break;
+    case "attacks":
+        Attacks.Run(Arg(1, 60), Arg(2, 180));
+        break;
+    case "respond":
+        Respond.Run(Arg(1, 10));
         break;
     case "players":
         Players();

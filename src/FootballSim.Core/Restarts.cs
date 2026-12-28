@@ -23,11 +23,10 @@ namespace FootballSim
         // Whether somebody is lining up a shot at a free kick or a penalty (see Preview).
         public bool Lining => Shooting || State is Phase.Penalty or Phase.Shootout && duel is Duel11.Waiting or Duel11.RunUp;
         public bool Throwing => restartKind == Phase.Throw;
-        // Where the taker stands and which way he faces before the kick, and how far up the pitch a throw-in was given.
-        V takeSpot, takeFace;
+        // Where the taker stands and which way he faces before the kick, and where the ball is to be played from.
+        V takeSpot, takeFace, spot;
         // Since when the ball may be played.
         int placed;
-        float throwSpot;
         // What follows a stopped foul.
         V nextSpot;
         int nextTeam;
@@ -90,8 +89,9 @@ namespace FootballSim
             if (penalty) Tell(Moment.Penalty, InPlace(team, 9).Id);
         }
 
-        void Restart(Phase state, int team, V spot)
+        void Restart(Phase state, int team, V where)
         {
+            spot = where;
             Carrier = Receiver = passer = shooter = striker = -1;
             State = restartKind = state;
             // Long enough to see what was given and to take up places. A free kick far from goal, which nobody puts up a wall for, is taken at once. By feel.
@@ -99,6 +99,7 @@ namespace FootballSim
             // Time to show the card that he has kept back while play went on.
             if (cardOwed) pause = Math.Max(pause, CardStop);
             cardOwed = false;
+            var gone = Ball;
             Ball = new Ball { P = spot, H = R };
             offside = 0;
             advantageEnd = 0;
@@ -115,8 +116,9 @@ namespace FootballSim
             Last = Selected[team] = taker.Id;
             taker.Cooldown = 0;
             setPiece = true;
-            throwSpot = spot.X;
             Prepare(taker);
+            if (state is Phase.Throw or Phase.Corner or Phase.GoalKick) Stray(state, gone);
+            else (strayed, wanted, spare) = (-10000, false, -1);
             if (state == Phase.KickOff) Place(taker);
             if (state == Phase.Corner) Tell(Moment.Corner, taker.Id);
         }
@@ -157,7 +159,6 @@ namespace FootballSim
             if (Clock > 0 && Clock <= Duration) Added++;
             pause--;
             if (State == Phase.Stopped) { Linger(); return; }
-            if (State == Phase.Throw) Ball.H = 1.95f;
             var taker = Players[Last];
             Direct(ref home, ref away);
             bool ready = State == Phase.KickOff || WalkUp(taker) & WallReady();
@@ -171,17 +172,22 @@ namespace FootballSim
                 for (int i = 0; i < 22; i++)
                     if (i != Last) WalkTo(Players[i], .62f);
                 Separate();
+                if (taker.Holding) HoldBall(taker);
             }
             // A taker who is held up for ten seconds is put in place.
             if (pause > 0 || !ready && pause > -1200) return;
-            if (State is Phase.KickOff or Phase.Throw || Dist(taker.P, takeSpot) > 1) Place(taker);
+            if (State is Phase.KickOff || Dist(taker.P, takeSpot) > 1) Place(taker);
+            if (State == Phase.Throw && !taker.Holding)
+            {
+                (taker.Holding, wanted, taker.HoldTick) = (true, false, Tick);
+                Ball = new Ball { P = taker.P + taker.Face * .3f, H = Waist };
+            }
             State = Phase.Play;
             pause = 0;
             placed = Tick;
             // The taker starts in possession of the dead ball.
             Carrier = Last;
-            taker.Decision = Tick + (Shooting ? 110 : 24);
-            if (restartKind == Phase.Throw) taker.Holding = true;
+            taker.Decision = Tick + (Shooting ? 110 : restartKind == Phase.Throw ? 70 : 24);
         }
 
         // Brought down, he flies on for a moment, then slides and rolls to a stop on the grass and stays there.
@@ -209,6 +215,7 @@ namespace FootballSim
         {
             if (p.Slide > 0) { SlideStep(p); return false; }
             if (p.Grounded(Tick)) { Lie(p); return false; }
+            if (State == Phase.Throw && !PickUp(p)) return false;
             V gap = takeSpot - p.P;
             float far = Len(gap);
             if (far > .7f)

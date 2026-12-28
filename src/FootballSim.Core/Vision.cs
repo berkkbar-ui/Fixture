@@ -126,7 +126,7 @@ namespace FootballSim
             {
                 var o = Players[n];
                 if (o.SentOff || o.Team == p.Team) continue;
-                if (o.Keeper && !InBox(dest, dir) && !air) continue;
+                if (o.Keeper && dest.X * dir < 26 && !air) continue;
                 // A body right in front of the boot blocks the ball before anyone can react.
                 V rel = o.P - from;
                 float along = V.Dot(rel, path) / d, wide = Abs(Cross2(path, rel)) / d;
@@ -142,7 +142,7 @@ namespace FootballSim
                     if ((Len(run) - reach) * .1f - passes[i - 1] > margin) continue;
                     // Turning to chase a ball played in behind costs a defender about a third of a second.
                     float turn = V.Dot(o.Face, run) < -.3f * Len(run) ? .35f : 0;
-                    margin = Min(margin, Arrive(o, pt, reach, .08f + turn) - passes[i - 1]);
+                    margin = Min(margin, Arrive(o, pt, reach, .22f + turn) - passes[i - 1]);
                 }
                 safe *= 1 - 1 / (1 + Exp(margin * 7));
             }
@@ -218,14 +218,14 @@ namespace FootballSim
             float keep = 1;
             V path = point - p.P;
             float len = Max(.1f, Len(path));
-            float pace = Max(3.5f, Min(Len(p.Velocity) + 1.5f, 6.5f));
+            float pace = Max(4.5f, Min(Len(p.Velocity) + 2.5f, .92f * p.Top));
             for (int n = 0; n < 22; n++)
             {
                 var o = Players[n];
                 if (o.SentOff || o.Team == p.Team || o.Keeper) continue;
                 float margin = 9;
                 for (int i = 1; i <= 4; i++)
-                    margin = Min(margin, Arrive(o, p.P + path * (i / 4f), .8f, 0) - len * i / 4f / pace);
+                    margin = Min(margin, Arrive(o, p.P + path * (i / 4f), .8f, .12f) - len * i / 4f / pace);
                 keep *= 1 - .85f / (1 + Exp(margin * 6));
             }
             if (Abs(point.X) > End - 1 || Abs(point.Y) > Side - 1) keep *= .3f;

@@ -18,8 +18,8 @@ namespace FootballSim
             _ => Kick.Pass
         };
 
-        // A chipped or threaded and chipped through ball flies like a loft and lands in the runner's path.
-        static Kick KindFor(in Command c) => c.Action == Act.Through && c.Style is Style.Chip or Style.Power ? Kick.Loft : KindFor(c.Action);
+        // A through ball that is lobbed, driven through the air or dinked over the nearest leg flies like a loft and lands in the runner's path.
+        static Kick KindFor(in Command c) => c.Action == Act.Through && c.Style is Style.Chip or Style.Power or Style.Low ? Kick.Loft : KindFor(c.Action);
 
         static Touch TouchFor(Kick k) => k switch
         {
@@ -42,14 +42,13 @@ namespace FootballSim
         {
             int dir = Direction(p.Team);
             if (kind is Kick.Shot or Kick.Volley || (kind == Kick.Header && cmd.Action == Act.Shoot))
-                return Unit(new V(dir * End, human ? cmd.Move.Y * 2.5f : 0) - Ball.P);
+                return Unit((human ? Sighted(p, cmd.Move, cmd.Assist) : new V(dir * End, 0)) - Ball.P);
             if (!human && p.PlanTarget >= 0) return Unit(p.PlanDest - Ball.P);
             if (kind == Kick.Punt) return Unit(new V(dir, 0));
             if (human)
             {
-                int id = Choose(p, cmd.Move, true, cmd.Power, cmd.Action);
-                if (cmd.Assist == Assist.Manual || id < 0) return cmd.Move == default ? p.Face : Unit(cmd.Move);
-                return Unit(Players[id].P - Ball.P);
+                int id = Pick(p, kind, cmd.Move, cmd.Power, cmd.Action, cmd.Assist);
+                return id >= 0 ? Unit(Players[id].P - Ball.P) : cmd.Move == default ? p.Face : Unit(cmd.Move);
             }
             return p.Face;
         }
@@ -58,6 +57,8 @@ namespace FootballSim
         {
             if (p.Keeper && p.Slide > 0) return;
             bool own = Carrier == p.Id && Dist(p.P, Ball.P) < 2.4f;
+            // Where he pointed when he let go stays with a kick that waits for the ball. One without any direction takes the next that comes.
+            if (human) cmd.Move = p.IntentUntil >= Tick && p.Intent.Action == cmd.Action && p.Intent.Power == cmd.Power && p.Intent.Move != default ? p.Intent.Move : sides[p.Team].Aim;
             if (p.Cooldown > 0 && !own)
             {
                 Remember(p, cmd, 40);
@@ -68,7 +69,7 @@ namespace FootballSim
             if (human && cmd.Action == Act.Shoot && !p.Holding && Ball.P.X * Direction(p.Team) < -8) cmd = Clearance(cmd);
             Kick kind = KindFor(cmd);
             if (p.Holding) kind = kind is Kick.Shot or Kick.Loft or Kick.Cross ? (p.Keeper ? Kick.Punt : Kick.Throw) : Kick.Throw;
-            if (own && (p.Holding || setPiece || Ball.H < Ankle && Dist(p.P, Ball.P) < .95f))
+            if (own && (p.Holding || setPiece || Ball.H < Ankle && Dist(p.P, Ball.P) < Leg))
             {
                 float power = human ? cmd.Power : p.PlanPower;
                 int wind = WindUp(kind, power, cmd.Style);
@@ -121,14 +122,18 @@ namespace FootballSim
         // backswing for the release. A ball on its way to him does not wait: it is played when it arrives.
         void Charge(Player p, Command order, bool own)
         {
-            if (!Held(p, order)) return;
+            bool held = Held(p, order);
+            V aim = sides[p.Team].Aim;
+            // Let go of, it is settled. Only the direction may come a moment after a quick tap.
+            if (!held && (p.KickAim != default || aim == default || p.KickKind == Kick.None)) return;
+            if (!held) order = p.Intent;
+            order.Move = aim;
             p.Intent = order;
             if (order.Action == Act.Shoot && p.KickAct == Act.Loft) order = Clearance(order);
             (p.KickPower, p.KickAim, p.KickStyle) = (order.Power, order.Move, order.Style);
             if (own && !p.Holding) p.KickKind = KindFor(order);
-            p.KickGiveGo = (order.Jockey || order.GiveGo) && p.KickKind is Kick.Pass or Kick.Through;
-            V way = KickDirection(p, p.KickKind, order, true);
-            p.KickDir = way == default ? p.Face : way;
+            p.KickGiveGo = order.GiveGo && p.KickKind is Kick.Pass or Kick.Through;
+            Commit(p, order);
             if (Tick - p.KickStart <= Choosing && p.KickKind is not (Kick.Header or Kick.Throw)) p.KickFoot = ChooseFoot(p, p.Face, Ball.P - p.P, p.KickDir);
             if (!own) return;
             int swing = Swing(p.KickKind), ready = Math.Max(Tick + swing, p.KickStart + WindUp(p.KickKind, p.KickPower, p.KickStyle));
@@ -172,14 +177,24 @@ namespace FootballSim
             p.KickHuman = human;
             p.KickAim = cmd.Move;
             p.KickAssist = cmd.Assist;
-            p.KickGiveGo = human && (cmd.Jockey || cmd.GiveGo) && kind is Kick.Pass or Kick.Through;
+            p.KickGiveGo = human && cmd.GiveGo && kind is Kick.Pass or Kick.Through;
             p.KickStyle = cmd.Style;
-            p.KickDir = KickDirection(p, kind, cmd, human);
-            if (p.KickDir == default) p.KickDir = p.Face;
+            p.KickTarget = -1;
+            if (human) Commit(p, cmd);
+            else p.KickDir = KickDirection(p, kind, cmd, false) is var way && way == default ? p.Face : way;
             if (kind is Kick.Shot or Kick.Cross) p.KickFeint = Rand() - Rand();
             V rel = Ball.P - p.P;
             p.KickFoot = kind is Kick.Header or Kick.Throw ? p.Foot : ChooseFoot(p, p.Face, rel, p.KickDir);
             (p.Intent, p.IntentUntil) = (cmd, -1);
+        }
+
+        // Settles whom a person's kick is for and which way the body has to turn for it.
+        void Commit(Player p, in Command order)
+        {
+            bool shoots = p.KickKind is Kick.Shot or Kick.Volley || order.Action == Act.Shoot && p.KickKind != Kick.Loft;
+            p.KickTarget = shoots ? -1 : Pick(p, p.KickKind, order.Move, order.Power, order.Action, order.Assist);
+            V way = !shoots && p.KickTarget < 0 ? order.Move == default ? p.Face : Unit(order.Move) : KickDirection(p, p.KickKind, order, true);
+            p.KickDir = way == default ? p.Face : way;
         }
 
         // How fast a man on the ball comes round as he swings, in radians a second.
@@ -333,6 +348,7 @@ namespace FootballSim
             setPiece = false;
             p.Holding = false;
             Selected[t] = p.Id;
+            if (p.KickHuman) sides[t].Handed = Unit(sides[t].Aim);
             p.LastAction = Tick;
             p.Contact = TouchFor(kind);
             p.Cooldown = FollowThrough(kind);
@@ -349,9 +365,9 @@ namespace FootballSim
         // How cleanly he can strike the ball here. What he makes of it depends on the kind of kick.
         float Composed(Player p, Kick kind)
         {
-            float pressure = Max(0, 1 - Space(p.Team, p.P) / 4), execution = p.KickHuman ? 1 : .8f + .1f * Grade(p.Team);
+            float pressure = Max(0, 1 - Space(p.Team, p.P) / 4);
             bool weak = p.KickFoot != p.Foot && kind is not (Kick.Header or Kick.Throw);
-            return execution * p.Balance * (weak ? .78f + .22f * p.WeakFoot : 1)
+            return p.Balance * (weak ? .78f + .22f * p.WeakFoot : 1)
                 * (1 - (.34f - .25f * p.Is(Stat.Composure)) * pressure) * (kind == Kick.Volley ? .86f : kind == Kick.Header ? .82f : 1)
                 * (1 - .1f * Len(p.Velocity) / 8);
         }
@@ -384,8 +400,23 @@ namespace FootballSim
             _ => 1.4f * p.Is(Stat.Finishing) + (p.Is(Stat.LongShots) - 1.4f * p.Is(Stat.Finishing)) * Math.Clamp((distance - 15) / 5, 0, 1)
         };
 
-        // The help with shots, as a share of the usual error: the better the marksman, the more he makes of it.
-        static float Helped(float eye) => .37f - .06f * eye;
+        // How exactly the computer points, where a person has his thumb: the usual miss, as a share of a full miss. What the foot then makes of it is the same for both.
+        float Thumb(int team) => Level[team] switch { 0 => 1, 1 => .55f, 2 => .25f, _ => .1f };
+
+        // Where on the goal line a person aims. Manual: exactly along the stick, whatever is there. Semi: along the stick, but not less than a few metres past a post. Assisted: up and down
+        // on the stick go from the way he faces to the corners. Nobody chooses a corner for him.
+        V Sighted(Player p, V aim, Assist assist)
+        {
+            const float inside = Post - .45f;
+            float end = Direction(p.Team) * End;
+            V way = aim == default || assist == Assist.Assisted ? p.Face : Unit(aim);
+            // Turned away from the goal he plays it that way, unless he has help.
+            bool goalward = way.X * end > .2f * End;
+            float across = goalward ? Ball.P.Y + way.Y * (end - Ball.P.X) / way.X : 0;
+            if (assist == Assist.Assisted) return new V(end, Math.Clamp(across, -2, 2) * (1 - Abs(aim.Y)) + Math.Clamp(aim.Y * 1.3f, -1, 1) * 2.95f);
+            if (!goalward) return Ball.P + way * 25;
+            return new V(end, assist == Assist.Semi && Abs(across) < Post + 4 ? Math.Clamp(across, -inside, inside) : across);
+        }
 
         void Shoot(Player p, Kick kind, float composure)
         {
@@ -395,35 +426,33 @@ namespace FootballSim
             float distance = Len(toGoal), eye = Marksman(p, kind, distance);
             composure *= Player.Rate(eye);
             CountShot(p, kind, composure);
-            float aim = ShotAim(p, kind, toGoal, distance);
             // From long range a shot at full pace gives accuracy away: about one in three is on target from 25 m.
-            float beyond = Max(0, distance - 16), spread = (1.88f + distance * .188f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .12f * eye)
-                * (human ? p.KickAssist == Assist.Assisted ? Helped(eye) : .43f : Level[t] switch { 0 => 1f, 1 => .74f, 2 => .42f, _ => .39f });
+            float beyond = Max(0, distance - 16), spread = (1.88f + distance * .188f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .12f * eye) * .4f;
             float error = Math.Clamp((Rand() + Rand() + Rand() - 1.5f) * 2 * spread, -Post * 2.2f, Post * 2.2f);
-            error *= Min(1.3f, distance / Max(1, Abs(toGoal.X)));
             float power = human ? p.KickPower : Math.Clamp(p.PlanPower > 0 ? p.PlanPower : .45f + .3f * composure + Max(0, distance - 14) * .02f, 0, 1), coming = V.Dot(Ball.Velocity, Unit(toGoal));
             var shot = Technique(p, kind, distance, power, composure);
             // A human who holds the button too long leans back and sends it over.
             float height = shot.Height + (Rand() + Rand() - 1) * spread * shot.Error * .55f
-                + (human && p.KickStyle != Style.Low ? Max(0, power - (p.KickAssist == Assist.Assisted ? .87f : .82f)) * 11 * Min(1.4f, distance / 16) : 0);
+                + (human && p.KickStyle != Style.Low ? Max(0, power - .85f) * 11 * Min(1.4f, distance / 16) : 0);
             Ball.Spin = shot.Spin;
             Ball.Top = shot.Top;
-            V target = new V(dir * End, Ball.P.Y + toGoal.Y + aim + error * shot.Error);
+            V target = human ? Sighted(p, p.KickAim, p.KickAssist) : new V(dir * End, ShotAim(p, kind, toGoal, distance) + (Rand() + Rand() - 1) * 2.4f * Thumb(t));
+            target += Left(Unit(target - Ball.P)) * (error * shot.Error);
             // A header pressed down hits the ground a few steps in front of the line.
             if (kind == Kick.Header && p.KickStyle == Style.Low) (target, height) = (Lerp(Ball.P, target, Math.Clamp(1 - 2.5f / distance, .3f, 1)), R);
             // The run-up adds a little, and a ball that comes towards him springs back on top of that, up to what the hardest strikers reach: about 120 km/h, or 135
             // with a full backswing. A chip is only lifted.
             float speed = p.KickStyle == Style.Chip ? shot.Speed : kind == Kick.Header ? Off(Head, Skull, shot.Speed + .3f * Len(p.Velocity), coming)
-                : Min(Off(Leg, Boots, shot.Speed / Ratio, coming) + .1f * Len(p.Velocity), p.KickStyle == Style.Power ? 37.5f : 33.5f);
+                : Min(Off(Shank, Boots, shot.Speed / Ratio, coming) + .1f * Len(p.Velocity), p.KickStyle == Style.Power ? 37.5f : 33.5f);
             Ball.Launch(target, Max(R, height), Max(6, speed));
             if (OnTarget(dir)) Teams[t].ShotsOnTarget++;
         }
 
         // What strikes the ball: how much of the leg is behind the boot, 2.29 +- 0.19 kg in instep kicks, and how much of the body behind the forehead, about 5 kg with a stiff
         // neck; and what comes back of the speed with which they meet, 0.67 to 0.75 for the boot and 0.7 +- 0.11 for the head (docs/realism.md).
-        const float Leg = 2.29f, Boots = .7f, Head = 5, Skull = .7f;
+        const float Shank = 2.29f, Boots = .7f, Head = 5, Skull = .7f;
         // From the speed of the foot to that of a ball that lies still: 1.43, and 1.39 to 1.48 was measured.
-        const float Ratio = Leg * (1 + Boots) / (Leg + Ball.Mass);
+        const float Ratio = Shank * (1 + Boots) / (Shank + Ball.Mass);
 
         // How fast a ball leaves something of a mass that hits it at a speed, both along the way it is sent, when it came along that way at another speed (below 0: towards it).
         static float Off(float mass, float e, float speed, float coming) => (mass * (1 + e) * speed + (Ball.Mass - e * mass) * coming) / (mass + Ball.Mass);
@@ -461,20 +490,17 @@ namespace FootballSim
         // How much a man bends the ball, as a share of the usual.
         static float Bend(Player p) => (1 + .4f * p.Is(Stat.Curve)) * (p.Has(Talent.Curler) ? 1.15f : 1);
 
-        // Lateral aim on the goal line: the stick picks a side, otherwise the side the keeper leaves open.
+        // Where the computer aims on the goal line: at the side the keeper leaves open.
         float ShotAim(Player p, Kick kind, V toGoal, float distance)
         {
             var keeper = Players[(1 - p.Team) * 11];
-            // Assisted, he leaves himself a little more room inside the post.
-            float corner = p.KickHuman && p.KickAssist == Assist.Assisted ? 2.85f : 3.05f;
+            float corner = 3.05f;
             // Nobody aims beside the post when the goalkeeper is nowhere near: from three metres beside the way to the goal on he goes for less of the corner,
-            // from seven on hardly for any of it, unless the stick says so. By feel. Before, an empty goal was missed from 12 m one time in four.
+            // from seven on hardly for any of it. By feel.
             float along = Math.Clamp(V.Dot(keeper.P - Ball.P, toGoal) / (distance * distance), 0, 1), beside = Dist(keeper.P, Ball.P + toGoal * along);
-            bool told = p.KickHuman && Abs(p.KickAim.Y) > .15f;
-            corner *= 1 - (told ? .2f : .65f) * Math.Clamp((beside - 3) / 4, 0, 1);
-            if (told) return Math.Clamp(p.KickAim.Y * 1.25f, -1, 1) * corner;
+            corner *= 1 - .65f * Math.Clamp((beside - 3) / 4, 0, 1);
             float aim = keeper.P.Y - Ball.P.Y * .12f > 0 ? -corner : corner;
-            if (p.KickHuman || kind == Kick.Header) return aim;
+            if (kind == Kick.Header) return aim;
             // Compare shooting corridors at the predicted time of interception.
             float best = float.NegativeInfinity;
             // Five places across the goal, not three: he can pick a post, a half or the middle.
@@ -555,25 +581,28 @@ namespace FootballSim
                 Kick.Punt => Max(18, Sqrt(d * 10.5f)),
                 Kick.Loft when p.KickStyle is not (Style.Driven or Style.Power) => Loft(d),
                 Kick.Cross when p.KickStyle == Style.Ground => Launch(d, 8),
+                Kick.Cross when p.KickStyle == Style.High => Loft(d),
+                Kick.Cross when p.KickStyle == Style.Power => 1.18f * Whip(d),
                 _ when air => Whip(d),
                 _ => Launch(d, residual)
             };
             if (pace > 0) launch = pace;
-            // The boot can only send the ball within about 75 degrees of where the body faces (inside or outside of the foot).
-            // Assisted, the outside of the boot and the heel help a little further round.
-            float widest = human && p.KickAssist == Assist.Assisted ? 1.6f : 1.3f;
+            // The boot can only send the ball within about 90 degrees of where the body faces.
+            // The outside of the boot and the heel help a little further round than a right angle.
+            const float widest = 1.6f;
             bool boot = kind is not (Kick.Throw or Kick.Punt) && delta.LengthSquared() > .01f;
             float round = boot ? Abs(Turn(p.Face, delta)) : 0;
             // Whoever stands further round than that does not get it, so it is only laid off as far as the button was held, not hit across the pitch.
             if (human && !air && round > widest + .1f) launch = Min(launch, Launch(Held(p, kind), Runs));
             if (round > widest) composure *= .8f;
-            float err = (Rand() + Rand() - 1) * (.13f + .6f * (1 - composure)) * (human ? p.KickAssist == Assist.Assisted ? .32f : .45f : 1) * (air ? 1.8f : 1);
+            float err = (Rand() + Rand() - 1) * (.13f + .6f * (1 - composure)) * .42f * (air ? 1.8f : 1);
             if (p.KickStyle is Style.Driven or Style.Power) err *= 1.35f;
             if (p.KickStyle == Style.Ground) err *= 1.2f;
             err *= 1 - .12f * feel;
             if (kind == Kick.Cross && p.Has(Talent.Server) || kind != Kick.Cross && d > 23 && p.Has(Talent.Switcher)) err *= .65f;
             // Hands can hurry it too.
             if (kind is Kick.Throw or Kick.Punt && p.Keeper && p.KickStyle == Style.Driven) launch *= 1.3f;
+            if (!human) err += (Rand() + Rand() - 1) * .2f * Thumb(t);
             V aimed = Rotate(delta, err);
             float off = Turn(p.Face, aimed);
             if (boot && Abs(off) > widest) aimed = Rotate(p.Face, Sign(off) * widest) * d;
@@ -597,7 +626,7 @@ namespace FootballSim
                 // Backspin holds a lob up; a cross bends with the foot that struck it.
                 if (air) Ball.Top = -22;
                 if (kind == Kick.Cross) { Ball.Spin = (p.KickFoot == 1 ? 26 : -26) * Bend(p); Ball.Top = 0; }
-                float height = kind switch { Kick.Cross => p.KickStyle == Style.Low ? .6f : 1.7f, Kick.Throw => .7f, Kick.Loft => .8f, _ => R };
+                float height = kind switch { Kick.Cross => p.KickStyle switch { Style.Low => .6f, Style.Power => 1.1f, Style.High => 2.2f, _ => 1.7f }, Kick.Throw => .7f, Kick.Loft => .8f, _ => R };
                 // The bouncing lob comes down early and runs on.
                 if (kind == Kick.Loft && p.KickStyle == Style.Driven) { aimed *= .72f; reach *= .72f; height = R; Ball.Top = 0; }
                 // A keeper's kick goes only as far as his leg sends it.
@@ -612,13 +641,28 @@ namespace FootballSim
             if (origin is not (Phase.Throw or Phase.Corner or Phase.GoalKick)) FlagOffside(p);
             through = kind == Kick.Through || human && p.KickAct == Act.Through;
             if (id >= 0) Receiver = Selected[t] = id;
+            // Played into space: whoever gets there first is the next to steer.
+            else if (human) Selected[t] = Fastest(p, Ball.P + Unit(delta) * Min(d, 30));
             passer = p.Id;
             var stats = Teams[t];
             stats.Attempts++;
             if (kind == Kick.Cross) stats.Crosses++;
             if (kind == Kick.Through) stats.Throughs++;
-            if (p.KickGiveGo || !human && p.PlanAct == Act.Pass && giveGo == p.Id) StartGiveAndGo(p);
+            if (p.KickGiveGo || !human && p.PlanAct == Act.Pass && giveGo == p.Id) StartGiveAndGo(p, p.KickStyle == Style.Driven && id >= 0 ? Players[id] : null);
             p.PlanTarget = -1;
+        }
+
+        // The team-mate who is first at a point.
+        int Fastest(Player p, V spot)
+        {
+            int best = p.Id;
+            float first = float.MaxValue;
+            for (int i = p.Team * 11 + 1; i < p.Team * 11 + 11; i++)
+            {
+                if (i == p.Id || Players[i].SentOff || Arrive(Players[i], spot, .6f, 0) is var there && there >= first) continue;
+                (first, best) = (there, i);
+            }
+            return best;
         }
 
         // Metres a second that a ball played into space still has where it was sent: it lies still some four metres further on.
@@ -645,13 +689,9 @@ namespace FootballSim
                 return id >= 0 ? Players[id].P + new V(dir * 6, 0) : Ball.P + new V(dir * 45, 0);
             }
             V aim = p.KickAim == default ? p.Face : Unit(p.KickAim);
-            id = human && p.KickAssist == Assist.Manual ? -1 : Choose(p, human ? p.KickAim : aim, human, p.KickPower, p.KickAct);
-            if (id >= 0 && human && !InStickLine(id, p.KickAim, p.KickAssist)) id = -1;
-            // The through-ball button throws in exactly where the stick points.
-            if (kind == Kick.Throw && human && p.KickAct == Act.Through) id = -1;
-            bool space = human && kind is (Kick.Pass or Kick.Through or Kick.Loft) && id >= 0 && !Meant(p, Players[id], air);
-            if (space && !air) pace = Launch(Held(p, kind), p.KickStyle == Style.Driven ? 2 * Runs : Runs);
-            if (id >= 0 && !space)
+            // For a person that was settled as he let go of the button.
+            id = human ? p.KickTarget : Choose(p, aim, false);
+            if (id >= 0)
             {
                 var q = Players[id];
                 if (kind == Kick.Cross) return new V(dir * 44, Math.Clamp(q.P.Y, -6, 6));
@@ -691,11 +731,13 @@ namespace FootballSim
             }
         }
 
-        // Give-and-go: the passer bursts forward for the return ball.
-        void StartGiveAndGo(Player p)
+        // Give-and-go: the passer bursts forward for the return ball. With a driven pass he follows it instead, and comes to the side of whoever gets it.
+        void StartGiveAndGo(Player p, Player? after)
         {
             int dir = Direction(p.Team);
-            p.Dart(new V(Math.Clamp(p.P.X + dir * 16, -End + 3, End - 6), p.P.Y * .7f), Tick + 200);
+            V goal = new V(p.P.X + dir * 16, p.P.Y * .7f);
+            if (after != null) goal = after.P + new V(dir * 3, Sign(p.P.Y - after.P.Y + .001f) * 5);
+            p.Dart(new V(Math.Clamp(goal.X, -End + 3, End - 6), Math.Clamp(goal.Y, -Side + 2, Side - 2)), Tick + 200);
             sides[p.Team].GiveGoFrom = p.Id;
             sides[p.Team].GiveGoUntil = Tick + 240;
             Teams[p.Team].GiveAndGo++;
