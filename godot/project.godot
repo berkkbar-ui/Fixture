@@ -6,8 +6,8 @@ config/name="Fixture"
 run/main_scene="res://Game.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 config/icon="res://icon.png"
-boot_splash/bg_color=Color(1, 1, 1, 1)
-boot_splash/fullsize=false
+boot_splash/bg_color=Color(0.184, 0.49, 0.275, 1)
+boot_splash/stretch_mode=4
 boot_splash/image="res://splash.png"
 
 [display]

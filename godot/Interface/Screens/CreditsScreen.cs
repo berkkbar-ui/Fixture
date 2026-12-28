@@ -17,7 +17,7 @@ internal sealed class CreditsScreen(Menu menu) : Screen(menu)
 
     public override void Behind()
     {
-        Paint.Card(Left, Top, Right - Left, Bottom - Top);
+        Card(Left, Top, Right - Left, Bottom - Top);
         float x = Left + 28, y = Top + 40;
         foreach (var work in works)
         {

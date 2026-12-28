@@ -41,10 +41,13 @@ internal sealed class Menu
     // The light behind the row under the cursor, which glides from one to the next, and how far a page has come in, from 0 to 1.
     public Rect2 Light { get; private set; }
     private float open = 1;
+    // The glass over the whole picture. It stays while one page follows another.
+    private readonly ColorRect frost = new() { Position = new(-400, -200), Size = new(2400, 1300), Material = Shaders.Material("frost"), MouseFilter = Control.MouseFilterEnum.Ignore };
 
     public Menu(CanvasLayer layer, Fixture fixture, Settings settings, Online online)
     {
         (Fixture, Settings, Online) = (fixture, settings, online);
+        layer.AddChild(frost);
         Paint = new Painter(layer, Draw);
         Paint.Board.MouseFilter = Control.MouseFilterEnum.Stop;
         Paint.Board.GuiInput += Click;
@@ -139,6 +142,7 @@ internal sealed class Menu
         Now = page;
         Notice = "";
         Paint.Board.Visible = page != Page.None;
+        frost.Visible &= page != Page.None;
         if (page == Page.None) return;
         Screen.Opened();
         Renew();
@@ -182,7 +186,8 @@ internal sealed class Menu
         Light = new(Light.Position.Lerp(to.Position, way), Light.Size.Lerp(to.Size, way));
         if (Light.Position.DistanceTo(to.Position) + Light.Size.DistanceTo(to.Size) < .5f) Light = to;
         open = Settings.Tested ? 1 : Mathf.Min(open + dt * 6, 1);
-        float there = 1 - Mathf.Pow(1 - open, 3);
+        float there = 1 - Mathf.Pow(1 - open, 3), iced = Mathf.MoveToward(frost.Visible ? frost.Color.A : 0, Screen.Frosted ? 1 : 0, Settings.Tested ? 1 : dt * 6);
+        (frost.Color, frost.Visible) = (new(1, 1, Palette.Page, iced), iced > 0);
         Paint.Board.Modulate = new(1, 1, 1, there);
         Paint.Board.Position = new(0, 14 * (1 - there));
     }
@@ -319,24 +324,53 @@ internal sealed class Menu
     private void Draw()
     {
         if (Now == Page.None) return;
-        if (Screen.Cover > 0) Paint.Box(-400, -200, 2400, 1300, new(Palette.Paper, Screen.Cover));
         Screen.Behind();
         if (!Screen.Whole && Now != Page.Ask) Top();
         if (Notice != "" && Now is not (Page.Online or Page.Room or Page.Keys)) Tell();
-        // What is chosen stands white on ink, which glides from one row to the next. A row that the page draws itself gets a line around it instead.
-        foreach (var row in Screen.Rows) if (row.Look is not (Look.Bare or Look.Item)) Paint.Surface(row.Area, Painter.Corner, Screen.Carded(row) ? Palette.Lifted : Palette.Tile);
-        if (Row!.Look != Look.Bare) Paint.Surface(Light, Painter.Corner, Palette.Ink);
+        Grounds();
+        // What is chosen stands white on grass, which glides from one row to the next. A row that the page draws itself gets a line around it instead.
+        if (Row!.Look != Look.Bare) Paint.Surface(Listed(Cursor) ? Light.Grow(-Inset) : Light, Painter.Corner - (Listed(Cursor) ? Inset : 0), Palette.Grass);
         for (int i = 0; i < Screen.Rows.Count; i++) if (Screen.Rows[i].Look != Look.Bare) Draw(Screen.Rows[i], i == Cursor);
         Screen.Over();
         if (Row!.Look == Look.Bare) Paint.Ring(Light, Screen.Rounding(Row!));
         Footer();
     }
 
+    // Whether a row belongs to a list: one of its neighbours touches it.
+    private const int Inset = 4;
+    private bool Listed(int row) => Follows(row) || Follows(row + 1);
+    private bool Follows(int row)
+    {
+        if (row < 1 || row >= Screen.Rows.Count) return false;
+        var (last, next) = (Screen.Rows[row - 1], Screen.Rows[row]);
+        return last.Look is Look.Line or Look.Button && next.Look is Look.Line or Look.Button && last.Area.Size.X == next.Area.Size.X && last.Area.Position.X == next.Area.Position.X && Mathf.Abs(last.Area.End.Y - next.Area.Position.Y) < 1;
+    }
+
+    // What the rows stand on. Those of a list share one surface, with a fine line between two of them, except beside the one that is chosen.
+    private void Grounds()
+    {
+        for (int i = 0; i < Screen.Rows.Count; i++)
+        {
+            var row = Screen.Rows[i];
+            if (row.Look is Look.Bare or Look.Item) continue;
+            if (Follows(i))
+            {
+                if (Cursor != i && Cursor != i - 1) Paint.Box(row.Area.Position.X + 20, row.Area.Position.Y - .75f, row.Area.Size.X - 40, 1.5f, Palette.Hair);
+                continue;
+            }
+            int last = i;
+            while (Follows(last + 1)) last++;
+            var whole = row.Area.Merge(Screen.Rows[last].Area);
+            if (Screen.Carded(row)) Paint.Surface(whole, Painter.Corner, Palette.Inlay);
+            else Paint.Glass(whole, Painter.Corner, Screen.Frosted ? Palette.Card : Palette.Pane, 0);
+        }
+    }
+
     // The name of the page, and the club of whoever plays here.
     private void Top()
     {
         // Where nothing covers the stadium the name stands on the picture itself.
-        if (Screen.Cover > 0) Paint.Text(Name(Now), 62, Title, 46, Palette.Ink, 0, Painter.Title);
+        if (Screen.Frosted) Paint.Text(Name(Now), 62, Title, 46, Palette.Ink, 0, Painter.Title);
         else Paint.Over(Name(Now), 62, Title, 46, Painter.Title);
         // Where a team is chosen it is seen anyway.
         if (Within || Notice != "" || Staged || Now == Page.Squad) return;
@@ -373,7 +407,7 @@ internal sealed class Menu
     private Rect2 leave;
     private void Footer()
     {
-        if (Screen.Banded) Paint.Box(-400, Band, 2400, 500, Palette.Paper);
+        if (Screen.Banded && !Screen.Frosted) Paint.Glass(new(-400, Band, 2400, 500), 0, Palette.Page, 0);
         Paint.Text(Version, Screen.Edge, Foot + 6, 16, Palette.Quiet, -1);
         var row = Row!;
         float x = 64;
@@ -394,7 +428,7 @@ internal sealed class Menu
         var a = row.Area;
         var (x, y, w, h) = (a.Position.X, a.Position.Y, a.Size.X, a.Size.Y);
         float middle = y + h / 2, inner = Mathf.Min(24, h * .42f);
-        var (ink, quiet) = on ? (Palette.Paper, Palette.Rail) : (Palette.Ink, Palette.Quiet);
+        var (ink, quiet) = on ? (Colors.White, Colors.White) : (Palette.Ink, Palette.Quiet);
         int size = h >= 60 ? 22 : 19;
         switch (row.Look)
         {
@@ -432,7 +466,7 @@ internal sealed class Menu
         Paint.Text(text, right, middle + size * .35f, size, ink, -1);
         if (row.Share is Func<float> share)
         {
-            Paint.Bar(right - 262, middle - 3, 200, 6, share(), on ? Palette.Paper : Palette.Ink, on ? Palette.Quiet : Palette.Rail);
+            Paint.Bar(right - 262, middle - 3, 200, 6, share(), on ? Colors.White : Palette.Ink, on ? new(Colors.White, .35f) : Palette.Rail);
             right -= 279;
         }
         else right -= Painter.Width(text, size) + 17;

@@ -25,7 +25,7 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
             fixture.Send(mine, fixture.Known(next));
             menu.Changed();
         }, () => ""));
-        rows.Add(new(new(x + Inner, Low - Line - 7, Wide, Line), Name("formation"), Look.Line, null, d =>
+        rows.Add(new(new(x + Inner, Low - Line, Wide, Line), Name("formation"), Look.Line, null, d =>
         {
             var now = fixture.Teams[mine];
             fixture.Send(mine, now.In((Shape)(((int)now.Shape + d + Fixture.Shapes.Length) % Fixture.Shapes.Length)));
@@ -38,7 +38,7 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
     public void Behind(string player, bool? decided = null)
     {
         var paint = menu.Paint;
-        paint.Card(x, Y, Width, Height);
+        paint.Glass(new(x, Y, Width, Height), Painter.Round, Palette.Pane);
         string first = prefix != "" ? prefix : player, second = prefix != "" ? player : decided switch { true => "Ready", false => "Editing", _ => "" };
         paint.Label(first, x + 24, Y + 34, 17, Palette.Ink);
         paint.Text(second, x + Width - 24, Y + 35, 18, decided == true ? Palette.Good : Palette.Quiet, -1);
@@ -52,7 +52,7 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         var (side, wears) = (match.Teams[team], match.Club(team));
         float middle = x + Width / 2;
         bool on = free && menu.On(club);
-        if (on) paint.Surface(new(x + Inner, From, Wide, Block), Painter.Corner, Palette.Lifted);
+        if (on) paint.Surface(new(x + Inner, From, Wide, Block), Painter.Corner, Palette.Inlay);
         for (int way = -1; free && way < 2; way += 2) paint.Arrow(middle + way * 150, From + 88, way, on ? 13 : 10, on ? Palette.Ink : Palette.Quiet);
         paint.Crest(wears, middle, From + 88, 1.16f);
         paint.Text(wears.Name, x, From + 202, 38, Palette.Ink, Width, Painter.Name);
@@ -68,7 +68,7 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
             paint.Label(parts[i].Name, left, line + 60, 14, Palette.Quiet, wide);
         }
         if (free) return;
-        paint.Box(x + Inner, Low, Wide, Line, Palette.Lifted, Painter.Corner);
+        paint.Box(x + Inner, Low, Wide, Line, Palette.Inlay, Painter.Corner);
         paint.Text("Formation", x + Inner + 20, Low + Line / 2 + 7, 19, Palette.Quiet);
         paint.Text(Fixture.Shapes[(int)side.Shape], x + Width - Inner - 20, Low + Line / 2 + 7, 19, Palette.Ink, -1);
     }

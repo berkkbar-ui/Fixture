@@ -46,7 +46,7 @@ internal static class Facts
         var (a, b) = (match.Teams[0], match.Teams[1]);
         const float head = 152, score = 190, low = 12, high = (Height - head - 2 * low) / 7;
         float middle = x + w / 2;
-        paint.Card(x, y, w, Height);
+        paint.Glass(new(x, y, w, Height), Painter.Round, Palette.Card);
         for (int t = 0; t < 2; t++)
         {
             var club = fixture.Club(t);

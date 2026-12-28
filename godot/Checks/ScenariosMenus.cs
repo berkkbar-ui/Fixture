@@ -384,13 +384,13 @@ internal sealed partial class Scenarios
         (string Name, Color Ink, Color On)[] texts =
         [
             ("text on the page", Palette.Ink, Palette.Paper), ("quiet text on the page", Palette.Quiet, Palette.Paper), ("text on a tile", Palette.Ink, Palette.Tile), ("quiet text on a tile", Palette.Quiet, Palette.Tile),
-            ("text on the chosen tile", Palette.Ink, Palette.Lifted), ("quiet text on the chosen tile", Palette.Quiet, Palette.Lifted), ("the chosen row", Palette.Paper, Palette.Ink), ("its value", Palette.Rail, Palette.Ink), ("text on a sign", Palette.Ink, Palette.Rail),
+            ("text on the chosen tile", Palette.Ink, Palette.Lifted), ("quiet text on the chosen tile", Palette.Quiet, Palette.Lifted), ("the chosen row", Colors.White, Palette.Grass), ("text on a pitch", Colors.White, Palette.Turf), ("quiet text on glass over black", Palette.Quiet, new(Palette.Page, Palette.Page, Palette.Page)), ("text on a sign", Palette.Ink, Palette.Rail),
             ("what is good on the page", Palette.Good, Palette.Paper), ("what is good on a tile", Palette.Good, Palette.Tile), ("what is good on the chosen tile", Palette.Good, Palette.Lifted),
             ("a notice", Palette.Paper, Palette.Amber), ("a warning on the page", Palette.Amber, Palette.Paper), ("a warning on a tile", Palette.Amber, Palette.Tile), ("a warning on the chosen tile", Palette.Amber, Palette.Lifted), ("a position on a white sign", Palette.Paper, Palette.Ink)
         ];
         foreach (var (name, ink, on) in texts) Check(Palette.Contrast(ink, on) >= 4.5f, $"{name}: contrast {Palette.Contrast(ink, on):F1}");
         Check(Palette.Apart(Palette.Ink, Palette.Amber) >= .2f && Palette.Apart(Palette.Ink, Palette.Good) >= .2f, $"good and bad are {Palette.Apart(Palette.Ink, Palette.Good):F2} and {Palette.Apart(Palette.Ink, Palette.Amber):F2} from what is neither");
-        Check(Palette.Apart(Palette.Tile, Palette.Ink) >= .2f && Palette.Apart(Palette.Lifted, Palette.Ink) >= .2f, $"what is chosen is {Palette.Apart(Palette.Lifted, Palette.Ink):F2} from its tile");
+        Check(Palette.Apart(Palette.Tile, Palette.Grass) >= .2f && Palette.Apart(Palette.Lifted, Palette.Grass) >= .2f, $"what is chosen is {Palette.Apart(Palette.Lifted, Palette.Grass):F2} from its tile");
         Check(Palette.Apart(Palette.Yellow, Palette.Red) >= .2f, $"the two cards are {Palette.Apart(Palette.Yellow, Palette.Red):F2} apart");
         Check(Palette.Apart(Palette.Markers[0], Palette.Markers[1]) >= Club.Alike, $"the markers of two players are {Palette.Apart(Palette.Markers[0], Palette.Markers[1]):F2} apart");
         foreach (var club in Club.All) Check(Palette.Contrast(club.Print, club.Shirt) >= 4.5f, $"the name of {club.Name} on its shirt: contrast {Palette.Contrast(club.Print, club.Shirt):F1}");

@@ -10,17 +10,29 @@ internal sealed partial class Painter
     public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = GD.Load<Font>("res://fonts/Body.ttf"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
         Signs = GD.Load<Font>("res://fonts/Icons.ttf");
     // How round the corners of a large tile, a row and a small sign are.
-    public const int Round = 22, Corner = 13, Small = 7;
-    private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), logo = GD.Load<Texture2D>("res://textures/logo.png");
+    public const int Round = 26, Corner = 16, Small = 8;
+    private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), word = GD.Load<Texture2D>("res://textures/word.png");
     private static readonly string[] Numbers = [.. Enumerable.Range(0, 200).Select(i => i.ToString())];
     private readonly Dictionary<(Color, float), StyleBoxFlat> boxes = [];
     private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3], star = new Vector2[10];
     public readonly Control Board = new() { Size = new(1600, 900), MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps };
 
+    // What is of glass lies behind everything else that is drawn here, as an item of its own, because it has a shader.
+    private readonly ShaderMaterial frost = Shaders.Material("frost");
+    private readonly Rid glass = RenderingServer.CanvasItemCreate();
+
     public Painter(Node layer, Action draw)
     {
         layer.AddChild(Board);
-        Board.Draw += draw;
+        RenderingServer.CanvasItemSetParent(glass, Board.GetCanvasItem());
+        RenderingServer.CanvasItemSetDrawBehindParent(glass, true);
+        RenderingServer.CanvasItemSetMaterial(glass, frost.GetRid());
+        Board.Draw += () =>
+        {
+            RenderingServer.CanvasItemClear(glass);
+            draw();
+        };
+        Board.TreeExiting += () => RenderingServer.FreeRid(glass);
     }
 
     // Text for a number, without making a new string every frame.
@@ -46,25 +58,36 @@ internal sealed partial class Painter
     private readonly StyleBoxFlat surface = new() { AntiAliasing = true, AntiAliasingSize = 1.2f, CornerDetail = 16, ShadowOffset = new(0, 8) };
     public void Surface(Rect2 area, int radius, Color fill, float shadow = 0, Color line = default, int width = 0)
     {
+        Dress(radius, fill, shadow, line, width);
+        Board.DrawStyleBox(surface, area);
+    }
+
+    private void Dress(int radius, Color fill, float shadow, Color line = default, int width = 0)
+    {
         surface.BgColor = fill;
         surface.SetCornerRadiusAll(radius);
         surface.SetBorderWidthAll(width);
         surface.BorderColor = line;
         (surface.ShadowSize, surface.ShadowColor) = ((int)(34 * shadow), new(0, 0, 0, .16f * shadow));
-        Board.DrawStyleBox(surface, area);
     }
 
-    // A white surface on which rows or figures stand, with a soft shadow.
-    public void Card(float x, float y, float w, float h, int radius = Round) => Surface(new(x, y, w, h), radius, Palette.Panel, .6f);
+    // Frosted glass on which rows or figures stand, with a soft shadow. white: how white it is.
+    public void Glass(Rect2 area, int radius, float white, float shadow = .6f)
+    {
+        Dress(radius, new(1, 1, white), shadow);
+        surface.Draw(glass, area);
+    }
 
     // The line around what the cursor stands on.
-    public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.Ink, 3);
+    public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.Grass, 3);
 
-    // The mark of the game, and the mark with the name beside it, so high from its upper left corner.
-    public void Mark(float x, float y, float h, Color color) => Whole(mark, x, y, h, color);
-    public void Logo(float x, float y, float h, Color color) => Whole(logo, x, y, h, color);
-    private void Whole(Texture2D picture, float x, float y, float h, Color color) =>
-        Board.DrawTextureRect(picture, new(x, y, h * picture.GetWidth() / picture.GetHeight(), h), false, color);
+    // The mark of the game, a piece of pitch so high from its upper left corner, and with the name beside it.
+    public void Mark(float x, float y, float h) => Board.DrawTextureRect(mark, new(x, y, h, h), false, Palette.Grass);
+    public void Logo(float x, float y, float h)
+    {
+        Mark(x, y, h);
+        Board.DrawTextureRect(word, new(x + h, y, h * word.GetWidth() / word.GetHeight(), h), false, Palette.Ink);
+    }
 
     // From one colour on the left to another on the right.
     private readonly Color[] sides = new Color[4];
@@ -136,13 +159,6 @@ internal sealed partial class Painter
         Board.DrawColoredPolygon(corners, color);
     }
 
-    // The left or the right half of the mark, with its inner edge at x.
-    public void Half(int side, float x, float y, float h, Color color)
-    {
-        float half = mark.GetWidth() / 2f;
-        Board.DrawTextureRectRegion(mark, new(side == 0 ? x - h / 2 : x, y, h / 2, h), new(side * half, 0, half, mark.GetHeight()), color);
-    }
-
     // How good a team is, in five stars and halves of them. The middle of the first is at x. 60 has one star and 85 all five.
     public void Stars(int rating, float x, float y, float size, Color? empty = null)
     {
@@ -185,7 +201,7 @@ internal sealed partial class Painter
     public void Line(float x, float y, float x2, float y2, Color color, float width = 1.5f) => Board.DrawLine(new(x, y), new(x2, y2), color, width, true);
 
     public void Arc(float x, float y, float radius, float from, float to, Color color, float width) =>
-        Board.DrawArc(new(x, y), radius, from, to, 32, color, width, true);
+        Board.DrawArc(new(x, y), radius, from, to, Math.Max(32, (int)(radius / 2)), color, width, true);
 
     // A button as it looks on what the player holds, an outline with its name, and the sign between two of them. Returns how wide it is.
     private const int Said = 18;

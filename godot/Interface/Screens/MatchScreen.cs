@@ -5,7 +5,7 @@ internal sealed class MatchScreen(Menu menu) : Screen(menu)
 {
     private const float Band = Top + TeamCard.Height + Gap, High = Bottom - Band, Small = (Right - Left - 4 * Gap - 376) / 4;
     private readonly TeamCard home = new(menu, () => (menu.Fixture, 0), Left, "Home", 0), away = new(menu, () => (menu.Fixture, 1), Right - TeamCard.Width, "Away", 1);
-    public override float Cover => 0;
+    public override bool Frosted => false;
     public override bool Carded(Row row) => row.Area.Position.Y < Band;
     // Kick off, so that one press is enough.
     public override int First => 2;

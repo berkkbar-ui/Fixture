@@ -4,7 +4,7 @@ internal sealed class ResultScreen(Menu menu) : Screen(menu)
     // The goals by which the person at this machine has won.
     public int Margin;
     private const float Y = 734, Wide = 360, High = 62, Middle = 800 - Wide / 2;
-    public override float Cover => 0;
+    public override bool Frosted => false;
     public override bool Whole => true;
     private bool Online => Menu.Online.Line != null;
     // Online: whether the friend has left, and whether he wants to play again.

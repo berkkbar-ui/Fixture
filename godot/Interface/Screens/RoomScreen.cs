@@ -11,7 +11,7 @@ internal sealed class RoomScreen : Screen
     public RoomScreen(Menu menu) : base(menu) =>
         cards = [new(menu, () => (Online.Meeting, 0), Left, "", 0), new(menu, () => (Online.Meeting, 1), Right - TeamCard.Width, "", 0)];
 
-    public override float Cover => 0;
+    public override bool Frosted => false;
     public override bool Carded(Row row) => row.Area.Position.Y < Band;
     private Online Online => Menu.Online;
     private Room? Room => Online.Room;
@@ -86,7 +86,7 @@ internal sealed class RoomScreen : Screen
         cards[1 - Seat].Behind("Your friend", Room!.TheyAreReady);
         if (!Online.Hosting || Room.Ready)
         {
-            Paint.Card(Left, Band, TeamCard.Width, High, Painter.Corner);
+            Card(Left, Band, TeamCard.Width, High, Painter.Corner);
             Paint.Text("Half length", Left + 22, Band + 38, 18, Palette.Quiet);
             Paint.Text($"{Fixture.HalfMinutes[Online.Meeting.Half]} min", Left + 22, Band + High - 26, 29, Palette.Ink, 0, Painter.Name);
         }
@@ -107,7 +107,7 @@ internal sealed class RoomScreen : Screen
     private void Alone()
     {
         float x = Empty + Inner;
-        Paint.Card(Empty, Top, Aside, TeamCard.Height);
+        Card(Empty, Top, Aside, TeamCard.Height);
         if (Online.Waiting)
         {
             const float step = 132, wide = 120, high = 140;

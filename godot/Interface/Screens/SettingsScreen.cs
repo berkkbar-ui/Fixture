@@ -3,7 +3,7 @@ using Godot;
 // Every setting in its group, with a word about the one under the cursor.
 internal sealed class SettingsScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = (Right - Left - Gap) / 2, High = 48, Head = 36, Second = Top + Head + 4 * (High + Space) + 8;
+    private const float Wide = (Right - Left - Gap) / 2, High = 54, Head = 36, Second = Top + Head + 4 * High + 26;
 
     public override void Build()
     {
@@ -14,7 +14,7 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
             foreach (var setting in settings.Groups[g].Settings)
             {
                 Choice(x, y, Wide, High, setting.Name, () => setting.Text, by => Change(() => setting.Turn(by)), Look.Line, setting.Help, setting.Level ? () => setting.Share : null);
-                y += High + Space;
+                y += High;
             }
             if (g < settings.Groups.Length - 1) continue;
             Add("Controls", "Which key does what, and which button on a gamepad.", () => Menu.Enter(Menu.Page.Keys));
@@ -25,7 +25,7 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
             void Add(string name, string help, System.Action act)
             {
                 Rows.Add(new(new(x, y, Wide, High), name, Look.Button, act, Help: help));
-                y += High + Space;
+                y += High;
             }
         }
     }

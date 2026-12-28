@@ -19,7 +19,7 @@ internal sealed partial class Hud
         bool kicks = match.State == Phase.Shootout || match.Teams[0].Kicks + match.Teams[1].Kicks > 0;
         const float y = Upper, h = 44, sign = 50, time = 84, block = 26, name = 64, middle = 88, sides = Rim + sign + time, score = sides + block + name, end = score + middle + name + block;
         paint.Box(Rim, y, end + 6 - Rim, h, Palette.Panel, Painter.Corner);
-        paint.Mark(Rim + 14, y + 11, 22, Palette.Ink);
+        paint.Mark(Rim + 12, y + 9, 26);
         paint.Box(score, y, middle, h, Palette.Ink);
         paint.Text(kicks ? "PENS" : clock, Rim + sign, y + 29, 21, Palette.Ink, time - 6, Painter.Figures);
         for (int t = 0; t < 2; t++)

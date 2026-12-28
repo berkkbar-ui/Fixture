@@ -12,8 +12,8 @@ internal sealed record Row(Rect2 Area, string Name, Look Look, Action? Act, Acti
 // One page of the menus: its rows, and what it draws behind and over them.
 internal abstract class Screen(Menu menu)
 {
-    // The grid of every page: its edges, where its body begins and ends, and the space between large tiles and between rows.
-    protected const float Left = 64, Right = 1536, Top = 148, Bottom = 796, Gap = 16, Space = 7;
+    // The grid of every page: its edges, where its body begins and ends, and the space between large tiles. Rows touch.
+    protected const float Left = 64, Right = 1536, Top = 148, Bottom = 796, Gap = 16;
     protected readonly Menu Menu = menu;
     protected Painter Paint => Menu.Paint;
     protected Fixture Fixture => Menu.Fixture;
@@ -23,17 +23,19 @@ internal abstract class Screen(Menu menu)
     public abstract void Build();
     // The row on which the cursor begins.
     public virtual int First => 0;
-    // How much of the picture behind the page is covered. 1: it cannot be seen.
-    public virtual float Cover => 1;
+    // Whether frosted glass lies over the whole picture behind the page.
+    public virtual bool Frosted => true;
     // Whether the page draws the top of the screen itself.
     public virtual bool Whole => false;
-    // Whether the line at the bottom has a ground of its own, and where it ends on the right.
+    // Whether the line at the bottom stands on a strip of glass where there is none over the whole picture, and where it ends on the right.
     public virtual bool Banded => true;
     public virtual float Edge => Right;
     // What other buttons do on this page, for the line at the bottom.
     public virtual IEnumerable<(string Button, string What)> More => [];
     // Whether a row stands on a white card, where a white one would not be seen.
     public virtual bool Carded(Row row) => false;
+    // A card of glass, whiter where there is glass already.
+    protected void Card(float x, float y, float w, float h, int radius = Painter.Round) => Paint.Glass(new(x, y, w, h), radius, Frosted ? Palette.Card : Palette.Pane);
     // How round the corners are of a row that the page draws itself.
     public virtual int Rounding(Row row) => Painter.Corner;
     public virtual void Behind() { }

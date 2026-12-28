@@ -45,7 +45,6 @@ internal sealed partial class Hud
         bool large = h > 100;
         int size = large ? 48 : 29, small = large ? 20 : 15;
         var face = large ? Painter.Title : Painter.Name;
-        if (large) name = name;
         float text = Mathf.Max(Painter.Width(name, size, face), Painter.LabelWidth(title, small) + 24) + 48, end = large ? 168 : figure == "" ? 0 : 92, w = h + Mathf.Max(text, large ? 400 : 250) + end;
         // It grows out of the block with the crest.
         paint.Box(Rim, y, h + (w - h) * open, h, Palette.Panel, Painter.Round);
@@ -88,7 +87,7 @@ internal sealed partial class Hud
     {
         float w = Painter.LabelWidth("Replay", 19) + 72;
         paint.Box(Edge - w, Upper, w, 44, Palette.Panel, Painter.Corner);
-        paint.Mark(Edge - w + 14, Upper + 11, 22, Palette.Ink);
+        paint.Mark(Edge - w + 12, Upper + 9, 26);
         paint.Label("Replay", Edge - w + 54, Upper + 29, 19, Palette.Ink);
         if (director.Scene is not Reel.Scene scene) return;
         // Whose moment it was: of a save the keeper's.
@@ -96,22 +95,25 @@ internal sealed partial class Hud
         Third(fixture.Club(side), fixture.Named(side, scene.Men[who]), fixture.Club(side).Name, scene.Minute, "", null, 88, 772, 1);
     }
 
-    // The two halves of the picture come from both sides, meet and part again, and the cut is hidden while they are shut. Each carries its half of the mark.
-    // After a goal they are in the colour of the club and have its crest on them.
+    // The two halves of a pitch come from both sides, meet at the halfway line and part again, and the cut is hidden while they are shut. After a goal they
+    // are in the colour of the club, and its crest stands on the spot.
     private void Wipe()
     {
         float p = director.Wipe(ahead);
         if (p < 0) return;
-        const float middle = 800, reach = 1700, edge = 12, shut = .36f, size = 260;
+        const float middle = 800, reach = 1700, chalk = 7, shut = .36f, circle = 210, strip = 200;
         float open = reach * (1 - Ease(Mathf.Min(p, 1 - p) / shut));
         bool goal = match.State == Phase.Goal;
         for (int side = 0; side < 2; side++)
         {
             float inner = middle + (side == 0 ? -open : open);
-            paint.Box(side == 0 ? inner - reach : inner, -300, reach, 1500, goal ? fixture.Club(match.ScoringTeam).Shirt : Palette.Tile);
-            if (!goal) paint.Half(side, inner, 450 - size / 2, size, Palette.Ink);
-            else if (open > 0) paint.Box(side == 0 ? inner - edge : inner, -300, edge, 1500, Palette.Tile);
+            paint.Box(side == 0 ? inner - reach : inner, -300, reach, 1500, goal ? fixture.Club(match.ScoringTeam).Shirt : Palette.Turf);
+            for (int i = 1; !goal && i * strip < reach; i += 2) paint.Box(side == 0 ? inner - (i + 1) * strip : inner + i * strip, -300, strip, 1500, Palette.Mown);
+            paint.Box(side == 0 ? inner - chalk : inner, -300, chalk, 1500, Colors.White);
+            float up = side == 0 ? MathF.PI / 2 : -MathF.PI / 2;
+            paint.Arc(inner, 450, circle, up + .015f, up + MathF.PI - .015f, Colors.White, 2 * chalk);
         }
+        if (!goal && open < 1) paint.Dot(middle, 450, 24, Colors.White);
         if (goal && open < 1) paint.Crest(fixture.Club(match.ScoringTeam), middle, 450, 2.3f);
     }
 

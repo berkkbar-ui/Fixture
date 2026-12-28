@@ -105,7 +105,7 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
 
     private void Part(float x, string name, string help)
     {
-        Paint.Card(x, Top, Wide, High);
+        Card(x, Top, Wide, High);
         Paint.Text(name, x + Inner, Top + 62, 34, Palette.Ink, 0, Painter.Name);
         Paint.Text(help, x + Inner, Top + 98, 20, Palette.Quiet);
     }

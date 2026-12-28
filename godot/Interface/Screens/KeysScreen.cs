@@ -3,7 +3,7 @@ using Godot;
 // The keys of both players beside the buttons of a gamepad. Only the keys can be changed.
 internal sealed class KeysScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = (Right - Left - Gap) / 2, High = 45, From = Top + 66;
+    private const float Wide = (Right - Left - Gap) / 2, High = 52, From = Top + 66;
     private static readonly string[] OnPad = ["A", "B", "X", "Y", "LB", "RB", "RT", "LT",
         "Left stick", "Left stick", "Left stick", "Left stick", "Right stick", "Right stick", "Right stick", "Right stick", "D-pad", "D-pad", "D-pad", "D-pad"];
     private int side;
@@ -18,7 +18,7 @@ internal sealed class KeysScreen(Menu menu) : Screen(menu)
         for (int i = 0; i < Settings.ButtonNames.Length; i++)
         {
             int button = i;
-            Rows.Add(new(new(i < 10 ? Left : Right - Wide, From + i % 10 * (High + Space), Wide, High), Settings.ButtonNames[i], Look.Line, () => { Listening = true; Menu.Say(""); },
+            Rows.Add(new(new(i < 10 ? Left : Right - Wide, From + i % 10 * High, Wide, High), Settings.ButtonNames[i], Look.Line, () => { Listening = true; Menu.Say(""); },
                 Value: () => Listening && Menu.Cursor == button + 1 ? "press a key" : Prompts.Name(Menu.Settings.Side(side).Bindings[button])));
         }
     }

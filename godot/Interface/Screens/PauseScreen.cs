@@ -3,8 +3,7 @@ using Godot;
 // The match stands still behind what can be done now and its figures.
 internal sealed class PauseScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = 400, High = 68;
-    public override float Cover => .72f;
+    private const float Wide = 400, High = 72;
 
     public override void Build()
     {
@@ -16,7 +15,7 @@ internal sealed class PauseScreen(Menu menu) : Screen(menu)
             ("Settings", () => Menu.Enter(Menu.Page.Settings)),
             ("Leave match", () => Menu.Ask("Leave the match?", Menu.Online.Line != null ? "The other player goes on against the computer." : "It cannot be continued later.", "Leave", () => Menu.Quit()))
         ];
-        for (int i = 0; i < all.Length; i++) Button(Left, Top + i * (High + 9), Wide, High, all[i].Name, all[i].Act);
+        for (int i = 0; i < all.Length; i++) Button(Left, Top + i * High, Wide, High, all[i].Name, all[i].Act);
     }
 
     public override void Behind()
