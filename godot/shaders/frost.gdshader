@@ -6,8 +6,8 @@ render_mode unshaded;
 uniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 // How far out of focus: this many patches make up the height of the picture.
 const float PATCHES = 26.;
-// How much stronger the colours are, by feel.
-const float VIVID = 1.7;
+// How much stronger the colours are under a dark veil and under a light one, by feel: grass in the evening sun turns to mud when it is dark and strong.
+const float UNDER_DARK = 1.15, UNDER_LIGHT = 1.7;
 
 void fragment() {
 	vec2 size = 1. / SCREEN_PIXEL_SIZE;
@@ -21,6 +21,6 @@ void fragment() {
 		}
 	// The sum of the weights above.
 	seen /= 7.5319;
-	seen = clamp(mix(vec3(dot(seen, vec3(.2126, .7152, .0722))), seen, VIVID), 0., 1.);
+	seen = clamp(mix(vec3(dot(seen, vec3(.2126, .7152, .0722))), seen, mix(UNDER_DARK, UNDER_LIGHT, COLOR.g)), 0., 1.);
 	COLOR.rgb = COLOR.r < .5 ? vec3(0.) : mix(seen, vec3(COLOR.g), COLOR.b);
 }
