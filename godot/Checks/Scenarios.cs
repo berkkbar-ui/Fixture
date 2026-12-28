@@ -116,6 +116,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             Check(worst.Deep < .012f, $"{gesture}: at most {worst.Deep * 100:F1} cm of a {worst.Where}, player {worst.Who}");
         }
         var inside = new int[2];
+        int crossed = 0, seen = 0;
         const int matches = 4, ticks = 1500;
         for (uint seed = 1; seed <= matches; seed++)
         {
@@ -153,12 +154,33 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                     }
                     if (through) inside[party ? 1 : 0]++;
                 }
+                if (party || m.State != Phase.Play) continue;
+                seen++;
+                if (Crossed()) crossed++;
             }
             Check(m.State == Phase.Goal, "a goal to celebrate");
         }
         float play = inside[0] * 4000f / (22 * matches * ticks), after = inside[1] * 4000f / (22 * matches * Match.Celebration);
         GD.Print($"  an arm inside somebody in {play:F2} of 1000 pictures of a player in play and in {after:F2} after a goal");
         Check(play < 2 && after < 1.5f, "arms hardly ever go through other people");
+        // 0.4.4 had 4.5 %, before anything kept trunks apart.
+        float both = 100f * crossed / seen;
+        Check(both < 2.5f, $"two upright men are in the same place in {both:F1} % of the pictures of open play");
+    }
+
+    // Whether the middles of two upright trunks are less than 15 cm apart, which is well inside a chest of 24.
+    private bool Crossed()
+    {
+        for (int i = 0; i < 21; i++)
+            for (int k = i + 1; k < 22; k++)
+            {
+                if (People[i].Position.DistanceTo(People[k].Position) > 1.2f) continue;
+                var ((a, b), (c, d)) = (People[i].Trunk, People[k].Trunk);
+                if ((b - a).Normalized().Y < .8f || (d - c).Normalized().Y < .8f) continue;
+                var near = Geometry3D.GetClosestPointsBetweenSegments(a, b, c, d);
+                if (near[0].DistanceTo(near[1]) < .15f) return true;
+            }
+        return false;
     }
 
     private void Everyone()
@@ -600,12 +622,14 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     {
         GD.Print("Saves");
         int saves = 0, right = 0, left = 0, wrong = 0, down = 0;
+        // A match of its own for every shot: from one seed all of them would share a single draw of how well he reads them.
+        uint shot = 11;
         float worst = 0, low = 9, high = 0;
         foreach (float y in new[] { -9f, -3f, 3f, 9f })
             foreach (float at in new[] { -2.4f, -1.2f, 1.2f, 2.4f })
                 foreach (float height in new[] { .2f, 1.7f })
                 {
-                    Arena(11);
+                    Arena(shot++);
                     var k = m.Players[11];
                     for (int t = 0; t < 40; t++) Tick([11], watch: 11);
                     m.Last = 9;

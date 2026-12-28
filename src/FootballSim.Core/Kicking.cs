@@ -63,8 +63,9 @@ namespace FootballSim
                 Remember(p, cmd, 40);
                 return;
             }
+            var asked = cmd;
             // From his own half nobody shoots: he clears it.
-            if (human && cmd.Action == Act.Shoot && !p.Holding && Ball.P.X * Direction(p.Team) < -8) (cmd.Action, cmd.Style, cmd.Power) = (Act.Loft, Style.Driven, Max(cmd.Power, .75f));
+            if (human && cmd.Action == Act.Shoot && !p.Holding && Ball.P.X * Direction(p.Team) < -8) cmd = Clearance(cmd);
             Kick kind = KindFor(cmd);
             if (p.Holding) kind = kind is Kick.Shot or Kick.Loft or Kick.Cross ? (p.Keeper ? Kick.Punt : Kick.Throw) : Kick.Throw;
             if (own && (p.Holding || setPiece || Ball.H < Ankle && Dist(p.P, Ball.P) < .95f))
@@ -72,10 +73,10 @@ namespace FootballSim
                 float power = human ? cmd.Power : p.PlanPower;
                 int wind = WindUp(kind, power, cmd.Style);
                 StartKick(p, kind, cmd, human, Tick + wind);
+                p.Intent = asked;
                 if (p.Holding || setPiece) return;
-                // To play it behind himself he first has to come round.
-                p.KickStrike += (int)(Max(0, Abs(Turn(p.Face, p.KickDir)) - 1.4f - WindTurn * Dt * wind) / WindTurn / Dt);
-                SetUp(p);
+                p.KickStrike += ComeRound(p, wind);
+                SetUp(p, p.KickStrike - Tick);
                 return;
             }
             // One-touch: meet a ball that is on its way, if it can be reached with a full wind-up.
@@ -88,26 +89,50 @@ namespace FootballSim
                 bool incoming = Receiver == p.Id || (passer >= 0 && passer / 11 == p.Team);
                 if (incoming && !own) Teams[p.Team].OneTouch++;
                 StartKick(p, kind, cmd, human, Tick + k);
+                p.Intent = asked;
             }
-            else Remember(p, cmd, own ? 90 : 50);
+            else Remember(p, asked, own ? 90 : 50);
         }
 
-        // A kick that cannot be played yet waits, but replaying that wait must not start the clock again.
+        static Command Clearance(Command shot) => shot with { Action = Act.Loft, Style = Style.Driven, Power = Max(shot.Power, .75f) };
+
+        // Power only rises while the button is down, so an order that asks for more than the last one comes from a button that is still held.
+        static bool Held(Player p, Command cmd) => cmd.Action == p.Intent.Action && cmd.Power > p.Intent.Power;
+
+        // A kick that cannot be played yet waits. Whoever still holds the button changes it, but once let go its time runs out.
         void Remember(Player p, Command cmd, int ticks)
         {
-            if (p.IntentUntil >= Tick && p.Intent.Action == cmd.Action) return;
+            if (p.IntentUntil >= Tick && p.Intent.Action == cmd.Action && !Held(p, cmd)) return;
             p.Intent = cmd;
             p.IntentUntil = Tick + ticks;
         }
 
-        // While the button is still going down the power rises, the backswing grows with it, and the boot waits for the release.
-        void Charge(Player p, Command order)
+        // Ticks more than a wind-up that he needs to come round far enough to play the ball where it is meant to go.
+        int ComeRound(Player p, int wind) => (int)(Max(0, Abs(Turn(p.Face, p.KickDir)) - 1.4f - WindTurn * Dt * wind) / WindTurn / Dt);
+
+        // From the top of the backswing to the ball: 25 ms for a pass, 75 ms for the full swing of a shot, a lob or a cross. That long he can still think
+        // again after he has let go. Tuned by feel.
+        static int Swing(Kick kind) => kind is Kick.Shot or Kick.Loft or Kick.Cross ? 9 : 3;
+
+        // A foot is chosen in the first moments of the backswing, before the picture shows which.
+        const int Choosing = 6;
+
+        // While the button is down everything about the kick can change: where it goes, how it is struck and how hard. The leg waits at the top of the
+        // backswing for the release. A ball on its way to him does not wait: it is played when it arrives.
+        void Charge(Player p, Command order, bool own)
         {
-            if (order.Action != p.KickAct || order.Power <= p.KickPower + .002f) return;
-            p.KickPower = order.Power;
-            int need = WindUp(p.KickKind, p.KickPower, p.KickStyle);
-            if (p.KickStart + need > p.KickStrike) p.KickStrike = p.KickStart + need;
-            if (Tick >= p.KickStrike) p.KickStrike = Tick + 1;
+            if (!Held(p, order)) return;
+            p.Intent = order;
+            if (order.Action == Act.Shoot && p.KickAct == Act.Loft) order = Clearance(order);
+            (p.KickPower, p.KickAim, p.KickStyle) = (order.Power, order.Move, order.Style);
+            if (own && !p.Holding) p.KickKind = KindFor(order);
+            p.KickGiveGo = (order.Jockey || order.GiveGo) && p.KickKind is Kick.Pass or Kick.Through;
+            V way = KickDirection(p, p.KickKind, order, true);
+            p.KickDir = way == default ? p.Face : way;
+            if (Tick - p.KickStart <= Choosing && p.KickKind is not (Kick.Header or Kick.Throw)) p.KickFoot = ChooseFoot(p, p.Face, Ball.P - p.P, p.KickDir);
+            if (!own) return;
+            int swing = Swing(p.KickKind), ready = Math.Max(Tick + swing, p.KickStart + WindUp(p.KickKind, p.KickPower, p.KickStyle));
+            p.KickStrike = ready + (p.Holding || setPiece ? 0 : ComeRound(p, ready - Tick));
         }
 
         // First tick at which the ball can be met with the requested technique, or -1.
@@ -154,16 +179,16 @@ namespace FootballSim
             if (kind is Kick.Shot or Kick.Cross) p.KickFeint = Rand() - Rand();
             V rel = Ball.P - p.P;
             p.KickFoot = kind is Kick.Header or Kick.Throw ? p.Foot : ChooseFoot(p, p.Face, rel, p.KickDir);
-            p.IntentUntil = -1;
+            (p.Intent, p.IntentUntil) = (cmd, -1);
         }
 
         // How fast a man on the ball comes round as he swings, in radians a second.
         const float WindTurn = 11;
 
         // The last touch before a kick rolls the ball to where the standing leg will be beside it. From there on it is on its own, and the body goes to it.
-        void SetUp(Player p)
+        void SetUp(Player p, int ticks)
         {
-            float time = (p.KickStrike - Tick) * Dt, angle = Turn(p.Face, p.KickDir), round = WindTurn * time;
+            float time = ticks * Dt, angle = Turn(p.Face, p.KickDir), round = WindTurn * time;
             V face = Unit(Rotate(p.Face, Math.Clamp(angle, -round, round)));
             V move = ContactPoint(p.P + p.Velocity * (.85f * time), face, p.KickFoot, p.KickKind) - Ball.P, way = Unit(move);
             Ball.Play(way * Min(Ball.Push(Len(move), time, way), 11));
@@ -172,16 +197,29 @@ namespace FootballSim
             p.TouchFoot = TapFoot(p, Ball.P - p.P, Len(p.Velocity));
         }
 
+        // Ticks from one small touch to the next.
+        const int Nudge = 10;
+
+        // Whether the ball will not be where the boot can meet it in so many ticks, given how far he can still step towards it.
+        bool Astray(Player p, int k)
+        {
+            float time = k * Dt, angle = Turn(p.Face, p.KickDir), round = WindTurn * time;
+            V face = Unit(Rotate(p.Face, Math.Clamp(angle, -round, round))), need = Ball.After(k).P - ContactPoint(default, face, p.KickFoot, p.KickKind);
+            return Dist(p.P + p.Velocity * time, need) > .5f * Stretch * time * time + .16f;
+        }
+
         // Body during the wind-up: decelerate into the strike, turn toward its direction and plant beside the ball.
         void KickMotion(Player p, Command order)
         {
             int k = Math.Max(0, p.KickStrike - Tick);
             bool own = Carrier == p.Id;
             if (p.KickHuman && Restyle(p, order, k, own)) return;
-            int strikeWas = p.KickStrike;
-            if (p.KickHuman) Charge(p, order);
-            // The hold lengthens the backswing, so the ball is set again for the new strike.
-            if (own && p.KickStrike != strikeWas && !p.Holding && !setPiece) SetUp(p);
+            // Where a set piece goes and how it is struck was settled when its run-up began.
+            if (p.KickHuman && RunsUp) p.KickPower = Max(p.KickPower, routine.Order.Power);
+            else if (p.KickHuman && State == Phase.Play) Charge(p, order, own);
+            k = Math.Max(0, p.KickStrike - Tick);
+            // A longer backswing needs the ball a little further on: another small touch when it would not lie there by itself, no more often than in a dribble.
+            if (own && !p.Holding && !setPiece && p.KickHuman && k > 0 && Tick - p.TouchTick >= Nudge && Astray(p, k)) SetUp(p, Math.Max(k, Nudge));
             if (!own && Carrier >= 0)
             {
                 // Someone else took the ball: abandon the strike.

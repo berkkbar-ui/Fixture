@@ -125,6 +125,8 @@ public class Dribbling(ITestOutputHelper log)
         int swing = MathGame.WindUp(Kick.Pass, .34f);
         log.WriteLine($"pass released {released - pressed} ticks after the press (wind-up {swing})");
         Assert.InRange(released - pressed, swing - 2, swing + 6);
+        Assert.Equal(-1, m.Carrier);
+        Assert.True(m.Ball.Velocity.Length() > 8);
     }
 
     // A tap that cannot be played yet must die, not renew itself until he happens to reach the ball.

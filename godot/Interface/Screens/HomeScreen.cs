@@ -29,19 +29,13 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
         const float from = 480, to = 1040, step = (to - from) / 16;
         Paint.Box(-400, -200, 400 + from, 1300, new(dark, Deep(from)));
         for (float x = from; x < to; x += step) Paint.Shade(x, -200, step, 1300, new(dark, Deep(x)), new(dark, Deep(x + step)));
-        // His name needs a little of it as well.
-        Paint.Shade(1040, 730, 960, 170, clear, clear, new(dark, .78f), clear);
 
         static float Deep(float x) => .97f * (1 - Mathf.SmoothStep(from, to, x));
     }
 
     public override void Over()
     {
-        const float y = Menu.Title;
-        float kick = Left + Painter.Width("Football ", 40, Painter.Name);
-        Paint.Text("Football", Left, y, 40, Palette.Chalk, 0, Painter.Name);
-        Paint.Text("Kick Off", kick, y, 40, Palette.Grass, 0, Painter.Name);
-        Paint.Text(Menu.Version, kick + Painter.Width("Kick Off", 40, Painter.Name) + 16, y, 17, Palette.Ash);
+        Paint.Logo(Left, 66, 78);
         for (int i = 0; i < Rows.Count; i++) Tile(i);
         Captain();
     }
@@ -51,10 +45,11 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
         var (row, large) = (Rows[i], i == 0);
         // How far the light has come to this tile, from 0 to 1.
         float on = 1 - Mathf.Clamp((Menu.Light.GetCenter() - row.Area.GetCenter()).Length() / 160, 0, 1);
-        Paint.Surface(row.Area, Painter.Round, Palette.Tile.Lerp(Palette.Lifted, on), on);
+        Paint.Surface(row.Area, Painter.Round, Palette.Tile.Lerp(Palette.Lifted, on), on, Palette.Hair, 1);
         float x = row.Area.Position.X + (large ? 34 : 24), low = row.Area.End.Y - (large ? 34 : 26);
         Paint.Text(row.Help, x, low, large ? 21 : 17, Palette.Ash.Lerp(Palette.Chalk, on * .6f));
-        Paint.Text(row.Name, x, low - (large ? 38 : 30), large ? 54 : 29, Palette.Chalk, 0, Painter.Name);
+        if (large) Paint.Text(Painter.Capitals(row.Name), x - 2, low - 38, 68, Palette.Chalk, 0, Painter.Title);
+        else Paint.Text(row.Name, x, low - 30, 28, Palette.Chalk, 0, Painter.Name);
         var ink = Palette.Ash.Lerp(Palette.Grass, on);
         if (large) Fixtures(row.Area);
         else Sign(i, x + 20, row.Area.Position.Y + 48, ink);
@@ -92,19 +87,29 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
     // Who will play whom, as it was chosen last.
     private void Fixtures(Rect2 area)
     {
-        float x = area.End.X - 224, y = area.Position.Y + 96;
-        for (int side = 0; side < 2; side++) Paint.Crest(Fixture.Club(side), x + side * 150, y, .78f);
-        Paint.Text("v", x, y + 8, 24, Palette.Ash, 150, Painter.Name);
+        const float apart = 190;
+        float x = area.End.X - 118 - apart, y = area.Position.Y + 90;
+        Paint.Label("Next match", area.Position.X + 34, area.Position.Y + 48, 16, Palette.Ash);
+        for (int side = 0; side < 2; side++)
+        {
+            Paint.Crest(Fixture.Club(side), x + side * apart, y, 1);
+            Paint.Text(Fixture.Club(side).Name, x + side * apart - apart / 2, y + 88, 20, Palette.Chalk, apart, Painter.Name);
+        }
+        Paint.Text("v", x, y + 9, 26, Palette.Ash, apart, Painter.Name);
     }
 
-    // Who stands there, and for whom.
+    // Who stands there, and for whom, as the match shows whoever has the ball.
     private void Captain()
     {
         int captain = Fixture.Captain(0);
-        string name = Fixture.Player(captain), number = Painter.Number(Fixture.Number(captain));
-        const float y = 828;
-        Paint.Text(name, Right, y - 28, 36, Palette.Chalk, -1, Painter.Name);
-        Paint.Text(number, Right - Painter.Width(name, 36, Painter.Name) - 14, y - 28, 36, Palette.Grass, -1, Painter.Name);
-        Paint.Text($"Captain, {Fixture.Club(0).Name}", Right, y, 19, Palette.Chalk, -1);
+        var club = Fixture.Club(0);
+        string name = Fixture.Player(captain), role = $"Captain, {club.Name}";
+        const float high = 72, y = Menu.Band - 28 - high;
+        float w = high + 40 + Mathf.Max(Painter.Width(name, 28, Painter.Name), Painter.Width(role, 17)), x = Right - w;
+        Paint.Card(x, y, w, high, Painter.Corner);
+        Paint.Box(x + 6, y + 6, high - 12, high - 12, club.Shirt, Painter.Small);
+        Paint.Text(Painter.Number(Fixture.Number(captain)), x + 6, y + 46, 30, club.Print, high - 12, Painter.Figures);
+        Paint.Text(name, x + high + 14, y + 34, 28, Palette.Chalk, 0, Painter.Name);
+        Paint.Text(role, x + high + 14, y + 57, 17, Palette.Ash);
     }
 }

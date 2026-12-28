@@ -145,7 +145,7 @@ public class Tackling(ITestOutputHelper log)
                 fouls = all.Average(d => d.Fouls), cards = Of(d => d.Cards, d => d.Fouls);
             log.WriteLine($"level {level}: won {won:F0} %, from the front {front:F0} %, through his back {back:F0} %, kept for 2 s {kept:F0} %, {fouls:F1} fouls a match, booked {cards:F0} %");
             Assert.InRange(front, 72, 95);
-            Assert.InRange(back, 15, 45);
+            Assert.InRange(back, 15, 40);
             Assert.InRange(won, 38, 60);
             Assert.True(kept >= 68, "what he has won is gone again");
             Assert.InRange(fouls, 1, 6);

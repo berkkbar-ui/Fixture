@@ -51,9 +51,9 @@ internal static class Facts
         {
             var club = fixture.Club(t);
             paint.Crest(club, t == 0 ? x + 72 : x + w - 72, y + head / 2 + 6, .84f);
-            paint.Text(club.Name, t == 0 ? x + 134 : x + w - 134, y + head / 2 + 17, 32, Palette.Chalk, t == 0 ? 0 : -1, Painter.Name);
+            paint.Text(Painter.Capitals(club.Name), t == 0 ? x + 134 : x + w - 134, y + head / 2 + 18, 34, Palette.Chalk, t == 0 ? 0 : -1, Painter.Title);
         }
-        paint.Text(title, middle - score / 2, y + 38, 19, Palette.Ash, score);
+        paint.Label(title, middle - score / 2, y + 38, 15, Palette.Ash, score);
         paint.Text(Painter.Number(a.Goals), middle - score / 2, y + 104, 62, Palette.Chalk, score / 2 - 12, Painter.Figures);
         paint.Box(middle - 9, y + 79, 18, 5, Palette.Ash, 2);
         paint.Text(Painter.Number(b.Goals), middle + 12, y + 104, 62, Palette.Chalk, score / 2 - 12, Painter.Figures);
@@ -65,7 +65,7 @@ internal static class Facts
             float top = y + head + low + i * high, wide = w - 64, one = left + right == 0 ? .5f : (float)left / (left + right);
             paint.Text(Painter.Number(left) + Unit(i), x + 32, top + 27, 23, Palette.Chalk, 0, Painter.Figures);
             paint.Text(Painter.Number(right) + Unit(i), x + w - 32, top + 27, 23, Palette.Chalk, -1, Painter.Figures);
-            paint.Text(Names[i], x, top + 25, 18, Palette.Ash, w);
+            paint.Label(Names[i], x, top + 24, 14, Palette.Ash, w);
             if (left + right == 0) { paint.Box(x + 32, top + 36, wide, 6, Palette.Rail, 3); continue; }
             paint.Box(x + 32, top + 36, Mathf.Max(0, wide * one - 2), 6, fixture.Club(0).Shirt, 3);
             paint.Box(x + 34 + wide * one, top + 36, Mathf.Max(0, wide * (1 - one) - 2), 6, fixture.Club(1).Shirt, 3);

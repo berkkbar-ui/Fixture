@@ -6,22 +6,32 @@ using System.Linq;
 // Drawing on one full-screen control of 1600 x 900 units: tiles, bars, type and the buttons to press. Emblems.cs draws shirts, crests and pitches.
 internal sealed partial class Painter
 {
-    // One family of type. Name: names and headings. Body: what is read. Figures: scores and clocks, whose digits are all equally wide.
-    public static readonly Font Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = Wider("Body"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
+    // One family of type. Title: the page, and what a match is about, always in capitals. Name: names and headings. Body: what is read. Figures: scores and clocks, whose digits are all equally wide.
+    public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = Wider("Body"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
         Signs = GD.Load<Font>("res://fonts/Icons.ttf");
     // How round the corners of a large tile, a row and a small sign are.
-    public const int Round = 22, Corner = 13, Small = 7;
-    private static readonly Texture2D stadium = GD.Load<Texture2D>("res://textures/backdrop.webp");
+    public const int Round = 10, Corner = 6, Small = 4;
+    private static readonly Texture2D stadium = GD.Load<Texture2D>("res://textures/backdrop.webp"), mark = GD.Load<Texture2D>("res://textures/mark.png"), logo = GD.Load<Texture2D>("res://textures/logo.png");
+    // Small headings: Name in capitals with some air between them.
+    private static readonly FontVariation Labels = Spaced();
     private static readonly string[] Numbers = [.. Enumerable.Range(0, 200).Select(i => i.ToString())];
     private static readonly Dictionary<string, string> capitals = [];
     private readonly Dictionary<(Color, float), StyleBoxFlat> boxes = [];
     private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3], star = new Vector2[10];
-    public readonly Control Board = new() { Size = new(1600, 900), MouseFilter = Control.MouseFilterEnum.Ignore };
+    public readonly Control Board = new() { Size = new(1600, 900), MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps };
 
     // Small text with two pixels more between its words, which the font sets too close to be read at a glance.
     private static FontVariation Wider(string name)
     {
         var font = new FontVariation { BaseFont = GD.Load<Font>($"res://fonts/{name}.ttf") };
+        font.SetSpacing(TextServer.SpacingType.Space, 2);
+        return font;
+    }
+
+    private static FontVariation Spaced()
+    {
+        var font = new FontVariation { BaseFont = GD.Load<Font>("res://fonts/Name.ttf") };
+        font.SetSpacing(TextServer.SpacingType.Glyph, 1);
         font.SetSpacing(TextServer.SpacingType.Space, 2);
         return font;
     }
@@ -34,6 +44,11 @@ internal sealed partial class Painter
 
     // Text for a number, and a word in capitals, without making a new string every frame.
     public static string Number(int n) => n >= 0 && n < Numbers.Length ? Numbers[n] : n.ToString();
+    public static string Capitals(string text)
+    {
+        if (!capitals.TryGetValue(text, out string? large)) capitals[text] = large = text.ToUpperInvariant();
+        return large;
+    }
 
     public void Box(float x, float y, float w, float h, Color color, float radius = 0)
     {
@@ -66,11 +81,20 @@ internal sealed partial class Painter
         Board.DrawStyleBox(surface, area);
     }
 
-    // A dark surface on which tiles or figures stand.
-    public void Card(float x, float y, float w, float h, int radius = Round) => Surface(new(x, y, w, h), radius, Palette.Panel);
+    // A dark surface on which tiles or figures stand, with a fine edge.
+    public void Card(float x, float y, float w, float h, int radius = Round) => Surface(new(x, y, w, h), radius, Palette.Panel, 0, Palette.Hair, 1);
 
     // The line around what the cursor stands on.
-    public void Ring(Rect2 area, int radius) => Surface(area.Grow(5), radius + 5, default, 0, Palette.Grass, 3);
+    public void Ring(Rect2 area, int radius) => Surface(area.Grow(4), radius + 4, default, 0, Palette.Grass, 3);
+
+    // The mark of the game, and the mark with the name beside it, so high from its upper left corner. The pictures have 4 pixels around them.
+    public void Mark(float x, float y, float h) => Whole(mark, x, y, h);
+    public void Logo(float x, float y, float h) => Whole(logo, x, y, h);
+    private void Whole(Texture2D picture, float x, float y, float h)
+    {
+        float unit = h / (picture.GetHeight() - 8);
+        Board.DrawTextureRect(picture, new(x - 4 * unit, y - 4 * unit, picture.GetWidth() * unit, picture.GetHeight() * unit), false);
+    }
 
     // From one colour on the left to another on the right.
     private readonly Color[] sides = new Color[4];
@@ -100,6 +124,10 @@ internal sealed partial class Painter
         if (width < 0) x -= Width(text, size, font);
         Board.DrawString(font, new(x, baseline), text, width > 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left, width > 0 ? width : -1, size, color);
     }
+
+    // A small heading in capitals over what it belongs to.
+    public void Label(string text, float x, float baseline, int size, Color color, float width = 0) => Text(Capitals(text), x, baseline, size, color, width, Labels);
+    public static float LabelWidth(string text, int size) => Width(Capitals(text), size, Labels);
 
     // The same straight on the picture, with a shadow that keeps it readable over anything bright.
     public void Over(string text, float x, float baseline, int size, Color color, float width = 0, Font? font = null)
@@ -136,6 +164,13 @@ internal sealed partial class Painter
     {
         (corners[0], corners[1], corners[2], corners[3]) = (a, b, c, d);
         Board.DrawColoredPolygon(corners, color);
+    }
+
+    // A strip that leans as the mark does, 10 degrees. x: where its lower left corner is.
+    public void Blade(float x, float y, float w, float h, Color color)
+    {
+        float lean = .1763f * h;
+        Four(new(x + lean, y), new(x + lean + w, y), new(x + w, y + h), new(x, y + h), color);
     }
 
     // How good a team is, in five stars and halves of them. The middle of the first is at x. 60 has one star and 85 all five.

@@ -16,6 +16,7 @@ internal sealed partial class Scenarios
             Controls.Pretended = gamepad ? [0] : null;
             Resumed();
             WithTheBall();
+            Changed();
             Defending();
             DeadBall();
             FromTheSpot();
@@ -147,7 +148,7 @@ internal sealed partial class Scenarios
         Gives("LB + RB + B", Play(6, Button.Switch, Button.Press, Button.Shoot), Act.Shoot, Style.Power);
         Gives("B then B", Sequence((6, [Button.Shoot]), (1, []), (3, [Button.Shoot])), Act.Shoot, Style.Low);
         Gives("RB + B then B", Sequence((6, [Button.Press, Button.Shoot]), (1, [Button.Press]), (3, [Button.Press, Button.Shoot])), Act.Shoot, Style.Low);
-        // The shot or the cross starts on the press; A during that backswing is still the fake.
+        // The order for the shot or the cross goes out with the press; A during that backswing is still the fake.
         Check(Sequence((6, [Button.Shoot]), (4, [Button.Shoot, Button.Pass])).Exists(o => o.Trick == Trick.FakeShot), "B then A: FakeShot");
         Check(Sequence((6, [Button.Switch, Button.Cross]), (4, [Button.Cross, Button.Pass])).Exists(o => o.Trick == Trick.FakeShot), "X then A: FakeShot");
         Gives("right stick flicked sideways", Play(6, Button.LookUp), Act.None, trick: Trick.Feint);
@@ -223,6 +224,61 @@ internal sealed partial class Scenarios
         }
         int slow = Lying(false), quick = Lying(true);
         Check(quick < slow - 10, $"X again gets him up early, after {quick} ticks instead of {slow}");
+    }
+
+    // What a kick becomes that is changed while its button is down, with the match playing along: a shot from 18 metres with nobody near.
+    private void Changed()
+    {
+        (Style Style, V Aim, float Power, bool Fake, int Ticks) Kicked(int hold, Button kick, V at, params (int From, int To, Button Key)[] more)
+        {
+            Arena();
+            foreach (var other in m.Players) if (other.Id != 9) (other.P, other.Velocity) = (Park(other.Id), default);
+            var p = m.Players[9];
+            (p.P, p.Velocity, p.Face, m.Ball) = (at, new V(4, 0), V.UnitX, new Ball { P = at + new V(.5f, 0), H = MathGame.R, Velocity = new V(4, 0) });
+            m.GiveBall(9);
+            Ready();
+            for (int t = 0; t < hold + 60; t++)
+            {
+                Hold(side, [.. more.Where(k => t >= k.From && t < k.To).Select(k => k.Key), .. t < hold ? new[] { kick } : []]);
+                m.Step(side.Read(false, m), default(Command));
+                if (p.Trick == Trick.FakeShot) return (default, default, 0, true, t);
+                if (p.LastAction == m.Tick) return (p.KickStyle, p.KickAim, p.KickPower, false, t - hold);
+            }
+            return (default, default, 0, false, 999);
+        }
+        V box = new(34, 0), middle = new(0, 0);
+        foreach (int hold in new[] { 6, 12, 24, 40 })
+        {
+            int late = hold / 2;
+            var placed = Kicked(hold, Button.Shoot, box, (0, 99, Button.Right), (late, 99, Button.Up));
+            Check(placed.Aim.Y > .5f, $"held {hold} ticks, a direction added after {late} counts for the shot: {placed.Aim}");
+            var turned = Kicked(hold, Button.Pass, middle, (0, late, Button.Right), (late, 99, Button.Up));
+            Check(turned.Aim.Y > .9f && MathF.Abs(turned.Aim.X) < .1f, $"held {hold} ticks, a pass goes where the stick points at the end: {turned.Aim}");
+            Check(Kicked(hold, Button.Shoot, box, (late, hold, Button.Press)).Style == Style.Finesse, $"held {hold} ticks, RB after {late} makes it a finesse shot");
+            Check(Kicked(hold, Button.Shoot, box, (hold + 2, hold + 6, Button.Shoot)).Style == Style.Low, $"held {hold} ticks, B again keeps it low");
+            Check(Kicked(hold, Button.Shoot, box, (hold + 2, hold + 6, Button.Pass)).Fake, $"held {hold} ticks, A turns it into a fake");
+            var (pass, shot) = (Kicked(hold, Button.Pass, middle), Kicked(hold, Button.Shoot, box));
+            Check(pass.Ticks <= Math.Max(4, 20 - hold) && shot.Ticks <= Math.Max(11, 28 - hold), $"held {hold} ticks, the pass leaves {pass.Ticks} and the shot {shot.Ticks} ticks after the release");
+        }
+
+        // A ball that nobody has. The keeper has parried it, or it comes down out of the air: it can be shot, crossed and passed first time.
+        Act Pressed(Button button) => Press(false, (3, [button])).Select(o => o.Action).FirstOrDefault(a => a != Act.None);
+        foreach (var (button, act) in new[] { (Button.Shoot, Act.Shoot), (Button.Pass, Act.Pass), (Button.Through, Act.Through) })
+        {
+            Arena();
+            m.GiveBall(11);
+            m.Release(new Ball { P = new(40, 0), H = MathGame.R, Velocity = new(-3, 1) });
+            Ready();
+            Check(Pressed(button) == act, $"{button} plays a ball the keeper has let go");
+            Arena();
+            var foe = m.Players[20];
+            m.Ball = new Ball { P = foe.P + .5f * foe.Face, H = MathGame.R };
+            m.GiveBall(20);
+            m.Step(default(Command), new Command { Action = Act.Loft, Power = .6f, Move = foe.Face });
+            for (int i = 0; i < 90 && m.Carrier >= 0; i++) m.Step(default(Command), new Command());
+            Ready();
+            Check(m.Carrier < 0 && m.Ball.Lift > 3 && Pressed(button) == act, $"{button} plays a high ball of the other side");
+        }
     }
 
     private void DeadBall()

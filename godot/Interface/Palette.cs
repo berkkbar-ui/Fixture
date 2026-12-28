@@ -9,6 +9,8 @@ internal static class Palette
     public static readonly Color Coal = new("0b0d11"), Chalk = new("f3f4f6"), Ash = new("a2a8b3"), Grass = new("4cb356"),
         // What lies under tiles and before a match, a tile, and the one under the cursor. Rail is what a bar runs in and what an emptied sign has.
         Panel = new("0b0d11d9"), Tile = new("161a21f0"), Lifted = new("262d39f5"), Rail = new("39414f"),
+        // The fine line around a card and over the bottom of the screen.
+        Hair = new("2b323ee6"),
         // What needs attention, the two cards, and mown grass where a pitch is drawn.
         Amber = new("ff6d33"), Yellow = new("f5cb2e"), Red = new("d3222f"), Turf = new("22402f"), Mown = new("274936");
     // The rings and arrows of the first and the second player.

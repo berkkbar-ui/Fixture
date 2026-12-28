@@ -40,7 +40,7 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         var paint = menu.Paint;
         paint.Card(x, Y, Width, Height);
         string first = prefix != "" ? prefix : player, second = prefix != "" ? player : decided switch { true => "Ready", false => "Editing", _ => "" };
-        paint.Text(first, x + 24, Y + 35, 22, Palette.Chalk, 0, Painter.Name);
+        paint.Label(first, x + 24, Y + 34, 17, Palette.Chalk);
         paint.Text(second, x + Width - 24, Y + 35, 18, decided == true ? Palette.Grass : Palette.Ash, -1);
         if (decided == true) paint.Tick(x + Width - 44 - Painter.Width("Ready", 18), Y + 29, 7, Palette.Grass);
     }
@@ -65,7 +65,7 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         {
             float left = x + Inner + i * wide, line = From + Block;
             paint.Text(Painter.Number(parts[i].Value), left, line + 36, 30, Palette.Chalk, wide, Painter.Figures);
-            paint.Text(parts[i].Name, left, line + 60, 15, Palette.Ash, wide);
+            paint.Label(parts[i].Name, left, line + 59, 12, Palette.Ash, wide);
         }
         if (free) return;
         paint.Card(x + Inner, Low, Wide, Line, Painter.Corner);

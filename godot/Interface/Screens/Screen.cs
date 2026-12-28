@@ -54,5 +54,5 @@ internal abstract class Screen(Menu menu)
     }
 
     // The name of a group of rows.
-    protected void Heading(string name, float x, float y) => Paint.Text(name, x + 2, y + 24, 22, Palette.Chalk, 0, Painter.Name);
+    protected void Heading(string name, float x, float y) => Paint.Label(name, x + 2, y + 24, 17, Palette.Chalk);
 }

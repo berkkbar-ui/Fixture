@@ -10,8 +10,8 @@ internal sealed class Menu
 {
     public enum Page { None, Home, Setup, Online, Room, Squad, Settings, Keys, Credits, Pause, Result, Ask }
 
-    // The lines on which the name of the page and the names of the buttons stand.
-    public const float Title = 104, Foot = 842;
+    // The lines on which the name of the page and the names of the buttons stand, and where the band under the buttons begins.
+    public const float Title = 104, Foot = 855, Band = 812;
     // The pages that lie side by side, from one to the next with LB and RB: those of the menu, and those over a match.
     private static readonly Page[] Main = [Page.Home, Page.Setup, Page.Online, Page.Squad, Page.Settings], Over = [Page.Pause, Page.Squad, Page.Keys, Page.Settings];
 
@@ -334,7 +334,8 @@ internal sealed class Menu
     // The name of the page, and the club of whoever plays here.
     private void Top()
     {
-        Paint.Text(Name(Now), 64, Title, 40, Palette.Chalk, 0, Painter.Name);
+        Paint.Mark(64, Title - 33, 34);
+        Paint.Text(Painter.Capitals(Name(Now)), 122, Title, 44, Palette.Chalk, 0, Painter.Title);
         // Where a team is chosen it is seen anyway.
         if (Within || Notice != "" || Staged || Now == Page.Squad) return;
         var (club, team) = (Club.All[Fixture.Teams[0].Club], Fixture.Teams[0]);
@@ -370,6 +371,9 @@ internal sealed class Menu
     private Rect2 leave;
     private void Footer()
     {
+        Paint.Box(-400, Band, 2400, 500, new(Palette.Coal, .94f));
+        Paint.Box(-400, Band, 2400, 1, Palette.Hair);
+        Paint.Text(Version, 1536, Foot + 6, 16, Palette.Ash, -1);
         var row = Row!;
         float x = 64;
         if (row.Act != null) Add(Prompts.Menu("A"), "Select");
@@ -395,15 +399,15 @@ internal sealed class Menu
         switch (row.Look)
         {
             case Look.Main:
-                size = h > 90 ? 40 : 26;
-                Paint.Text(row.Name, x, middle + size * .35f, size, on ? Palette.Coal : Palette.Chalk, w, Painter.Name);
+                size = h > 90 ? 42 : 26;
+                Paint.Text(Painter.Capitals(row.Name), x, middle + size * .35f, size, on ? Palette.Coal : Palette.Chalk, w, Painter.Title);
                 break;
             case Look.Button:
                 Paint.Text(row.Name, x + inner, middle + size * .35f, size, Palette.Chalk);
                 Paint.Arrow(x + w - inner, middle, 1, 6, on ? Palette.Grass : Palette.Ash);
                 break;
             case Look.Tile:
-                Paint.Text(row.Name, x + 22, y + 38, 18, quiet);
+                Paint.Label(row.Name, x + 22, y + 36, 15, quiet);
                 Paint.Fit(row.Value!(), x + 22, y + h - 26, 29, Palette.Chalk, w - 44, Painter.Name);
                 for (int way = -1; on && way < 2; way += 2) Paint.Arrow(x + w - (way < 0 ? 46 : 24), y + 32, way, 8, Palette.Grass);
                 break;

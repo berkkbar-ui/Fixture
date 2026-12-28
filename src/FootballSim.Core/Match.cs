@@ -283,9 +283,7 @@ namespace FootballSim
             // A pass pressed before the ball arrives stays pending for a one-touch strike, until its own time is up.
             if (human && order.Action == Act.None && p.IntentUntil >= Tick)
             {
-                order.Action = p.Intent.Action;
-                order.Power = p.Intent.Power;
-                order.Assist = p.Intent.Assist;
+                (order.Action, order.Power, order.Style, order.GiveGo, order.Assist) = (p.Intent.Action, p.Intent.Power, p.Intent.Style, p.Intent.GiveGo, p.Intent.Assist);
                 if (order.Move == default) order.Move = p.Intent.Move;
             }
             return order;

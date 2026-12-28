@@ -3,14 +3,15 @@ WWS FootballAustriavs.Sweden.ogg
 Work With Sounds / Torsten Nilsson, 8 September 2014
 https://commons.wikimedia.org/wiki/File:WWS_FootballAustriavs.Sweden.ogg
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Cut into the murmur, the singing, the roars, groans, whistles and applause of the crowd,
-looped and layered, with changes of pitch and level.
+Cut into the murmur, the singing, the roars, groans, whistles
+and applause of the crowd, looped and layered, with changes of pitch and level.
 
 Sounds of the pitch and of the menus
 Impact Sounds, RPG Audio and Interface Sounds by Kenney
 https://kenney.nl/assets
 CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
-Taken from the npm package game-sound-effects 0.2.6 by Chris Wu, and layered anew.
+Taken from the npm package game-sound-effects 0.2.6
+by Chris Wu, and layered anew.
 The referee's whistle is worked out from the size of a real one.
 
 The chants of the four clubs

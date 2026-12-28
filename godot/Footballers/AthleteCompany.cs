@@ -10,6 +10,7 @@ internal sealed partial class Athlete
     private readonly float[] clasp = new float[2];      // how far each hand is on a team-mate's shoulder, and where that is
     private readonly Vector3[] hug = new Vector3[2];
     private readonly Vector3[] room = new Vector3[2], roomRate = new Vector3[2];    // how far each hand gives way to the man beside him
+    private Vector3 aside, asideRate, gaveHips, gaveNeck;   // and how far his shoulders do, and with them his hips and his neck
 
     private void Meet(Athlete[] all)
     {
@@ -42,6 +43,49 @@ internal sealed partial class Athlete
             clasp[j] = jump ? want : Mathf.MoveToward(clasp[j], want, 2.5f * dt);
             if (clasp[j] > 0) rig.ReachHand(j, rig.At[Bone.Hand(j)].Lerp(hug[j], Ease(0, 1, clasp[j])));
         }
+    }
+
+    // Nobody runs through anybody. The match keeps men 60 cm apart on the ground, but a stride, a lean and a push carry a trunk up to 50 cm away from there, and two who
+    // do that towards each other would be in the same place. Each straightens up, over his feet, by half of what is missing.
+    private void KeepApart(float dt, bool jump)
+    {
+        var push = Beside(next) + Beside(second);
+        if (jump) (aside, asideRate) = (push, Vector3.Zero);
+        else Spring(ref aside, ref asideRate, push, 36, dt);
+        Vector3 hips = rig.At[Bone.Hips], neck = rig.At[Bone.Neck];
+        float far = aside.Length();
+        if (far > .001f) TiltHips(new Quaternion(Vector3.Up.Cross(aside / far), far / Shoulders));
+        (gaveHips, gaveNeck) = (rig.At[Bone.Hips] - hips, rig.At[Bone.Neck] - neck);
+    }
+
+    // The height at which two men who run into each other touch first, in metres.
+    private const float Shoulders = 1.3f;
+
+    // How far his shoulders have to go for his trunk to stay out of another one, both upright.
+    private Vector3 Beside(Athlete? man)
+    {
+        // From the middle of one trunk to that of the other when they touch, in metres: 24 cm is the depth of a man's chest, and a shirt. No more than a lean of 17 degrees.
+        const float thick = .28f, most = .4f;
+        if (man == null || man.body.Position.DistanceTo(body.Position) >= 1.4f) return default;
+        // Where he would be if he did not give way himself.
+        var trunk = man.Trunk;
+        var turned = man.body.GlobalBasis;
+        Vector3 low = body.ToLocal(trunk.Low - turned * man.gaveHips), high = body.ToLocal(trunk.High - turned * man.gaveNeck), hips = rig.At[Bone.Hips], neck = rig.At[Bone.Neck];
+        float upright = Ease(.6f, .85f, (high - low).Normalized().Y) * Ease(.6f, .85f, (neck - hips).Normalized().Y), far = 0;
+        // Away from where the other one stands, also when the two have already changed sides.
+        var way = -body.ToLocal(man.body.Position) with { Y = 0 };
+        if (upright <= 0 || way.IsZeroApprox()) return default;
+        way = way.Normalized();
+        // Two who lean across each other touch higher or lower once they have moved a little, so again from there. Three times are enough for a centimetre.
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 less = way * (far * hips.Y / Shoulders), more = way * (far * neck.Y / Shoulders);
+            var near = Geometry3D.GetClosestPointsBetweenSegments(hips + less, neck + more, low, high);
+            var gap = (near[0] - near[1]) with { Y = 0 };
+            float along = gap.Dot(way), across = (gap - way * along).Length();
+            if (across < thick) far += Mathf.Max(0, Mathf.Sqrt(thick * thick - across * across) - along);
+        }
+        return way * Mathf.Min(far / 2, most) * upright;
     }
 
     // No arm goes through the men beside him: where it would, it gives way to the surface of a trunk, as softly as an arm that is pushed.

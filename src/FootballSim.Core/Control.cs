@@ -34,6 +34,11 @@ namespace FootballSim
         // Last records touch attribution, Carrier tracks the player in possession (the ball may roll between touches).
         public int Carrier { get; private set; } = -1;
 
+        // Whether the other side has the ball, or a pass along the grass is on its way to one of its men. A ball in the air or let go by a keeper is anybody's:
+        // whoever is there heads it or shoots. Half a metre is the height of a knee.
+        public bool Against(int team) => Carrier >= 0 ? Players[Carrier].Team != team
+            : Receiver >= 0 && Receiver / 11 != team && Ball.H + Max(0, Ball.Lift) * Max(0, Ball.Lift) / (2 * Gravity) < .5f;
+
         // Scenario and test setup: hand the ball to a player where it lies.
         public void GiveBall(int id)
         {
