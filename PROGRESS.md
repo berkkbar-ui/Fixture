@@ -5,7 +5,7 @@ Written so that a fresh session can go on from this file and AGENTS.md alone. Ev
 ## 0.5.0 (28 December 2026, branch `cursor/play-feel-050-4677`)
 - Codex reviewed 0.4.4 and left no branch. This version is the play fixes from that review.
 - Tackle while their pass is travelling. A pending kick expires instead of renewing. Protocol 15.
-- A cut keeps some grip for the new way. After 0.40 s a 75 turns 0.3 m the new way, where 0.4.4 went none.
+- A cut keeps some grip for the new way. After 0.40 s a 75 turns 0.31 m the new way, where 0.4.4 went none. The cut foot plants even if it was not already locked.
 - A kick starts on the press. Through balls look for a runner. Receivers keep more of the stick except on a through ball. A free-kick run-up still takes the power of the hold.
 - Restart drops a waiting kick. Defenders do not press the taker before the dead ball is struck.
 - Taking a man on, measured again: straight 35 beaten and 114 tackled, round 109 and 69, of 240.
