@@ -24,6 +24,7 @@ python3 tools/check.py all                   # everything. Once, before a push t
 | Light, grass, stadium | `... --stills=live:900,goal:200 --quality=2 --seed=8` | 5 min without a graphics card |
 
   Without a screen put `xvfb-run -a` in front. Pictures land in the user data folder (`~/.local/share/godot/app_userdata/Fixture`). Do not delete its `shader_cache`: filling it again costs minutes. `Checks/Stills.cs` and `Checks/Film.cs` list all views and moves.
+- **Faults nobody thought of**: `CHANCE=7 python3 tools/check.py Chance1` presses buttons at random through whole matches, in another order for every number (45 s).
 - **Balance**: `dotnet run -c Release --project tools/Lab -- play 400 240` gives goals, shots and passes in a minute; `-- clubs`, `-- rated 85 75`, `-- passes 20 0` and `-- speed` the rest.
 - Run independent things at the same time. Stop when the picture is right: a second round of polish needs a reason somebody would notice while playing.
 

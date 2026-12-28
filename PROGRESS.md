@@ -14,7 +14,7 @@ On the branch `claude/epic-ride-bwzmtk`, which holds everything of `cursor/play-
 - **Speed.** The graphics card was the limit, not the processor: every one of 37 people was drawn eight times over for every shadow map. Now a man in the wide picture has a light body and throws his shadow from one simple mesh (`Light`, `AthleteLook.Fit`), floodlights need one map each, and shadows are softened by a fixed amount. `Resolution` lowers the points of the stadium when the card cannot keep up. `--cost` measures all of it, `--parts` says what costs how much.
 - **Work.** `tools/setup.sh`, `tools/check.py`, `motions.py -- draw`, quick films, and these instructions.
 
-Measured with this version, the computer against itself: 0.87, 1.20, 1.44 and 1.85 goals a match at 3, 4, 5 and 6 minutes a half (aim 0.94, 1.22, 1.61, 1.90), the clubs between 47 and 52 % of the goals, a side rated 85 with 69 % against one rated 75. A pass leaves the boot 133 ms after a press of 100 ms, a shot after 200 ms (0.4.4: 225 and 300).
+Measured with this version, the computer against itself: 0.88, 1.19, 1.48 and 1.74 goals a match at 3, 4, 5 and 6 minutes a half (aim 0.94, 1.22, 1.61, 1.90), the clubs between 47 and 52 % of the goals, a side rated 85 with 69 % against one rated 75. A pass leaves the boot 133 ms after a press of 100 ms, a shot after 200 ms (0.4.4: 225 and 300).
 
 ## Weak points, the worst first
 - Nobody has played it with a hand on the keys. Every judgement of feel is from programs that press buttons.

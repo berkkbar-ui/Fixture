@@ -4,6 +4,7 @@
     python tools/check.py                     what the files touch that differ from main, without the slow ones: a minute or two
     python tools/check.py all                 everything a merge needs
     python tools/check.py Tackling Everyone   these test classes and scenarios
+    CHANCE=7 python tools/check.py Chance1    buttons at random, in another order for every number
     python tools/check.py list                what there is, with the seconds it took last time
 
 Prints a line for each and the output only of what failed. The whole output is in build/check, one file each.
@@ -26,7 +27,7 @@ SLOW = 45
 TESTS = sorted(name for file in (ROOT / "src/FootballSim.Tests").glob("*.cs") if "[Fact]" in (text := file.read_text("utf-8")) or "[Theory]" in text
                for name in re.findall(r"^(?:public |internal |sealed )*class (\w+)", text, re.M))
 SCENARIOS = re.search(r"Action\[\] all = \[(.*?)\]", (ROOT / "godot/Checks/Scenarios.cs").read_text("utf-8"), re.S)[1].replace(",", " ").split()
-OTHERS = ["Smoke", "Publish"]
+OTHERS = ["Smoke", "Publish", "Chance1", "Chance2"]
 
 # What to look at after a change to a file: the first line that fits counts.
 TOUCHED = [
@@ -37,7 +38,7 @@ TOUCHED = [
     (r"godot/Broadcast/", ["Cameras", "Replays", "Highlights", "Replaced", "Fouled"]),
     (r"godot/Sound/", ["Sounds"]),
     (r"godot/Ground/", ["Crowd", "Smoke"]),
-    (r"godot/(Controls|Game|Online|Settings)", ["Buttons", "Orders", "Networked", "Restarts"]),
+    (r"godot/(Controls|Game|Online|Settings)", ["Chance1", "Chance2", "Buttons", "Orders", "Networked", "Restarts"]),
     (r"godot/", ["Smoke"]),
     (r"(tools|\.github|releases)/|CHANGELOG", ["Publish"]),
 ]
@@ -59,6 +60,8 @@ def command(name):
         return ["dotnet", str(ROOT / ".build/FootballSim.Tests/bin/Release/net11.0/FootballSim.Tests.dll"), "-noColor", "-class", "FootballSim.Tests." + name]
     if name in SCENARIOS:
         return [*game, "--", "--scenarios=" + name]
+    if name.startswith("Chance"):
+        return [*game, "--fixed-fps", "60", "--", "--profile=chance", "--chance=" + (os.environ.get("CHANCE", "") + name[-1])]
     return [*game, "--fixed-fps", "30", "--", "--smoke"] if name == "Smoke" else [sys.executable, "tools/test_publish.py"]
 
 
@@ -81,7 +84,7 @@ def build(names):
     steps = []
     if any(n in TESTS for n in names):
         steps.append(["dotnet", "build", "src/FootballSim.Tests", "-c", "Release", "-v", "q"])
-    if any(n in SCENARIOS or n == "Smoke" for n in names):
+    if any(n in SCENARIOS or n != "Publish" and n in OTHERS for n in names):
         steps.append(["dotnet", "build", "godot/Fixture.csproj", "-v", "q"])
         if not (ROOT / "godot/.godot/imported").exists():
             steps.append(["godot", "--headless", "--path", "godot", "--import"])
