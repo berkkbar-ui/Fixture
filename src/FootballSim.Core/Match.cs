@@ -122,7 +122,7 @@ namespace FootballSim
         public int ScoringTeam => 1 - conceding;
         public bool Advantage => advantageEnd > Tick;
         public bool OwnGoal => State == Phase.Goal && Last / 11 == conceding;
-        public string IntervalTitle => Period switch { 1 => "EXTRA TIME", 2 => "EXTRA TIME BREAK", _ => "HALF TIME" };
+        public string IntervalTitle => Period switch { 1 => "Extra time", 2 => "Extra time, half time", _ => "Half time" };
         int advantageEnd, advantageTeam, foulBy;
         V foulSpot;
         Phase restartKind;
@@ -205,7 +205,8 @@ namespace FootballSim
             if (State == Phase.Interval) { Rest(); return; }
             if (State == Phase.Goal) { Celebrate(); return; }
             if (TimeIsUp()) { EndPeriod(); return; }
-            Clock++;
+            // Law 8: a half begins when the ball is kicked, and not when they stand ready.
+            if (Clock > 0 || !Dead) Clock++;
             if (State != Phase.Play) { Resume(home, away); return; }
 
             // A restart is over once its taker no longer has the ball.

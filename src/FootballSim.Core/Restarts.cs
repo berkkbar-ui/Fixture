@@ -154,7 +154,7 @@ namespace FootballSim
         // The time before a restart: everyone walks or jogs to his place. Play goes on from the next tick.
         void Resume(Command? home, Command? away)
         {
-            if (Clock <= Duration) Added++;
+            if (Clock > 0 && Clock <= Duration) Added++;
             pause--;
             if (State == Phase.Stopped) { Linger(); return; }
             if (State == Phase.Throw) Ball.H = 1.95f;

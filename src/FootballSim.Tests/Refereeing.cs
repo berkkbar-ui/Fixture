@@ -24,6 +24,20 @@ public class Refereeing
         return m;
     }
 
+    // Law 8. With halves of three minutes every second of waiting would be a quarter of a minute on the clock.
+    [Fact]
+    public void TheClockStartsWhenTheBallIsKicked()
+    {
+        var m = new Match(3);
+        for (int i = 0; i < 600; i++) m.Step(new Command());
+        Assert.True(m.Placed);
+        Assert.Equal(0, m.Clock);
+        Assert.Equal(0, m.Added);
+        for (int i = 0; i < 600 && m.Placed; i++) m.Step(new Command { Action = Act.Pass, Power = .3f, Move = -V.UnitX });
+        for (int i = 0; i < 60; i++) m.Step(new Command());
+        Assert.InRange(m.Clock, 55, 61);
+    }
+
     [Fact]
     public void AdvantageIsPlayedForAVictimRunningAtGoal()
     {
@@ -266,7 +280,7 @@ public class Refereeing
         m.Step(); Assert.True(m.OwnGoal); Assert.Equal(0, m.ScoringTeam); Assert.Equal(1, m.Teams[0].Goals);
     }
 
-    [Fact] public void PeriodTitles() { Assert.Equal("EXTRA TIME", new Match { Period = 1 }.IntervalTitle); Assert.Equal("EXTRA TIME BREAK", new Match { Period = 2 }.IntervalTitle); }
+    [Fact] public void PeriodTitles() { Assert.Equal("Extra time", new Match { Period = 1 }.IntervalTitle); Assert.Equal("Extra time, half time", new Match { Period = 2 }.IntervalTitle); }
 
     [Theory]
     [InlineData(52.55f, 0, 9, Phase.Goal)]
