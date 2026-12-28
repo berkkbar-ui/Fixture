@@ -210,6 +210,7 @@ public partial class Game : Node3D
         // An arrow that is held goes on through a menu. Nothing else repeats itself.
         if (e.IsEcho() && !(menu.Now != Menu.Page.None && key is Key.Up or Key.Down or Key.Left or Key.Right)) return;
         var pad = e is InputEventJoypadButton b ? b.ButtonIndex : JoyButton.Invalid;
+        foreach (var side in pads) side.Tap(key, pad, e.Device, playing.TwoPlayers);
         if (key == Key.F11 || key == Key.Enter && e is InputEventKey { AltPressed: true })
         {
             settings.Full.Turn(1);

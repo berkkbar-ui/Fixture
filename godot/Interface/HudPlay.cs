@@ -8,8 +8,7 @@ internal sealed partial class Hud
     // The clock, the two sides with their crests, and the score between them. After it what is added to the half, and a word about the state of play.
     private void ScoreBug()
     {
-        int seconds = match.Clock <= 240 && match.State == Phase.KickOff
-            ? (match.Period < 2 ? match.Period * 45 : 90 + 15 * (match.Period - 2)) * 60 : (int)(match.Minute * 60);
+        int seconds = (int)(match.Minute * 60);
         if (seconds != clockSeconds)
         {
             clockSeconds = seconds;
@@ -219,15 +218,18 @@ internal sealed partial class Hud
         InWall = [("Y", "Jump"), ("LT / RT", "Move across"), ("RB", "Creep forward"), ("A", "Charge")],
         FromSpot = [("R", "Run-up"), ("L up", "Start"), ("L", "Aim"), ("B", "Height and power"), ("LT / RT", "Slow / fast")],
         OnLine = [("L", "Move"), ("R", "Dive")],
-        ByLine = [("L", "Walk, aim"), ("A", "Short"), ("X", "Long"), ("LB", "Take over a man")];
+        ByLine = [("L", "Walk, aim"), ("A", "Short"), ("X", "Long"), ("LB", "Take over a man")],
+        WithBall = [("L", "Move"), ("A", "Pass"), ("B", "Shoot"), ("X", "Lob, cross"), ("Y", "Through ball"), ("RT", "Sprint")],
+        Without = [("L", "Move"), ("LB", "Change player"), ("A", "Contain"), ("B", "Tackle"), ("X", "Slide tackle"), ("RT", "Sprint")];
 
-    // What the buttons do while the ball is dead, for whoever has a say in it.
+    // What the buttons do while the ball is dead, for whoever has a say in it, and before the first kick of a match the ones that matter most.
     private void DeadBall()
     {
         int side = match.State is Phase.Penalty or Phase.Shootout ? match.PenaltyTeam : match.Last / 11;
         bool ours = fixture.Ours(side);
         var keys = match.State switch
         {
+            _ when match is { Period: 0, Clock: 0 } => ours ? WithBall : Without,
             Phase.Penalty or Phase.Shootout => ours ? FromSpot : OnLine,
             Phase.Throw => ours ? ByLine : null,
             Phase.Corner or Phase.FreeKick => Free(),

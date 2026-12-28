@@ -31,7 +31,7 @@ The gamepad layout is that of the FC and FIFA series. The keyboard has the same 
 | D-pad left, right | More cautious, more attacking | The same | 2, 4 | Num * and + |
 | D-pad up, down | Quick tactics | The same | 1, 3 | Num / and - |
 
-The kick starts when you press, and holding longer still gives more power. A kick pressed before the ball arrives is played first time. While the other side has the ball, or has just passed it, B tackles and does not shoot.
+The kick starts when you press, and holding longer still gives more power. Until the boot is at the ball you can change your mind about aim, power and style. A kick pressed before the ball arrives is played first time. While the other side has the ball, or has just passed it, B tackles and does not shoot.
 
 | Combination | Result |
 |---|---|
@@ -81,7 +81,7 @@ Online play runs over Epic Online Services. The other player does not see your i
 
 ## Players
 
-Every player has the same stats in every match: 29 of them from 1 to 99 behind six main ones, or 12 for a goalkeeper, one to three positions with an overall for each, a role and up to two special strengths. The squad screen, reached from Kick off and from the break before an online match, shows them all. What you change is kept for that club. Enter or A picks two players who change places, and left and right change a role. Out of position a player is worth less and strays from where he should be. Stats set how far, how fast and how exactly he does things. They never decide the outcome of a duel by themselves.
+Every player has the same stats in every match: 29 of them from 1 to 99 behind six main ones, or 12 for a goalkeeper, one to three positions with an overall for each, a role and up to two special strengths. The page My team shows them all. It is also reached from Kick off, from a paused match and from the room where two friends meet. What you change is kept for that club. Enter or A picks two players who change places, R or X changes a role, and F or Y shows every figure. Out of position a player is worth less and strays from where he should be. Stats set how far, how fast and how exactly he does things. They never decide the outcome of a duel by themselves.
 
 All clubs, players and brands are invented, and so are the faces.
 

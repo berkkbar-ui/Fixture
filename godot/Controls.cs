@@ -45,7 +45,8 @@ internal sealed class Controls(bool away)
     public readonly Key[] Bindings = away
         ? [Key.Kp2, Key.Kp6, Key.Kp4, Key.Kp8, Key.Kp7, Key.Kp9, Key.Kp0, Key.KpPeriod, Key.Up, Key.Left, Key.Down, Key.Right, Key.Home, Key.Delete, Key.End, Key.Pagedown, Key.KpDivide, Key.KpMultiply, Key.KpSubtract, Key.KpAdd]
         : [Key.K, Key.L, Key.J, Key.I, Key.U, Key.O, Key.Shift, Key.Space, Key.W, Key.A, Key.S, Key.D, Key.T, Key.F, Key.G, Key.H, Key.Key1, Key.Key2, Key.Key3, Key.Key4];
-    private readonly bool[] held = new bool[Count], before = new bool[Count];
+    // tapped: pressed since the last tick. Whoever has let go again by the next one has pressed all the same, however few pictures there are.
+    private readonly bool[] held = new bool[Count], before = new bool[Count], tapped = new bool[Count];
     private ActionBuffer buffer;
     private int charge, looking, crossed, taps, pressing, holding, open;
     private Act charging = Act.None;
@@ -116,6 +117,7 @@ internal sealed class Controls(bool away)
         buffer.Clear();
         look = default;
         page = null;
+        Array.Clear(tapped);
         go = turning = knocking = alone = spent = false;
         Gamepad = Prompts.Pad;
         // A button still down from a menu counts neither as pressed nor, once it is let go, as released.
@@ -132,6 +134,12 @@ internal sealed class Controls(bool away)
         buffer.Clear();
     }
 
+    // A key or a button of a gamepad has just gone down.
+    public void Tap(Key key, JoyButton button, int device, bool shared)
+    {
+        for (int i = 0; i < Count; i++) tapped[i] |= key != Key.None && key == Bindings[i] || button != JoyButton.Invalid && button == OnPad((Button)i) && device == Pad(shared);
+    }
+
     // shared: two people play on this machine. steer turns the stick when the camera stands behind a set piece.
     public Command Read(bool shared, Match match, Func<V, V>? steer = null)
     {
@@ -142,7 +150,8 @@ internal sealed class Controls(bool away)
         {
             var button = OnPad((Button)i);
             bool key = Input.IsKeyPressed(Bindings[i]), pressed = pad >= 0 && button != JoyButton.Invalid && Input.IsJoyButtonPressed(pad, button);
-            held[i] = key || pressed;
+            held[i] = key || pressed || tapped[i];
+            tapped[i] = false;
             keys |= key;
             buttons |= pressed;
         }

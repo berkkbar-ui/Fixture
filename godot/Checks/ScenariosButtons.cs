@@ -134,6 +134,13 @@ internal sealed partial class Scenarios
         float Hard(int hold) => Play(hold, Button.Shoot).Where(o => o.Action == Act.Shoot).Max(o => o.Power);
         Check(Hard(Controls.FullCharge) > .98f && Hard(6) < .5f, $"holding longer shoots harder ({Hard(6):F2}, {Hard(Controls.FullCharge):F2})");
         Check(Play(6, Button.Pass).FindIndex(o => o.Action == Act.Pass) <= 1, "a pass starts on the press, not on the release");
+        Arena();
+        Hold(Game.home);
+        Game.home.Clear();
+        Game.home.Read(false, m);
+        Hold(Game.home, Button.Pass);
+        Hold(Game.home);
+        Check(Enumerable.Range(0, 3).Any(_ => Game.home.Read(false, m).Action == Act.Pass), "a tap that is over before the next tick still passes");
         Check(Play(6, Button.Switch, Button.Pass).Exists(o => o.GiveGo && o.Action == Act.Pass), "LB + A runs on for the return");
         Gives("RB + A", Play(6, Button.Press, Button.Pass), Act.Pass, Style.Driven);
         Gives("RB + X", Play(6, Button.Press, Button.Cross), Act.Loft, Style.Driven);
