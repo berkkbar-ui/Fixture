@@ -108,7 +108,8 @@ namespace FootballSim
             p.Cooldown = 60;
             p.Down = 40;
             Moment call = Moment.Foul;
-            float force = Len(p.Velocity - victim.Velocity);
+            // How fast he comes into him, and not how fast the two go past each other.
+            float force = V.Dot(p.Velocity - victim.Velocity, Unit(victim.P - p.P));
             bool box = InBox(victim.P, Direction(victim.Team)), behind = V.Dot(p.Face, victim.Face) > .35f;
             // Violence is never let run on.
             bool violent = slide && behind && force > Violent;

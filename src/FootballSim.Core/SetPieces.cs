@@ -266,7 +266,7 @@ namespace FootballSim
 
         // How far a free kick strays, in metres on the goal line. The harder it is struck, the further.
         float FreeKickScatter(Player p, float power, float composure) =>
-            Dist(Ball.P, routine.Mark) * (.05f + .03f * Held(power)) * (1.6f - composure) * (1 - .15f * p.Is(Stat.FreeKicks)) * (p.Has(Talent.Specialist) ? .75f : 1);
+            Dist(Ball.P, routine.Mark) * (.05f + .03f * Held(power)) * (1.6f - composure) * (1 - .2f * p.Is(Stat.FreeKicks)) * (p.Has(Talent.Specialist) ? .75f : 1);
 
         // The ball as it leaves the boot, straying by so much across and up.
         Ball FreeKick(Player p, float power, Style style, float across, float up)

@@ -216,7 +216,7 @@ namespace FootballSim
             // Under pressure the ball is kept nearer the boot: touches shorten as the nearest opponent closes in.
             float near = Max(0, 1 - (Space(p.Team, p.P) - 1) / 4);
             // At any speed the ball stays where the next step can play it another way. Further than that it goes only when he asks for it (see KnockOn).
-            float lead = (close ? .45f : .46f + (order.Press ? .02f : .032f) * speed * (1 - .5f * near)) * (1 - .1f * p.Is(Stat.Dribbling));
+            float lead = (close ? .45f : .46f + (order.Press ? .02f * speed : .032f * speed + .1f * Max(0, speed - Jog)) * (1 - .5f * near)) * (1 - .1f * p.Is(Stat.Dribbling));
 
             bool behind = V.Dot(rel, heading) < lead * (moving ? .7f : .4f) && speed > .6f;
             bool astray = Abs(Cross2(heading, rel)) > .42f;

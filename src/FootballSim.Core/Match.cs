@@ -40,9 +40,10 @@ namespace FootballSim
         // Since when the presser has been within reach of the man on the ball, or -1, and who that is.
         public int Engaged = -1, EngagedWith = -1;
         // Which way and how fast the defenders take the man on the ball to be running: they see a change of it only after a moment.
-        public System.Numerics.Vector2 Seen;
+        public System.Numerics.Vector2 Seen, SeenAt;
         public int SeenOf = -1;
-        public V SeenAt;
+        // How far they are still taken in by his feint, from 0 to 1.
+        public float Sold;
         // Who is to play the ball on at once, because the man who passes to him has seen the third man, or -1.
         public int Relay = -1;
         // Ticks before which no new run or overlap is planned.
@@ -335,7 +336,8 @@ namespace FootballSim
             {
                 V chase = Unit((Carrier >= 0 && Hidden(p, Players[Carrier]) ? Around(p, Players[Carrier]) + Players[Carrier].Velocity * .15f : Ball.After(p.LungeTick + Lunge - Tick).P) - p.P);
                 order.Move = human && Len(order.Move) > .2f ? Unit(order.Move * .7f + chase * .3f) : chase;
-                (order.Sprint, order.Jockey) = (true, false);
+                // Nobody sets a foot down for the ball at full tilt into another man: he shortens his last steps.
+                (order.Sprint, order.Jockey) = (Carrier < 0 || Len(p.Velocity - Players[Carrier].Velocity) < 3.5f, false);
             }
             else if (p.LungeTick > Tick - 14 && p.LungeTick > 0) order.Move *= .3f;
             if (p.Id == Carrier && !p.Holding && !setPiece)
@@ -402,7 +404,7 @@ namespace FootballSim
                 if (p.SentOff) continue;
                 if (p.KickKind != Kick.None && p.KickStrike == Tick) Strike(p);
                 if (State != Phase.Play) return false;
-                if (p.LungeTick > 0 && Tick >= p.LungeTick && Tick <= p.LungeTick + Lunge - Committed) p.LungeAt = Ball.After(p.LungeTick + Lunge - Tick).P;
+                if (p.LungeTick > 0 && Tick >= p.LungeTick && Tick <= p.LungeTick + Lunge - Committed) p.LungeAt = Expects(p, p.LungeTick + Lunge - Tick).P;
                 if (p.LungeTick > 0 && p.LungeTick + Lunge == Tick) ResolveLunge(p);
                 if (State != Phase.Play) return false;
             }

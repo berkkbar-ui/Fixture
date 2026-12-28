@@ -143,6 +143,13 @@ namespace FootballSim
                 c.Jockey = true;
                 c.Sprint = false;
             }
+            // Taken in by a feint he has his weight on the wrong foot: he goes along with it, and cannot go in before he has seen through it.
+            float sold = chasing ? sides[p.Team].Sold : 0;
+            if (sold > .1f)
+            {
+                c.Move = Lerp(c.Move, Unit(sides[p.Team].Seen), sold);
+                if (sold > .2f) return c;
+            }
             // Whoever has just seen his own man lose the ball needs a moment to go from attack to defence.
             if (Tick - turnover < 2 * Awareness) return c;
             V bp = Ball.P + Ball.Velocity * soon;
@@ -167,7 +174,7 @@ namespace FootballSim
             if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && exposed > 0.58f && Slide(p, out V aim))
             {
                 bool danger = carrier.P.X * Direction(carrier.Team) > 15 || V.Dot(carrier.P - p.P, new V(-Direction(p.Team), 0)) > 0;
-                if (danger && Rand() < 0.1f + .03f * Grade(p.Team) + .03f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
+                if (danger && Rand() < .1f + .03f * Grade(p.Team) + .03f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
             }
             return c;
         }
@@ -176,19 +183,21 @@ namespace FootballSim
         bool GoesIn(Player p, Player carrier, float far, float exposed, float standing)
         {
             // One who runs past him is out of reach in a moment: he goes in at once, with a longer step.
-            bool past = Across(carrier) > 3.5f && V.Dot(p.P - carrier.P, sides[p.Team].Seen) > 0 || Len(carrier.Velocity) > 4.5f && V.Dot(p.P - carrier.P, Unit(carrier.Velocity)) < 1.35f && Abs(Cross2(p.P - carrier.P, Unit(carrier.Velocity))) > 0.55f;
+            bool past = Across(carrier) > 3.5f && V.Dot(p.P - carrier.P, sides[p.Team].Seen) > 0 || Len(carrier.Velocity) > 4.5f && V.Dot(p.P - carrier.P, Unit(carrier.Velocity)) < 1.4f && Abs(Cross2(p.P - carrier.P, Unit(carrier.Velocity))) > .53f;
             if (far >= (past ? 2.1f : 1.25f)) return false;
             StepIn(p, out bool reached);
             if (!reached) return false;
             // The better his chances the sooner, and the longer he has waited the less he asks for. Twice to eight times a second he makes up his mind.
             // Somebody who stands and hides the ball gives him no better chance by being waited for: he pokes at it round the body.
-            float bored = Impatience(p.Team), ask = 0.77f - .4f * Max(standing, .4f * bored) - .15f * standing * bored;
+            float bored = Impatience(p.Team), ask = .75f - .4f * Max(standing, .4f * bored) - .15f * standing * bored;
+            // Face to face with somebody who keeps the ball close he bides his time and gives ground, until a touch runs too far.
+            ask += .30f * Math.Clamp(.3f + V.Dot(Unit(p.P - carrier.P), Unit(carrier.Velocity)), 0, 1) * (1 - standing) * Math.Clamp((.8f - exposed) / .3f, 0, 1);
             if (Duel(p, carrier) <= ask) return false;
             float rate = (.008f + .003f * Grade(p.Team)) * (1 + 1.05f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             if (carrier.P.X * Direction(carrier.Team) > 25) rate *= 6;
             if (standing > 0) rate = Max(rate, standing * (.016f + .013f * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
-            rate *= exposed > .7f ? 6 : past ? 50 : 1;
+            rate *= exposed > .7f ? 6 : past ? 90 : 1;
             // A leg that finds the other man's instead of the ball is a free kick. He knows it, and mostly he leaves it.
             if (Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .5f * p.Is(Stat.Aggression));
             return Rand() < rate;

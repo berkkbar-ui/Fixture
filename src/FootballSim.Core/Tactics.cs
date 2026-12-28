@@ -141,9 +141,11 @@ namespace FootballSim
             var side = sides[team];
             if (Carrier < 0 || Carrier / 11 == team) { side.SeenOf = -1; return; }
             var c = Players[Carrier];
-            if (side.SeenOf != Carrier) (side.Seen, side.SeenAt) = (c.Velocity, c.P);
+            if (side.SeenOf != Carrier) (side.Seen, side.SeenAt, side.Sold) = (c.Velocity, c.P, 0);
             // He sees where the man was a moment ago and thinks him on along the way that he took him to be going.
-            float lag = 1 / (1.1f * Awareness);
+            // Taken in by a feint he goes on believing it for longer.
+            float lag = (1 - .8f * side.Sold) / (1.1f * Awareness);
+            side.Sold *= 1 - 1f / Awareness;
             side.Seen += (c.Velocity - side.Seen) * lag;
             side.SeenAt += side.Seen * Dt + (c.P - side.SeenAt) * lag;
             side.SeenOf = Carrier;

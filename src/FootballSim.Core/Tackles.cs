@@ -18,9 +18,9 @@ namespace FootballSim
         const int Launch = 6;
 
         // How far in front of him the boot of a standing tackle comes down at most, and how far it wins the ball round there.
-        const float Boot = 1.3f, Sweep = 0.43f;
+        const float Boot = 1.3f, Sweep = .45f;
         // How far a boot comes down from where it was meant to at most, in metres, for a man who stands, and how much better or worse than it looked his claim to the ball turns out to be.
-        const float Wild = 0.49f, Untimely = .16f;
+        const float Wild = .32f, Untimely = .12f;
         // A hard one goes this much further in, and has the other man off his feet sooner: with the ball if it gets there and without it if it does not.
         const float Harder = .16f;
 
@@ -67,7 +67,7 @@ namespace FootballSim
             int best = 0;
             for (int n = 0; n <= longest; n += 2)
             {
-                var at = Ball.After(n + Lunge);
+                var at = Expects(p, n + Lunge);
                 if (at.H >= .6f || V.Dot(Unit(at.P - p.P), p.Face) <= .1f) continue;
                 // From where his own run takes him he gets as much further as his studs allow, and no faster than he runs.
                 float time = (n + Lunge) * Dt;
@@ -80,12 +80,21 @@ namespace FootballSim
             return best;
         }
 
+        // Where he takes the ball to be in some ticks. Somebody whom a feint has taken in goes for where the move pretended to take it.
+        Ball Expects(Player p, int ticks)
+        {
+            var at = Ball.After(ticks);
+            var side = sides[p.Team];
+            if (Carrier >= 0 && side.SeenOf == Carrier && side.Chaser == p.Id && !Human(p)) at.P += (side.Seen - Players[Carrier].Velocity) * (Min(1, 2 * side.Sold) * ticks * Dt);
+            return at;
+        }
+
         // Where his boot comes down, seen from him: where he sent it, as far as a leg goes and not much further round than he faces. The ball may have gone elsewhere at the last moment.
         static V Planted(Player p)
         {
             V to = p.LungeAt - p.P;
             float round = Math.Clamp(Turn(p.Face, Unit(to)), -.7f, .7f);
-            return Rotate(p.Face, round) * Math.Clamp(Len(to), .4f, Boot + (p.TackleHard ? Harder : 0));
+            return Rotate(p.Face, round) * Math.Clamp(Len(to), .15f, Boot + (p.TackleHard ? Harder : 0));
         }
 
         // The lunging boot arrives. What comes of it follows from where the boot, the ball and the two bodies are at this tick, and from nothing else: a boot that gets
@@ -94,12 +103,14 @@ namespace FootballSim
         {
             // Nobody sets a boot down to the centimetre, least of all at a run, and nobody meets the ball exactly as he meant to. It is the same for everybody, and less for a good tackler.
             Player? c = Carrier >= 0 ? Players[Carrier] : null;
-            float wild = (Wild + .03f * Len(p.Velocity) + .01f * Max(0, Len(p.Velocity - (c ?? p).Velocity) - 4)) * (1 - .15f * p.Is(Stat.StandingTackle));
+            // From in front he has the ball in plain sight, from behind he reaches round a body for it.
+            float sight = c == null ? 0 : V.Dot(Unit(p.P - c.P), c.Face);
+            float wild = (Wild + .07f * Len(p.Velocity)) * (1 - .2f * sight) * (1 - .24f * p.Is(Stat.StandingTackle));
             V foot = p.P + Planted(p) + new V(Rand() + Rand() - 1, Rand() + Rand() - 1) * wild;
             if (c != null && c.Team == p.Team) return;
             float sweep = Sweep + .05f * p.Is(Stat.StandingTackle), off = Dist(foot, Ball.P);
             bool there = Ball.H < .6f && off < sweep && c is not { Holding: true };
-            float met = !there ? 0 : c == null ? 1 : Duel(p, c) + (Rand() + Rand() - 1) * Untimely + .16f * (1 - 2 * off / sweep) + (p.TackleHard ? .06f : 0);
+            float met = !there ? 0 : c == null ? 1 : Duel(p, c) + (Rand() + Rand() - 1) * Untimely + .1f * (1 - 1.4f * off / sweep) + (p.TackleHard ? .06f : 0);
             if (met > Contested)
             {
                 // The other one may have let the ball go while the boot was on its way.
@@ -126,9 +137,9 @@ namespace FootballSim
                     {
                         // He puts his weight behind the ball, which stops him, and goes on with it.
                         V way = Past(p, c);
-                        Ball.Play(way * 4.4f);
                         p.Velocity = way * Min(Len(p.Velocity), 4.2f);
-                        Stagger(c, p.Face, .6f, 80);
+                        Ball.Play(p.Velocity + way * 1.2f);
+                        Stagger(c, p.Face, .6f, Robbed);
                     }
                     else Ball.Play(p.Velocity + p.Face * .6f);
                     p.TouchTick = Tick; p.TouchKind = 3; p.TouchFoot = p.LungeFoot;
@@ -138,7 +149,7 @@ namespace FootballSim
                 {
                     // At full stretch he can only poke it away: to the side where his own men are nearer than the others.
                     Ball.Play(Clear(p) * (3.5f + .3f * Len(p.Velocity)));
-                    if (c != null) Stagger(c, p.Face, .6f, 80);
+                    if (c != null) Stagger(c, p.Face, .6f, Robbed);
                     p.Cooldown = 12;
                 }
                 return;
@@ -152,6 +163,9 @@ namespace FootballSim
 
         // From how good a claim on a boot has its share of the ball, and from which on the ball is his alone.
         const float Contested = .5f, Clean = .55f;
+
+        // Ticks in which the man who has lost the ball gets his weight back and turns after it. By feel.
+        const int Robbed = 130;
 
         // How badly a boot that misses the ball takes the other man's leg: from behind and at speed it brings him down, from in front it only brushes him. Above Trip the referee blows.
         const float Trip = .35f;
@@ -203,15 +217,15 @@ namespace FootballSim
             // A body shields the ball only from whoever has it in front of him: hardly from the side, and not at all from where the ball is.
             float covered = c.Shield * Math.Clamp(.6f - V.Dot(from, Unit(Ball.P - c.P)), 0, 1);
             // At a run the ball is out in front of him every other step, and somebody beside him gets a boot to it more easily than from a man who stands.
-            float beside = 0.8f * Math.Clamp((Len(c.Velocity) - 5) / 2, 0, 1) * Max(0, 1 - 1.4f * Abs(front));
+            float beside = 1.05f * Math.Clamp((Len(c.Velocity) - 5) / 2, 0, 1) * Max(0, 1 - 1.4f * Abs(front));
             // While it is still at the foot that has just touched it the ball is as good as held.
             float held = Tick - c.TouchTick < 8 ? .08f : 0;
             // A ball that nobody moves is there for the taking, and it takes no great tackler.
             float idle = Standing(c), still = .1f * idle;
             // A leg drawn back for a kick cannot guard it, until it has come down again.
             float drawn = c.Kicking(Tick) ? .2f * Math.Clamp((c.KickStrike - Tick - 6) / 16f, 0, 1) : 0;
-            return 0.57f + .8f * (exposed - .5f) + (front > 0 ? 0.12f : 0) * front + beside + drawn + still - held - (c.Has(Talent.Oak) ? .38f : .24f) * covered
-                + .17f * (1 - .7f * idle) * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
+            return .56f + .8f * (exposed - .5f) + (front > 0 ? .4f : 0) * front + beside + drawn + still - held - (c.Has(Talent.Oak) ? .38f : .24f) * covered
+                + .22f * (1 - .7f * idle) * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
         }
 
         void SlideStep(Player p)
@@ -318,7 +332,7 @@ namespace FootballSim
             p.StumbleDir = push;
             p.Velocity *= .7f;
             // Hit hard enough he cannot stay with the ball.
-            if (p.Id != Carrier || p.Holding || impact < 2.4f * (1 + .3f * p.Is(Stat.Balance)) * (1 + .4f * p.Shield)) return;
+            if (p.Id != Carrier || p.Holding || impact < 3.6f * (1 + .12f * p.Is(Stat.Balance)) * (1 + .4f * p.Shield)) return;
             Carrier = -1;
             Ball.Velocity += push * 1.5f + by.Velocity * .3f;
         }
