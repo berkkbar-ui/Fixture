@@ -414,11 +414,24 @@ internal sealed partial class Scenarios
         Check(recalled.Teams[0].Equals(match.Teams[0]) && recalled.Teams[1].Equals(match.Teams[1]) && recalled.Known(1).Equals(before) && (recalled.TwoPlayers, recalled.Half, recalled.Level, recalled.Hour) == (true, 3, 0, 1),
             "the kind of match and the line-up of every club are remembered");
         using (var damaged = FileAccess.Open(Kept, FileAccess.ModeFlags.Write))
-            damaged.StoreString("[game]\nquality=77\nassist=-3\ncrowd=9.0\n[match]\nhalf=\"x\"\nlevel=99\nhome=12\n[HBR]\nshape=-1\nplayers=PackedInt32Array(40, 3, 3)\nroles=PackedInt32Array(-1, 500)\n");
+            damaged.StoreString("[game]\nquality=77\nhelp=-3\ncrowd=9.0\n[match]\nhalf=\"x\"\nlevel=99\nhome=12\n[HBR]\nshape=-1\nplayers=PackedInt32Array(40, 3, 3)\nroles=PackedInt32Array(-1, 500)\n");
         fresh = new Settings(first, second) { Path = Kept };
         fresh.Load();
         fresh.Recall(recalled = new Fixture());
         Check(fresh.Quality.Value >= 0 && fresh.Quality.Value < Settings.Qualities.Length && fresh.Assist.Value == 0 && fresh.Crowd.Share == 1 && recalled.Teams[0].Club == 0 && recalled.Level == 2 && recalled.Half is >= 0 and < 4, "a damaged settings file does no harm");
+        // The help with passes as 0.5.0 saved it: assisted, semi and manual. Once saved anew the old line is gone and does not count again.
+        var carried = new string[3];
+        for (int old = 0; old < 3; old++)
+        {
+            using (var written = FileAccess.Open(Kept, FileAccess.ModeFlags.Write)) written.StoreString($"[game]\nassist={old}\n");
+            (fresh = new Settings(first, second) { Path = Kept }).Load();
+            carried[old] = fresh.Assist.Text;
+            fresh.Assist.Value = 1 - fresh.Assist.Value;
+            fresh.Save();
+            (fresh = new Settings(first, second) { Path = Kept }).Load();
+            carried[old] += " " + fresh.Assist.Text;
+        }
+        Check(carried is ["On Off", "On Off", "Off On"], $"the help with passes comes along from 0.5.0, and what is chosen now stays: {string.Join(", ", carried)}");
         Forget();
     }
 

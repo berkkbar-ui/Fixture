@@ -57,7 +57,7 @@ internal sealed class Settings
         Crowd = Setting.Volume("Crowd", "How loud the supporters are.", "crowd", 8),
         Effects = Setting.Volume("Effects", "How loud the ball, the players and the menus are.", "effects", 8),
         Whistle = Setting.Volume("Whistle", "How loud the referee's whistle is.", "whistle", 7),
-        Assist = Setting.Choice("Help with passes and shots", "On, the ball goes to the team-mate who is lit up, and shots stay near the goal. Off, it goes exactly where you aim.", "assist", 0, ["On", "Off"]);
+        Assist = Setting.Choice("Help with passes and shots", "On, the ball goes to the team-mate who is lit up, and shots stay near the goal. Off, it goes exactly where you aim.", "help", 0, ["On", "Off"]);
     // As the page of settings groups them.
     public readonly (string Name, Setting[] Settings)[] Groups;
     private readonly Setting[] all;
@@ -95,10 +95,18 @@ internal sealed class Settings
         var read = file.Load(Path);
         if (read == Error.FileNotFound && !Tested) read = file.Load(OS.GetUserDataDir().GetBaseDir().PathJoin("Football Kick Off").PathJoin(Path.GetFile()));
         if (read is not (Error.Ok or Error.FileNotFound)) GD.PushWarning($"The settings in {Path} could not be read and begin anew: {read}");
+        Carry(file);
         foreach (var setting in all) setting.Read(file);
         for (int side = 0; side < 2; side++)
             for (int i = 0; i < ButtonNames.Length; i++)
                 Side(side).Bindings[i] = (Key)file.GetValue(Section(side), ((Button)i).ToString(), (long)Side(side).Bindings[i]).AsInt64();
+    }
+
+    // Up to 0.5.0 the help had three steps under another key: assisted, semi and manual. Only manual was without any help.
+    private static void Carry(ConfigFile file)
+    {
+        if (file.HasSectionKey("game", "assist") && !file.HasSectionKey("game", "help")) file.SetValue("game", "help", file.GetValue("game", "assist").AsInt32() == 2 ? 1 : 0);
+        if (file.HasSectionKey("game", "assist")) file.EraseSectionKey("game", "assist");
     }
 
     public void Save()
