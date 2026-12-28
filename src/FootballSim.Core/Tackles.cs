@@ -182,7 +182,9 @@ namespace FootballSim
             float beside = .6f * Math.Clamp((Len(c.Velocity) - 5) / 2, 0, 1) * Max(0, 1 - 1.4f * Abs(front));
             // While it is still at the foot that has just touched it the ball is as good as held.
             float held = Tick - c.TouchTick < 8 ? .08f : 0;
-            return .47f + .8f * (exposed - .5f) + .17f * front + beside - held - (c.Has(Talent.Oak) ? .6f : .4f) * covered
+            // A leg drawn back for a kick cannot guard it, until it has come down again.
+            float drawn = c.Kicking(Tick) ? .2f * Math.Clamp((c.KickStrike - Tick) / 12f, 0, 1) : 0;
+            return .47f + .8f * (exposed - .5f) + .17f * front + beside + drawn - held - (c.Has(Talent.Oak) ? .6f : .4f) * covered
                 + .17f * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
         }
 

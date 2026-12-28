@@ -151,10 +151,16 @@ internal sealed partial class Scenarios
         Point("Edit again");
         Press(Key.Enter);
         Check(Wait(() => !foe.Room!.TheyAreReady) && Has("Club"), "it can be taken back");
-        Press(Key.Right);
+        void Another(Key way)
+        {
+            Point("Club");
+            Press(Key.Enter);
+            Press(way);
+            Press(Key.Enter);
+        }
+        Another(Key.Down);
         Check(Wait(() => foe.Room!.Theirs!.Club == 3), "and the friend sees another club at once");
-        Point("Club");
-        Press(Key.Left);
+        Another(Key.Up);
         Check(Game.fixture.Teams[0] == before, "the first club comes back as it was changed");
         foe.Ready = true;
         Check(Wait(() => online.Room!.TheyAreReady) && !Wait(() => Game.stage != Game.Stage.Menu, 300), "the match waits until both are ready");
@@ -213,10 +219,19 @@ internal sealed partial class Scenarios
         void Pad(JoyButton b) => Game.menu.Input(Key.None, b);
         Pad(JoyButton.DpadUp);
         Check(Game.menu.RowName == "Code", $"the code lies above: {Game.menu.RowName}");
+        // Typed with a pad alone, over the letters under the code: down to the row and along it.
         Pad(JoyButton.A);
-        Pad(JoyButton.DpadUp);
-        Pad(JoyButton.DpadDown);
-        Pad(JoyButton.A);
+        int at = 0;
+        foreach (char c in Known)
+        {
+            int to = Online.Letters.IndexOf(c);
+            for (; at / 8 < to / 8; at += 8) Pad(JoyButton.DpadDown);
+            for (; at / 8 > to / 8; at -= 8) Pad(JoyButton.DpadUp);
+            for (; at < to; at++) Pad(JoyButton.DpadRight);
+            for (; at > to; at--) Pad(JoyButton.DpadLeft);
+            Pad(JoyButton.A);
+        }
+        Check(Game.menu.RowName == "Join", "a code can be typed with a pad");
         Pad(JoyButton.A);
         Check(Wait(() => online.Room?.Theirs != null) && online.Meeting is { Seat: 1, Teams: [{ Club: 0 }, { Club: 2 }] }, "the code leads to him, and he is at home");
         Check(!Game.menu.Paste(Known), "there is nothing to paste any more");

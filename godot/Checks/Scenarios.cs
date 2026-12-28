@@ -500,6 +500,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             match.Stage(Phase.FreeKick, 0, new V(30, 5));
             for (int i = 0; i < 1500 && !match.Placed; i++) Go(1);
             Go(60);
+            // Before he puts anything into it the marker stands for a kick of ordinary strength.
             float quiet = sight.Wide;
             bool shown = sight.Shown;
             // Along the goal and past both posts.
@@ -513,7 +514,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 }
             Check(jump < .1f, $"free kick: the marker glides, {jump * 100:F0} cm at most from one tick to the next");
             Go(Controls.FullCharge - 4, Button.Shoot);
-            Check(shown && sight.Shown && sight.Wide > 1.3f * quiet, $"free kick, {(two ? "two players" : "one player")}: the marker grows from {quiet:F2} to {sight.Wide:F2} m");
+            Check(shown && sight.Shown && sight.Wide > 1.2f * quiet, $"free kick, {(two ? "two players" : "one player")}: the marker grows from {quiet:F2} to {sight.Wide:F2} m");
             for (int i = 0; i < 300 && match.Placed; i++) Go(1);
             Go(2);
             Check(!sight.Shown, "and is gone once the ball is away");

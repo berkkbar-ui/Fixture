@@ -60,7 +60,11 @@ internal sealed partial class Scenarios
     private void Choose(string row, int club, int side = 0)
     {
         Go(row);
-        for (int i = 0; i < Club.All.Length && Game.fixture.Teams[side].Club != club; i++) Hit(Key.Right);
+        Hit(Key.Enter);
+        Hit(Key.Up, Club.All.Length);
+        Hit(Key.Down, club);
+        Hit(Key.Enter);
+        Check(Game.fixture.Teams[side].Club == club, $"{row} is chosen from the list");
     }
 
     // Opens a match, waits for the friend and leaves both in the room.
