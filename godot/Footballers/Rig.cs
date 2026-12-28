@@ -162,7 +162,8 @@ internal sealed class Rig
     {
         from = from.Normalized();
         to = to.Normalized();
-        return from.Dot(to) < -.9999f ? new Quaternion(Vector3.Up, Mathf.Pi) : new Quaternion(from, to);
+        // Between two that are nearly opposite it comes out as much as a thousandth too long, and Godot turns nothing by such a rotation.
+        return from.Dot(to) < -.9999f ? new Quaternion(Vector3.Up, Mathf.Pi) : new Quaternion(from, to).Normalized();
     }
 
     // Bring the end of a limb to a target: swing the whole limb towards it, then bend or stretch the hinge in its middle. The end bone keeps

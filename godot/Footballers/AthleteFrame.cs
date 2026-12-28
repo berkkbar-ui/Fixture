@@ -97,9 +97,11 @@ internal sealed partial class Athlete
     // in filmed cuts, 0.3 to 0.45 m.
     private void TrackCut(Player p, int tick)
     {
-        if (p.Cut != Player.Plant) return;
+        float pace = p.Velocity.Length();
+        // Nobody turns sharply below 2.2 m/s. Whoever does so at rest was put somewhere else in the same tick, by a whistle, and has no way to turn from.
+        if (p.Cut != Player.Plant || pace < 1) return;
         (cutTick, cutFoot) = (tick, p.PlantFoot);
-        float pace = p.Velocity.Length(), sharp = Mathf.Min(1, Mathf.Abs(p.CutWay) / 1.4f), half = Mathf.Abs(p.CutWay) / 2;
+        float sharp = Mathf.Min(1, Mathf.Abs(p.CutWay) / 1.4f), half = Mathf.Abs(p.CutWay) / 2;
         System.Numerics.Vector2 old = p.Velocity / pace, side = new(-old.Y, old.X);
         // Against the change of his velocity, which points halfway between backwards and the new way.
         float turn = Math.Sign(p.CutWay) * (Mathf.Pi / 2 + half);

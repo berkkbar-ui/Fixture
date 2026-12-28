@@ -65,6 +65,12 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     {
         GD.Print("Posture");
         Game.cast.Dress(Game.fixture);
+        // A whistle can put him somewhere else, at rest, in the tick in which he plants his foot to turn.
+        var halted = new Match(1);
+        (halted.Players[9].Cut, halted.Players[9].Velocity) = (Player.Plant, default);
+        var stopped = People[9].Capture(halted.Players[9], halted, -1, -1, null);
+        People[9].Render(stopped, 0, 0, People);
+        Check(stopped.CutAt.IsFinite() && People[9].Place(Bone.Foot(0)).IsFinite(), "a man who is stopped as he turns keeps his legs");
         foreach (float speed in new[] { 0, 1.4f, 3, 5.5f, 8 })
         {
             var (straight, trunk, neck) = (new float[22], new float[22], new float[22]);

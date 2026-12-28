@@ -22,6 +22,7 @@ Measured with this version, the computer against itself: 0.87, 1.20, 1.44 and 1.
 - Faces are uneven in close-ups, shirts are stiff, hands hardly move. From the television camera it does not show.
 - 33 heads for 72 players, all of them white at the owner's wish, although names such as Okafor, Mbeki and Ishikawa are among the players.
 - Goalkeepers' dives and the tackles are keyed poses and not recordings.
+- Godot 4.8 can end the game when the thread that mixes the sound is held up for two whole pictures while it reads a volume (`AudioServer::_mix_step`). Seen twice in some 60 runs with random buttons, at hundreds of pictures a second on machines with too much to do, never otherwise. `StadiumAudio.Turn` makes it rarer.
 - The targets for goals come from an old measurement of this game and not from football.
 - The history of the repository is 800 MB, because models and pictures were committed over and over. A clone with `--depth 1` avoids it.
 
