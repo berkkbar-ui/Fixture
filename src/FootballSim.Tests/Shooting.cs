@@ -26,6 +26,49 @@ public class Shooting(ITestOutputHelper log)
 
     private static Command Strike(Style style, float power, float side = 0) => new() { Action = Act.Shoot, Style = style, Power = power, Move = new V(0, side) };
 
+    // The same swing, with a person behind it and with the computer: the same pace, height and spin, whatever is struck and however hard.
+    [Theory]
+    [InlineData(Act.Shoot, Style.Normal)]
+    [InlineData(Act.Shoot, Style.Finesse)]
+    [InlineData(Act.Shoot, Style.Power)]
+    [InlineData(Act.Shoot, Style.Chip)]
+    [InlineData(Act.Pass, Style.Normal)]
+    [InlineData(Act.Pass, Style.Driven)]
+    public void APersonAndTheComputerStrikeTheSameBall(Act act, Style style)
+    {
+        foreach (float power in new[] { .3f, .6f, 1 })
+        {
+            double pace = 0, height = 0, wide = 0;
+            int struck = 0;
+            for (uint seed = 1; seed <= 60; seed++)
+            {
+                var m = Carrier(seed, new V(26, 14));
+                var man = m.Players[9];
+                var order = new Command { Action = act, Style = style, Power = power, Move = act == Act.Shoot ? default : -V.UnitY };
+                for (int i = 0; i < 90 && !man.Kicking(m.Tick); i++) m.Step(i == 0 ? order : new Command { Move = order.Move }, new Command());
+                if (!man.Kicking(m.Tick)) continue;
+                while (man.KickStrike > m.Tick + 1) m.Step(new Command { Move = order.Move }, new Command());
+                var other = m.Snapshot();
+                var twin = other.Players[9];
+                m.Step(new Command { Move = order.Move }, new Command());
+                // Where his own ball went is what the computer means to do.
+                (twin.KickHuman, twin.PlanPower) = (false, twin.KickPower);
+                twin.PlanTarget = act == Act.Shoot ? -1 : twin.KickTarget;
+                twin.PlanDest = act == Act.Shoot ? new V(MathGame.End, style == Style.Chip ? 0 : AtGoal(m.Ball).Y) : twin.KickTarget >= 0 ? other.Players[twin.KickTarget].P : m.Ball.P + V.Normalize(m.Ball.Velocity) * 20;
+                other.Step(null, new Command());
+                struck++;
+                pace += m.Ball.Velocity.Length() - other.Ball.Velocity.Length();
+                height += m.Ball.Lift - other.Ball.Lift;
+                wide += Math.Abs(m.Ball.Spin) - Math.Abs(other.Ball.Spin);
+            }
+            log.WriteLine($"{act}, {style}, power {power:F1}: a person's ball is {pace / struck:F2} m/s faster, rises {height / struck:F2} m/s more and spins {wide / struck:F2} more than the computer's, of {struck}");
+            Assert.True(struck > 40);
+            Assert.InRange(pace / struck, -.5, .5);
+            Assert.InRange(height / struck, -.3, .3);
+            Assert.InRange(wide / struck, -.5, .5);
+        }
+    }
+
     [Theory]
     [InlineData(Style.Normal)]
     [InlineData(Style.Finesse)]
