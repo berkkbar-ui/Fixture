@@ -97,6 +97,12 @@ internal sealed partial class Athlete
         {
             Hold.Sample(0, layer);
             pose.BlendUpper(layer, Ease(.05f, .3f, p.Grip), true);
+            // At the touchline he stands with the ball over his head, one foot ahead of the other, and throws from there.
+            if (!p.Keeper)
+            {
+                Throw.Sample(-.62f, layer);
+                pose.Blend(layer, Ease(1.2f, 1.95f, p.Target.Y) * (1 - Ease(.3f, 1, p.Speed)));
+            }
         }
         // Down on bent knees to a ball that lies there, and up with it. The clip begins with his hands at it.
         if (p.Stoop > 0) Play(Gather, .22f * (1 - p.Stoop), id % 2 == 0, Ease(0, .7f, p.Stoop), .6f, Ease(2.5f, 5, p.Speed));
@@ -118,7 +124,10 @@ internal sealed partial class Athlete
                 PlayHeader(p);
                 break;
             case var _ when p.Kick == Kick.Throw && t < .7f:
-                Play(p.Keeper ? Roll : Throw, t, false, Window(-.42f, -.25f, .4f, .6f, t));
+                // The clip draws back for longer than the throw takes: q runs from 0 to 1 while he winds up, and halfway the ball is furthest behind him.
+                float q = 1 + Mathf.Min(t, 0) / p.Duration;
+                if (p.Keeper) Play(Roll, t, false, Window(-.42f, -.25f, .4f, .6f, t));
+                else Play(Throw, t < 0 ? -.62f + q * (.98f - .36f * q) : t, false, Window(-p.Duration, -.6f * p.Duration, .4f, .6f, t));
                 break;
             case Touch.Chest:
             case Touch.Block when p.Target.Y > .8f:

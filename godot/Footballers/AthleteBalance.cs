@@ -57,7 +57,8 @@ internal sealed partial class Athlete
             Spring(ref settled, ref settledRate, has ? 1 : 0, 9, dt);
             Spring(ref swerve, ref swerveRate, side, side == 0 ? 8 : 20, dt);
         }
-        float w = settled * free * Ease(.4f, 2, p.Speed);
+        // The clip of the first steps is low and leans by itself.
+        float w = settled * free * Ease(.4f, 2, p.Speed) * (1 - off);
         if (w < .01f && Mathf.Abs(swerve) < .01f) return;
         float loose = .6f + .8f * p.Craft;
         Span<Vector3> ankle = [rig.At[Bone.Foot(0)], rig.At[Bone.Foot(1)]];

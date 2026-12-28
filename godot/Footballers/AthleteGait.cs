@@ -137,8 +137,8 @@ internal sealed partial class Athlete
                 sideways.Blend(other, Ease(1.3f, 2.6f, p.Speed) * Mathf.Lerp(.4f, .75f, set));
                 layer.Blend(sideways, side);
             }
-            // The first two steps from a standstill: low, on the balls of the feet, with the trunk well ahead of them.
-            off = Ease(.15f, .5f, push) * (1 - Ease(.62f, 1.1f, launch)) * Ease(.3f, .8f, along);
+            // The first two steps from a standstill: low, on the balls of the feet, with the trunk well ahead of them. With the ball at his feet he comes up sooner, to see it.
+            off = Ease(.15f, .5f, push) * (1 - Ease(.62f, 1.1f, launch)) * Ease(.3f, .8f, along) * (1 - .5f * settled);
             if (off > 0)
             {
                 Launch.Sample(launch, other, launchLeft);

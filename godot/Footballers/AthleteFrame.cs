@@ -224,7 +224,8 @@ internal sealed partial class Athlete
         float left = (deed.Tick - tick) / 120f;
         bool misjudged = now.Contact == Touch.Save && now.Slide && deed.Ball.Y < Overhead;
         // The hands of a keeper find their way to the ball, also when he is in the air already.
-        if (deed.Contact == Touch.Save && now.Grip <= 0) now = now with { Target = deed.Ball, Hands = 3, Grip = Ease(Foresight.Ahead / 120f, 0, left) };
+        float grip = deed.Contact == Touch.Save ? Ease(Foresight.Ahead / 120f, 0, left) : 0;
+        if (grip > now.Grip) now = now with { Target = deed.Ball, Hands = 3, Grip = grip };
         if (now.Age < .2f && !misjudged || now.Fall < 1.9f || now.Contact == Touch.Save && now.Dive != 0 && now.Age < .5f) return now;
         // Whoever has to reach sideways is at full stretch when he meets the ball.
         float side = (deed.Ball - now.Position).Dot(new Vector3(Mathf.Cos(now.Heading), 0, -Mathf.Sin(now.Heading)));

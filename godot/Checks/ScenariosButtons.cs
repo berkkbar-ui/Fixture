@@ -48,7 +48,7 @@ internal sealed partial class Scenarios
                     else if (m.Players[e.Player].KickHuman) again++;
                     else others++;
                 };
-                for (int i = 0; i < 9000; i++)
+                for (int i = 0; i < 18000; i++)
                 {
                     bool ours = m.State == Phase.Play && !m.Placed && m.Carrier is > 0 and < 11 && m.Carrier == m.Selected[0];
                     had = ours ? had + 1 : 0;

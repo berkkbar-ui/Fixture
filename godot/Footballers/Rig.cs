@@ -201,6 +201,33 @@ internal sealed class Rig
         At[foot + 1] = ankle + G[foot] * offset[foot + 1];
     }
 
+    // A leg that is left behind on the grass does not get longer: the heel comes up over the toes, which stay where they are, and brings the ankle within reach.
+    // By how much, in radians, once the hip is further on by a way.
+    public float HeelFor(int side, Vector3 ankle, Vector3 on)
+    {
+        int foot = Bone.Foot(side);
+        Vector3 hip = At[Bone.Thigh(side)] + on, sole = G[foot] * offset[foot + 1], ball = ankle + sole;
+        float most = Thigh + Shin, least = 0, whole = .8f;
+        if (ankle.DistanceTo(hip) <= most) return 0;
+        // By halves to where the leg is just long enough.
+        for (int i = 0; i < 9; i++)
+        {
+            float half = (least + whole) / 2;
+            if ((ball - new Quaternion(Vector3.Right, -half) * sole).DistanceTo(hip) > most) least = half;
+            else whole = half;
+        }
+        return whole;
+    }
+
+    // Raises the heel by an angle and returns where the ankle is then.
+    public Vector3 RaiseHeel(int side, Vector3 ankle, float angle)
+    {
+        int foot = Bone.Foot(side);
+        var (up, sole) = (new Quaternion(Vector3.Right, -angle), G[foot] * offset[foot + 1]);
+        G[foot] = (up * G[foot]).Normalized();
+        return ankle + sole - up * sole;
+    }
+
     public void ReachFoot(int side, Vector3 ankle, float ease)
     {
         int foot = Bone.Foot(side);
@@ -220,6 +247,14 @@ internal sealed class Rig
         (G[upper], G[lower]) = (a.Slerp(G[upper], share), b.Slerp(G[lower], share));
         At[lower] = At[upper] + G[upper] * offset[lower];
         At[hand] = At[lower] + G[lower] * offset[hand];
+    }
+
+    // A way for a wrist that does not lead through its own shoulder, where the arm would have to turn over in no time: it is kept out to the side and below.
+    public Vector3 Clear(int side, Vector3 wrist)
+    {
+        var from = wrist - At[Bone.Arm(side)];
+        float close = .5f * (Upper + Lower) - from.Length();
+        return close <= 0 ? wrist : wrist + new Vector3(side == 0 ? -.75f : .75f, -.65f, .1f) * close;
     }
 
     // Lay a hand somewhere by a share of the way: where the wrist and the elbow go, where the fingers point and where the palm looks.
@@ -242,18 +277,31 @@ internal sealed class Rig
         {
             float beside = side == 0 ? -1 : 1;
             var front = To(At[upper] + new Vector3(beside * .06f, -.10f, -.33f), new(beside, -.8f, .1f));
-            a = a.Slerp(front.Upper, share);
-            b = b.Slerp(front.Lower, share);
-            goal = (front.Upper.Slerp(goal.Upper, share), front.Lower.Slerp(goal.Lower, share));
+            (a, b) = (Along(a, front.Upper, share, ref ways[side, 0]), Along(b, front.Lower, share, ref ways[side, 1]));
+            goal = (Along(front.Upper, goal.Upper, share, ref ways[side, 2]), Along(front.Lower, goal.Lower, share, ref ways[side, 3]));
         }
-        (G[upper], G[lower]) = (a.Slerp(goal.Upper, share), b.Slerp(goal.Lower, share));
+        (G[upper], G[lower]) = (Along(a, goal.Upper, share, ref ways[side, 4]), Along(b, goal.Lower, share, ref ways[side, 5]));
         At[lower] = At[upper] + G[upper] * offset[lower];
         At[hand] = At[lower] + G[lower] * offset[hand];
         // In the pose of the model the arms are spread and the palms look down.
         var x = fingers.Normalized();
         var y = -(palm - x * x.Dot(palm)).Normalized();
         if (side == 0) x = -x;
-        G[hand] = G[hand].Slerp(new Basis(x, y, x.Cross(y)).GetRotationQuaternion(), share);
+        G[hand] = Along(G[hand], new Basis(x, y, x.Cross(y)).GetRotationQuaternion(), share, ref ways[side, 6]);
+    }
+
+    // A share of the way from one rotation to another. The shorter way round is chosen once, when it begins, and kept: between two that are nearly opposite it changes from
+    // moment to moment, and the arm would jump from one way to the other.
+    private readonly Quaternion[,] ways = new Quaternion[2, 7];
+    private static Quaternion Along(Quaternion from, Quaternion to, float share, ref Quaternion way)
+    {
+        var by = (to * Back(from)).Normalized();
+        if (share < .01f ? by.W < 0 : by.Dot(way) < 0) by = -by;
+        way = by;
+        float half = Mathf.Acos(Mathf.Clamp(by.W, -1, 1)), sine = Mathf.Sin(half);
+        if (sine < 1e-4f) return to;
+        var axis = new Vector3(by.X, by.Y, by.Z) / sine;
+        return (new Quaternion(axis.Normalized(), 2 * half * share) * from).Normalized();
     }
 
     public Vector3 Toe(int side) => At[Bone.Toe(side)] + G[Bone.Toe(side)] * ToeTip;
@@ -261,13 +309,14 @@ internal sealed class Rig
     public Vector3 PalmAt(int side) => At[Bone.Hand(side)] + G[Bone.Hand(side)] * new Vector3(side == 0 ? -Palm : Palm, -.02f, 0);
     public Vector3 Forward(int bone) => G[bone] * Vector3.Forward;
 
-    // Lowest point of a boot: heel or tip.
-    public float Sole(int side)
+    // Lowest point of a boot: heel or tip. blend: over how many metres the one takes over from the other. A boot that swings low over the grass and tips from its heel to
+    // its toe would otherwise be lifted by the one at one moment and by the other at the next, and the knee would snap.
+    public float Sole(int side, float blend = 0)
     {
         int foot = Bone.Foot(side);
         float heel = (At[foot] + G[foot] * new Vector3(0, -AnkleHeight, .045f)).Y;
         float tip = (At[foot + 1] + G[foot + 1] * new Vector3(0, -(AnkleHeight + offset[foot + 1].Y), -.075f)).Y;
-        return Mathf.Min(heel, tip);
+        return (heel + tip - Mathf.Sqrt((heel - tip) * (heel - tip) + blend * blend)) / 2;
     }
 
     private static Quaternion Twist(Quaternion q, Vector3 axis)

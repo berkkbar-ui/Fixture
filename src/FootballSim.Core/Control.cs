@@ -263,8 +263,11 @@ namespace FootballSim
         {
             bool throws = p.KickKind == Kick.Throw && p.Kicking(Tick), punts = p.KickKind == Kick.Punt && p.Kicking(Tick);
             int left = p.KickStrike - Tick;
+            // Drawn back behind the head and brought forward, faster and faster until it leaves his hands, in one curve without a corner.
+            float back = 1 - Math.Clamp((left - Forward) / (float)(WindUp(Kick.Throw, 0) - Forward), 0, 1), fore = 1 - Math.Clamp(left / (float)Forward, 0, 1);
+            (back, fore) = (back * back * (3 - 2 * back), fore * fore);
             var (reach, height, arms) = p.Keeper ? (punts ? .45f : .28f, throws ? 1.6f : 1.05f, Arms)
-                : throws ? left > Forward ? (-.17f, Behind, Arms) : (.32f, Overhead + .06f, 2 * Arms)
+                : throws ? (.06f - .23f * back + .49f * fore, Overhead + (Behind - Overhead) * back + (Overhead + .06f - Behind) * fore, 2 * Arms)
                 : State == Phase.Play ? (.06f, Overhead, Lifting) : (.3f, Waist, Lifting);
             V place = p.P + p.Face * reach;
             Ball.P += p.Velocity * Dt + Limit(place - Ball.P, arms * Dt);

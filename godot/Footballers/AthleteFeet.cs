@@ -13,6 +13,9 @@ internal sealed partial class Athlete
     private readonly Vector3[] trod = new Vector3[2];
     private readonly float[] skim = new float[2];
     private readonly Vector3[] settling = new Vector3[2], settleRate = new Vector3[2];
+    // How far each heel has come up over its toes, in radians, because the body has gone on ahead of it, and how many seconds that takes.
+    private readonly float[] heel = new float[2], heelRate = new float[2];
+    private const float HeelLead = .055f;
     // In one-off moves a foot stays where it lands while its ankle is this close to standing height and slower than this.
     // A foothold further than LockReach from where the clip has the foot is given up for a new step.
     private const float LockHeight = .055f, LockSpeed = 1.6f, LockReach = .28f;
@@ -90,7 +93,7 @@ internal sealed partial class Athlete
                 Spring(ref clearance[i], ref clearRate[i], clear, 30, dt);
             }
             float free = 1 - reaching[i];
-            target[i] = ankle + body.Here.Basis.Inverse() * drift[i] * free + Vector3.Up * Mathf.Lerp(Floor(clearance[i] * free - sole), sole < 0 ? -sole : -sole * Mathf.Exp(-150 * sole * sole), hold[i] * free);
+            target[i] = ankle + body.Here.Basis.Inverse() * drift[i] * free + Vector3.Up * Mathf.Lerp(Floor(clearance[i] * free - rig.Sole(i, .03f)), sole < 0 ? -sole : -sole * Mathf.Exp(-150 * sole * sole), hold[i] * free);
             reaching[i] = jump ? 0 : Mathf.MoveToward(reaching[i], 0, 8 * dt);
             if (footless == 0)
             {
@@ -105,7 +108,11 @@ internal sealed partial class Athlete
         rig.Move(Vector3.Down * sink);
         for (int i = 0; i < 2; i++)
         {
-            rig.ReachFoot(i, target[i], give);
+            // In a run the heel begins to rise before the leg has run out, because it takes that long.
+            float rise = locked[i] ? rig.HeelFor(i, target[i], body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course)) * (p.Speed * HeelLead * Ease(5, 8, p.Speed))) : 0;
+            if (jump) (heel[i], heelRate[i]) = (0, 0);
+            else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
+            rig.ReachFoot(i, heel[i] > .001f ? rig.RaiseHeel(i, target[i], heel[i]) : target[i], give);
             var at = body.ToGlobal(rig.Ball(i));
             skim[i] = jump || dt <= 0 ? 0 : new Vector2(at.X - trod[i].X, at.Z - trod[i].Z).Length() / dt;
             trod[i] = at;

@@ -16,10 +16,17 @@ internal sealed partial class Athlete
     private readonly Vector3[] twist = new Vector3[2], twistRate = new Vector3[2], sent = new Vector3[2];
     private readonly Vector3[] plain = new Vector3[2];    // the toes as the clip has them
 
-    private void ReachBall(BodyFrame p, Vector3 promised, float dt)
+    // How firmly his hands are at a ball, which one that was, and how far they still are from where it is now.
+    private float grasp;
+    private Vector3 graspedAt, astray, astrayRate;
+    // How far each hand is drawn off its own way for it.
+    private readonly Vector3[] drawn = new Vector3[2], drawnRate = new Vector3[2];
+
+    private void ReachBall(BodyFrame p, Vector3 promised, float dt, bool jump)
     {
         // The boot meets the ball where the simulation plays it: in a dribble and at a first touch, in a kick and in a tackle.
-        if (p.Due < Notice && p.DueKind != 9 && p.Meet.Y < .8f && busy < .6f)
+        bool tackles = (p.Contact == Touch.Tackle && !p.Slide && p.Age > -.11f || p.Contact == Touch.Block && p.Age > -.12f) && p.Age <= .004f;
+        if (!tackles && p.Due < Notice && p.DueKind != 9 && p.Meet.Y < .8f && busy < .6f)
             Boot(p.DueFoot, p.Meet, promised - plain[p.DueFoot], p.Due, dt, p.DueKind == 3 ? default : p.Way);
         if (p.Contact is Touch.Instep or Touch.Laces && p.Kick is not (Kick.Throw or Kick.Header) && p.Age is > -Notice and <= .004f)
         {
@@ -28,7 +35,7 @@ internal sealed partial class Athlete
             var strike = StrikeOf(clip, p.Foot == 0) + Vector3.Back * MathGame.R;
             Boot(p.Foot, body.ToLocal(p.Target), (strike + Towards(p, StrikeOf(clip, p.Foot == 0), .42f) - shift - plain[p.Foot]) * Ease(0, .05f, -p.Age), -p.Age, dt);
         }
-        if (p.Contact == Touch.Tackle && !p.Slide && p.Age is > -.11f and < .05f || p.Contact == Touch.Block && p.Age is > -.12f and <= .004f)
+        if (tackles)
         {
             var to = body.ToLocal(p.Target);
             if (to.Z < -.2f && to.Y < .7f && to.LengthSquared() < 1.7f) Boot(p.Foot, to, Vector3.Zero, Mathf.Max(-p.Age, 0), dt);
@@ -39,8 +46,25 @@ internal sealed partial class Athlete
         float grip = p.Contact == Touch.Save && p.Dive == 0 && p.Slide ? Mathf.Max(p.Grip, Window(-.17f, -.03f, .06f, .3f, p.Age - Stretch)) : p.Grip;
         int hands = grip > p.Grip ? 3 : p.Hands;
         Held = null;
+        // From one ball to the next, and to one that nobody saw coming, the arms go as fast as arms do.
+        // A ball that he has thrown is no longer his: his arms swing out and do not run after it.
+        if (p.Kick == Kick.Throw && p.Age >= 0) grasp = grip = 0;
+        bool fresh = jump || grasp <= 0;
+        grasp = jump ? grip : Mathf.MoveToward(grasp, grip, 12 * dt);
+        if (fresh) (astray, astrayRate) = (Vector3.Zero, Vector3.Zero);
+        else if (p.Target.DistanceTo(graspedAt) > .4f) astray += graspedAt - p.Target;
+        else Spring(ref astray, ref astrayRate, Vector3.Zero, 20, dt);
+        graspedAt = p.Target;
+        grip = grasp;
+        for (int j = 0; j < 2; j++)
+        {
+            if (grip > 0 && (hands & (1 << j)) != 0) continue;
+            if (jump) drawn[j] = drawnRate[j] = Vector3.Zero;
+            else Spring(ref drawn[j], ref drawnRate[j], Vector3.Zero, 16, dt);
+            if (drawn[j].LengthSquared() > 1e-6f) rig.ReachHand(j, rig.Clear(j, rig.At[Bone.Hand(j)] + drawn[j]));
+        }
         if (grip <= 0 || hands == 0) return;
-        var ball = body.ToLocal(p.Target);
+        var ball = body.ToLocal(p.Target + astray);
         if (p.Keeper && p.Holding)
         {
             // The ball gives way into his arms and stays there, standing or lying, until he sets about releasing it.
@@ -61,10 +85,14 @@ internal sealed partial class Athlete
         {
             if ((hands & (1 << j)) == 0) continue;
             var palm = rig.PalmAt(j);
-            var from = (palm - ball).Normalized();
+            // The side from which it comes, which fades where the palm passes over the ball.
+            var from = (palm - ball).LimitLength(.25f) / .25f;
             var side = rig.G[Bone.Chest] * (j == 0 ? Vector3.Left : Vector3.Right);
             var surface = ball + (from * .5f + side + rig.G[Bone.Chest] * Vector3.Back * .4f).Normalized() * (MathGame.R + .015f);
-            rig.ReachHand(j, rig.At[Bone.Hand(j)] + (surface - palm) * grip);
+            var draw = (surface - palm) * grip;
+            (drawn[j], drawnRate[j]) = (draw, jump || dt <= 0 ? Vector3.Zero : ((draw - drawn[j]) / dt).LimitLength(4));
+            var wrist = rig.At[Bone.Hand(j)] + draw;
+            rig.ReachHand(j, grip < 1 || astray.LengthSquared() > .01f ? rig.Clear(j, wrist) : wrist);
         }
     }
 
@@ -80,6 +108,7 @@ internal sealed partial class Athlete
             from.Z = Mathf.Max(from.Z, .04f);
             from.Y = Mathf.Clamp(from.Y, -.03f, .05f);
             to = ball + from.Normalized() * MathGame.R / body.Size - toe;
+            Spring(ref twist[side], ref twistRate[side], Vector3.Zero, 18, dt);
         }
         else
         {
@@ -177,8 +206,8 @@ internal sealed partial class Athlete
             if (twist[i].LengthSquared() > 1e-5f)
             {
                 rig.Turn(Bone.Thigh(i), new Quaternion((rig.At[Bone.Thigh(i)] - rig.At[Bone.Foot(i)]).Normalized(), -.45f * twist[i].X));
-                var across = rig.Forward(Bone.Foot(i)).Cross(Vector3.Up);
-                rig.Turn(Bone.Foot(i), new Quaternion(Vector3.Up, -.55f * twist[i].X) * new Quaternion(across.Normalized(), twist[i].Y));
+                // About the axis across his body: the foot's own is lost where it points straight down.
+                rig.Turn(Bone.Foot(i), new Quaternion(Vector3.Up, -.55f * twist[i].X) * new Quaternion(Vector3.Right, twist[i].Y));
             }
             rig.Put(i, ankle[i] + pull[i]);
         }

@@ -100,7 +100,7 @@ internal sealed partial class Athlete
         rig.Move(shift);
         KeepApart(dt, jump);
         Sit(p, dt, jump);
-        ReachBall(p, promised, dt);
+        ReachBall(p, promised, dt, jump);
         Swing(dt, jump);
         Sign(p, dt, jump);
         Carried(p);
