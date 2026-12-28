@@ -57,7 +57,7 @@ internal sealed class Settings
         Crowd = Setting.Volume("Crowd", "How loud the supporters are.", "crowd", 8),
         Effects = Setting.Volume("Effects", "How loud the ball, the players and the menus are.", "effects", 8),
         Whistle = Setting.Volume("Whistle", "How loud the referee's whistle is.", "whistle", 7),
-        Assist = Setting.Choice("Help with passes and shots", "Assisted finds the team-mate, the strength and the corner for you. Semi only bends the ball towards them. Manual goes exactly where you aim.", "assist", 0, ["Assisted", "Semi", "Manual"]);
+        Assist = Setting.Choice("Help with passes and shots", "On, the ball goes to the team-mate who is lit up, and shots stay near the goal. Off, it goes exactly where you aim.", "assist", 0, ["On", "Off"]);
     // As the page of settings groups them.
     public readonly (string Name, Setting[] Settings)[] Groups;
     private readonly Setting[] all;

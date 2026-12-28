@@ -22,7 +22,7 @@ namespace FootballSim
         {
             if (Remaining == 0) return Act.None;
             var action = Pending;
-            if (--Remaining == 0 || (available && action is Act.Switch or Act.Support)) Clear();
+            if (--Remaining == 0 || (available && action == Act.Switch)) Clear();
             return available ? action : Act.None;
         }
 
@@ -370,7 +370,7 @@ namespace FootballSim
         {
             if (assist == Assist.Manual || kind == Kick.Throw && act == Act.Through) return -1;
             int id = Choose(p, aim, true, power, act);
-            if (id < 0 || !InStickLine(id, aim, assist)) return -1;
+            if (id < 0) return -1;
             return kind is Kick.Pass or Kick.Through or Kick.Loft && !Meant(Players[id], aim, power, Airborne(kind)) ? -1 : id;
         }
 

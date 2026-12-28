@@ -42,7 +42,7 @@ namespace FootballSim
             }
             var taker = Players[Last];
             float inside = taker.Foot == 1 ? 1 : -1;
-            routine = new Routine { Caller = -1, Short = -1, Mark = new V(dir * End, 0), High = .9f, Angle = inside * .45f, Back = 3 };
+            routine = new Routine { Mark = new V(dir * End, 0), High = .9f, Angle = inside * .45f, Back = 3 };
             setPiece = false;
             StancePenalty(taker);
             Place(taker);
@@ -147,12 +147,9 @@ namespace FootballSim
             }
         }
 
-        // Before he sets off he aims, and may choose a wider or straighter, longer or shorter run-up. The button for a shot starts it.
+        // Before he sets off he aims. The button for a shot starts his run-up.
         void Ready(Command c)
         {
-            int dir = PenaltyEnd;
-            routine.Angle = Math.Clamp(routine.Angle + c.Look.Y * dir * 1.3f * Dt, -1.25f, 1.25f);
-            routine.Back = Math.Clamp(routine.Back - c.Look.X * dir * 2.2f * Dt, 1.8f, 5);
             Point(c, 1);
             if (pause > 150 || c.Action != Act.Shoot) return;
             duel = Duel11.RunUp;
@@ -172,12 +169,7 @@ namespace FootballSim
         {
             ref var order = ref routine.Order;
             Point(c, .7f);
-            (order.Jockey, order.Sprint) = (c.Jockey, c.Sprint);
-            if (c.Action == Act.Shoot)
-            {
-                if (order.Power >= 1 && c.Power >= 1) routine.Late += Dt;
-                (order.Power, order.Style) = (c.Power, c.Style);
-            }
+            if (c.Action == Act.Shoot) (order.Power, order.Style) = (c.Power, c.Style);
             else if (c.Style == Style.Low) order.Style = Style.Low;
         }
 
@@ -201,14 +193,14 @@ namespace FootballSim
             taker.PlanPower = routine.Order.Power;
         }
 
-        // Jogging, held up or at a sprint, as the triggers say. A CPU player who stutters does so halfway.
+        // Jogging. A computer player now and then stutters halfway or comes at a sprint.
         void Approach(Player p, bool human)
         {
             var order = routine.Order;
             if (p.KickKind != Kick.None) { KickMotion(p, order); return; }
             V way = Unit(new V(PenaltyEnd * End, routine.Mark.Y * .4f) - Ball.P), gap = Ball.P - ContactPoint(default, way, p.Foot, Kick.Shot) - p.P;
             float far = Len(gap), speed = Max(1.4f, V.Dot(p.Velocity, Unit(gap)));
-            bool slow = order.Jockey && (human || far is > 1.1f and < 2);
+            bool slow = order.Jockey && far is > 1.1f and < 2;
             int wind = WindUp(Kick.Shot, .6f);
             if (far <= speed * wind * Dt)
             {
@@ -255,8 +247,8 @@ namespace FootballSim
             var order = routine.Order;
             var ball = Ball;
             float held = Held(order.Power), run = Len(taker.Velocity) - 4;
-            // Power costs him accuracy, and so does holding on to it for too long.
-            float wild = ((.44f - .31f * taker.Is(Stat.Penalties)) * (taker.Has(Talent.Specialist) ? .75f : 1) + .08f * Max(0, run)) * (1 + .5f * held + 2 * routine.Late);
+            // Power costs him accuracy.
+            float wild = ((.44f - .31f * taker.Is(Stat.Penalties)) * (taker.Has(Talent.Specialist) ? .75f : 1) + .08f * Max(0, run)) * (1 + .5f * held);
             // A longer and faster run-up puts more on the ball, and makes it harder to place.
             float speed = 20 + 1.5f * taker.Is(Stat.Penalties) + 6.5f * held + .9f * run + .7f * (routine.Back - 3), height = routine.High + 5 * Max(0, held - Fullest);
             ball.Spin = ball.Top = 0;

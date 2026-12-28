@@ -15,13 +15,10 @@ namespace FootballSim
         Shoot,
         Tackle,
         Switch,
-        Slide,
-        // Asks the nearest team-mate to come short for the ball.
-        Support
+        Slide
     }
 
-    // How a kick button is modified. Shots: finesse, low driven, power or chip. Passes: driven (threaded for a
-    // through ball), or chipped (a lofted through ball). Crosses: low, or along the ground.
+    // How a kick button is modified. Shots: finesse, low, power or chip. Passes: driven, and a through ball chipped. Crosses: low or high.
     public enum Style : byte
     {
         Normal,
@@ -30,7 +27,6 @@ namespace FootballSim
         Power,
         Chip,
         Driven,
-        Ground,
         // A cross that hangs, for a man to climb to.
         High
     }
@@ -41,7 +37,6 @@ namespace FootballSim
         None,
         Stepover,
         Feint,
-        Roll,
         Drag,
         Spin,
         FakeShot,
@@ -104,12 +99,10 @@ namespace FootballSim
         ThreeFourThree
     }
 
-    // Passing assistance: Assisted picks the receiver from the stick, Semi only snaps to a team-mate close to
-    // the stick line, Manual sends the ball exactly where the stick points with the distance set by the hold.
+    // Help with passes and shots: Assisted picks the receiver from the stick, Manual sends the ball exactly where the stick points, as far as the button is held.
     public enum Assist : byte
     {
         Assisted,
-        Semi,
         Manual
     }
 
@@ -125,9 +118,8 @@ namespace FootballSim
         public Trick Trick;
         // Right stick: side of a skill move, or the direction in which to look for the next player to control.
         public V Look;
-        // Held in defence: contain the carrier, send a second man to press, call the keeper out, and hold on to the carrier's
-        // shirt. Press held by whom a pass is meant for lets it run through his legs, and by the man on the ball it is a run with close control.
-        public bool Contain, Press, Rush, Pull;
+        // Held in defence: contain the carrier, send a second man to press, call the keeper out. Press held by the man on the ball is a run with close control.
+        public bool Contain, Press, Rush;
         // A pass and move: the passer runs on for the return ball.
         public bool GiveGo;
         // Orders to the whole side (see Coaching.cs).
@@ -143,7 +135,7 @@ namespace FootballSim
         public const float Tube = .06f, Gravity = 9.81f;
         // What the legs can do, in m/s². PushOff gives 10 m from standing in 1.8 s, as professionals run them (1.7 to 1.85 s), and it fades to nothing at top speed.
         // Studs is what holds him when he brakes or bends his run. Stretch is the last step or two into a strike or a challenge.
-        public const float PushOff = 13, Studs = 13, Stretch = 16;
+        public const float PushOff = 11.5f, Studs = 13, Stretch = 16;
         public static float Len(V v) => Sqrt(v.X * v.X + v.Y * v.Y);
         public static float Dist(V a, V b) => Len(a - b);
         public static V Unit(V v) => v.LengthSquared() < .00001f ? default : v / Len(v);
@@ -165,9 +157,9 @@ namespace FootballSim
         public static float RollTime(float s, float d) => Pitch.Time(s, d);
         public static float Arriving(float s, float d) => Pitch.Speed(s, d);
         public static float Roll(float s, float t) => Pitch.Way(s, t);
-        // Forward speed of a lofted pass over a distance: it leaves the boot at about 31 degrees and hangs over the opponents
+        // Forward speed of a lofted pass over a distance: it leaves the boot at about 28 degrees and hangs over the opponents
         // in between. Whipped crosses and driven balls fly flatter.
-        public static float Loft(float d) => Min(28, Max(10, Sqrt(d * 8.4f)));
+        public static float Loft(float d) => Min(28, Max(10, Sqrt(d * 9.6f)));
         public static float Whip(float d) => Max(11, Sqrt(d * 12));
         // Step length of a running footballer (metres per footfall). Cadence = speed / step.
         // The presentation authors its locomotion clips with exactly this relation so stance feet do not skate.
@@ -493,6 +485,8 @@ namespace FootballSim
         public float TackleMet;
         // Whether he went in hard, by order.
         public bool TackleHard;
+        // How fast he throws himself into a slide, in m/s.
+        public float SlidePace;
         // The latest jump, in a wall or over a leg (see Match.Rise).
         public int LeapTick = -1000;
         // Ticks left in a slide tackle or keeper dive (steering locked while > 0).
@@ -557,9 +551,8 @@ namespace FootballSim
         public int TrickTick = -1000;
         public V TrickFrom, TrickExit;
         public float TrickSpeed;
-        // Sent the wrong way by a skill move until this tick.
-        public int FooledUntil = -1;
-        public V FooledMove;
+        // He stands still in the wall until this tick.
+        public int WallUntil = -1;
         // Low, sideways-on defending stance (read by presentation).
         public bool Jockeying;
         // Dribble touches: tick and foot of the latest touch, and its kind (0 close, 1 running, 2 knock-on, 3 first touch).
@@ -572,6 +565,8 @@ namespace FootballSim
         public int HoldTick = -1000;
         // Standing tackle lunge and its foot.
         public int LungeTick = -1000, LungeFoot = 1;
+        // Where that boot is sent: to where the ball looked like being as it went out.
+        public V LungeAt;
         // A collision stagger (presentation) and the tick a run was requested until.
         public int StumbleTick = -1000;
         public V StumbleDir;
@@ -590,8 +585,6 @@ namespace FootballSim
         // A long touch he has been asked for: until when, and which way.
         public int PushUntil = -1;
         public V PushWay;
-        // Ticks he has been holding on to an opponent.
-        public int Clutch;
         // Direction of the strike chosen at wind-up (the body turns toward it).
         public V KickDir;
         // How far his body deceives whoever tries to read the direction of a shot or cross from it: -1 to 1, mostly little.

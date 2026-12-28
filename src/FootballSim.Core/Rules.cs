@@ -14,7 +14,8 @@ namespace FootballSim
             for (int i = 0; i < 22; i++)
             {
                 var p = Players[i];
-                if (p.Slide <= 0 || p.Keeper || p.SentOff) continue;
+                // His leg has to be out before it can take anybody's.
+                if (p.Slide <= 0 || SlideTicks - p.Slide < Launch || p.Keeper || p.SentOff) continue;
                 int victimId = Carrier >= 0 ? Carrier : (Last / 11 != p.Team && Dist(Players[Last].P, Ball.P) < 2 ? Last : -1);
                 if (victimId < 0) continue;
                 var victim = Players[victimId];

@@ -16,18 +16,12 @@ namespace FootballSim
         public float Angle, Back;
         // The order the taker is running up with. Its action is None while he waits.
         public Command Order;
-        // How it is made to bend, from -1 (to the right) to 1 (to the left), and to dip, from 0 to 1. Both can be chosen until it is struck.
-        public float Curl, Dip;
-        // At a penalty: seconds for which the button has been held on at full power. It costs him his aim.
-        public float Late;
+        // How it bends, from -1 (to the right) to 1 (to the left): the way of his stronger foot.
+        public float Curl;
         // At a penalty: the computer has chosen, for its own man or for somebody who waited too long. The stick no longer counts.
         public bool Planned;
-        // The team-mate taken over by the taker's controller, who calls for the ball himself, and the one asked to come short.
-        public int Caller, Short;
-
-        // The wall: metres it has moved across and crept forward, and whether one man leaves it to charge the ball.
-        public float Across, Creep;
-        public bool Charge;
+        // How many metres the wall has moved across.
+        public float Across;
 
         public readonly bool Running => Order.Action != Act.None;
     }
@@ -56,9 +50,8 @@ namespace FootballSim
             int dir = Direction(taker.Team);
             V b = Ball.P;
             float side = b.Y >= 0 ? 1 : -1;
-            routine = new Routine { Caller = -1, Short = -1 };
+            routine = new Routine { High = 1.6f };
             routine.Mark = Shooting ? new V(dir * End, 0) : Crossing ? new V(dir * (End - 8), -side * 1.5f) : b + new V(dir * 36, 0);
-            (routine.High, routine.Dip) = (1.6f, .5f);
             // A right-footed player comes from the left. At a corner he goes round the flag.
             float inside = taker.Foot == 1 ? 1 : -1;
             routine.Curl = Crossing || Shooting ? inside * .6f : 0;
@@ -90,43 +83,17 @@ namespace FootballSim
             int team = Last / 11;
             ref var ours = ref (team == 0 ? ref home : ref away);
             ref var theirs = ref (team == 0 ? ref away : ref home);
-            if (ours is Command c) ours = Arrange(team, c);
+            if (ours is Command c) Arrange(c);
             if (theirs is Command d && Shooting) Wall(d);
             Stance(Players[Last]);
         }
 
-        Command Arrange(int team, Command c)
+        void Arrange(Command c)
         {
-            var taker = Players[Last];
-            if (routine.Running)
-            {
-                // On his way he still corrects his aim, with a steadier hand.
-                if (routine.Caller < 0 && Aimed) Aim(c, .45f);
-                // The kick starts on the press, so the hold still has to raise the power of the run-up already begun.
-                if (c.Action == routine.Order.Action && c.Power > routine.Order.Power) routine.Order.Power = c.Power;
-                // The button pressed again during the run-up keeps a cross down.
-                if (c.Style is Style.Low or Style.Ground && routine.Order.Action == Act.Cross) routine.Order.Style = c.Style;
-                else if (c.Action == routine.Order.Action) routine.Order.Style = c.Style;
-                return c;
-            }
-            if (routine.Caller < 0 && Aimed) Aim(c, 1);
-            if (c.Jockey && Crossing && routine.Short < 0) routine.Short = NearestMate(taker, Ball.P);
-            if (!Placed) return c;
-            if (c.Action == Act.Switch && restartKind != Phase.GoalKick)
-            {
-                routine.Caller = NextCaller(team);
-                Selected[team] = routine.Caller >= 0 ? routine.Caller : Last;
-                return c with { Action = Act.None };
-            }
-            // The man in the box calls for it.
-            if (routine.Caller < 0 || c.Action is not (Act.Pass or Act.Loft or Act.Cross) || taker.Kicking(Tick)) return c;
-            if (restartKind == Phase.Throw)
-            {
-                (taker.PlanTarget, taker.PlanDest, taker.PlanAct, taker.PlanPower) = (routine.Caller, Players[routine.Caller].P, c.Action, c.Power);
-                RequestKick(taker, c, false);
-            }
-            else Begin(taker, c, true);
-            return c with { Action = Act.None };
+            // On his way he still corrects his aim, with a steadier hand.
+            if (Aimed) Aim(c, routine.Running ? .45f : 1);
+            // The kick starts on the press, so the hold still has to raise the power of the run-up already begun.
+            if (routine.Running && c.Action == routine.Order.Action) (routine.Order.Power, routine.Order.Style) = (Max(routine.Order.Power, c.Power), c.Style);
         }
 
         // A light push moves a mark slowly and a full one fast: half the way out is a quarter of the pace.
@@ -135,16 +102,15 @@ namespace FootballSim
         // Metres a second for a stick pushed all the way: along the goal line and up, over the box, and over the whole pitch.
         const float AcrossGoal = 6, UpGoal = 2.4f, OverBox = 17, OverPitch = 30;
 
-        // The left stick moves the mark, up at a shot and further away otherwise. The right one bends the ball to its side, and makes a shot dip or keeps it from dipping.
+        // The stick moves the mark: over the goal at a shot, over the grass otherwise.
         void Aim(Command c, float hand)
         {
             int dir = Direction(Last / 11);
-            V line = Unit(routine.Mark - Ball.P), push = Eased(c.Move) * (hand * Dt), spin = Eased(c.Look) * Dt;
+            V push = Eased(c.Move) * (hand * Dt);
             if (Shooting)
             {
                 routine.Mark.Y = Math.Clamp(routine.Mark.Y + push.Y * AcrossGoal, -Post - 3, Post + 3);
                 routine.High = Math.Clamp(routine.High + push.X * dir * UpGoal, .15f, 3.2f);
-                routine.Dip = Math.Clamp(routine.Dip - V.Dot(line, spin) * 1.6f, 0, 1);
             }
             else if (Crossing)
             {
@@ -158,7 +124,6 @@ namespace FootballSim
                 to = Ball.P + Unit(to) * Math.Clamp(far, 12, Reach(Players[Last]));
                 routine.Mark = new V(Math.Clamp(to.X, 1 - End, End - 1), Math.Clamp(to.Y, 1 - Side, Side - 1));
             }
-            routine.Curl = Math.Clamp(routine.Curl + Cross2(line, spin) * 1.6f, -1, 1);
         }
 
         // How far somebody kicks a ball that lies still, in metres.
@@ -171,13 +136,10 @@ namespace FootballSim
             return Bend(p) * inside * wrap * (wrap > 0 ? 62 : 32);
         }
 
-        // Before a free kick at goal the defending side moves its wall across or forward, or sends a man out of it. The jump is
-        // a matter of timing.
+        // Before a free kick at goal the defending side moves its wall across. The jump is a matter of timing.
         void Wall(Command c)
         {
             if (c.Jockey || c.Sprint) routine.Across = Math.Clamp(routine.Across + (c.Jockey ? 1 : -1) * .9f * Dt, -1.6f, 1.6f);
-            if (c.Press) routine.Creep = Min(routine.Creep + .35f * Dt, 1.3f);
-            routine.Charge |= c.Contain;
             if (c.Rush) LeapWall(1);
         }
 
@@ -195,7 +157,7 @@ namespace FootballSim
         {
             int team = 1 - Last / 11;
             for (int i = team * 11 + 1; i < team * 11 + 11; i++)
-                if (InWall(Players[i])) (Players[i].FooledUntil, Players[i].FooledMove) = (Tick + 50, default);
+                if (InWall(Players[i])) Players[i].WallUntil = Tick + 50;
             if (!sides[team].Manned) LeapWall(.8f, 14);
         }
 
@@ -218,14 +180,6 @@ namespace FootballSim
             return u is < -1 or > 1 ? 0 : .44f * (1 - u * u);
         }
 
-        // The next team-mate the controller can take over near where the ball will come down, or -1: back to the taker.
-        int NextCaller(int team)
-        {
-            for (int i = routine.Caller < 0 ? team * 11 + 1 : routine.Caller + 1; i < team * 11 + 11; i++)
-                if (i != Last && !Players[i].SentOff && Dist(Players[i].P, restartKind == Phase.Throw ? Ball.P : routine.Mark) < 13) return i;
-            return -1;
-        }
-
         // The taker's tick: wait at the start of the run-up for an order, then run up.
         void TakeSetPiece(Player p, Command order, bool human)
         {
@@ -234,7 +188,7 @@ namespace FootballSim
             else Settle(p);
         }
 
-        // The order is given. From here on only its bend and height can change.
+        // The order is given. From here on only its aim and power can change.
         void Begin(Player p, Command order, bool human)
         {
             if ((Crossing || Long && human) && order.Action is Act.Loft or Act.Shoot || Shooting && order.Action == Act.Loft) order.Action = Act.Cross;
@@ -242,9 +196,9 @@ namespace FootballSim
             if (!Aimed && order.Action == Act.Shoot) order.Action = Act.Loft;
             if (Aimed && order.Action is Act.Pass or Act.Through)
             {
-                // To the man who came short, otherwise to whoever is best placed that way.
+                // To whoever is best placed that way.
                 order.Action = Act.Pass;
-                if (human) p.PlanTarget = routine.Short >= 0 ? routine.Short : Choose(p, order.Move == default && Long ? Unit(routine.Mark - Ball.P) : order.Move, true);
+                if (human) p.PlanTarget = Choose(p, order.Move == default && Long ? Unit(routine.Mark - Ball.P) : order.Move, true);
                 if (p.PlanTarget >= 0) (p.PlanDest, p.PlanAct) = (Players[p.PlanTarget].P, Act.Pass);
             }
             if (Shooting && order.Action == Act.Cross) routine.Mark.X = Direction(p.Team) * (End - 9);
@@ -319,12 +273,12 @@ namespace FootballSim
         {
             var ball = Ball;
             power = Held(power);
-            // With LB (or RB, as in open play) it is driven: hard, with little spin.
-            bool driven = style is Style.Power or Style.Chip or Style.Driven;
+            // Driven it goes hard, with little spin.
+            bool driven = style == Style.Power;
             // It comes down where he aims, unless he puts more into it than he can keep down.
             float height = (style == Style.Low ? .2f : routine.High) + 5 * Max(0, power - Fullest) + up;
             ball.Spin = Swerve(p, p.Foot, routine.Curl) * (driven ? .2f : 1);
-            ball.Top = driven ? 0 : 28 * routine.Dip;
+            ball.Top = driven ? 0 : 14;
             ball.Launch(new V(Direction(p.Team) * End, routine.Mark.Y + across), Max(R, height), driven ? 25 + 7 * power : 17 + 9 * power);
             return ball;
         }
@@ -362,14 +316,14 @@ namespace FootballSim
             for (int i = t * 11 + 1; i < t * 11 + 11; i++)
             {
                 var q = Players[i];
-                float there = Arrive(q, routine.Mark, .6f, 0) - (i == routine.Caller ? .25f : 0);
+                float there = Arrive(q, routine.Mark, .6f, 0);
                 if (q.SentOff || i == p.Id || there >= first) continue;
                 first = there;
                 id = i;
             }
             if (origin != Phase.Corner) FlagOffside(p);
             Receiver = first < flight + .8f ? id : -1;
-            Selected[t] = routine.Caller >= 0 ? routine.Caller : id;
+            Selected[t] = id;
             passer = p.Id;
             through = false;
             Teams[t].Attempts++;
@@ -383,19 +337,11 @@ namespace FootballSim
             float d = Dist(mark, ball.P);
             ball.Top = 0;
             ball.Spin = 0;
-            if (style == Style.Ground)
-            {
-                float pace = Min(27, Launch(d, 7));
-                ball.Velocity = Unit(mark - ball.P) * pace;
-                ball.Lift = 0;
-                return RollTime(pace, d);
-            }
             ball.Spin = Swerve(p, foot, routine.Curl);
             return style switch
             {
                 Style.Low => ball.Launch(mark, .7f, Min(28, Whip(d) * 1.12f)),
                 Style.High => ball.Launch(mark, 1.85f, Min(28, Loft(d) * .92f)),
-                Style.Power => ball.Launch(mark, 1.3f, Min(30, Whip(d) * 1.2f)),
                 _ => ball.Launch(mark, 1.85f, Min(28, Loft(d) + (Whip(d) * 1.15f - Loft(d)) * power))
             };
         }
@@ -461,11 +407,6 @@ namespace FootballSim
             if (p.Keeper || p.Id == Last) return false;
             int role = Rank(p), dir = Direction(p.Team);
             float side = Ball.P.Y >= 0 ? 1 : -1;
-            if (attack && p.Id == routine.Short)
-            {
-                place = Ball.P + Unit(new V(dir * (End - 14), 0) - Ball.P) * 7.5f;
-                return true;
-            }
             if (restartKind == Phase.Corner)
             {
                 if (!attack && CornerMarks[role] >= 0)
@@ -487,14 +428,9 @@ namespace FootballSim
             if (!attack)
             {
                 if (!Shooting || !InWall(p)) return false;
-                if (routine.Charge && role == 1)
-                {
-                    place = Ball.P + Unit(new V(goal, 0) - Ball.P) * (Players[Last].Kicking(Tick) ? 1 : 5);
-                    return true;
-                }
                 // The wall covers the near post, shoulder to shoulder at ten yards.
                 V line = Unit(new V(goal, side * Post * .55f) - Ball.P);
-                place = Ball.P + line * (9.15f - routine.Creep) + Left(line) * ((role - 1 - (WallSize - 1) * .5f) * .56f + routine.Across);
+                place = Ball.P + line * 9.15f + Left(line) * ((role - 1 - (WallSize - 1) * .5f) * .56f + routine.Across);
                 return true;
             }
             if (Crossing)
@@ -513,13 +449,12 @@ namespace FootballSim
         }
 
         // Opponents stay ten yards from a placed ball, two metres at a throw-in, and out of the box at a goal kick.
-        float Distance => restartKind == Phase.Throw ? 2.5f : 9.15f - (Shooting ? routine.Creep : 0);
+        float Distance => restartKind == Phase.Throw ? 2.5f : 9.15f;
 
         V KeepOff(V target)
         {
             int own = -Direction(Last / 11);
             if (restartKind == Phase.GoalKick && target.X * own > 35 && Abs(target.Y) < 21) target.X = own * 35;
-            if (Shooting && routine.Charge) return target;
             V gap = target - Ball.P;
             if (gap.LengthSquared() >= Distance * Distance) return target;
             V goal = new V(own * End, 0);
@@ -529,7 +464,7 @@ namespace FootballSim
         // A player at the controls cannot walk through the ten yards either.
         void StandOff(Player p)
         {
-            if (!setPiece || p.Team == Last / 11 || p.Keeper || Shooting && routine.Charge && Rank(p) == 1) return;
+            if (!setPiece || p.Team == Last / 11 || p.Keeper) return;
             V gap = p.P - Ball.P;
             float room = Distance - .1f;
             if (gap.LengthSquared() < room * room && gap.LengthSquared() > .01f) p.P += Unit(gap) * Min(room - Len(gap), 3 * Dt);

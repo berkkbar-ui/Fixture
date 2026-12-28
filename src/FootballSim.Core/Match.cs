@@ -39,6 +39,10 @@ namespace FootballSim
         public int Chaser, Cover, ManualUntil;
         // Since when the presser has been within reach of the man on the ball, or -1, and who that is.
         public int Engaged = -1, EngagedWith = -1;
+        // Which way and how fast the defenders take the man on the ball to be running: they see a change of it only after a moment.
+        public System.Numerics.Vector2 Seen;
+        public int SeenOf = -1;
+        public V SeenAt;
         // Who is to play the ball on at once, because the man who passes to him has seen the third man, or -1.
         public int Relay = -1;
         // Ticks before which no new run or overlap is planned.
@@ -219,6 +223,8 @@ namespace FootballSim
             if (setPiece && Carrier < 0) setPiece = false;
             Teams[Last / 11].Possession++;
             if (Carrier >= 0 && Carrier / 11 != holders) (holders, turnover) = (Carrier / 11, Tick);
+            Watch(0);
+            Watch(1);
             if (Tick % 10 == 0 || pause == 0) PlanTeams();
             else
                 for (int i = 0; i < 22; i++) Players[i].Target += Players[i].Drift;
@@ -265,7 +271,6 @@ namespace FootballSim
 
         void Switch(int team, Command? input)
         {
-            if (input?.Action == Act.Support && Carrier >= 0 && Carrier == Selected[team]) ComeShort(Players[Carrier]);
             if (input?.Action != Act.Switch) return;
             // In possession the switch button calls a team-mate's run instead of changing player.
             V look = input.Value.Look;
@@ -283,10 +288,10 @@ namespace FootballSim
         Command Order(Player p, Command? input, bool human)
         {
             var order = input ?? Bot(p);
-            if (order.Action is Act.Switch or Act.Support) order.Action = Act.None;
+            if (order.Action == Act.Switch) order.Action = Act.None;
             if (human) order = Defend(p, order);
             else if (p.Id == sides[p.Team].Pressing && Tick <= sides[p.Team].PressUntil) order = Close(p, order);
-            if (!human && p.FooledUntil > Tick) order = new Command { Move = p.FooledMove };
+            if (!human && p.WallUntil > Tick) order = default;
             // A pass pressed before the ball arrives stays pending for a one-touch strike, until its own time is up.
             if (human && order.Action == Act.None && p.IntentUntil >= Tick)
             {
@@ -339,7 +344,6 @@ namespace FootballSim
             }
             if (human && Receiver == p.Id && Carrier < 0) order = Meet(p, order);
             if (human && !setPiece && Settling(p, order)) order.Jockey = true;
-            if (order.Pull && !setPiece) Grab(p);
             p.Move(order, Ball.P, p.Id == Carrier);
             if (order.Jockey && p.Id == Carrier && !setPiece) TurnAway(p, order.Move);
             // Sprint without a direction stops the ball dead and turns him to the goal.
@@ -357,14 +361,13 @@ namespace FootballSim
             {
                 if (order.Assist == Assist.Manual && order.Move != default) return order;
                 var run = Bot(p);
-                if (order.Assist == Assist.Assisted && Ball.H > 1.5f && run.Action == Act.None) run = Go(p, Under(p) - p.P, default, true, 16);
+                if (order.Assist != Assist.Manual && Ball.H > 1.5f && run.Action == Act.None) run = Go(p, Under(p) - p.P, default, true, 16);
                 (order.Move, order.Sprint, order.Jockey) = (run.Move, run.Sprint || order.Sprint && through, false);
                 return order;
             }
             if (order.Assist == Assist.Manual) return order;
-            bool full = order.Assist == Assist.Assisted;
             // How close the ball comes to him if both go on like this, and where he would have to be instead. Metres and metres a second, tuned by feel.
-            float top = order.Sprint ? p.Top : Jog, near = full ? 2 : 1.2f, step = full ? 2.4f : 1.4f;
+            float top = order.Sprint ? p.Top : Jog, near = 2, step = 2.4f;
             V gap = Ball.P - p.P, closing = Ball.Velocity - order.Move * top;
             float when = Math.Clamp(-V.Dot(gap, closing) / Max(.01f, closing.LengthSquared()), 0, 1.5f);
             V miss = gap + closing * when;
@@ -396,6 +399,7 @@ namespace FootballSim
                 if (p.SentOff) continue;
                 if (p.KickKind != Kick.None && p.KickStrike == Tick) Strike(p);
                 if (State != Phase.Play) return false;
+                if (p.LungeTick == Tick) p.LungeAt = Ball.After(Lunge).P;
                 if (p.LungeTick > 0 && p.LungeTick + Lunge == Tick) ResolveLunge(p);
                 if (State != Phase.Play) return false;
             }

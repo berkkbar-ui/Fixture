@@ -174,7 +174,7 @@ internal sealed partial class Scenarios
             (tackler.P, tackler.Face, tackler.Velocity) = (new(27.2f, 5), V.UnitX, V.UnitX * 2.4f);
             m.Ball = new Ball { P = new(28.9f, 5), H = MathGame.R };
             m.GiveBall(9);
-            tackler.LungeTick = m.Tick + 1 - Match.Lunge;
+            (tackler.LungeTick, tackler.LungeAt) = (m.Tick + 1 - Match.Lunge, m.Ball.P);
             m.Step(default(Command));
             if (m.Teams[1].Fouls > 0) break;
         }

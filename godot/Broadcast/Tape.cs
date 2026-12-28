@@ -23,13 +23,12 @@ internal sealed class Picture
     }
 }
 
-// Records the last twelve seconds of the match for the live picture and the replays. The live picture trails the
-// simulation by Lag ticks (42 ms), so that a wind-up can be shown before the touch the simulation has just resolved.
-// Input and simulation are not delayed, and replays never step or rewind the match. An online match corrects its latest ticks when it hears
+// Records the last twelve seconds of the match for the live picture and the replays. The live picture is
+// between the last two ticks, 8 ms behind the simulation at most: what a body has to prepare for comes from Foresight. The simulation is never delayed, and replays never step or rewind the match. An online match corrects its latest ticks when it hears
 // from the other side: the tape then goes back with it and records them again.
 internal sealed class Tape
 {
-    public const int People = 22 + Officials.Count, Lag = 5, Length = 1440;
+    public const int People = 22 + Officials.Count, Lag = 1, Length = 1440;
     private readonly Picture[] frames = new Picture[Length];
     private readonly Officials officials = new();
     public readonly Foresight Foresight = new();

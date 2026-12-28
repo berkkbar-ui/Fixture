@@ -149,7 +149,7 @@ internal sealed partial class Athlete
         {
             case Trick.Stepover: Play(Stepover, t - .24f, left, Window(0, .06f, .56f, .72f, t), .4f); break;
             case Trick.Feint: Play(Feint, t - .22f, left, Window(0, .06f, .46f, .62f, t), .4f); break;
-            case Trick.Drag or Trick.Roll: Play(Drag, t - .2f, left, Window(0, .06f, .42f, .6f, t), .4f); break;
+            case Trick.Drag: Play(Drag, t - .2f, left, Window(0, .06f, .42f, .6f, t), .4f); break;
             case Trick.Spin: Play(Spin, t - .42f, left, Window(0, .1f, .72f, .95f, t)); break;
             case Trick.FakeShot: Play(Shot, Mathf.Min(t - .34f, -.10f - .3f * Mathf.Max(0, t - .24f)), left, Window(0, .1f, .24f, .42f, t)); break;
         }

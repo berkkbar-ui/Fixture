@@ -25,12 +25,6 @@ namespace FootballSim
             {
                 var p = Players[i];
                 if (p.SentOff || p.Cooldown > 0 || p.Slide > 0 || p.Kicking(Tick) || Tick < released && p.Team != Last / 11) continue;
-                // A dummy: the man it was meant for lets it run.
-                if (p.Id == Receiver && orders[i].Press && Human(p))
-                {
-                    if (V.DistanceSquared(p.P, Ball.P) < 1) (Receiver, p.Cooldown) = (-1, 45);
-                    continue;
-                }
                 if (p.Id == Last && Tick - p.LastAction < 30 && p.Contact != Touch.Control && p.Contact != Touch.Chest) continue;
                 float d = V.DistanceSquared(p.P, Ball.P);
                 bool hands = Hands(p);
@@ -129,7 +123,9 @@ namespace FootballSim
         void Control(Player p, Command cmd, bool human, float speed)
         {
             float pressure = Max(0, 1 - Space(p.Team, p.P) / 4);
-            V intent = human ? cmd.Move : FirstTouchDirection(p);
+            // Played to for the sake of a third man, he only lays it ready for the next pass.
+            bool ready = !human && sides[p.Team].Relay == p.Id;
+            V intent = human ? cmd.Move : ready ? default : FirstTouchDirection(p);
             bool push = intent.LengthSquared() > .1f;
             // Without a word from the buttons he takes it to the side where an opponent within reach is not.
             V along = push ? Unit(intent) : Nearest(p, 2.2f) is Player foe ? Unit(p.Face + Unit(p.P - foe.P)) : p.Face;
@@ -139,7 +135,7 @@ namespace FootballSim
             // A ball that he takes with his chest or thigh is on its way down for longer than one at his foot waits.
             bool air = Ball.H > Ankle;
             float falls = Sqrt(2 * Max(0, Ball.H - R) / Gravity);
-            float time = air ? falls + .12f : push ? .42f : .3f, pace = Max(0, V.Dot(p.Velocity, along));
+            float time = air ? falls + .12f : push ? .42f : ready ? .16f : .3f, pace = Max(0, V.Dot(p.Velocity, along));
             V aim = push ? Carried(p, along, time, sprint) + along * (.42f + (sprint ? .08f : .04f) * pace) : p.P + p.Velocity * .3f + along * .45f;
             V move = aim - Ball.P, way = Unit(move);
             float sloppy = (1 - quality) * (Rand() - .5f) * 1.6f;

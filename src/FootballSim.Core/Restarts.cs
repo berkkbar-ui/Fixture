@@ -71,7 +71,7 @@ namespace FootballSim
             p.Trick = Trick.None;
             p.Holding = p.Jockeying = p.Rushing = false;
             p.Slide = p.Down = 0;
-            p.RunUntil = p.RunTurn = p.IntentUntil = p.FooledUntil = p.PushUntil = -1;
+            p.RunUntil = p.RunTurn = p.IntentUntil = p.WallUntil = p.PushUntil = -1;
         }
 
         // The whistle for a foul. Play stands still while the referee deals with it.

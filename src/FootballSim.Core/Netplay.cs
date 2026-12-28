@@ -26,7 +26,7 @@ namespace FootballSim
         public static ulong Pack(in Command c)
         {
             static ulong Byte(float value) => (byte)(sbyte)MathF.Round(Math.Clamp(value, -1, 1) * 127);
-            ulong flags = (c.Sprint ? 1u : 0) | (c.Jockey ? 2u : 0) | (c.Contain ? 4u : 0) | (c.Press ? 8u : 0) | (c.Rush ? 16u : 0) | (c.GiveGo ? 32u : 0) | (c.Pull ? 64u : 0) | (c.Skip ? 128u : 0);
+            ulong flags = (c.Sprint ? 1u : 0) | (c.Jockey ? 2u : 0) | (c.Contain ? 4u : 0) | (c.Press ? 8u : 0) | (c.Rush ? 16u : 0) | (c.GiveGo ? 32u : 0) | (c.Skip ? 64u : 0);
             return (ulong)c.Action | (ulong)c.Trick << 4 | (ulong)c.Style << Styled | (ulong)c.Assist << Assisted | (ulong)c.Call << Called | flags << Flags
                 | (ulong)MathF.Round(Math.Clamp(c.Power, 0, 1) * 127) << Powered
                 | Byte(c.Move.X) << Sticks | Byte(c.Move.Y) << Sticks + 8 | Byte(c.Look.X) << Sticks + 16 | Byte(c.Look.Y) << Sticks + 24;
@@ -38,7 +38,7 @@ namespace FootballSim
             uint flags = (uint)(bits >> Flags) & 255;
             return new Command
             {
-                Action = (Act)Math.Min((int)(bits & 15), (int)Act.Support),
+                Action = (Act)Math.Min((int)(bits & 15), (int)Act.Slide),
                 Trick = (Trick)Math.Min((int)(bits >> 4 & 15), (int)Trick.Knock),
                 Style = (Style)Math.Min((int)(bits >> Styled & 7), (int)Style.High),
                 Assist = (Assist)Math.Min((int)(bits >> Assisted & 3), (int)Assist.Manual),
@@ -49,8 +49,7 @@ namespace FootballSim
                 Press = (flags & 8) != 0,
                 Rush = (flags & 16) != 0,
                 GiveGo = (flags & 32) != 0,
-                Pull = (flags & 64) != 0,
-                Skip = (flags & 128) != 0,
+                Skip = (flags & 64) != 0,
                 Power = (bits >> Powered & 127) / 127f,
                 Move = new V(Axis(bits >> Sticks), Axis(bits >> Sticks + 8)),
                 Look = new V(Axis(bits >> Sticks + 16), Axis(bits >> Sticks + 24))

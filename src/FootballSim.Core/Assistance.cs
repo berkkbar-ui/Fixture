@@ -9,25 +9,18 @@ namespace FootballSim
     // others, at the pace that suits. It cannot make room where there is none: a man who is marked, or behind an opponent, is as hard to find as ever.
     public sealed partial class Match
     {
-        // Semi-assisted passing only snaps to a team-mate close to the stick direction.
-        bool InStickLine(int id, V aim, Assist assist) =>
-            assist != Assist.Semi || aim == default || V.Dot(Unit(Players[id].P - Ball.P), Unit(aim)) >= .93f;
-
-        // Whether somebody at the buttons can mean this man: he stands within 60 degrees of where the stick points and not many times as far away as the button was
-        // held for. If not, he is only the nearest guess. The ball then goes where the stick points and as far as the button says, and he may run for it. Before,
-        // a tap towards an empty side was hit at a man 30 m away, at 23 m/s, and ran across the pitch when he did not get it.
+        // Whether somebody at the buttons can mean this man: he stands within 50 degrees of where the stick points and not many times as far away as the button was
+        // held for. Whoever is meant is lit up and gets the ball. If nobody is, it goes where the stick points and as far as the button says.
         bool Meant(Player q, V aim, float power, bool air) =>
-            aim == default || V.Dot(Unit(q.P - Ball.P), Unit(aim)) >= .5f && Dist(q.P, Ball.P) < 10 + 2 * ((air ? 14 : 6) + 30 * power);
+            aim == default || V.Dot(Unit(q.P - Ball.P), Unit(aim)) >= .64f && Dist(q.P, Ball.P) < 10 + 2 * ((air ? 14 : 6) + 30 * power);
 
-        // Where a man on the move and a pass played to him now meet. Semi-assisted passes lead him only a little. Assisted ones go to his feet or a good
-        // step to either side of them, wherever an opponent has the longest way.
+        // Where a man on the move and a pass played to him now meet: at his feet or a good step to either side of them, wherever an opponent has the longest way.
         V Meeting(Player p, Player q, bool air)
         {
             V at = q.P;
             for (int i = 0; i < 2; i++) at = q.P + q.Velocity * Min(1.1f, Dist(Ball.P, at) / (air ? 19 : 14.5f));
-            bool full = p.KickAssist == Assist.Assisted;
-            at = Lerp(q.P + q.Velocity * .4f, at, full ? .8f : .3f);
-            if (!full || air) return at;
+            at = Lerp(q.P + q.Velocity * .4f, at, .8f);
+            if (air) return at;
             V across = Unit(at - Ball.P), best = at;
             float most = 0;
             for (int side = 0; side < 3; side++)
@@ -37,15 +30,6 @@ namespace FootballSim
                 if (safe > most) (most, best) = (safe, spot);
             }
             return best;
-        }
-
-        // Help reaches as far as a roughly pointed stick: half the way to the next of the eight directions of a keyboard, and a little. Whoever points further
-        // past his man than that plays it past him too, by most of what is beyond.
-        V Astray(Player p, Player q, V spot)
-        {
-            if (p.KickAim == default) return spot;
-            float off = Turn(Unit(q.P - Ball.P), Unit(p.KickAim)), beyond = Max(0, Abs(off) - .48f);
-            return Ball.P + Rotate(spot - Ball.P, Sign(off) * .7f * beyond);
         }
 
         // How many seconds the first opponent comes after the ball or after the receiver, whoever of the two is later. Nobody needs more than a second.

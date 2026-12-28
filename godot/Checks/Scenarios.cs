@@ -385,7 +385,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     private void Skills()
     {
         GD.Print("Skill moves");
-        foreach (var trick in new[] { Trick.Feint, Trick.Roll, Trick.Stepover, Trick.Drag, Trick.Spin, Trick.FakeShot })
+        foreach (var trick in new[] { Trick.Feint, Trick.Stepover, Trick.Drag, Trick.Spin, Trick.FakeShot })
         {
             Arena();
             for (int t = 0; t < 60; t++) Tick([9], new Command { Move = V.UnitX });
@@ -526,9 +526,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         float small = sight.Wide;
         bool seen = sight.Shown;
         Go(Controls.FullCharge, Button.Shoot);
-        float full = sight.Wide;
-        Go(30, Button.Shoot);
-        Check(seen && sight.Shown && full > 1.3f * small && sight.Wide > 1.3f * full, $"penalty: the marker grows from {small:F2} to {full:F2} m with power, and to {sight.Wide:F2} m when the button is held on");
+        Check(seen && sight.Shown && sight.Wide > 1.3f * small, $"penalty: the marker grows from {small:F2} to {sight.Wide:F2} m with power");
         Go(1);
 
         bool any = false;

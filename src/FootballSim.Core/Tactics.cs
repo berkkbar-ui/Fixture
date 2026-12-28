@@ -122,14 +122,29 @@ namespace FootballSim
         }
 
         // Ticks until the computer's defenders set out for a pass, by level. People need about a fifth of a second to answer what they see and another tenth
-        // to choose. The best have half read the pass from the backswing, a beginner looks twice.
-        int Reading(int team) => Level[team] switch { 0 => 100, 1 => 56, 2 => 28, _ => 8 };
+        // to choose. The best read some of it from the backswing, a beginner looks twice.
+        int Reading(int team) => Level[team] switch { 0 => 112, 1 => 70, 2 => 44, _ => 28 };
 
         void Engage(int team)
         {
             var side = sides[team];
             if (Carrier < 0 || Carrier / 11 == team || Players[Carrier].Holding || Dist(Players[side.Chaser].P, Players[Carrier].P) > 3) side.Engaged = -1;
             else if (side.Engaged < 0 || side.EngagedWith != Carrier) (side.Engaged, side.EngagedWith) = (Tick, Carrier);
+        }
+
+        // Nobody answers a change of direction at once. What a defender goes by follows what the other one does over about the time that he needs to react, and that
+        // is what a feint, a sudden stop and a burst of speed live on.
+        void Watch(int team)
+        {
+            var side = sides[team];
+            if (Carrier < 0 || Carrier / 11 == team) { side.SeenOf = -1; return; }
+            var c = Players[Carrier];
+            if (side.SeenOf != Carrier) (side.Seen, side.SeenAt) = (c.Velocity, c.P);
+            // He sees where the man was a moment ago and thinks him on along the way that he took him to be going.
+            float lag = 1 / (1.1f * Awareness(team));
+            side.Seen += (c.Velocity - side.Seen) * lag;
+            side.SeenAt += side.Seen * Dt + (c.P - side.SeenAt) * lag;
+            side.SeenOf = Carrier;
         }
 
         // How far the presser is through with waiting for the other one's mistake, from 0 to 1: one second and a quarter at the lowest level, a third at the highest.
@@ -236,23 +251,6 @@ namespace FootballSim
             p.RunUntil += p.RunTurn - Tick;
         }
 
-        // The nearest free man comes towards the carrier for a short pass.
-        void ComeShort(Player carrier)
-        {
-            Player? best = null;
-            float near = 26;
-            for (int i = carrier.Team * 11 + 1; i < carrier.Team * 11 + 11; i++)
-            {
-                var q = Players[i];
-                float d = Dist(q.P, carrier.P);
-                if (q.SentOff || i == carrier.Id || d < 7 || d >= near) continue;
-                near = d;
-                best = q;
-            }
-            if (best == null) return;
-            best.Dart(carrier.P + Unit(best.P - carrier.P) * 6, Tick + 150);
-        }
-
         // Overlap: the full-back on the ball side goes outside a wide carrier in the attacking half.
         void PlanOverlap(Player carrier)
         {
@@ -355,7 +353,7 @@ namespace FootballSim
         };
 
         // How fast he runs across the way to the goal that he attacks, in m/s.
-        float Across(Player carrier) => Abs(Cross2(carrier.Velocity, Unit(new V(Direction(carrier.Team) * End, 0) - carrier.P)));
+        float Across(Player carrier) => Abs(Cross2(sides[1 - carrier.Team].Seen, Unit(new V(Direction(carrier.Team) * End, 0) - carrier.P)));
 
         // The share of that distance which he gives up for somebody who runs across at 5 m/s or more. By feel.
         const float Aside = .62f;
@@ -370,7 +368,7 @@ namespace FootballSim
             {
                 // A keeper with the ball in his hands is left alone.
                 if (carrier is { Holding: true, Keeper: true }) return carrier.P + new V(-dir * 11, 0);
-                V threat = carrier != null ? carrier.P + carrier.Velocity * Math.Clamp(Dist(p.P, carrier.P) / 12, .3f, .9f) : lead;
+                V threat = carrier != null ? sides[team].SeenAt + sides[team].Seen * Math.Clamp(Dist(p.P, carrier.P) / 12, .3f, .9f) : lead;
                 if (carrier == null) return threat;
                 // One who runs at the goal is held up at arm's length, on the way to it. One who runs across shows his side, and he gets close to him: whoever
                 // only escorts him lets him choose where to go. One who stands is gone for.

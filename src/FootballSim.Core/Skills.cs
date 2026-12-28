@@ -13,7 +13,6 @@ namespace FootballSim
         {
             Trick.Stepover => 54,
             Trick.Feint => 48,
-            Trick.Roll => 46,
             Trick.Drag => 54,
             Trick.Spin => 88,
             Trick.FakeShot => 48,
@@ -21,7 +20,7 @@ namespace FootballSim
         };
 
         // Share of the move after which the ball and the body leave on the new line.
-        static float TurnPoint(Trick trick) => trick switch { Trick.Roll => .2f, Trick.Drag => .3f, Trick.Spin => .35f, _ => .5f };
+        static float TurnPoint(Trick trick) => trick switch { Trick.Drag => .3f, Trick.Spin => .35f, _ => .5f };
 
         bool StartTrick(Player p, Command cmd)
         {
@@ -34,7 +33,6 @@ namespace FootballSim
             {
                 Trick.Stepover => stick == default || Abs(wish) < .15f ? -side * .55f : Math.Clamp(wish, -1.1f, 1.1f),
                 Trick.Feint => stick == default || Abs(wish) < .15f ? -side * .8f : Math.Clamp(wish, -1.3f, 1.3f),
-                Trick.Roll => side * 1.35f,
                 Trick.Drag => stick == default || Abs(wish) < 1.7f ? PI * .98f * side : wish,
                 Trick.Spin => stick == default ? side * .4f : Math.Clamp(wish, -.8f, .8f),
                 _ => stick == default ? -side * 1.2f : Math.Clamp(wish, -2.4f, 2.4f)
@@ -59,7 +57,6 @@ namespace FootballSim
             bool leaving = u >= turn;
             float pace = p.Trick switch
             {
-                Trick.Roll => 2.9f,
                 Trick.Drag => leaving ? 2.6f + 2.4f * (u - turn) : .6f,
                 Trick.FakeShot => leaving ? 4.2f : 1.6f,
                 Trick.Spin => Math.Clamp(p.TrickSpeed * .85f, 2.4f, 5),
@@ -68,7 +65,7 @@ namespace FootballSim
             };
             V heading = leaving ? p.TrickExit : p.TrickFrom;
             p.Velocity += Limit(heading * pace - p.Velocity, 15 * Dt);
-            if (leaving && p.Trick != Trick.Roll)
+            if (leaving)
             {
                 float angle = Atan2(Cross2(p.Face, heading), V.Dot(p.Face, heading));
                 p.Face = Unit(Rotate(p.Face, Math.Clamp(angle, -10 * Dt, 10 * Dt)));
@@ -96,30 +93,25 @@ namespace FootballSim
             (p.TouchTick, p.TouchKind, p.TouchFoot) = (Tick, 9, p.KickFoot);
         }
 
-        // CPU defenders close in front may bite: they step the way the move pretended to go.
+        // The man in front of him takes the body for the truth: for a moment he believes in the way that the move pretended to go, the more so the better the dribbler and the slower he
+        // reacts himself. Then he sees where the ball really went. Shares by feel.
         void Deceive(Player p)
         {
-            for (int i = (1 - p.Team) * 11; i < (1 - p.Team) * 11 + 11; i++)
-            {
-                var o = Players[i];
-                V gap = o.P - p.P;
-                if (o.SentOff || o.Keeper || gap.LengthSquared() > 7.5f || V.Dot(gap, p.TrickFrom) < -.3f) continue;
-                float chance = .43f + .14f * p.Is(Stat.Dribbling) + (p.Has(Talent.Showman) ? .15f : 0) - .1f * o.Is(Stat.Reactions) + .07f * (3 - Grade(o.Team));
-                if (Rand() >= chance) continue;
-                o.FooledUntil = Tick + (int)((34 + Rand() * 22) * (1 - .15f * o.Is(Stat.Reactions)));
-                float away = Cross2(p.TrickFrom, p.TrickExit) >= 0 ? -1 : 1;
-                o.FooledMove = Unit(Left(p.TrickFrom) * away - p.TrickFrom * .3f) * .7f;
-            }
+            var side = sides[1 - p.Team];
+            var foe = Players[side.Chaser];
+            V gap = foe.P - p.P;
+            if (side.SeenOf != p.Id || gap.LengthSquared() > 9 || V.Dot(gap, p.TrickFrom) < -.3f) return;
+            float sold = Math.Clamp(.36f + .2f * p.Is(Stat.Dribbling) + (p.Has(Talent.Showman) ? .15f : 0) - .2f * foe.Is(Stat.Reactions) + .08f * (3 - Grade(foe.Team)), 0, 1.2f);
+            float away = Cross2(p.TrickFrom, p.TrickExit) >= 0 ? -1 : 1;
+            side.Seen = Lerp(side.Seen, Unit(p.TrickFrom + Left(p.TrickFrom) * away) * Max(4.5f, p.TrickSpeed), sold);
         }
 
-        // Second thoughts during the backswing: the button pressed again keeps a shot down, plays a cross along the ground and dinks a through ball over a leg. Pass turns the kick into a fake.
+        // Second thoughts during the backswing: the button pressed again keeps a shot down. Pass turns the kick into a fake.
         bool Restyle(Player p, Command order, int left, bool own)
         {
             // The last two ticks of the swing cannot be called back.
             if (left < 3) return false;
             if (p.KickAct == Act.Shoot && order.Style == Style.Low) p.KickStyle = Style.Low;
-            if (p.KickKind == Kick.Cross && order.Style is Style.Low or Style.Ground) p.KickStyle = order.Style;
-            if (p.KickAct == Act.Through && order.Style == Style.Low && own) (p.KickStyle, p.KickKind) = (Style.Low, Kick.Loft);
             if (order.Trick != Trick.FakeShot || p.KickKind is not (Kick.Shot or Kick.Cross or Kick.Loft) || !own || setPiece) return false;
             p.KickKind = Kick.None;
             p.TrickTick = -1000;

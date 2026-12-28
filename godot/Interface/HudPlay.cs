@@ -201,7 +201,7 @@ internal sealed partial class Hud
             paint.Box(x + wide - 100 + i * 17, top + 17, 13, 6, i <= told[t].Mentality + Match.Boldest ? Palette.Ink : Palette.Rail, 3);
     }
 
-    // A tired man and who could replace him, on offer whenever the ball is out of play. Two buttons bring him on, without a menu.
+    // A tired man and who could replace him, on offer whenever the ball is out of play. The D-pad brings him on, without a menu.
     private void Offer()
     {
         for (int t = 0; t < 2; t++)
@@ -209,7 +209,7 @@ internal sealed partial class Hud
             // An order that was just given stands in the same place, and so do the tactics on offer.
             if (controls[t].Offer != null || tape.Now - told[t].At < Said * 120) continue;
             if (!fixture.Ours(t) || !match.Halted || match.Fresher(t) is not (>= 0 and var id, var bench)) continue;
-            Change(t, id, bench, "RT+A");
+            Change(t, id, bench, "D down");
         }
     }
 

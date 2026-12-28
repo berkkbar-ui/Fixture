@@ -162,7 +162,7 @@ namespace FootballSim
             if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && exposed > .58f && Slide(p, out V aim))
             {
                 bool danger = carrier.P.X * Direction(carrier.Team) > 15 || V.Dot(carrier.P - p.P, new V(-Direction(p.Team), 0)) > 0;
-                if (danger && Rand() < .06f + .02f * Grade(p.Team) + .04f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
+                if (danger && Rand() < .04f + .015f * Grade(p.Team) + .03f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
             }
             return c;
         }
@@ -171,14 +171,14 @@ namespace FootballSim
         bool GoesIn(Player p, Player carrier, float far, float exposed, float standing)
         {
             // One who runs past him is out of reach in a moment: he goes in at once, with a longer step.
-            bool past = Across(carrier) > 3.5f && V.Dot(p.P - carrier.P, carrier.Velocity) > 0;
+            bool past = Across(carrier) > 3.5f && V.Dot(p.P - carrier.P, sides[p.Team].Seen) > 0;
             if (far >= (past ? 1.18f : 1.1f)) return false;
             // The better his chances the sooner, and the longer he has waited the less he asks for. Twice to eight times a second he makes up his mind.
             // Somebody who stands and hides the ball gives him no better chance by being waited for: he pokes at it round the body.
             float bored = Impatience(p.Team), ask = .56f - .4f * Max(standing, .4f * bored) - .15f * standing * bored;
             if (Duel(p, carrier) <= ask) return false;
             // A leg that finds the other man's instead of the ball is a free kick, and he knows it.
-            if (Reckons(p, carrier) > Trip) return false;
+            if (Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) return false;
             float rate = (.008f + .003f * Grade(p.Team)) * (1 + 1.05f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             if (carrier.P.X * Direction(carrier.Team) > 25) rate *= 6;
@@ -415,8 +415,7 @@ namespace FootballSim
                 c.Move = Rotate(p.Face, side * .85f);
                 c.Look = Rotate(p.Face, -side * 1.5f);
                 float pick = Rand();
-                c.Trick = !goalward ? Trick.Drag : InBox(Ball.P, Direction(p.Team)) && pick < .4f ? Trick.FakeShot : pick < .35f ? Trick.Stepover : pick < .75f ? Trick.Feint : Trick.Roll;
-                if (c.Trick == Trick.Roll) c.Look = Rotate(p.Face, side * 1.5f);
+                c.Trick = !goalward ? Trick.Drag : InBox(Ball.P, Direction(p.Team)) && pick < .4f ? Trick.FakeShot : pick < .45f ? Trick.Stepover : Trick.Feint;
             }
             else if (ahead < .2f && near < 1.5f && V.Dot(p.Face, forward) < .3f)
             {
