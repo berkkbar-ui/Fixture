@@ -20,14 +20,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Three classes play half of all matches, so they get a machine of their own.
+  # Three classes play half of all matches, so each gets a machine of its own.
   simulation:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - part: matches
-            which: --filter-class "*Assistance" --filter-class "*Pressing" --filter-class "*Realism"
+          - part: Assistance
+            which: --filter-class "*Assistance"
+          - part: Pressing
+            which: --filter-class "*Pressing"
+          - part: Realism
+            which: --filter-class "*Realism"
           - part: everything else
             which: --filter-not-class "*Assistance" --filter-not-class "*Pressing" --filter-not-class "*Realism"
     name: simulation (${{ matrix.part }})
