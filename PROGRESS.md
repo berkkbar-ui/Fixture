@@ -9,7 +9,9 @@ What a fresh session has to know, and no more. Older history is in the commits a
 - **One set of rules.** A person's kicks and tackles go through the same code and scatter as the computer's. A level changes what is seen, dared and kept calm (`Grade`), never a delay, a speed or a limit.
 - **Duels.** Won by reach, angle, moment and bodies in the way (`Tackles.cs`). A defender follows what he has seen (`Skills.Deceive`), so a feint and a cut work through him.
 - **Joints.** Knees snapped because the boot was lifted by its heel at one moment and by its toe at the next, and because arms and boots were sent to two places in one tick. The faster turning in `Physics.cs` was not the cause. Judge snaps and slides over 16 matches: a single one says anything from 5 to 20.
-- **Limits.** Those of 0.5.0 hold again wherever what they measure still exists. Written anew are the tests of the ball at a sprint (it stays near, and runs ahead only when asked), of what went with its button (shirt pull, run-up on the right stick, a shot held too long), and of the offside line, which is now a mean of 40 scenes: in a third of them the right back stays deep. Scenes in `Ratings` that were wrong are mended, and tests that hung on chance play more matches, each in a commit that says why. Before you believe a figure, work out its error: 80 matches at four minutes say 1.25 goals give or take .12.
+- **Fair.** `Fairness` plays the same dice twice, with the sides swapped and with the ends turned, and wants the mirrored match to the last bit. Until 29 December one side acted first in every tick, and men, holes and scatter were chosen by number or along the pitch. Nothing that was measured before had shown it.
+- **Proof.** Limits are checked with the 99 % interval of independent matches (`Proof.cs`). That turned down a dozen limits that single figures had passed; the game was mended for them, except for the value of chances, whose limit is 15 % because the season cannot tell more. The step from the first figure to the interval is what found the formations, the passes to a man at a sprint and four stats that did too little.
+- **Laws.** Offside survives a rebound from post, keeper or block, a taker touches the ball once, a coin decides who starts a shoot-out, and a foul is booked for its force alone.
 - **Protocol** is 17 and has been raised for this version. The hashes in `Determinism.cs` are renewed.
 
 Measured on the final play, 320 matches or more each (`tools/Lab`):
@@ -32,7 +34,7 @@ Near an edge, so look there first when play changes: 85 against 75, Harbour (44 
 - 33 heads for 72 players, all of them white at the owner's wish, although names such as Okafor, Mbeki and Ishikawa are among the players.
 - Goalkeepers' dives, the tackles and the falls are made by hand and not recorded.
 - Godot 4.8 can end the game when the thread that mixes the sound is held up for two whole pictures while it reads a volume (`AudioServer::_mix_step`). Seen twice in some 60 runs with random buttons, at hundreds of pictures a second on machines with too much to do, never otherwise. `StadiumAudio.Turn` makes it rarer.
-- The targets for goals come from an old measurement of this game and not from football.
+- The targets for goals come from an old measurement of this game and not from football. Fifteen or sixteen shots in a hundred go in, in real leagues ten to twelve.
 - The history of the repository is 800 MB, because models and pictures were committed over and over. A clone with `--depth 1` avoids it.
 
 ## Decided, do not open again

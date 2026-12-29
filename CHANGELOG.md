@@ -18,13 +18,28 @@ Up to version 0.4.4 the game was called Football Kick Off.
 
 ### Match play
 - A person and the computer play by one set of rules: the same power, scatter, reach and reaction. The levels differ only in what the computer sees, how well it stands, what it dares and how calm it stays under pressure. The better the level, the earlier it steps into the way of a pass. There are no delays and no boosts.
-- Duels follow from where the boot, the ball and the two bodies are, and not from a throw of the dice. Defenders notice a change of direction a moment late, a feint takes them the wrong way, and somebody who keeps the ball close is contained before he is challenged. A keeper who holds the ball cannot be tackled.
+- Duels follow from where the boot, the ball and the two bodies are, with only a little scatter in where the ball goes from there. Defenders notice a change of direction a moment late, a feint takes them the wrong way, and somebody who keeps the ball close is contained before he is challenged. A keeper who holds the ball cannot be tackled.
 - The ball stays within a stride at a jog and runs a little further ahead at a sprint. You knock it far ahead only when you ask for it.
 - A receiver without an order puts his body between the ball and somebody who runs at him.
 - Dribbling, heading, long shots, reactions, balance, curve, free kicks and standing tackles make a clearer difference between a good and a poor player.
-- Fewer cards: the referee judges how fast the tackler comes into the other man.
 - A shot misses by an angle: goals from far out are rare, and the computer waits for a chance inside the box more often.
 - Results of matches change, and both players of an online match need this version.
+
+### Fair to both
+- Neither side has an advantage from being home or away, from the end it plays towards, from the order of the team sheet, or from being played by a person or the computer. Two sides that swap their names or their ends now play the very same match the other way round, to the last touch. Before, one side was always first in every tick: it struck before the other could tackle and took loose balls that both had reached.
+- A coin decides who takes the first penalty of a shoot-out. It was always the home side.
+- All formations are worth about the same. The 4-2-3-1 had four in ten chances against the others and the 3-4-3 nearly six, now both have about half.
+- Good players still win more, but a star side no longer runs away with it: beyond a rating of 90 and below 60 each point counts for less.
+
+### By the laws
+- Offside is still given when the ball comes back from the post, the keeper or a defender who blocks it. About one goal in sixty was scored that way.
+- Whoever takes a free kick, corner, throw-in, goal kick or penalty may not touch the ball again before somebody else has.
+- The referee books a foul for its force, how fast the tackler comes into the other man, and no longer every slide from behind. He took out a card for two fouls in three, now it is about one in five, and real leagues lie between one in five and one in seven.
+
+### Less like a machine
+- The computer finds runners more naturally: passes no longer go to where a sprinting man might be a second later, but to where he can still change his mind. Nine passes out of ten to a man in the open arrive.
+- Forwards with a feeling for space run in behind clearly more often, and good penalty takers place the ball clearly closer to the post.
+- The expected goals on the page of statistics now say what the chances really bring in this game.
 
 ### Movement and pictures
 - Touches with the inside, the outside and the laces, new tackles, falls and jumps over a sliding man. Boots stand still on the grass, and joints snap a little less often than in 0.5.0 (10 instead of 12 times a player and minute).

@@ -24,6 +24,7 @@ python3 tools/check.py all                   # everything. Once, before a push t
 | Light, grass, stadium | `... --stills=live:900,goal:200 --quality=2 --seed=8` | 5 min without a graphics card |
 
   Without a screen put `xvfb-run -a` in front. Pictures land in the user data folder (`~/.local/share/godot/app_userdata/Fixture`). Do not delete its `shader_cache`: filling it again costs minutes. `Checks/Stills.cs` and `Checks/Film.cs` list all views and moves.
+- **Chance**: a limit holds only if luck cannot explain it. `Proof.cs` works out the 99 % interval from independent matches or scenes, and all of it has to be inside the limit (`Within`, `Above`, `Below`). A figure without its error says nothing: 80 matches at four minutes give 1.25 goals, give or take .12. If a proof fails because the interval is wide, play more; if it fails because of its middle, mend the game.
 - **Balance**: `dotnet run -c Release --project tools/Lab -- play 400 240` gives goals, shots and passes in a minute; `-- clubs`, `-- rated 85 75`, `-- passes 20 0` and `-- speed` the rest.
 - Run independent things at the same time. Stop when the picture is right: a second round of polish needs a reason somebody would notice while playing.
 
@@ -50,6 +51,7 @@ python3 tools/check.py all                   # everything. Once, before a push t
 - Core never refers to Godot. The front end reads a match and writes to it only through `Command`. Whatever it remembers from tick to tick must follow `Tape.Rewind`, because an online match goes back many times a second.
 - The same setup and commands give the same match on every processor: `DetMath` and `MathGame`, never `MathF.Sin` or `Vector2.Lerp`, and chance only from the match's own generator. A tick allocates nothing. New state is copied by `Snapshot` and `Restore`.
 - The computer plays through the same kicks, contacts and limits as a person. Difficulty changes its reactions and judgement, not physics. At whatever a stat controls, 90 clearly beats 60.
+- **Fair to the last bit.** `Fairness` plays the same dice with the sides swapped and with the ends turned and wants the mirrored match. So never loop over the 22 from 0 to 21 where the first one gets something (`InTurn` begins with the side that has the ball), never compare positions without the direction of play, and scatter along the way somebody plays and not along the pitch.
 - **When play changes on purpose**: raise `Netplay.Protocol` once for the version, and renew the hashes in `Determinism.cs` once at the end, not after every step. Say in CHANGELOG.md that results change.
 - Balance to aim at: 0.94, 1.22, 1.61 and 1.90 goals a match at 3, 4, 5 and 6 minutes a half, every club with 45 to 55 % of the goals, a side rated 85 with 60 to 75 % against one rated 75.
 - **Controls answer first.** What a button does is decided as late as possible: aim, power and style may change until the boot is at the ball. The scenario `Buttons` holds this.

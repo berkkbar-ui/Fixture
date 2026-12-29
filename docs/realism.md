@@ -1,6 +1,6 @@
 # Real football and FIFA 18 against ours
 
-What real life measures, what FIFA 18 shows and what our game does, read on 26 December 2026. Only official documents, papers, league statistics, EA's own pages
+What real life measures, what FIFA 18 shows and what our game does, read on 26 and 29 December 2026. Only official documents, papers, league statistics, EA's own pages
 and known publications count here. It replaces `fifa18.md`, half of whose sources were fan sites and patch lists that nobody could check. No footage could be
 watched. What is said about the looks of FIFA 18's menus and match display comes from pictures in published reviews, which were looked at and are not in this
 repository, everything else from its makers' and reviewers' words.
@@ -62,6 +62,9 @@ Light passes the epidermis, whose melanin absorbs it (1.3 to 6 % of its volume i
 | Drag | drops to about a third between 10 and 18 m/s | the same |
 | Passes that arrive | 78.9 % (2016/17) to 83.7 % (2024/25) in the Premier League [17] | 78 % |
 | Passes in a match | 880 to 945 in some 56 minutes of play [17] [18], 16 a minute | 24 a minute, because eight minutes stand for ninety |
+| Goals from shots | 10.3 % since 2003/04, 11.9 % in 2023/24, Premier League [27] | 15 to 16 %: fewer shots than in ninety minutes, and better ones |
+| Shots from outside the penalty area | 31.7 % in 2024/25 [28] | 34 % |
+| Fouls that bring a card | 2.7 to 3.7 yellow cards a match up to 2022/23, 4.2 in 2023/24 [29], for some 20 fouls [30]: 13 to 21 % | 20 %, give or take 4 |
 
 ## How the ball meets the grass, the frame and a body
 Every contact follows Newton's law of impact with friction (`Ball.Hit` in `Physics.cs`): a push of (1 + e) times the speed at which they meet, and friction of at most μ times that push. Two
@@ -119,3 +122,7 @@ How FIFA 18's ordinary players look close up, in numbers: only words. Lengths an
 24. Studies of instep kicks, [PMC4234773](https://pmc.ncbi.nlm.nih.gov/articles/PMC4234773) and [PMC3786235](https://pmc.ncbi.nlm.nih.gov/articles/PMC3786235). Taken from the summary of a search: the papers cannot be opened from here
 25. Conference on Biomechanics in Sports, [restitution of a headed ball](https://ojs.ub.uni-konstanz.de/cpa/article/view/3900/3617), from a summary as well
 26. Soccerment, [The Vitruvian Goalie](https://soccerment.com/?p=4641), from a summary as well
+27. Premier League with Opta, [shot conversion](https://www.premierleague.com/news/4027257)
+28. Opta Analyst, [shots in the Premier League 2024/25](https://theanalyst.com/articles/premier-league-2024-25-shot-data)
+29. Opta Analyst, [yellow cards and suspensions](https://theanalyst.com/eu/2024/10/do-premier-league-suspension-rules-need-changing)
+30. Premier League, [fouls in 2018/19](https://www.premierleague.com/news/1225606)
