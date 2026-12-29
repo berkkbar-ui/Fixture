@@ -164,7 +164,7 @@ namespace FootballSim
         }
 
         // From how good a claim on a boot has its share of the ball, and from which on the ball is his alone.
-        const float Contested = .46f, Clean = .55f;
+        const float Contested = .5f, Clean = .55f;
 
         // Ticks in which the man who has lost the ball gets his weight back and turns after it. By feel.
         const int Robbed = 130;

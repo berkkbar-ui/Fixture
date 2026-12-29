@@ -19,7 +19,9 @@ namespace FootballSim
             float line = Line(team), speed = Len(Ball.Velocity);
             Coach(team);
             V lead = b + Unit(Ball.Velocity) * Roll(speed, .38f);
-            PickPressers(team, lead, speed);
+            // Whoever knows little of the game runs to where the other side's pass is, and not to where it will be.
+            V chased = attack || Level[team] >= 2 ? lead : b + Unit(Ball.Velocity) * Roll(speed, Level[team] == 0 ? .24f : .32f);
+            PickPressers(team, chased, speed);
             Engage(team);
             if (!attack && Tick >= sides[team].ManualUntil && Dist(Players[Selected[team]].P, b) > 15)
                 Selected[team] = sides[team].Chaser;
@@ -40,7 +42,7 @@ namespace FootballSim
                 if (p.Keeper) Guard(p, goal, attack, lead);
                 else if (Dead && SetPlace(p, attack, out V place)) p.Target = place;
                 else if (i == Receiver) p.Target = ReceivePoint(p, speed);
-                else if (i == sides[team].Chaser && Carrier < 0 && !Dead && (!attack || Receiver < 0)) p.Target = lead;
+                else if (i == sides[team].Chaser && Carrier < 0 && !Dead && (!attack || Receiver < 0)) p.Target = chased;
                 else if (attack) p.Target = AttackPoint(p, carrier, line, ref supports);
                 else p.Target = DefendPoint(p, carrier, goal, lead, marks[i - team * 11]);
                 p.Haste = Hastens(p, attack, marks[i - team * 11]);
@@ -180,7 +182,7 @@ namespace FootballSim
             // Two and a half seconds ahead: longer than nearly every pass along the ground takes.
             const int stride = 6, strides = 50;
             // Reading the lane is what a level is about: the less somebody knows of the game, the more obvious it must be that he gets there first, in seconds.
-            float sure = Level[team] switch { 0 => 1.8f, 1 => .7f, 2 => .28f, _ => -.15f };
+            float sure = Level[team] switch { 0 => 1.8f, 1 => .7f, 2 => .2f, _ => -.4f };
             var b = Ball;
             var to = Players[Receiver];
             for (int k = 0; k < strides; k++)

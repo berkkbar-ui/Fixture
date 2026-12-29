@@ -196,10 +196,12 @@ namespace FootballSim
             float rate = (.008f + .003f * Grade(p.Team)) * (1 + 1.05f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             if (carrier.P.X * Direction(carrier.Team) > 25) rate *= 6;
-            if (standing > 0) rate = Max(rate, standing * (.024f + .015f * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
+            // That somebody stands shows only after a moment: he may just have taken the ball.
+            float still = standing * (.3f + .7f * bored);
+            if (still > 0) rate = Max(rate, still * (.024f + .015f * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
             rate *= exposed > .7f ? 6 : past ? 90 : 1;
             // A leg that finds the other man's instead of the ball is a free kick. He knows it, and mostly he leaves it.
-            if (standing < .5f && Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .5f * p.Is(Stat.Aggression));
+            if (still < .5f && Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .5f * p.Is(Stat.Aggression));
             return Rand() < rate;
         }
 
