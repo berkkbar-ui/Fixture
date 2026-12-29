@@ -190,10 +190,26 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         return false;
     }
 
+    // One match says anything from 5 to 20 snaps, so two dozen are watched, and what luck leaves possible above their mean has to stay under the limit as well.
     private void Everyone()
     {
-        GD.Print("All players in a match");
-        m = new Match(5);
+        GD.Print("All players in two dozen matches");
+        var all = Enumerable.Range(1, 24).Select(seed => Watch((uint)seed * 7919, 1800)).ToArray();
+        void Below(string what, Func<(double Slip, double Slides, double Jumps, double Snaps), double> of, double limit, string says)
+        {
+            double mean = all.Average(of), error = Math.Sqrt(all.Sum(a => (of(a) - mean) * (of(a) - mean)) / (all.Length - 1) / all.Length);
+            GD.Print($"  {what}: {mean:F2} +- {2.58 * error:F2}");
+            Check(mean + 2.58 * error < limit, says);
+        }
+        Below("slip under a running player in m/s", a => a.Slip, .2, "running feet hold the ground");
+        Below("slides of a boot over 8 cm, a player and minute", a => a.Slides, 2, "no boot slides over the grass where it should stand");
+        Below("jumps, a player and minute", a => a.Jumps, 4, "bodies move without jumps");
+        Below("snaps of a joint, a player and minute", a => a.Snaps, 10, "joints turn no harder than a human's");
+    }
+
+    private (double Slip, double Slides, double Jumps, double Snaps) Watch(uint seed, int most)
+    {
+        m = new Match(seed);
         tape = new Tape();
         Game.cast.Dress(Game.fixture);
         tape.Load(m, People);
@@ -203,7 +219,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         var slid = new float[22, 2];
         int steps = 0, jumps = 0, snaps = 0, ticks = 0, live = 0, slides = 0;
         double slip = 0;
-        while (ticks < 3600)
+        while (ticks < most)
         {
             m.Step();
             Show();
@@ -249,12 +265,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 }
             }
         }
-        float minutes = 22 * ticks / 7200f;
-        GD.Print($"  slip under a running player {slip / steps:F2} m/s, slides of a boot over 8 cm {slides / minutes:F1}, jumps {jumps / minutes:F1} and snaps of a joint {snaps / minutes:F0} a player and minute");
-        Check(slip / steps < .2, "running feet hold the ground");
-        Check(slides / minutes < 2, "no boot slides over the grass where it should stand");
-        Check(jumps / minutes < 4, "bodies move without jumps");
-        Check(snaps / minutes <= 10, "joints turn no harder than a human's");
+        double minutes = 22 * ticks / 7200.0;
+        return (slip / steps, slides / minutes, jumps / minutes, snaps / minutes);
     }
 
     private static V Park(int id) => new(id * 2 - 22, id < 11 ? 31 : -31);

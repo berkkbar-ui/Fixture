@@ -16,9 +16,10 @@ internal sealed partial class Athlete
     // How far each heel has come up over its toes, in radians, because the body has gone on ahead of it, and how many seconds that takes.
     private readonly float[] heel = new float[2], heelRate = new float[2];
     private const float HeelLead = .055f;
-    // What each leg keeps of its length at full stretch, as a share, and one that swings unevenly: near it a knee has to turn many times faster than the foot moves.
+    // What each leg keeps of its length at full stretch, as a share, and what one does that swings or stands unevenly: near it a knee has to turn many times faster than the
+    // foot moves. In a cut the leg he stands on is bent as well.
     private readonly float[] spare = new float[2], spareRate = new float[2];
-    private const float FreeLeg = .16f;
+    private const float FreeLeg = .22f, StandingLeg = .12f;
     // In one-off moves a foot stays where it lands while its ankle is this close to standing height and slower than this.
     // A foothold further than LockReach from where the clip has the foot is given up for a new step.
     private const float LockHeight = .055f, LockSpeed = 1.6f, LockReach = .28f;
@@ -52,7 +53,7 @@ internal sealed partial class Athlete
         // come to rest straightens his all but 8. A leg near its full length snaps when its foot moves, so the faster he goes, the more is left.
         bool rests = p.Speed < .2f;
         relaxed = jump ? rests ? 1 : 0 : Mathf.MoveToward(relaxed, rests ? 1 : 0, dt * (rests ? 1.2f : 5));
-        float give = Mathf.Lerp(Mathf.Lerp(.03f, .065f, Ease(1.2f, 2.2f, p.Speed)), .005f, Ease(0, 1, relaxed));
+        float give = Mathf.Lerp(Mathf.Lerp(.03f, .065f, Ease(1.2f, 2.2f, p.Speed)), .006f, Ease(0, 1, relaxed));
         // Whoever sets off, brakes, cuts or steps aside swings his legs less evenly than in a steady run: they stay a little shorter and are lifted more gently.
         float uneven = Mathf.Max(Mathf.Max(cutting, braking), Ease(.1f, .4f, new Vector2(push, sway).Length()));
         for (int i = 0; i < 2; i++)
@@ -115,7 +116,7 @@ internal sealed partial class Athlete
         {
             // In a run the heel begins to rise before the leg has run out, because it takes that long.
             if (jump) (spare[i], spareRate[i]) = (give, 0);
-            else Spring(ref spare[i], ref spareRate[i], locked[i] ? give : Mathf.Max(give, FreeLeg * uneven * Ease(.3f, 2, p.Speed)), 22, dt);
+            else Spring(ref spare[i], ref spareRate[i], Mathf.Max(give, (locked[i] ? StandingLeg : FreeLeg) * uneven * Ease(.3f, 2, p.Speed)), 22, dt);
             float rise = locked[i] ? rig.HeelFor(i, target[i], body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course)) * (p.Speed * HeelLead * Ease(5, 8, p.Speed))) : 0;
             if (jump) (heel[i], heelRate[i]) = (0, 0);
             else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
