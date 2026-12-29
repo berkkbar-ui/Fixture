@@ -2,8 +2,8 @@
 
 What a fresh session has to know, and no more. Older history is in the commits and in CHANGELOG.md. Keep this file under two pages: replace what is no longer true instead of adding to it.
 
-## Now: 0.5.1, not released
-0.5.0 is out. 0.5.1 is on `main`, and the owner has asked for its release. The owner's rules for it: no crash, safe against what comes from outside, causes mended and not symptoms, and no cheating to get a result.
+## Now: 0.5.1 is out, since 29 December 2026
+Built from `6c01840` (Build 52560372019, Epic 52562274705 with 20 matches and 2 of the packaged games). The owner's rules hold on: no crash, safe against what comes from outside, causes mended and not symptoms, and no cheating to get a result. No Mac has tried it yet: the workflow Mac keeps asking.
 - **Controls.** The Classic layout of FC and one principle: one stick aims, one button acts. What fell away is in CHANGELOG.md, what is left in `Interface/Guide.cs` and docs/guide.md. The menus follow the same rule: directions move, A opens.
 - **Aiming.** The match plays a kick on a copy of itself and `Broadcast/Sight.cs` draws the way, so the strip, the ring and the ellipse on the goal are what will happen. That copy can only follow a match with halves of the same length, so each match gets a new one (`Sight.Load`). Dead balls have a mark, moved with the left stick until the ball is struck.
 - **One set of rules.** A person's kicks and tackles go through the same code and scatter as the computer's. A level changes what is seen, dared and kept calm (`Grade`), never a delay, a speed or a limit.
