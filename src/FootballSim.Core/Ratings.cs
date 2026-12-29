@@ -136,10 +136,6 @@ namespace FootballSim
             return new Profile(Number, [Main, Second, Third], Foot, Weak, First, Other, own);
         }
 
-        public Profile Gifted(Talent first, Talent other = Talent.None) => new(Number, [Main, Second, Third], Foot, Weak, first, other, Own);
-
-        public Profile Footed(int foot) => new(Number, [Main, Second, Third], foot, Weak, First, Other, Own);
-
         // A main stat, from its detailed ones.
         public int Of(Main main) => Weigh(Squads.Mains[(int)main]);
 

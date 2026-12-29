@@ -147,10 +147,9 @@ namespace FootballSim
         }
         public static V Left(V face) => new V(-face.Y, face.X);
         public static float Cross2(V a, V b) => a.X * b.Y - a.Y * b.X;
-        // System.Numerics' own Lerp and Reflect use FMA where the CPU has it, which changes the last bit and
-        // makes seeded matches drift between machines. Use these in the simulation instead.
+        // System.Numerics' own Lerp uses FMA where the CPU has it, which changes the last bit and
+        // makes seeded matches drift between machines. Use this one in the simulation instead.
         public static V Lerp(V a, V b, float t) => a * (1 - t) + b * t;
-        public static V Reflect(V v, V n) => v - 2 * V.Dot(v, n) * n;
         // How fast a ball has to leave the boot along the ground to arrive after a distance with a speed (all in metres and seconds), how long it is on its way
         // (infinity when it stops short), how fast it still is there, and how far it gets in a time. See Pitch.
         public static float Launch(float d, float residual) => Min(26, Pitch.Launch(d, residual));
