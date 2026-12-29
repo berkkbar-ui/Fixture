@@ -435,7 +435,7 @@ namespace FootballSim
             composure *= Player.Rate(eye);
             CountShot(p, kind, composure);
             // From long range a shot at full pace gives accuracy away: about one in three is on target from 25 m.
-            float beyond = Max(0, distance - 16), spread = (1.88f + distance * .188f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .15f * eye) * .35f;
+            float beyond = Max(0, distance - 16), spread = (1.88f + distance * .188f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .15f * eye) * .42f;
             float error = Math.Clamp((Rand() + Rand() + Rand() - 1.5f) * 2 * spread, -Post * 2.2f, Post * 2.2f);
             float power = p.KickPower, coming = V.Dot(Ball.Velocity, Unit(toGoal));
             var shot = Technique(p, kind, distance, power, composure);
