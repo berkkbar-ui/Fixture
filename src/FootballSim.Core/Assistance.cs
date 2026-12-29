@@ -17,9 +17,10 @@ namespace FootballSim
         // Where a man on the move and a pass played to him now meet: at his feet or a step or two to either side of them, wherever an opponent has the longest way.
         V Meeting(Player p, Player q, bool air)
         {
+            // Never further ahead than he is sure to keep on running: a man at a sprint who thinks better of it leaves the ball to whoever comes the other way.
             V at = q.P;
-            for (int i = 0; i < 2; i++) at = q.P + q.Velocity * Min(1.1f, Dist(Ball.P, at) / (air ? 19 : 14.5f));
-            at = Lerp(q.P + q.Velocity * .4f, at, .8f);
+            for (int i = 0; i < 2; i++) at = q.P + q.Velocity * Min(.8f, Dist(Ball.P, at) / (air ? 19 : 14.5f));
+            at = Lerp(q.P + q.Velocity * .4f, at, .65f);
             if (air) return at;
             V across = Unit(at - Ball.P), best = at;
             float most = 0;

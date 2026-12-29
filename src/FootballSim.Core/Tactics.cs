@@ -74,7 +74,7 @@ namespace FootballSim
         static bool Plays(Player p, Role role) => p.Role == role && p.Strange < .5f;
 
         // How gladly a man runs in behind, in metres of open space he would forgo for it.
-        static float Eager(Player p) => 3 * p.Is(Stat.Movement) - 4 * p.Strange + (p.Strange >= .5f ? 0 : p.Role switch
+        static float Eager(Player p) => 4 * p.Is(Stat.Movement) - 4 * p.Strange + (p.Strange >= .5f ? 0 : p.Role switch
         {
             Role.Runner => 2.5f, Role.Attacks or Role.CutsInside => 1, Role.TracksBack => -1.5f, Role.Target or Role.Link => -3, _ => 0
         });
@@ -182,7 +182,7 @@ namespace FootballSim
             // Two and a half seconds ahead: longer than nearly every pass along the ground takes.
             const int stride = 6, strides = 50;
             // Reading the lane is what a level is about: the less somebody knows of the game, the more obvious it must be that he gets there first, in seconds.
-            float sure = Level[team] switch { 0 => 1.8f, 1 => .7f, 2 => .42f, _ => -.4f };
+            float sure = Level[team] switch { 0 => 1.8f, 1 => .75f, 2 => .56f, _ => -.4f };
             var b = Ball;
             var to = Players[Receiver];
             for (int k = 0; k < strides; k++)

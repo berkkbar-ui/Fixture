@@ -180,7 +180,7 @@ namespace FootballSim
             duel = Duel11.RunUp;
             routine.Planned = true;
             float side = Rand() < .5f ? -PenaltyEnd : PenaltyEnd, nerve = Rand();
-            routine.Mark.Y = nerve > .93f ? 0 : side * (3.15f - (1.45f - .4f * taker.Is(Stat.Penalties)) * Rand());
+            routine.Mark.Y = nerve > .93f ? 0 : side * (3.15f - (1.45f - .7f * taker.Is(Stat.Penalties)) * Rand());
             routine.Order = new Command
             {
                 Action = Act.Shoot,

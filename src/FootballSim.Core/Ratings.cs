@@ -63,7 +63,8 @@ namespace FootballSim
         readonly byte[] stats = new byte[All];
         // How far each stat is from 75, about two thirds at 60 and 90. Small differences show less than their share, so that a team
         // rated 85 scores about seventy per cent of the goals against one rated 75, and not nine in ten.
-        static float Scaled(float steps) => .68f * steps * (Math.Abs(steps) < 1 ? .25f + .75f * steps * steps : 1);
+        // Beyond 60 and 90 each point adds less again: nobody is so good that he plays another game.
+        static float Scaled(float steps) => .68f * (Math.Abs(steps) < 1 ? steps * (.25f + .75f * steps * steps) : Math.Sign(steps) * (.6f + .4f * Math.Abs(steps)));
         readonly float[] scale = new float[All];
         // Shirt number, from 1.
         public byte Number { get; }
@@ -207,7 +208,7 @@ namespace FootballSim
             ],
             [
                 (Position.GK, -50, 0), (Position.RB, -14, -20.25f), (Position.CB, -14, -6.75f), (Position.CB, -14, 6.75f), (Position.LB, -14, 20.25f),
-                (Position.CDM, -4, -6.75f), (Position.CDM, -4, 6.75f), (Position.RM, 5.5f, -19), (Position.CAM, 5.5f, 0), (Position.LM, 5.5f, 19), (Position.ST, 14, 0)
+                (Position.CM, -2, -6.75f), (Position.CDM, -4, 6.75f), (Position.RW, 10, -19), (Position.CAM, 6, 0), (Position.LW, 10, 19), (Position.ST, 14, 0)
             ],
             [
                 (Position.GK, -50, 0), (Position.RWB, -12, -21.6f), (Position.CB, -14, -11), (Position.CB, -15, 0), (Position.CB, -14, 11), (Position.LWB, -12, 21.6f),
@@ -215,7 +216,7 @@ namespace FootballSim
             ],
             [
                 (Position.GK, -50, 0), (Position.CB, -14, -16), (Position.CB, -14, 0), (Position.CB, -14, 16), (Position.RM, 0, -21),
-                (Position.CM, -2, -7), (Position.CM, -2, 7), (Position.LM, 0, 21), (Position.RW, 14, -17), (Position.ST, 14, 0), (Position.LW, 14, 17)
+                (Position.CM, -2, -7), (Position.CDM, -4, 7), (Position.LM, 0, 21), (Position.RW, 12, -17), (Position.ST, 14, 0), (Position.LW, 12, 17)
             ]
         ];
     }
