@@ -143,7 +143,7 @@ public class Ratings(ITestOutputHelper log)
         [Stat.Marking] = new(Gap, false, 1.1, "m between an attacker near goal and his nearest defender"),
         [Stat.StandingTackle] = new(v => Mean(1500, s => Tackle(s, v)), true, 1.3, "of standing tackles that win the ball"),
         [Stat.SlidingTackle] = new(v => Mean(1500, s => SlideAt(s, v)), true, 1.2, "of slides at a rolling ball that reach it"),
-        [Stat.Interceptions] = new(v => Whole(72, Stat.Interceptions, v, Field, m => m.Teams[0].Interceptions), true, 1.12, "interceptions a match"),
+        [Stat.Interceptions] = new(v => Whole(200, Stat.Interceptions, v, Field, m => m.Teams[0].Interceptions), true, 1.12, "interceptions a match"),
         [Stat.Heading] = new(v => Mean(3000, s => Straight(Kick(s, Stat.Heading, v, new V(43, 3), FootballSim.Kick.Header, Act.Shoot, new V(52.5f, 0), height: 1.8f)) ? 1 : 0), true, 1.2, "of headers from 10 m between the posts"),
         [Stat.Strength] = new(v => Shoulder(v), true, 1.15, "of the ground held shoulder to shoulder"),
         [Stat.Stamina] = new(v => Spent(Alone(Stat.Stamina, v)), true, 1.3, "of his energy left after 30 s of sprinting"),
