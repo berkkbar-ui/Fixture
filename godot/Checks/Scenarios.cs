@@ -420,26 +420,31 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     private void DeadBalls()
     {
         GD.Print("Set pieces");
-        Set(Phase.FreeKick, new(30, 5));
-        while (!m.Placed) Pass(new Command { Look = V.UnitY });
-        var taker = m.Players[m.Last];
-        int run = m.Tick;
-        float leap = 0, sole = 9, launch = 0, gap = 9;
-        bool struck = false;
-        for (int t = 0; t < 420 && m.State == Phase.Play; t++)
+        float leap = 0, sole = 9, slowest = 99, furthest = 0;
+        var gaps = new List<float>();
+        foreach (var spot in new V[] { new(30, 5), new(28, -9), new(32, 0), new(27, 11), new(33, -5), new(29, 2) })
         {
-            var seen = Pass(new Command { Action = t == 0 ? Act.Shoot : Act.None, Power = .7f, Move = V.UnitY }, new Command { Rush = m.Tick > run + 40 });
-            if (!struck && taker.LastAction == m.Tick) (struck, launch) = (true, m.Ball.Velocity.Length());
-            var a = seen.Bodies[taker.Id];
-            if (struck && Mathf.Abs(a.Age) < .001f) gap = People[taker.Id].ToeAt(a.Foot).DistanceTo(a.Target) - MathGame.R;
-            for (int i = 12; i < 22; i++)
+            Set(Phase.FreeKick, spot);
+            while (!m.Placed) Pass(new Command { Look = V.UnitY });
+            var taker = m.Players[m.Last];
+            int run = m.Tick;
+            bool struck = false;
+            for (int t = 0; t < 420 && m.State == Phase.Play; t++)
             {
-                leap = Mathf.Max(leap, seen.Bodies[i].Position.Y);
-                if (seen.Bodies[i].Position.Y > .3f) sole = Mathf.Min(sole, People[i].Position.Y + Mathf.Min(People[i].SoleHeight(0), People[i].SoleHeight(1)));
+                var seen = Pass(new Command { Action = t == 0 ? Act.Shoot : Act.None, Power = .7f, Move = V.UnitY }, new Command { Rush = m.Tick > run + 40 });
+                if (!struck && taker.LastAction == m.Tick) (struck, slowest) = (true, Mathf.Min(slowest, m.Ball.Velocity.Length()));
+                var a = seen.Bodies[taker.Id];
+                if (struck && Mathf.Abs(a.Age) < .001f) gaps.Add(People[taker.Id].ToeAt(a.Foot).DistanceTo(a.Target) - MathGame.R);
+                for (int i = 12; i < 22; i++)
+                {
+                    leap = Mathf.Max(leap, seen.Bodies[i].Position.Y);
+                    if (seen.Bodies[i].Position.Y > .3f) sole = Mathf.Min(sole, People[i].Position.Y + Mathf.Min(People[i].SoleHeight(0), People[i].SoleHeight(1)));
+                }
             }
         }
-        GD.Print($"  free kick {launch:F1} m/s, boot to ball {gap * 100:F1} cm, wall {leap:F2} m up, soles {sole:F2} m");
-        Check(struck && launch > 17 && Mathf.Abs(gap) < .05f, "the free kick is struck after a run-up, boot on ball");
+        if (gaps.Count > 0) furthest = gaps.Max(Mathf.Abs);
+        GD.Print($"  {gaps.Count} free kicks, the slowest {slowest:F1} m/s, boot to ball {string.Join(", ", gaps.Select(g => $"{g * 100:F1}"))} cm, wall {leap:F2} m up, soles {sole:F2} m");
+        Check(gaps.Count == 6 && slowest > 17 && furthest < .05f, "every free kick is struck after a run-up, boot on ball");
         Check(leap > .35f && sole > .2f, "the wall jumps, feet and all");
 
         Set(Phase.Corner, new(MathGame.End - .45f, 33.55f));

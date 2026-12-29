@@ -17,7 +17,7 @@ internal sealed partial class Athlete
     private readonly float[] heel = new float[2], heelRate = new float[2];
     private const float HeelLead = .055f;
     // What each leg keeps of its length at full stretch, as a share, and what one does that swings or stands unevenly: near it a knee has to turn many times faster than the
-    // foot moves. In a cut the leg he stands on is bent as well.
+    // foot moves. In a cut the leg he stands on is bent as well. A foot on its way to the ball gets there, and the standing leg of a kick stretches.
     private readonly float[] spare = new float[2], spareRate = new float[2];
     private const float FreeLeg = .22f, StandingLeg = .12f;
     // In one-off moves a foot stays where it lands while its ankle is this close to standing height and slower than this.
@@ -116,7 +116,7 @@ internal sealed partial class Athlete
         {
             // In a run the heel begins to rise before the leg has run out, because it takes that long.
             if (jump) (spare[i], spareRate[i]) = (give, 0);
-            else Spring(ref spare[i], ref spareRate[i], Mathf.Max(give, (locked[i] ? StandingLeg : FreeLeg) * uneven * Ease(.3f, 2, p.Speed)), 22, dt);
+            else Spring(ref spare[i], ref spareRate[i], Mathf.Max(give, (locked[i] ? StandingLeg * cutting : FreeLeg * uneven * (1 - reaching[i])) * Ease(.3f, 2, p.Speed)), 22, dt);
             float rise = locked[i] ? rig.HeelFor(i, target[i], body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course)) * (p.Speed * HeelLead * Ease(5, 8, p.Speed))) : 0;
             if (jump) (heel[i], heelRate[i]) = (0, 0);
             else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
