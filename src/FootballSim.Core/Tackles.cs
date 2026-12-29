@@ -245,7 +245,7 @@ namespace FootballSim
                 // The leading boot sweeps along the ground ahead of the hip.
                 V leg = p.P + p.Face * .92f;
                 V hip = p.P + p.Face * .3f;
-                float sweep = .5f + .07f * p.Is(Stat.SlidingTackle) + (p.Has(Talent.Sweeper) ? .08f : 0);
+                float sweep = .5f + .05f * p.Is(Stat.SlidingTackle) + (p.Has(Talent.Sweeper) ? .08f : 0);
                 if (Dist(leg, Ball.P) < sweep || Dist(hip, Ball.P) < sweep - .05f)
                 {
                     p.KickResult = 1;
