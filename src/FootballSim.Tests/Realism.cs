@@ -7,9 +7,9 @@ public class Realism(ITestOutputHelper log)
 
     private static readonly int[] Lengths = [180, 240, 300, 360];
 
-    // Eighty matches of each length, played once for all tests that look at them.
+    // A hundred and sixty matches of each length, played once for all tests that look at them.
     private static readonly Lazy<Result[][]> Season = new(() =>
-        Lengths.Select((half, k) => Enumerable.Range(0, 80).AsParallel().AsOrdered().Select(i =>
+        Lengths.Select((half, k) => Enumerable.Range(0, 160).AsParallel().AsOrdered().Select(i =>
             Play(new Match((uint)(i * 97 + 5 + k), Lineup.Of(i % 4), Lineup.Of((i / 4 + i) % 4), half, false))).ToArray()).ToArray());
 
     private static Result Play(Match m)
@@ -35,7 +35,8 @@ public class Realism(ITestOutputHelper log)
     private static int Goals(Match m) => m.Teams[0].Goals + m.Teams[1].Goals;
 
     // About one goal for every six minutes of play, whatever the length: 0.96, 1.34, 1.66 and 2.03 over 2000 matches each.
-    // A mean of eighty has a standard error of .11 to .16, and the bands lie two and a half on either side.
+    // A mean of a hundred and sixty has a standard error of .08 to .11, and the bands lie three and a half on either side of these.
+    // Of eighty matches one set in twenty fell out of them although nothing was wrong.
     [Fact]
     public void GoalsGrowWithTheLengthOfTheHalves()
     {
