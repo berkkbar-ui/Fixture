@@ -10,7 +10,7 @@ internal sealed partial class Athlete
     public (Vector3 Low, Vector3 High) Trunk => (body.ToGlobal(rig.At[Bone.Hips]), body.ToGlobal(rig.At[Bone.Neck]));
     // A point of a forearm: 0 the elbow, 1 the palm.
     public Vector3 ForearmAt(int side, float along) => body.ToGlobal(rig.At[Bone.Fore(side)].Lerp(rig.PalmAt(side), along));
-    public Quaternion Joint(int bone) => bone == 0 ? rig.G[0] : (rig.G[Bone.Parent[bone]].Inverse() * rig.G[bone]).Normalized();
+    public Quaternion Joint(int bone) => bone == 0 ? rig.G[0] : rig.Local(bone);
     public Vector3 Position => body.Position;
     public Vector3 Place(int bone) => body.Here * rig.At[bone];
     public Vector3 Forward => -body.Here.Basis.Z;

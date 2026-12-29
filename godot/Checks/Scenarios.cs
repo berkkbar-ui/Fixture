@@ -122,15 +122,16 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 }
             Check(worst.Deep < .012f, $"{gesture}: at most {worst.Deep * 100:F1} cm of a {worst.Where}, player {worst.Who}");
         }
-        var inside = new int[2];
-        int crossed = 0, seen = 0;
-        const int matches = 4, ticks = 1500;
+        const int matches = 12, ticks = 1500;
+        var (play, after, both) = (new double[matches], new double[matches], new double[matches]);
         for (uint seed = 1; seed <= matches; seed++)
         {
             m = new Match(seed);
             while (m.Tick < 1500 || m.State != Phase.Play) m.Step();
             tape = new Tape();
             tape.Load(m, People);
+            var inside = new int[2];
+            int crossed = 0, seen = 0;
             for (int tick = 0; tick < ticks + Match.Celebration; tick++)
             {
                 // After a while the ball goes in, from open play and out of nobody's hands.
@@ -166,13 +167,12 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 if (Crossed()) crossed++;
             }
             Check(m.State == Phase.Goal, "a goal to celebrate");
+            (play[seed - 1], after[seed - 1], both[seed - 1]) = (inside[0] * 4000.0 / (22 * ticks), inside[1] * 4000.0 / (22 * Match.Celebration), 100.0 * crossed / seen);
         }
-        float play = inside[0] * 4000f / (22 * matches * ticks), after = inside[1] * 4000f / (22 * matches * Match.Celebration);
-        GD.Print($"  an arm inside somebody in {play:F2} of 1000 pictures of a player in play and in {after:F2} after a goal");
-        Check(play < 2 && after < 1.5f, "arms hardly ever go through other people");
+        Below("an arm inside somebody in play, of 1000 pictures of a player", play, 2, "arms hardly ever go through other people");
+        Below("the same after a goal", after, 1.5, "nor when they celebrate");
         // 0.4.4 had 5.1 %, before anything kept trunks apart.
-        float both = 100f * crossed / seen;
-        Check(both < 2.5f, $"two upright men are in the same place in {both:F1} % of the pictures of open play");
+        Below("two upright men in the same place, % of the pictures of open play", both, 2.5, "nobody stands inside somebody else");
     }
 
     // Whether the middles of two upright trunks are less than 15 cm apart, which is well inside a chest of 24.
@@ -190,21 +190,24 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         return false;
     }
 
+    // The mean of what was counted in each of some matches, and what luck leaves possible above it, have to stay under a limit.
+    private void Below(string what, double[] counted, double limit, string says)
+    {
+        double mean = counted.Average(), error = 2.58 * Math.Sqrt(counted.Sum(c => (c - mean) * (c - mean)) / (counted.Length - 1) / counted.Length);
+        GD.Print($"  {what}: {mean:F2} +- {error:F2}");
+        Check(mean + error < limit, says);
+    }
+
     // One match says anything from 5 to 20 snaps, so two dozen are watched, and what luck leaves possible above their mean has to stay under the limit as well.
     private void Everyone()
     {
         GD.Print("All players in two dozen matches");
         var all = Enumerable.Range(1, 24).Select(seed => Watch((uint)seed * 7919, 1800)).ToArray();
-        void Below(string what, Func<(double Slip, double Slides, double Jumps, double Snaps), double> of, double limit, string says)
-        {
-            double mean = all.Average(of), error = Math.Sqrt(all.Sum(a => (of(a) - mean) * (of(a) - mean)) / (all.Length - 1) / all.Length);
-            GD.Print($"  {what}: {mean:F2} +- {2.58 * error:F2}");
-            Check(mean + 2.58 * error < limit, says);
-        }
-        Below("slip under a running player in m/s", a => a.Slip, .2, "running feet hold the ground");
-        Below("slides of a boot over 8 cm, a player and minute", a => a.Slides, 2, "no boot slides over the grass where it should stand");
-        Below("jumps, a player and minute", a => a.Jumps, 4, "bodies move without jumps");
-        Below("snaps of a joint, a player and minute", a => a.Snaps, 10, "joints turn no harder than a human's");
+        double[] Of(Func<(double Slip, double Slides, double Jumps, double Snaps), double> what) => [.. all.Select(what)];
+        Below("slip under a running player in m/s", Of(a => a.Slip), .2, "running feet hold the ground");
+        Below("slides of a boot over 8 cm, a player and minute", Of(a => a.Slides), 2, "no boot slides over the grass where it should stand");
+        Below("jumps, a player and minute", Of(a => a.Jumps), 4, "bodies move without jumps");
+        Below("snaps of a joint, a player and minute", Of(a => a.Snaps), 10, "joints turn no harder than a human's");
     }
 
     private (double Slip, double Slides, double Jumps, double Snaps) Watch(uint seed, int most)

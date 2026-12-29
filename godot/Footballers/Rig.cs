@@ -152,6 +152,10 @@ internal sealed class Rig
         }
     }
 
+    // How a bone stands to the one that it hangs from, and the same given: what hangs from it goes along.
+    public Quaternion Local(int bone) => (G[Bone.Parent[bone]].Inverse() * G[bone]).Normalized();
+    public void Bend(int bone, Quaternion local) => Turn(bone, (G[Bone.Parent[bone]] * local * G[bone].Inverse()).Normalized());
+
     private static bool Below(int bone, int root)
     {
         while (bone > root) bone = Bone.Parent[bone];

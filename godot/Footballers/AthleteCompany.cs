@@ -99,11 +99,49 @@ internal sealed partial class Athlete
             if (other.LengthSquared() > push.LengthSquared()) (push, other) = (other, push);
             if (push != Vector3.Zero) push += other - push.Normalized() * Mathf.Min(0, other.Dot(push.Normalized()));
             if (jump) (room[j], roomRate[j]) = (push, Vector3.Zero);
-            else Spring(ref room[j], ref roomRate[j], push, 22, dt);
+            else Spring(ref room[j], ref roomRate[j], push, 32, dt);
             float deep = room[j].Length();
             if (deep > .0005f) rig.ReachHand(j, rig.Clear(j, rig.At[Bone.Hand(j)] + room[j]), Ease(0, .12f, deep));
         }
     }
+
+    // Whatever has moved an arm by now, it weighs something. Where a gesture, a man beside him or a bend that turns over would throw a joint of it from one picture to the next, the joint
+    // goes on as it was turning and gives in within a tenth of a second: what Smooth does for the clips, for all that comes after them. Not for hands that have to be in one
+    // place, on the ball or, in a gesture, on his own body.
+    private void Weigh(float dt, bool jump)
+    {
+        const float stiff = 30;
+        if (dt <= 0 && !jump) return;
+        for (int k = 0; k < 6; k++)
+        {
+            int bone = k < 3 ? Bone.Arm(0) + k : Bone.Arm(1) + k - 3;
+            var arm = arms[k];
+            var asked = rig.Local(bone);
+            var turn = jump ? Vector3.Zero : Angle(asked * Undo(arm.Asked)) / dt;
+            bool thrown = !jump && !arm.Thrown && (turn - arm.AskedPace).Length() > 14;
+            if (jump) (arm.Off, arm.OffRate) = (Vector3.Zero, Vector3.Zero);
+            else if (thrown) (arm.Off, arm.OffRate) = (Angle(Turned(arm.Pace * dt) * arm.Shown * Undo(asked)), Vector3.Zero);
+            else
+            {
+                // One picture later the new pace is known.
+                if (arm.Thrown) arm.OffRate = (arm.Pace - turn).LimitLength(30);
+                Spring(ref arm.Off, ref arm.OffRate, Vector3.Zero, stiff, dt);
+            }
+            var shown = (Turned(arm.Off) * asked).Normalized();
+            arm.Pace = jump ? Vector3.Zero : Angle(shown * Undo(arm.Shown)) / dt;
+            (arm.Asked, arm.AskedPace, arm.Shown, arm.Thrown) = (asked, turn, shown, thrown);
+            if (!arm.Off.IsZeroApprox()) rig.Bend(bone, shown);
+        }
+    }
+
+    // A joint of an arm: how it is asked to stand and how it is shown, both with the pace at which that turns, and what is left of the difference.
+    private sealed class Joined
+    {
+        public Quaternion Asked = Quaternion.Identity, Shown = Quaternion.Identity;
+        public Vector3 AskedPace, Pace, Off, OffRate;
+        public bool Thrown;
+    }
+    private readonly Joined[] arms = [new(), new(), new(), new(), new(), new()];
 
     // How far a hand has to move for the forearm to stay out of somebody's trunk.
     private Vector3 Away(Athlete? man, int j)

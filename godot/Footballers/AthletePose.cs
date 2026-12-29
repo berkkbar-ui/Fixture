@@ -107,6 +107,7 @@ internal sealed partial class Athlete
         Plant(p, dt, jump);
         Embrace(p, dt, jump);
         MakeRoom(dt, jump);
+        Weigh(jump ? 0 : dt, jump || p.Holding || p.Keeper && p.Grip > 0 || raised > 0 && sign is not (Gesture.Point or Gesture.Call));
         Look(p);
         Face(p, time, dt, jump);
         bool gloves = p.Keeper && p.Grip > 0;
