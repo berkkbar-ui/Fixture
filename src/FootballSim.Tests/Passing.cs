@@ -64,10 +64,10 @@ public class Passing(ITestOutputHelper log)
     [InlineData(20f)]
     public void ShotAimMovesTheBallToTheChosenSideOfTheGoal(float range)
     {
-        int onFrame = 0, framed = 0, total = 0;
+        int framed = 0, total = 0;
         float Mean(float stick)
         {
-            float sum = 0; int n = 0; onFrame = 0;
+            float sum = 0; int n = 0, onFrame = 0;
             for (uint k = 1; k <= 60; k++)
             {
                 var m = Carrier(k * 7919 + 3, new V(52.5f - range, 0));

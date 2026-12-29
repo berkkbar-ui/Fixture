@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -252,9 +251,10 @@ namespace FootballSim
             float speed = Len(p.Velocity);
             for (int k = 0; k <= 150; k += 5)
             {
-                if (k > 0) for (int j = 0; j < 5; j++) b.Step();
-                float t = k * Dt;
-                if (b.H > 2.2f) continue;
+                b = Ball.After(k);
+                float t = k * Dt, most = p.AtMost(speed, t) + .46f;
+                // Most men are too far away even so, and to work it out exactly costs more.
+                if (b.H > 2.2f || V.DistanceSquared(p.P, b.P) > most * most) continue;
                 if (forward != 0 && (b.P.X - p.P.X) * forward < -.3f && Len(b.Velocity) > 2.5f) continue;
                 float can = p.Reach(speed, t) + .45f;
                 if (Dist(p.P, b.P) <= can)
@@ -273,9 +273,10 @@ namespace FootballSim
             aim = default;
             float v0 = Max(Len(p.Velocity) * 1.1f, 7);
             // Only within the part of the slide where the boot sweeps the ground (ages 3 to 42).
+            var way = Course.Of(Ball, 39);
             for (int k = 6; k <= 39; k++)
             {
-                var b = Ball.After(k);
+                var b = way[k];
                 float t = k * Dt;
                 float travel = v0 * (1 - Exp(-1.1f * t)) / 1.1f;
                 V to = b.P - p.P;

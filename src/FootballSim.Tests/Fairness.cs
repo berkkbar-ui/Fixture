@@ -1,5 +1,3 @@
-using V = System.Numerics.Vector2;
-
 namespace FootballSim.Tests;
 
 // Nobody has an advantage from where he stands on the team sheet or from the end that he plays towards. This is proved and not measured: the same dice are thrown in two

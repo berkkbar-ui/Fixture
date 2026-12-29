@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -147,6 +146,9 @@ namespace FootballSim
         }
         public static V Left(V face) => new V(-face.Y, face.X);
         public static float Cross2(V a, V b) => a.X * b.Y - a.Y * b.X;
+        // The angle from one direction to another, left positive. Exactly backwards is to the left for everybody: the zero that is added takes the sign off a zero, which would
+        // otherwise send a man round one way or the other depending on the end that he plays towards.
+        public static float Turn(V from, V to) => DetMath.Atan2(Cross2(from, to) + 0f, V.Dot(from, to));
         // System.Numerics' own Lerp uses FMA where the CPU has it, which changes the last bit and
         // makes seeded matches drift between machines. Use this one in the simulation instead.
         public static V Lerp(V a, V b, float t) => a * (1 - t) + b * t;
@@ -403,12 +405,7 @@ namespace FootballSim
         public bool InMouth => Abs(P.Y) < Post - R && H < Bar - R;
 
         // Ballistic prediction without mutating the ball.
-        public Ball After(int ticks)
-        {
-            var b = this;
-            for (int i = 0; i < ticks; i++) b.Step();
-            return b;
-        }
+        public readonly Ball After(int ticks) => Course.Of(this, Math.Max(0, ticks))[^1];
     }
 
     // What becomes of a ball that is played along the grass without spin, worked out once by the ball itself: how fast it has been on average up to every half metre,
@@ -636,7 +633,7 @@ namespace FootballSim
             V want = Unit(desired);
             if (speed < 2.2f || V.Dot(desired, desired) < 2 || V.Dot(Velocity, want) > .82f * speed) return;
             Cut = Plant;
-            CutWay = Atan2(Cross2(Velocity, want), V.Dot(Velocity, want));
+            CutWay = MathGame.Turn(Velocity, want);
         }
 
         public void Move(Command input, V ball, bool carrying = false)
@@ -652,7 +649,7 @@ namespace FootballSim
             // Who only adjusts his position keeps his body open to the ball; who runs turns to where he runs.
             float run = carrying ? 1 : input.Jockey ? 0 : Math.Clamp((Len(desired) - 1.6f) / 1.6f, 0, 1);
             V turn = Unit(desired) * run + Unit(ball - P) * (1 - run);
-            float angle = turn.LengthSquared() < .01f ? 0 : Atan2(Face.X * turn.Y - Face.Y * turn.X, V.Dot(Face, turn));
+            float angle = turn.LengthSquared() < .01f ? 0 : MathGame.Turn(Face, turn);
             bool pivot = carrying && (!input.Sprint || input.Press);
             float nimble = 1 + .18f * Is(Stat.Agility), rate = Dt * nimble * (pivot || Cut > 0 ? 15f : Max(6, 14 - .9f * Len(Velocity)));
             Face = Unit(Rotate(Face, Math.Clamp(angle * 18 * nimble * Dt, -rate, rate)));
@@ -689,6 +686,9 @@ namespace FootballSim
             float gone = Ceiling / Drive;
             return Ceiling * time - (Ceiling - speed) * gone * (1 - Exp(-time / gone));
         }
+
+        // What Reach never exceeds, without its cost: at full pace from the start.
+        public float AtMost(float speed, float time) => Max(speed, Ceiling) * time;
 
         // How long he needs for a distance from a speed. Running the other way he has to stop first.
         public float RunTime(float speed, float distance)

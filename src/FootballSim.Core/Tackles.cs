@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -300,17 +299,19 @@ namespace FootballSim
 
         // Bodies cannot overlap: whoever has more might gives less ground. Opponents who meet lean on each other, and a hard
         // knock staggers the one who takes more of it and may shake the ball loose.
-        void Separate()
+        // through: whom all others let pass, or nobody.
+        void Separate(Player? through = null)
         {
             int first = First;
             for (int i = 0; i < 21; i++)
+            {
+                var a = Players[InTurn(first, i)];
+                if (a.SentOff || a == through) continue;
                 for (int j = i + 1; j < 22; j++)
                 {
-                    var a = Players[InTurn(first, i)];
                     var b = Players[InTurn(first, j)];
-                    if (a.SentOff || b.SentOff) continue;
                     V diff = a.P - b.P;
-                    if (diff.LengthSquared() >= .36f) continue;
+                    if (diff.LengthSquared() >= .36f || b.SentOff || b == through) continue;
                     float gap = Len(diff), ma = Might(a), mb = Might(b), share = mb / (ma + mb);
                     V n = gap < .001f ? new V(1, 0) : diff / gap;
                     a.P += n * ((.6f - gap) * share);
@@ -327,6 +328,7 @@ namespace FootballSim
                     Knock(a, b, n, closing * share);
                     Knock(b, a, -n, closing * (1 - share));
                 }
+            }
         }
 
         void Knock(Player p, Player by, V push, float impact)

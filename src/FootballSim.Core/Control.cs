@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;

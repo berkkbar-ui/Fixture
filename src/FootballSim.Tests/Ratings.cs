@@ -259,7 +259,7 @@ public class Ratings(ITestOutputHelper log)
         var m = Scene(seed, With(Lineup.Plain(0), Stat.Balance, value, 9), Lineup.Plain(1), V.Zero);
         m.GiveBall(9);
         (m.Players[14].P, m.Players[14].Velocity, m.Players[14].Face) = (m.Players[9].P + new V(0, .55f), new V(0, -5 - new Random((int)seed).NextSingle() * 4), -V.UnitY);
-        Scenes.Invoke(m, "Separate");
+        Scenes.Invoke(m, "Separate", [null!]);
         return m.Carrier == 9 ? 0 : 1;
     }
 
@@ -318,7 +318,7 @@ public class Ratings(ITestOutputHelper log)
     {
         var m = Scene(1, With(Lineup.Plain(0), Stat.Strength, value, 9), Lineup.Plain(1), V.Zero);
         (m.Players[9].P, m.Players[14].P) = (V.Zero, new V(0, .4f));
-        Scenes.Invoke(m, "Separate");
+        Scenes.Invoke(m, "Separate", [null!]);
         return (m.Players[14].P.Y - .4f) / .2f;
     }
 
@@ -383,7 +383,6 @@ public class Ratings(ITestOutputHelper log)
         b.Launch(new V(MathGame.End, 3), .5f, 24);
         m.Players[9].LastAction = m.Tick;
         m.Release(b, true);
-        V before = m.Players[11].P;
         int i = 0;
         for (; i < 120 && m.Players[11].Slide == 0 && MathF.Abs(m.Players[11].Velocity.Y) < .25f; i++) m.Step();
         return i;

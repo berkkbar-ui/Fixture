@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -85,7 +84,7 @@ namespace FootballSim
             if (Carrier >= 0 && !own && Players[Carrier].Team == p.Team) return;
             int minWind = kind == Kick.Shot ? 14 : 11;
             V aimDir = KickDirection(p, kind, cmd, human);
-            int k = FindStrike(p, ref kind, cmd, minWind, aimDir == default ? p.Face : aimDir);
+            int k = FindStrike(p, ref kind, minWind, aimDir == default ? p.Face : aimDir);
             if (k > 0)
             {
                 bool incoming = Receiver == p.Id || (passer >= 0 && passer / 11 == p.Team);
@@ -142,7 +141,7 @@ namespace FootballSim
         }
 
         // First tick at which the ball can be met with the requested technique, or -1.
-        int FindStrike(Player p, ref Kick kind, Command cmd, int minWind, V aimDir)
+        int FindStrike(Player p, ref Kick kind, int minWind, V aimDir)
         {
             var b = Ball;
             float speed = Len(p.Velocity);
@@ -569,9 +568,6 @@ namespace FootballSim
             }
             return false;
         }
-
-        // The angle from one direction to another, left positive.
-        static float Turn(V from, V to) => Atan2(Cross2(from, to), V.Dot(from, to));
 
         static bool Airborne(Kick kind) => kind is Kick.Loft or Kick.Cross or Kick.Punt;
 

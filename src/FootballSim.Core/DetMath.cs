@@ -1,5 +1,3 @@
-using System;
-
 namespace FootballSim
 {
     // Portable IEEE math for the 120 Hz simulation. MathF transcendentals call the

@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -163,7 +162,10 @@ namespace FootballSim
             if (State == Phase.Stopped) { Linger(); return; }
             var taker = Players[Last];
             Direct(ref home, ref away);
-            bool ready = State == Phase.KickOff || WalkUp(taker) & WallReady();
+            // For ten seconds he waits like everybody else. After that a ball that he cannot get at stays where it is, whoever stands in his way lets him through, and the wall is late.
+            bool late = pause < -1200;
+            if (late && wanted) TakeSpare();
+            bool ready = State == Phase.KickOff || WalkUp(taker) & (WallReady() || late);
             if (State != Phase.KickOff)
             {
                 if (Tick % 10 == 0)
@@ -173,17 +175,11 @@ namespace FootballSim
                 }
                 for (int i = 0; i < 22; i++)
                     if (i != Last) WalkTo(Players[i], .62f);
-                Separate();
+                Separate(late ? taker : null);
                 if (taker.Holding) HoldBall(taker);
             }
-            // A taker who is held up for ten seconds is put in place.
-            if (pause > 0 || !ready && pause > -1200) return;
-            if (State is Phase.KickOff || Dist(taker.P, takeSpot) > 1) Place(taker);
-            if (State == Phase.Throw && !taker.Holding)
-            {
-                (taker.Holding, wanted, taker.HoldTick) = (true, false, Tick);
-                Ball = new Ball { P = taker.P + taker.Face * .3f, H = Waist };
-            }
+            if (pause > 0 || !ready) return;
+            if (State == Phase.KickOff) Place(taker);
             State = Phase.Play;
             pause = 0;
             placed = Tick;

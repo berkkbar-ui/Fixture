@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -455,7 +454,9 @@ namespace FootballSim
             if (Carrier >= 0 && Players[Carrier].Holding)
             {
                 var h = Players[Carrier];
-                if (h.Keeper) h.P.X = Math.Clamp(h.P.X, -End + .5f, End - .5f);
+                // A keeper with his heels over the line steps back out from there.
+                float over = Sign(h.P.X), back = Max(0, h.Velocity.X * over) + 3;
+                if (h.Keeper && Abs(h.P.X) > End - .5f) h.P.X = over * Max(End - .5f, Abs(h.P.X) - back * Dt);
                 return;
             }
             float end = Sign(Ball.P.X), side = Sign(Ball.P.Y);

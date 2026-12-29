@@ -1,5 +1,3 @@
-using System;
-
 namespace FootballSim
 {
     // Everything two machines must agree on before a match. The same setup and the same commands give the same match, bit for bit.

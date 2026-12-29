@@ -1,5 +1,3 @@
-using System;
-
 namespace FootballSim
 {
     public enum Position : byte { GK, CB, LB, RB, LWB, RWB, CDM, CM, CAM, LM, RM, LW, RW, ST }

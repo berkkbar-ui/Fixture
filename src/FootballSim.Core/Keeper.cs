@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -21,8 +20,15 @@ namespace FootballSim
 
         // The keeper's speed and his distance from the ball at the latest strike at his goal, and how many metres he is wrong about where it goes: nobody reads a shot exactly,
         // and whoever knows less about the game misreads it by more. He starts just as soon and moves just as fast.
-        // The faster it is, the more: this is at 25 m/s.
+        // The faster it is, the more: this is at 25 m/s, and as he first sees it.
         float keeperPace, keeperGap, keeperSlip;
+        // The longer he can watch the ball the better he knows, so a shot from far out has to be a good one: this share of his mistake stays, and of the rest a third after so many ticks.
+        const float Watching = 36;
+        float Misjudged(Player k)
+        {
+            float stays = Level[k.Team] switch { 0 => .8f, 1 => .6f, _ => .5f };
+            return keeperSlip * (stays + (1 - stays) * Exp(-(Tick - shotTick - ReactionTicks(k)) / Watching));
+        }
 
         void Face(Player k)
         {
@@ -173,7 +179,7 @@ namespace FootballSim
             int t = 0;
             while (t < 150 && (b.P.X - k.P.X) * g < 0) { b.Step(); t++; }
             if (t >= 150) { k.DiveFor = shotTick; return; }
-            float slip = keeperSlip * Min(1.3f, Len(Ball.Velocity) / 25), seems = b.P.Y - g * slip, across = seems - k.P.Y;
+            float slip = Misjudged(k) * Min(1.3f, Len(Ball.Velocity) / 25), seems = b.P.Y - g * slip, across = seems - k.P.Y;
             // Clearly wide or high: watch it go.
             var e = b;
             for (int u = 0; u < 90 && Abs(e.P.X) < End; u++) e.Step();
@@ -265,9 +271,11 @@ namespace FootballSim
             int age = Tick - k.DiveTick;
             bool jump = k.DiveDir == default;
             k.Velocity *= 1 - Drags * Dt;
+            // The netting stops him. Whoever stands deeper than that already stays where he is.
+            float deep = Max(End + 1, Abs(k.P.X)), wide = Max(Side, Abs(k.P.Y));
             k.P += k.Velocity * Dt;
-            k.P.X = Math.Clamp(k.P.X, -End - 1, End + 1);
-            k.P.Y = Math.Clamp(k.P.Y, -Side, Side);
+            k.P.X = Math.Clamp(k.P.X, -deep, deep);
+            k.P.Y = Math.Clamp(k.P.Y, -wide, wide);
             if (k.Slide == 0) { k.Cooldown = jump ? 6 : (int)(30 * (1 - .3f * k.Is(Stat.Recovery))); k.Down = jump ? 0 : (int)(40 * (1 - .3f * k.Is(Stat.Recovery))); return; }
             if (State is not (Phase.Play or Phase.Penalty or Phase.Shootout) || Last == k.Id || Carrier >= 0 && Carrier / 11 == k.Team || Carrier >= 0 && Players[Carrier].Holding) return;
             V hands = DiveHands(k, age);

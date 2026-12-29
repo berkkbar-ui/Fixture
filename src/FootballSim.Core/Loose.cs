@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -45,12 +44,18 @@ namespace FootballSim
         {
             (stray, strayed, wanted, lost, spare) = (from, Tick, false, false, -1);
             if (state != Phase.Throw) return;
-            // Does it stay near enough for the taker to go after it?
+            // Does it stay near enough for the taker to go after it, and where he can get to?
             var end = stray;
             bool gone = false;
             for (int i = 0; i < 480 && !gone && (Len(end.Velocity) > .2f || end.H > R + .02f); i++) RollOn(ref end, ref gone);
-            wanted = !gone && Dist(end.P, spot) < Fetch && Abs(end.P.Y) < Side + Player.Outside + .3f;
-            if (wanted) return;
+            wanted = !gone && Dist(end.P, spot) < Fetch && Abs(end.P.X) < End + Player.Outside + .3f && Abs(end.P.Y) < Side + Player.Outside + .3f;
+            if (!wanted) TakeSpare();
+        }
+
+        // The nearest of the balls beside the pitch instead of the one that went out.
+        void TakeSpare()
+        {
+            wanted = false;
             float near = float.MaxValue;
             for (int i = 0; i < Spares; i++)
             {

@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -28,7 +27,7 @@ namespace FootballSim
             V face = p.Face, stick = cmd.Move == default ? default : Unit(cmd.Move);
             float side = Cross2(face, cmd.Look) >= 0 ? 1 : -1;
             // The angle of the way out from the facing: chosen with the left stick, within what each move allows.
-            float wish = stick == default ? 0 : Atan2(Cross2(face, stick), V.Dot(face, stick));
+            float wish = stick == default ? 0 : Turn(face, stick);
             float exit = cmd.Trick switch
             {
                 Trick.Stepover => stick == default || Abs(wish) < .15f ? -side * .55f : Math.Clamp(wish, -1.1f, 1.1f),
@@ -67,7 +66,7 @@ namespace FootballSim
             p.Velocity += Limit(heading * pace - p.Velocity, 15 * Dt);
             if (leaving)
             {
-                float angle = Atan2(Cross2(p.Face, heading), V.Dot(p.Face, heading));
+                float angle = Turn(p.Face, heading);
                 p.Face = Unit(Rotate(p.Face, Math.Clamp(angle, -10 * Dt, 10 * Dt)));
             }
             p.Shield = 0;

@@ -175,10 +175,9 @@ public class Dribbling(ITestOutputHelper log)
     public void TargetPreviewLeavesReplayUnchanged()
     {
         var m = OpenField();
-        var copy = m.Snapshot();
         // Towards a man of his own: where nobody stands nobody is shown.
         m.Players[8].P = m.Ball.P + new V(12, 3);
-        copy = m.Snapshot();
+        var copy = m.Snapshot();
         var kick = new Command { Action = Act.Pass, Move = V.UnitX };
         for (int i = 0; i < 20; i++)
         {

@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -194,12 +193,15 @@ namespace FootballSim
             taker.PlanPower = routine.Order.Power;
         }
 
+        // How far his body turns towards the place that he aims at, as a share.
+        const float Opening = .4f;
+
         // Jogging. A computer player now and then stutters halfway or comes at a sprint.
         void Approach(Player p, bool human)
         {
             var order = routine.Order;
             if (p.KickKind != Kick.None) { KickMotion(p, order); return; }
-            V way = Unit(new V(PenaltyEnd * End, routine.Mark.Y * .4f) - Ball.P), gap = Ball.P - ContactPoint(default, way, p.Foot, Kick.Shot) - p.P;
+            V way = Unit(new V(PenaltyEnd * End, routine.Mark.Y * Opening) - Ball.P), gap = Ball.P - ContactPoint(default, way, p.Foot, Kick.Shot) - p.P;
             float far = Len(gap), speed = Max(1.4f, V.Dot(p.Velocity, Unit(gap)));
             bool slow = order.Jockey && far is > 1.1f and < 2;
             int wind = WindUp(Kick.Shot, .6f);
@@ -290,12 +292,14 @@ namespace FootballSim
             GoDown(keeper, new V(0, Sign(side)), Math.Clamp(height, .2f, 2.2f), DiveTicks);
         }
 
-        // A CPU keeper commits himself to a side. Better ones read the run-up more often. Now and then one stays where he is.
+        // A CPU keeper commits himself to a side. Better ones read the run-up more often. Now and then one stays where he is. What he reads is the taker's body, which turns towards
+        // his corner as he begins to swing, and not where the ball is really meant to go: whoever changes his mind after that sends him the wrong way.
         void Guess(Player keeper)
         {
             keeper.DiveFor = shotTick;
-            float side = Rand();
-            side = side < .08f ? 0 : side < .3f + .06f * Grade(keeper.Team) + (keeper.Has(Talent.Mindreader) ? .2f : 0) ? routine.Mark.Y : Rand() < .5f ? -PenaltyEnd : PenaltyEnd;
+            V body = Players[Last].KickDir;
+            float side = Rand(), shown = body.Y / Abs(body.X) * (11 / Opening);
+            side = side < .08f ? 0 : side < .3f + .06f * Grade(keeper.Team) + (keeper.Has(Talent.Mindreader) ? .2f : 0) ? shown : Rand() < .5f ? -PenaltyEnd : PenaltyEnd;
             Dive(keeper, Abs(side) < .3f ? 0 : Sign(side), .3f + 1.1f * Rand());
         }
 

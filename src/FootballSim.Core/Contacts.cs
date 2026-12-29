@@ -1,4 +1,3 @@
-using System;
 using V = System.Numerics.Vector2;
 using static FootballSim.DetMath;
 using static FootballSim.MathGame;
@@ -95,7 +94,7 @@ namespace FootballSim
                 // Off an opponent it is the same ball still. Off a man of the same side it has been played anew, from where it is now.
                 if ((waiting & 0x7FF << t * 11) == 0) offside = waiting; else FlagOffside(p);
             }
-            else if (Ball.H > 1.55f) NodOn(p, speed);
+            else if (Ball.H > 1.55f) NodOn(p);
             else Control(p, cmd, human, speed);
         }
 
@@ -116,7 +115,7 @@ namespace FootballSim
 
         // Unplanned header: nod it on toward the attacking direction or away from goal. The forehead gives back 0.7 of the speed (standing headers: 0.7 +- 0.11), and he
         // meets the ball with a small nod.
-        void NodOn(Player p, float speed)
+        void NodOn(Player p)
         {
             p.Contact = Touch.Header;
             p.Cooldown = 30;
