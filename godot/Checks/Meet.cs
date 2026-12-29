@@ -14,7 +14,7 @@ internal sealed class Meet : Checks
     private readonly ulong begun = Time.GetTicksMsec();
     private Netplay? line;
     private int waits, tries;
-    private double frames, slowest, trip;
+    private double slowest, trip;
 
     public Meet(Game game, string who) : base(game)
     {
@@ -43,14 +43,12 @@ internal sealed class Meet : Checks
     public override void Frame()
     {
         var online = Game.online;
-        frames++;
         if (line == null)
         {
             if (online.Line?.World != null)
             {
                 line = online.Line;
                 GD.Print($"PASS the match begins after {Elapsed:F0} s: {Game.playing.Club(0).Name} against {Game.playing.Club(1).Name}, this side has team {line.Team + 1}");
-                frames = 0;
             }
             else if (Elapsed > Patience) End(false, $"nobody came. {online.Status}");
             // The other one may not have opened the match yet.

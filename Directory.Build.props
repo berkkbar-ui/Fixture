@@ -3,6 +3,17 @@
 <PropertyGroup><EosSdk Condition="'$(EosSdk)' == ''">$(MSBuildThisFileDirectory)build/eos/SDK</EosSdk></PropertyGroup>
 <!-- Also while developing: without it the match takes eight times as long, and every check with it. -->
 <PropertyGroup><Optimize>true</Optimize></PropertyGroup>
+<!-- .globalconfig says what is reported. The compiler finds unneeded using lines only while it writes documentation, which nobody gets. Most of FootballSim.Online is Epic's code. -->
+<PropertyGroup Condition="'$(MSBuildProjectName)' != 'FootballSim.Online'">
+<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+<GenerateDocumentationFile>true</GenerateDocumentationFile>
+<PublishDocumentationFile>false</PublishDocumentationFile>
+<PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+<NoWarn>$(NoWarn);CS1591</NoWarn>
+<TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+<!-- NuGet could not reach its list of known faults: no fault of ours. -->
+<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
+</PropertyGroup>
 <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Fixture'">
 <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory).build/$(MSBuildProjectName)/obj/</BaseIntermediateOutputPath>
 <BaseOutputPath>$(MSBuildThisFileDirectory).build/$(MSBuildProjectName)/bin/</BaseOutputPath>

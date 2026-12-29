@@ -1,0 +1,9 @@
+is_global = true
+
+# What nobody needs is reported by every build, and stops one on GitHub: using lines, private members, parameters, values that are never read, code that is never reached.
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0035.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+dotnet_diagnostic.IDE0059.severity = warning
+dotnet_diagnostic.IDE0060.severity = warning
