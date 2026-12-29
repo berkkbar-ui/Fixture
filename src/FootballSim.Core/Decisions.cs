@@ -189,17 +189,17 @@ namespace FootballSim
             if (!reached) return false;
             // The better his chances the sooner, and the longer he has waited the less he asks for. Twice to eight times a second he makes up his mind.
             // Somebody who stands and hides the ball gives him no better chance by being waited for: he pokes at it round the body.
-            float bored = Impatience(p.Team), ask = .75f - .4f * Max(standing, .4f * bored) - .15f * standing * bored;
+            float bored = Impatience(p.Team), ask = .75f - .4f * Max(standing, .4f * bored) - .15f * standing * (bored + carrier.Shield);
             // Face to face with somebody who keeps the ball close he bides his time and gives ground, until a touch runs too far.
             ask += .30f * Math.Clamp(.3f + V.Dot(Unit(p.P - carrier.P), Unit(carrier.Velocity)), 0, 1) * (1 - standing) * Math.Clamp((.8f - exposed) / .3f, 0, 1);
             if (Duel(p, carrier) <= ask) return false;
             float rate = (.008f + .003f * Grade(p.Team)) * (1 + 1.05f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             if (carrier.P.X * Direction(carrier.Team) > 25) rate *= 6;
-            if (standing > 0) rate = Max(rate, standing * (.016f + .013f * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
+            if (standing > 0) rate = Max(rate, standing * (.024f + .015f * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
             rate *= exposed > .7f ? 6 : past ? 90 : 1;
             // A leg that finds the other man's instead of the ball is a free kick. He knows it, and mostly he leaves it.
-            if (Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .5f * p.Is(Stat.Aggression));
+            if (standing < .5f && Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .5f * p.Is(Stat.Aggression));
             return Rand() < rate;
         }
 

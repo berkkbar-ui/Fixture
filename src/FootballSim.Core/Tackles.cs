@@ -29,6 +29,8 @@ namespace FootballSim
         void StartTackle(Player p, Command order)
         {
             if (p.Cooldown > 0 || Tick - p.LungeTick < Lunge + 22 || p.Kicking(Tick)) return;
+            // Law 12: a goalkeeper with the ball in his hands may not be challenged for it.
+            if (order.Action == Act.Tackle && Carrier >= 0 && Players[Carrier].Holding) return;
             float d = Dist(p.P, Ball.P);
             p.TackleTick = Tick;
             p.TackleHard = order.Style == Style.Power;
@@ -162,7 +164,7 @@ namespace FootballSim
         }
 
         // From how good a claim on a boot has its share of the ball, and from which on the ball is his alone.
-        const float Contested = .5f, Clean = .55f;
+        const float Contested = .46f, Clean = .55f;
 
         // Ticks in which the man who has lost the ball gets his weight back and turns after it. By feel.
         const int Robbed = 130;
@@ -207,7 +209,7 @@ namespace FootballSim
         // Ticks until he is ready again after a challenge: fewer the quicker he reacts.
         static int Sooner(Player p, int ticks) => (int)(ticks * (1 - .15f * p.Is(Stat.Reactions)));
 
-        // How good a boot's claim to a ball that it reaches is, from .5 on enough to take it: better the further the ball is from its carrier's foot, best between two of his touches, and
+        // How good a boot's claim to a ball that it reaches is, from Contested on enough to take it: better the further the ball is from its carrier's foot, best between two of his touches, and
         // the more squarely he is met and the better the tackler, worse against a body in the way, a stronger man or better feet.
         float Duel(Player p, Player c)
         {
