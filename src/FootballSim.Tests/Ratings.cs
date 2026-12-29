@@ -265,7 +265,7 @@ public class Ratings(ITestOutputHelper log)
 
     // While the other side has the ball in the half that he defends, how free are those of its men who are near both the goal and the ball?
     // Not a mean of matches: in some there is no such moment.
-    private static (double Of, double All)[] Gap(int value) => Each(160, seed => Gap(seed, value));
+    private static (double Of, double All)[] Gap(int value) => Each(400, seed => Gap(seed, value));
 
     private static (double Of, double All) Gap(uint seed, int value)
     {
