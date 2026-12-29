@@ -12,7 +12,7 @@ public class Pressing(ITestOutputHelper log)
     public void WhoStandsStillIsChallengedAndLosesTheBall(int level, bool shield, double challenged, double kept)
     {
         // Nobody covers more than some eight metres in two seconds from a trot, so this is about men who have an opponent as near as that.
-        var all = Feel.Stand(level, shield, 40).Where(r => r.Space < 8).ToArray();
+        var all = Feel.Stand(level, shield, 120).Where(r => r.Space < 8).ToArray();
         Proof soon = Proof.Share(all.Select(r => r.Challenged <= 2)), still = Proof.Share(all.Select(r => r.Lost > 30));
         log.WriteLine($"level {level}, {(shield ? "shielding" : "doing nothing")}: {all.Length} times, challenged within 2 s {soon} %, still on the ball after 30 s {still} %");
         soon.Above(challenged, "is challenged within two seconds");
@@ -25,7 +25,7 @@ public class Pressing(ITestOutputHelper log)
     {
         Proof Taken(int level)
         {
-            var some = Feel.Passed(level, 240).Where(p => p.Reachable).ToArray();
+            var some = Feel.Passed(level, 480).Where(p => p.Reachable).ToArray();
             var share = Proof.Share(some.GroupBy(p => p.Match).Select(m => ((double)m.Count(p => p.Taken), (double)m.Count())));
             log.WriteLine($"level {level}: {share} % of {some.Length} passes that a defender could get to first");
             return share;

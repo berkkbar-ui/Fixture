@@ -420,10 +420,11 @@ internal static class Feel
     // A pass along the ground that a defender could have got to before the man it was meant for, and whether his side took it.
     internal readonly record struct Pass(int Match, bool Reachable, bool Taken, bool Arrived);
 
+    // level: that of the defenders. Those who pass are professionals each time, because the passes of beginners go to an opponent by themselves.
     internal static Pass[] Passed(int level, int matches) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i =>
     {
         var found = new List<Pass>();
-        var m = new Match(Seed(i), Lineup.Of(i % 4), Lineup.Of(i / 4 % 4), 240, false) { Level = { [0] = level, [1] = level } };
+        var m = new Match(Seed(i), Lineup.Of(i % 4), Lineup.Of(i / 4 % 4), 240, false) { Level = { [1] = level } };
         bool struck = false;
         m.Contacted += e => struck |= !e.Save && e.Kind is Kick.Pass or Kick.Through;
         (int From, int To, bool Reachable) open = (-1, -1, false);
@@ -436,7 +437,7 @@ internal static class Feel
                 if (m.State == Phase.Play) found.Add(new Pass(i, open.Reachable, m.Last / 11 != open.From / 11, m.Last / 11 == open.From / 11));
                 open.From = -1;
             }
-            if (struck && m.Receiver >= 0 && m.State == Phase.Play) open = (m.Last, m.Receiver, Reachable(m));
+            if (struck && m.Receiver >= 0 && m.Receiver < 11 && m.State == Phase.Play) open = (m.Last, m.Receiver, Reachable(m));
         }
         return found;
     })];
