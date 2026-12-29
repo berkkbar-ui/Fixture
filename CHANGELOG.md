@@ -27,7 +27,7 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - Results of matches change, and both players of an online match need this version.
 
 ### Movement and pictures
-- Touches with the inside, the outside and the laces, new tackles, falls and jumps over a sliding man. Boots stand still on the grass, and joints snap a little less often than in 0.5.0 (11 instead of 12 times a player and minute).
+- Touches with the inside, the outside and the laces, new tackles, falls and jumps over a sliding man. Boots stand still on the grass, and joints snap a little less often than in 0.5.0 (10 instead of 12 times a player and minute).
 - For every throw-in, corner and goal kick the ball is fetched and picked up. It no longer floats or jumps into place.
 - Standing grass around a camera close to the ground, shirts that crease, and skin that is not of one colour.
 - The picture follows the simulation after 8 ms and no longer after 42.
