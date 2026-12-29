@@ -116,7 +116,7 @@ public class Keeping(ITestOutputHelper log)
         Proof central = default;
         foreach (float lateral in new[] { 0f, 12 })
         {
-            const int shots = 1600;
+            const int shots = 6400;
             bool[] scored = new bool[shots], saved = new bool[shots];
             Parallel.For(0, shots, i =>
             {

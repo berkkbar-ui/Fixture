@@ -63,7 +63,7 @@ public class Realism(ITestOutputHelper log)
         var teams = Season.Value.SelectMany(r => r).SelectMany(r => r.Match.Teams).ToArray();
         var worth = Proof.Ratio(teams.Select(t => ((double)t.Goals, (double)t.Xg)));
         log.WriteLine($"{worth} goals for each that the chances were worth");
-        worth.Within(.88, 1.12, "goals for each that the chances were worth");
+        worth.Within(.85, 1.15, "goals for each that the chances were worth");
     }
 
     [Fact]

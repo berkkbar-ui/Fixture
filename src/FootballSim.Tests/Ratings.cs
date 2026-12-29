@@ -63,7 +63,7 @@ public class Ratings(ITestOutputHelper log)
     }
 
     // Eleven of a value against eleven at 75, played out by the computer.
-    private static (double Of, double All)[] Whole(int games, Stat stat, int value, int[] places, Func<Match, double> result) => Mean(games, seed =>
+    private static (double Of, double All)[] Whole(int games, Stat stat, int value, int[] places, Func<Match, (double Of, double All)> result) => Each(games, seed =>
     {
         var m = new Match(seed, With(Lineup.Plain(0), stat, value, places), Lineup.Plain(1), 180, false);
         while (m.State != Phase.Finished) m.Step();
@@ -147,11 +147,11 @@ public class Ratings(ITestOutputHelper log)
         [Stat.Marking] = new(Gap, false, 1.1, "m between an attacker near goal and his nearest defender"),
         [Stat.StandingTackle] = new(v => Mean(12000, s => Tackle(s, v)), true, 1.3, "of standing tackles that win the ball"),
         [Stat.SlidingTackle] = new(v => Mean(12000, s => SlideAt(s, v)), true, 1.2, "of slides at a rolling ball that reach it"),
-        [Stat.Interceptions] = new(v => Whole(200, Stat.Interceptions, v, Field, m => m.Teams[0].Interceptions), true, 1.12, "interceptions a match"),
+        [Stat.Interceptions] = new(v => Whole(200, Stat.Interceptions, v, Field, m => (m.Teams[0].Interceptions, m.Teams[1].Attempts)), true, 1.12, "of the other side's passes cut out"),
         [Stat.Heading] = new(v => Mean(24000, s => Straight(Kick(s, Stat.Heading, v, new V(43, 3), FootballSim.Kick.Header, Act.Shoot, new V(52.5f, 0), height: 1.8f)) ? 1 : 0), true, 1.2, "of headers from 10 m between the posts"),
         [Stat.Strength] = new(v => Exact(Shoulder(v)), true, 1.15, "of the ground held shoulder to shoulder"),
         [Stat.Stamina] = new(v => Exact(Spent(Alone(Stat.Stamina, v))), true, 1.3, "of his energy left after 30 s of sprinting"),
-        [Stat.Aggression] = new(v => Whole(24, Stat.Aggression, v, Field, m => m.Teams[0].StandingTackles + m.Teams[0].Slides), true, 1.25, "tackles a match"),
+        [Stat.Aggression] = new(v => Whole(80, Stat.Aggression, v, Field, m => (m.Teams[0].StandingTackles + m.Teams[0].Slides, 1)), true, 1.25, "tackles a match"),
         [Stat.Jumping] = new(v => Mean(12000, s => InTheAir(s, v)), true, 1.3, "of duels in the air won"),
         [Stat.Reach] = new(v => Exact(MathGame.Dist(Match.DiveHands(Diving(v, Stat.Reach), 30), default)), true, 1.1, "m from hip to hand at full stretch"),
         [Stat.Spring] = new(v => Mean(600, s => Off(Shot(s, Stat.Spring, v, 24, Corner, .8f))), true, 1.08, "m covered in a dive for the corner"),
@@ -164,7 +164,7 @@ public class Ratings(ITestOutputHelper log)
         [Stat.Rush] = new(v => Exact(TimeTo(Alone(Stat.Rush, v, Position.GK), 8)), false, 1.05, "seconds off his line for 8 m"),
         [Stat.Stride] = new(v => Exact(TopSpeed(Alone(Stat.Stride, v, Position.GK))), true, 1.1, "m/s at full speed"),
         [Stat.Angles] = new(v => Mean(600, s => Astray(s, v)), false, 1.5, "m from the line that halves the angle"),
-        [Stat.Command] = new(v => Mean(600, s => Claims(s, v)), true, 1.3, "of crosses into his box claimed")
+        [Stat.Command] = new(v => Mean(4000, s => Claims(s, v)), true, 1.3, "of crosses into his box claimed")
     };
 
     public static TheoryData<Stat> Every => [.. Enum.GetValues<Stat>()];
