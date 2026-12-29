@@ -28,7 +28,8 @@ Up to version 0.4.4 the game was called Football Kick Off.
 ### Fair to both
 - Neither side has an advantage from being home or away, from the end it plays towards, from the order of the team sheet, or from being played by a person or the computer. Two sides that swap their names or their ends now play the very same match the other way round, to the last touch. Before, one side was always first in every tick: it struck before the other could tackle and took loose balls that both had reached.
 - A coin decides who takes the first penalty of a shoot-out. It was always the home side.
-- All formations are worth about the same. The 4-2-3-1 had four in ten chances against the others and the 3-4-3 nearly six, now both have about half.
+- All formations are worth about the same: each gets 46 to 53 % of the chances against the others. Before, the 4-2-3-1 got 40 and the 3-5-2 and 3-4-3 up to 58.
+- Union is no longer the strongest club by far. Four of its players lost a point or three where they were best.
 - Good players still win more, but a star side no longer runs away with it: beyond a rating of 90 and below 60 each point counts for less.
 
 ### By the laws
@@ -42,7 +43,7 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - The expected goals on the page of statistics now say what the chances really bring in this game.
 
 ### Movement and pictures
-- Touches with the inside, the outside and the laces, new tackles, falls and jumps over a sliding man. Boots stand still on the grass, and joints snap a little less often than in 0.5.0 (10 instead of 12 times a player and minute).
+- Touches with the inside, the outside and the laces, new tackles, falls and jumps over a sliding man. Boots stand still on the grass, and joints snap less often than in 0.5.0 (about 8 instead of 12 times a player and minute). Arms have weight: a push or a gesture no longer throws them from one picture to the next.
 - For every throw-in, corner and goal kick the ball is fetched and picked up. It no longer floats or jumps into place.
 - Standing grass around a camera close to the ground, shirts that crease, and skin that is not of one colour.
 - The picture follows the simulation after 8 ms and no longer after 42.
