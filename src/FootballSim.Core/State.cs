@@ -52,7 +52,7 @@ namespace FootballSim
             (advantageEnd, advantageTeam, foulSpot, foulBy, cardOwed) = (from.advantageEnd, from.advantageTeam, from.foulSpot, from.foulBy, from.cardOwed);
             (pause, placed, setPiece, restartKind, takeSpot, takeFace) = (from.pause, from.placed, from.setPiece, from.restartKind, from.takeSpot, from.takeFace);
             (nextTeam, nextSpot, nextPenalty) = (from.nextTeam, from.nextSpot, from.nextPenalty);
-            (routine, spot, penaltyTeam, duel, flight) = (from.routine, from.spot, from.penaltyTeam, from.duel, from.flight);
+            (routine, spot, penaltyTeam, duel, flight, straying) = (from.routine, from.spot, from.penaltyTeam, from.duel, from.flight, from.straying);
             (stray, strayed, wanted, lost, spare) = (from.stray, from.strayed, from.wanted, from.lost, from.spare);
         }
 
