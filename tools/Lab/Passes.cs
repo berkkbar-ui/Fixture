@@ -13,7 +13,8 @@ internal static class Passes
     private static readonly (Act Act, Style Style, string Name)[] Kinds = [(Act.Pass, Style.Normal, "pass"), (Act.Through, Style.Normal, "through"), (Act.Through, Style.Chip, "chipped"), (Act.Loft, Style.Normal, "loft")];
     internal enum End { Him, Mate, Opponent, Out, Offside, Nobody }
     // speed: that of the ball as he takes it, in metres a second. kept: whether his side still has it a second later, with nobody touching the stick. away: how far from him the ball is a third of a second after his first touch.
-    internal readonly record struct Result(string Case, string Kind, End End, bool Chosen, float Speed = 0, bool Kept = false, float Away = 0);
+    // match: the one that it comes from.
+    internal readonly record struct Result(string Case, string Kind, End End, bool Chosen, float Speed = 0, bool Kept = false, float Away = 0, int Match = 0);
 
     public static void Run(int matches, float degrees)
     {
@@ -30,7 +31,7 @@ internal static class Passes
             }
     }
 
-    public static Result[] Measure(int matches, float degrees) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i => Moments((uint)(i * 97 + 5), degrees))];
+    public static Result[] Measure(int matches, float degrees) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i => Moments((uint)(i * 97 + 5), degrees).Select(r => r with { Match = i }))];
 
     // The part of them, in percent, of which something is true.
     public static double Share(IEnumerable<Result> some, Func<Result, bool> what) => 100.0 * some.Count(what) / Math.Max(1, some.Count());

@@ -206,18 +206,18 @@ public class SetPieces(ITestOutputHelper log)
     [Fact]
     public void CpuPenaltiesGoInAboutThreeTimesOutOfFour()
     {
-        int goals = 0, kicks = 0;
-        var gate = new object();
-        Parallel.For(0, 2000, i =>
+        var scored = new bool[4000];
+        Parallel.For(0, scored.Length, i =>
         {
             var m = new Match((uint)(i * 13 + 5));
             while (m.State != Phase.Play) m.Step();
             m.Stage(Phase.Penalty, i % 2, default);
             for (int t = 0; t < 1200 && m.State == Phase.Penalty; t++) m.Step();
-            lock (gate) { kicks++; goals += m.State == Phase.Goal ? 1 : 0; }
+            scored[i] = m.State == Phase.Goal;
         });
-        log.WriteLine($"{goals} of {kicks} penalties scored");
-        Assert.InRange(goals / (double)kicks, .7, .85);
+        var goals = Proof.Share(scored);
+        log.WriteLine($"{goals} % of penalties scored");
+        goals.Within(70, 85, "of penalties are scored");
     }
 
     [Fact]

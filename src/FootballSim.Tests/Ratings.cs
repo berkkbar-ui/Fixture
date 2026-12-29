@@ -39,7 +39,11 @@ public class Ratings(ITestOutputHelper log)
         return m;
     }
 
-    private static double Mean(int games, Func<uint, double> what) => Enumerable.Range(1, games).AsParallel().Average(i => what((uint)i * 7919));
+    // What came of each scene or match, always in the same order, so that two values of a stat meet the same dice. Of: how much or how many of all.
+    private static (double Of, double All)[] Mean(int games, Func<uint, double> what) => Each(games, seed => (what(seed), 1));
+    private static (double Of, double All)[] Each(int games, Func<uint, (double Of, double All)> what) => [.. Enumerable.Range(1, games).AsParallel().AsOrdered().Select(i => what((uint)i * 7919))];
+    // Worked out and not drawn: there is nothing to be unsure about.
+    private static (double Of, double All)[] Exact(double value) => [(value, 1)];
 
     // How far from a point the ball first comes down to a height, or passes when it rolls.
     private static double Miss(Match m, V to)
@@ -59,7 +63,7 @@ public class Ratings(ITestOutputHelper log)
     }
 
     // Eleven of a value against eleven at 75, played out by the computer.
-    private static double Whole(int games, Stat stat, int value, int[] places, Func<Match, double> result) => Mean(games, seed =>
+    private static (double Of, double All)[] Whole(int games, Stat stat, int value, int[] places, Func<Match, double> result) => Mean(games, seed =>
     {
         var m = new Match(seed, With(Lineup.Plain(0), stat, value, places), Lineup.Plain(1), 180, false);
         while (m.State != Phase.Finished) m.Step();
@@ -116,49 +120,49 @@ public class Ratings(ITestOutputHelper log)
     private static V Corner(Random dice) => new(MathGame.End, (dice.Next(2) * 2 - 1) * (2.2f + 1.1f * dice.NextSingle()));
 
     // What each stat controls, as one number: how to measure it, whether more is better, and by what factor 90 has to beat 60.
-    private sealed record Trial(Func<int, double> Measure, bool More, double Factor, string What);
+    private sealed record Trial(Func<int, (double Of, double All)[]> Measure, bool More, double Factor, string What);
 
     private static readonly Dictionary<Stat, Trial> Trials = new()
     {
-        [Stat.Acceleration] = new(v => TimeTo(Alone(Stat.Acceleration, v), 8), false, 1.05, "seconds for the first 8 m"),
-        [Stat.SprintSpeed] = new(v => TopSpeed(Alone(Stat.SprintSpeed, v)), true, 1.1, "m/s at full speed"),
-        [Stat.Finishing] = new(v => Mean(3000, s => Straight(Kick(s, Stat.Finishing, v, new V(40, 4), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0))) ? 1 : 0), true, 1.12, "of shots from 13 m between the posts"),
-        [Stat.LongShots] = new(v => Mean(3000, s => Straight(Kick(s, Stat.LongShots, v, new V(27, 4), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), power: .5f)) ? 1 : 0), true, 1.2, "of shots from 26 m between the posts"),
-        [Stat.ShotPower] = new(v => Mean(50, s => MathGame.Len(Kick(s, Stat.ShotPower, v, new V(35, 0), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0)).Ball.Velocity)), true, 1.1, "m/s off the boot"),
-        [Stat.Movement] = new(v => Mean(72, s => Runs(s, v)), true, 1.3, "runs in behind a match"),
-        [Stat.Volleys] = new(v => Mean(3000, s => Straight(Kick(s, Stat.Volleys, v, new V(40, 4), FootballSim.Kick.Volley, Act.Shoot, new V(52.5f, 0), height: .8f)) ? 1 : 0), true, 1.12, "of volleys from 13 m between the posts"),
-        [Stat.Penalties] = new(v => Mean(1500, s => Penalty(s, With(Lineup.Plain(0), Stat.Penalties, v, Field), Lineup.Plain(1))), true, 1.08, "of penalties scored"),
-        [Stat.ShortPassing] = new(v => Mean(1500, s => Miss(Kick(s, Stat.ShortPassing, v, V.Zero, FootballSim.Kick.Pass, Act.Pass, new V(14, 0)), new V(14, 0))), false, 1.4, "m off target over 14 m"),
-        [Stat.LongPassing] = new(v => Mean(1500, s => Miss(Kick(s, Stat.LongPassing, v, V.Zero, FootballSim.Kick.Loft, Act.Loft, new V(38, 0)), new V(38, 0))), false, 1.4, "m off target over 38 m"),
-        [Stat.Vision] = new(v => Mean(1500, s => Spotted(s, v)), true, 1.3, "of runs into space found at once"),
-        [Stat.Crossing] = new(v => Mean(1500, s => Miss(Kick(s, Stat.Crossing, v, new V(40, 28), FootballSim.Kick.Cross, Act.Cross, new V(43, 0)), new V(43, 0))), false, 1.4, "m off target with a cross"),
-        [Stat.Curve] = new(v => Mean(1500, s => Bow(Kick(s, Stat.Curve, v, new V(30, 8), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), Style.Finesse))), true, 1.4, "m of bend on a curled shot"),
-        [Stat.FreeKicks] = new(v => Mean(1500, s => FreeKick(s, v)), true, 1.2, "of free kicks at goal on target"),
-        [Stat.Dribbling] = new(v => Mean(1500, s => Fooled(s, Stat.Dribbling, v, Stat.Dribbling, 75)), true, 1.5, "m past the man in front with a step-over"),
-        [Stat.BallControl] = new(v => Mean(1500, s => FirstTouch(s, v)), false, 1.4, "m from where he wants the ball after a hard pass"),
-        [Stat.Agility] = new(v => TurnRound(Alone(Stat.Agility, v)), false, 1.1, "seconds to turn round at a run"),
-        [Stat.Balance] = new(v => Mean(1500, s => Barged(s, v)), false, 1.4, "of knocks that shake the ball loose"),
-        [Stat.Reactions] = new(v => Mean(1500, s => Fooled(s, Stat.Reactions, 75, Stat.Reactions, v)), false, 1.3, "m past him with a step-over"),
-        [Stat.Composure] = new(v => Mean(3000, s => Straight(Kick(s, Stat.Composure, v, new V(38, 4), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), foe: new V(-.9f, .3f))) ? 1 : 0), true, 1.08, "of shots with a man at his shoulder between the posts"),
+        [Stat.Acceleration] = new(v => Exact(TimeTo(Alone(Stat.Acceleration, v), 8)), false, 1.05, "seconds for the first 8 m"),
+        [Stat.SprintSpeed] = new(v => Exact(TopSpeed(Alone(Stat.SprintSpeed, v))), true, 1.1, "m/s at full speed"),
+        [Stat.Finishing] = new(v => Mean(24000, s => Straight(Kick(s, Stat.Finishing, v, new V(40, 4), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0))) ? 1 : 0), true, 1.12, "of shots from 13 m between the posts"),
+        [Stat.LongShots] = new(v => Mean(24000, s => Straight(Kick(s, Stat.LongShots, v, new V(27, 4), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), power: .5f)) ? 1 : 0), true, 1.2, "of shots from 26 m between the posts"),
+        [Stat.ShotPower] = new(v => Mean(400, s => MathGame.Len(Kick(s, Stat.ShotPower, v, new V(35, 0), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0)).Ball.Velocity)), true, 1.1, "m/s off the boot"),
+        [Stat.Movement] = new(v => Mean(240, s => Runs(s, v)), true, 1.3, "runs in behind a match"),
+        [Stat.Volleys] = new(v => Mean(24000, s => Straight(Kick(s, Stat.Volleys, v, new V(40, 4), FootballSim.Kick.Volley, Act.Shoot, new V(52.5f, 0), height: .8f)) ? 1 : 0), true, 1.12, "of volleys from 13 m between the posts"),
+        [Stat.Penalties] = new(v => Mean(6000, s => Penalty(s, With(Lineup.Plain(0), Stat.Penalties, v, Field), Lineup.Plain(1))), true, 1.08, "of penalties scored"),
+        [Stat.ShortPassing] = new(v => Mean(12000, s => Miss(Kick(s, Stat.ShortPassing, v, V.Zero, FootballSim.Kick.Pass, Act.Pass, new V(14, 0)), new V(14, 0))), false, 1.4, "m off target over 14 m"),
+        [Stat.LongPassing] = new(v => Mean(12000, s => Miss(Kick(s, Stat.LongPassing, v, V.Zero, FootballSim.Kick.Loft, Act.Loft, new V(38, 0)), new V(38, 0))), false, 1.4, "m off target over 38 m"),
+        [Stat.Vision] = new(v => Mean(12000, s => Spotted(s, v)), true, 1.3, "of runs into space found at once"),
+        [Stat.Crossing] = new(v => Mean(12000, s => Miss(Kick(s, Stat.Crossing, v, new V(40, 28), FootballSim.Kick.Cross, Act.Cross, new V(43, 0)), new V(43, 0))), false, 1.4, "m off target with a cross"),
+        [Stat.Curve] = new(v => Mean(12000, s => Bow(Kick(s, Stat.Curve, v, new V(30, 8), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), Style.Finesse))), true, 1.4, "m of bend on a curled shot"),
+        [Stat.FreeKicks] = new(v => Mean(4000, s => FreeKick(s, v)), true, 1.2, "of free kicks at goal on target"),
+        [Stat.Dribbling] = new(v => Mean(6000, s => Fooled(s, Stat.Dribbling, v, Stat.Dribbling, 75)), true, 1.5, "m past the man in front with a step-over"),
+        [Stat.BallControl] = new(v => Mean(12000, s => FirstTouch(s, v)), false, 1.4, "m from where he wants the ball after a hard pass"),
+        [Stat.Agility] = new(v => Exact(TurnRound(Alone(Stat.Agility, v))), false, 1.1, "seconds to turn round at a run"),
+        [Stat.Balance] = new(v => Mean(12000, s => Barged(s, v)), false, 1.4, "of knocks that shake the ball loose"),
+        [Stat.Reactions] = new(v => Mean(6000, s => Fooled(s, Stat.Reactions, 75, Stat.Reactions, v)), false, 1.3, "m past him with a step-over"),
+        [Stat.Composure] = new(v => Mean(24000, s => Straight(Kick(s, Stat.Composure, v, new V(38, 4), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), foe: new V(-.9f, .3f))) ? 1 : 0), true, 1.08, "of shots with a man at his shoulder between the posts"),
         [Stat.Marking] = new(Gap, false, 1.1, "m between an attacker near goal and his nearest defender"),
-        [Stat.StandingTackle] = new(v => Mean(1500, s => Tackle(s, v)), true, 1.3, "of standing tackles that win the ball"),
-        [Stat.SlidingTackle] = new(v => Mean(1500, s => SlideAt(s, v)), true, 1.2, "of slides at a rolling ball that reach it"),
+        [Stat.StandingTackle] = new(v => Mean(12000, s => Tackle(s, v)), true, 1.3, "of standing tackles that win the ball"),
+        [Stat.SlidingTackle] = new(v => Mean(12000, s => SlideAt(s, v)), true, 1.2, "of slides at a rolling ball that reach it"),
         [Stat.Interceptions] = new(v => Whole(200, Stat.Interceptions, v, Field, m => m.Teams[0].Interceptions), true, 1.12, "interceptions a match"),
-        [Stat.Heading] = new(v => Mean(3000, s => Straight(Kick(s, Stat.Heading, v, new V(43, 3), FootballSim.Kick.Header, Act.Shoot, new V(52.5f, 0), height: 1.8f)) ? 1 : 0), true, 1.2, "of headers from 10 m between the posts"),
-        [Stat.Strength] = new(v => Shoulder(v), true, 1.15, "of the ground held shoulder to shoulder"),
-        [Stat.Stamina] = new(v => Spent(Alone(Stat.Stamina, v)), true, 1.3, "of his energy left after 30 s of sprinting"),
+        [Stat.Heading] = new(v => Mean(24000, s => Straight(Kick(s, Stat.Heading, v, new V(43, 3), FootballSim.Kick.Header, Act.Shoot, new V(52.5f, 0), height: 1.8f)) ? 1 : 0), true, 1.2, "of headers from 10 m between the posts"),
+        [Stat.Strength] = new(v => Exact(Shoulder(v)), true, 1.15, "of the ground held shoulder to shoulder"),
+        [Stat.Stamina] = new(v => Exact(Spent(Alone(Stat.Stamina, v))), true, 1.3, "of his energy left after 30 s of sprinting"),
         [Stat.Aggression] = new(v => Whole(24, Stat.Aggression, v, Field, m => m.Teams[0].StandingTackles + m.Teams[0].Slides), true, 1.25, "tackles a match"),
-        [Stat.Jumping] = new(v => Mean(1500, s => InTheAir(s, v)), true, 1.3, "of duels in the air won"),
-        [Stat.Reach] = new(v => MathGame.Dist(Match.DiveHands(Diving(v, Stat.Reach), 30), default), true, 1.1, "m from hip to hand at full stretch"),
+        [Stat.Jumping] = new(v => Mean(12000, s => InTheAir(s, v)), true, 1.3, "of duels in the air won"),
+        [Stat.Reach] = new(v => Exact(MathGame.Dist(Match.DiveHands(Diving(v, Stat.Reach), 30), default)), true, 1.1, "m from hip to hand at full stretch"),
         [Stat.Spring] = new(v => Mean(600, s => Off(Shot(s, Stat.Spring, v, 24, Corner, .8f))), true, 1.08, "m covered in a dive for the corner"),
         [Stat.Catching] = new(v => Held(Stat.Catching, v), true, 1.2, "of saves that he holds"),
         [Stat.Parrying] = new(v => Spilled(v), false, 1.3, "of parries that fall in front of goal"),
-        [Stat.KickLength] = new(v => Mean(50, s => Punt(s, Stat.KickLength, v, 70).Carry), true, 1.25, "m carried by a kick from the hands"),
-        [Stat.Distribution] = new(v => Mean(1500, s => Punt(s, Stat.Distribution, v, 35).Off), false, 1.4, "m off target with a kick from the hands"),
+        [Stat.KickLength] = new(v => Mean(400, s => Punt(s, Stat.KickLength, v, 70).Carry), true, 1.25, "m carried by a kick from the hands"),
+        [Stat.Distribution] = new(v => Mean(12000, s => Punt(s, Stat.Distribution, v, 35).Off), false, 1.4, "m off target with a kick from the hands"),
         [Stat.Reading] = new(v => Mean(600, s => Late(s, v)), false, 1.2, "ticks until he moves for a shot"),
-        [Stat.Recovery] = new(v => GetsUp(v), false, 1.4, "ticks on the ground after a dive"),
-        [Stat.Rush] = new(v => TimeTo(Alone(Stat.Rush, v, Position.GK), 8), false, 1.05, "seconds off his line for 8 m"),
-        [Stat.Stride] = new(v => TopSpeed(Alone(Stat.Stride, v, Position.GK)), true, 1.1, "m/s at full speed"),
+        [Stat.Recovery] = new(v => Exact(GetsUp(v)), false, 1.4, "ticks on the ground after a dive"),
+        [Stat.Rush] = new(v => Exact(TimeTo(Alone(Stat.Rush, v, Position.GK), 8)), false, 1.05, "seconds off his line for 8 m"),
+        [Stat.Stride] = new(v => Exact(TopSpeed(Alone(Stat.Stride, v, Position.GK))), true, 1.1, "m/s at full speed"),
         [Stat.Angles] = new(v => Mean(600, s => Astray(s, v)), false, 1.5, "m from the line that halves the angle"),
         [Stat.Command] = new(v => Mean(600, s => Claims(s, v)), true, 1.3, "of crosses into his box claimed")
     };
@@ -171,10 +175,12 @@ public class Ratings(ITestOutputHelper log)
     public void NinetyBeatsSixty(Stat stat)
     {
         var trial = Trials[stat];
-        double low = trial.Measure(60), high = trial.Measure(90);
-        log.WriteLine($"{stat}: {low:0.###} at 60, {trial.Measure(75):0.###} at 75, {high:0.###} at 90 ({trial.What})");
-        double factor = trial.More ? high / low : low / high;
-        Assert.True(factor > trial.Factor, $"{stat}: {low:0.###} at 60 and {high:0.###} at 90 {trial.What}, a factor of {factor:0.##}");
+        var (low, high) = (trial.Measure(60), trial.Measure(90));
+        double Of((double Of, double All)[] all) => all.Sum(m => m.Of) / all.Sum(m => m.All);
+        double factor = trial.More ? Of(high) / Of(low) : Of(low) / Of(high);
+        var over = trial.More ? Proof.Excess(high, trial.Factor, low) : Proof.Excess(low, trial.Factor, high);
+        log.WriteLine($"{stat}: {Of(low):0.###} at 60, {Of(high):0.###} at 90 ({trial.What}), a factor of {factor:0.##} where {trial.Factor} is asked for; over that by {over.Value:0.####} +- {over.Value - over.Low:0.####}");
+        over.Above(0, $"{stat}: {Of(low):0.###} at 60 and {Of(high):0.###} at 90 {trial.What}, a factor of {factor:0.##}; what is over {trial.Factor} times");
     }
 
     private static double Penalty(uint seed, Lineup home, Lineup away)
@@ -199,7 +205,6 @@ public class Ratings(ITestOutputHelper log)
         return m.Players[9].PlanTarget == 10 ? 1 : 0;
     }
 
-    // How far a shot strays from the straight line between its two ends.
     // How far the way to the goal line bends. It ends at a post: the way back is no bend.
     private static double Bow(Match m)
     {
@@ -259,14 +264,10 @@ public class Ratings(ITestOutputHelper log)
     }
 
     // While the other side has the ball in the half that he defends, how free are those of its men who are near both the goal and the ball?
-    private static double Gap(int value)
-    {
-        // Not a mean of matches: in some there is no such moment.
-        var all = Enumerable.Range(1, 72).AsParallel().Select(i => Gap((uint)i * 7919, value)).ToArray();
-        return all.Sum(m => m.Sum) / all.Sum(m => m.Count);
-    }
+    // Not a mean of matches: in some there is no such moment.
+    private static (double Of, double All)[] Gap(int value) => Each(160, seed => Gap(seed, value));
 
-    private static (double Sum, int Count) Gap(uint seed, int value)
+    private static (double Of, double All) Gap(uint seed, int value)
     {
         var m = new Match(seed, With(Lineup.Plain(0), Stat.Marking, value, Field), Lineup.Plain(1), 180, false);
         double sum = 0;
@@ -346,18 +347,19 @@ public class Ratings(ITestOutputHelper log)
     // How far across the goal a dive has taken his hands.
     private static double Off(Match m) => Math.Abs(m.Players[11].P.Y);
 
-    private static double Held(Stat stat, int value)
+    private static (double Of, double All)[] Held(Stat stat, int value) => Each(900, seed =>
     {
-        var all = Enumerable.Range(1, 900).AsParallel().Select(i => Shot((uint)i * 7919, stat, value, 21, d => new V(MathGame.End, d.NextSingle() * 5 - 2.5f), .9f).Teams[1]).ToArray();
-        return all.Sum(t => t.Catches) / (double)all.Sum(t => t.Saves);
-    }
+        var t = Shot(seed, stat, value, 21, d => new V(MathGame.End, d.NextSingle() * 5 - 2.5f), .9f).Teams[1];
+        return (t.Catches, t.Saves);
+    });
 
-    private static double Spilled(int value)
+    private static (double Of, double All)[] Spilled(int value) => Each(4000, seed =>
     {
-        var parried = Enumerable.Range(1, 1500).AsParallel().Select(i => Shot((uint)i * 7919, Stat.Parrying, value, 27, d => new V(MathGame.End, d.NextSingle() * 6 - 3), .9f))
-            .Where(m => m.Teams[1].Parries > 0).ToArray();
-        return parried.Count(m => { var b = m.Ball.After(100); return Math.Abs(b.P.Y) < 9 && b.P.X < 50; }) / (double)parried.Length;
-    }
+        var m = Shot(seed, Stat.Parrying, value, 27, d => new V(MathGame.End, d.NextSingle() * 6 - 3), .9f);
+        if (m.Teams[1].Parries == 0) return (0, 0);
+        var b = m.Ball.After(100);
+        return (Math.Abs(b.P.Y) < 9 && b.P.X < 50 ? 1 : 0, 1);
+    });
 
     private static (double Carry, double Off) Punt(uint seed, Stat stat, int value, float far)
     {

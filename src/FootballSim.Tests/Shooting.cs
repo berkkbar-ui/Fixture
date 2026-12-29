@@ -130,15 +130,14 @@ public class Shooting(ITestOutputHelper log)
         Assert.True(stopped[1] >= stopped[0] + 15);
     }
 
-    // One run of 200 shots says little: luck alone moves the gap between two equal kinds of shot by four points either way.
     [Fact]
     public void FromEighteenMetresPowerShotsScoreAsOftenAsNormalOnes()
     {
-        const int Runs = 20, Shots = 200;
-        int[] Goals(Style style)
+        const int Shots = 6000;
+        Proof Goals(Style style)
         {
-            var goals = new int[Runs];
-            Parallel.For(0, Runs * Shots, i =>
+            var goals = new bool[Shots];
+            Parallel.For(0, Shots, i =>
             {
                 float side = i % 5 * 3 - 6, aim = i % 2 == 0 ? .8f : -.8f;
                 var m = Carrier((uint)i + 1, new V(MathGame.End - MathF.Sqrt(18 * 18 - side * side), side));
@@ -146,16 +145,13 @@ public class Shooting(ITestOutputHelper log)
                 m.Players[11].Velocity = default;
                 m.Step(Strike(style, .7f, aim), null);
                 for (int t = 0; t < 360 && m.State == Phase.Play; t++) m.Step(new Command { Move = new V(0, aim) }, null);
-                if (m.State == Phase.Goal) Interlocked.Increment(ref goals[i / Shots]);
+                goals[i] = m.State == Phase.Goal;
             });
-            return goals;
+            return Proof.Share(goals);
         }
-        int[] normal = Goals(Style.Normal), power = Goals(Style.Power);
-        double a = normal.Average() / Shots, b = power.Average() / Shots;
-        int near = Enumerable.Range(0, Runs).Count(r => Math.Abs(normal[r] - power[r]) <= .05 * Shots);
-        log.WriteLine($"from 18 m {a:P1} of the normal and {b:P1} of the power shots go in; {near} of {Runs} runs of {Shots} shots end within five points");
-        log.WriteLine("runs: " + string.Join("  ", normal.Zip(power, (x, y) => $"{x * 100 / Shots}/{y * 100 / Shots}")));
-        Assert.True(Math.Abs(a - b) <= .05);
+        Proof normal = Goals(Style.Normal), power = Goals(Style.Power);
+        log.WriteLine($"from 18 m {normal} % of the normal and {power} % of the power shots go in");
+        (power - normal).Within(-5, 5, "points between a power shot and a normal one");
     }
 
     // Where the balls of many seeds cross the goal line, against the marker the taker saw as he struck.

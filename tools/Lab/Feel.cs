@@ -188,10 +188,10 @@ internal static class Feel
         return found;
     })];
 
-    // Shots of a person with nobody in the way, all on target: how many of them this keeper stops.
-    internal static double Stopped(int level, float far, int shots)
-    {
-        var all = Enumerable.Range(0, shots).AsParallel().Select(i =>
+    // Shots of a person with nobody in the way, all on target: which of them this keeper stops.
+    internal static bool[] Stopped(int level, float far, int shots) =>
+    [
+        .. Enumerable.Range(0, shots).AsParallel().Select(i =>
         {
             var m = Alone(i);
             m.Level[1] = level;
@@ -205,9 +205,8 @@ internal static class Feel
             m.Step(new Command { Action = Act.Shoot, Power = .5f + .3f * (i % 5) / 4f, Move = new V(0, i % 2 == 0 ? 1 : -1) });
             for (int t = 0; t < 360 && m.State == Phase.Play && m.Teams[1].Saves == 0; t++) m.Step(new Command());
             return m.Teams[0].ShotsOnTarget == 0 ? -1 : m.Teams[0].Goals > 0 ? 0 : m.Teams[1].Saves > 0 ? 1 : -1;
-        }).Where(r => r >= 0).ToArray();
-        return 100 * all.Average();
-    }
+        }).Where(r => r >= 0).Select(r => r == 1)
+    ];
 
     private static readonly (float From, float To)[] Bands = [(0, 11), (11, 16.5f), (16.5f, 24), (24, 40)];
 
@@ -220,7 +219,7 @@ internal static class Feel
             {
                 var some = all.Where(s => s.Far >= b.From && s.Far < b.To).ToArray();
                 return $"{b.From}-{b.To} m {Share(some, s => s.Saved):0} % of {some.Length}";
-            })) + "   a person's, nobody in the way: " + string.Join("  ", new[] { 8f, 12, 16, 20, 25 }.Select(f => $"{f} m {Stopped(level, f, size * 60):0} %")));
+            })) + "   a person's, nobody in the way: " + string.Join("  ", new[] { 8f, 12, 16, 20, 25 }.Select(f => $"{f} m {Share(Stopped(level, f, size * 60), s => s):0} %")));
         }
     }
 
@@ -419,7 +418,7 @@ internal static class Feel
     // ---- Interceptions
 
     // A pass along the ground that a defender could have got to before the man it was meant for, and whether his side took it.
-    internal readonly record struct Pass(bool Reachable, bool Taken, bool Arrived);
+    internal readonly record struct Pass(int Match, bool Reachable, bool Taken, bool Arrived);
 
     internal static Pass[] Passed(int level, int matches) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i =>
     {
@@ -434,7 +433,7 @@ internal static class Feel
             m.Step();
             if (open.From >= 0 && (m.State != Phase.Play || m.Carrier >= 0 || m.Last != open.From))
             {
-                if (m.State == Phase.Play) found.Add(new Pass(open.Reachable, m.Last / 11 != open.From / 11, m.Last / 11 == open.From / 11));
+                if (m.State == Phase.Play) found.Add(new Pass(i, open.Reachable, m.Last / 11 != open.From / 11, m.Last / 11 == open.From / 11));
                 open.From = -1;
             }
             if (struck && m.Receiver >= 0 && m.State == Phase.Play) open = (m.Last, m.Receiver, Reachable(m));

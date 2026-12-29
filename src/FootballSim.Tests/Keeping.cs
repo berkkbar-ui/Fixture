@@ -45,16 +45,16 @@ public class Keeping(ITestOutputHelper log)
     public void KeepersStopWhatRealOnesStopAndLessOnALowerLevel()
     {
         float[] far = [12, 16, 20];
-        double[][] stopped = [.. Enumerable.Range(0, 4).Select(level => far.Select(f => Feel.Stopped(level, f, 2400)).ToArray())];
-        for (int level = 0; level < 4; level++) log.WriteLine($"level {level}: " + string.Join(", ", far.Select((f, i) => $"{f} m {stopped[level][i]:F0} %")));
+        Proof[][] stopped = [.. Enumerable.Range(0, 4).Select(level => far.Select(f => Proof.Share(Feel.Stopped(level, f, 7200))).ToArray())];
+        for (int level = 0; level < 4; level++) log.WriteLine($"level {level}: " + string.Join(", ", far.Select((f, i) => $"{f} m {stopped[level][i]} %")));
         // These are all struck at a corner with nobody in the way, which is harder than the usual shot from there.
-        Assert.InRange(stopped[2][0], 55, 78);
-        Assert.InRange(stopped[2][1], 68, 88);
-        Assert.InRange(stopped[2][2], 70, 92);
+        stopped[2][0].Within(55, 78, "a professional stops from 12 m");
+        stopped[2][1].Within(68, 88, "a professional stops from 16 m");
+        stopped[2][2].Within(70, 92, "a professional stops from 20 m");
         // Nobody stops everything, on no level.
-        Assert.All(stopped[3], share => Assert.InRange(share, 55, 92));
+        for (int i = 0; i < far.Length; i++) stopped[3][i].Within(55, 92, $"World Class stops from {far[i]} m");
         for (int i = 0; i < far.Length; i++)
-            for (int level = 1; level < 4; level++) Assert.True(stopped[level][i] > stopped[level - 1][i] + 4, $"from {far[i]} m level {level} is no harder to beat than the one below it");
+            for (int level = 1; level < 4; level++) (stopped[level][i] - stopped[level - 1][i]).Above(4, $"points that level {level} stops more from {far[i]} m than the one below it");
     }
 
     [Fact]
@@ -113,43 +113,33 @@ public class Keeping(ITestOutputHelper log)
     [Fact]
     public void Chances()
     {
-        int central = 0;
-        foreach (float lateral in new[]
+        Proof central = default;
+        foreach (float lateral in new[] { 0f, 12 })
         {
-            0,
-            12
-        }
-
-        )
-        {
-            int goals = 0, saves = 0;
-            float xg = 0;
-            for (int i = 0; i < 160; i++)
+            const int shots = 1600;
+            bool[] scored = new bool[shots], saved = new bool[shots];
+            Parallel.For(0, shots, i =>
             {
                 var m = Scene(i, 41, lateral);
                 m.Players[11].P = new V(50 + i % 3 * .7f, (i % 9 - 4) * .3f);
                 m.Step(new Command { Action = Act.Shoot, Move = new V(0, i % 2 == 0 ? .8f : -.8f) });
                 for (int j = 0; j < 145 && m.State == Phase.Play && m.Last == 9; j++)
                     m.Step(new Command());
-                // Read after the wind-up: the shot is not struck, and has no xG, on the tick it is requested.
-                xg += m.Teams[0].Xg;
-                goals += m.Teams[0].Goals;
-                saves += m.Teams[1].Saves;
-            }
-
-            log.WriteLine($"Lateral {lateral} n=160 saves {saves} goals {goals} xG/shot {xg / 160:F3}");
+                (scored[i], saved[i]) = (m.Teams[0].Goals > 0, m.Teams[1].Saves > 0);
+            });
+            Proof goals = Proof.Share(scored), saves = Proof.Share(saved);
+            log.WriteLine($"{lateral} m beside the middle: goals {goals} %, saves {saves} %");
             if (lateral == 0)
             {
                 central = goals;
                 // From eleven metres in the middle real keepers stop a little more than half of what is on target.
-                Assert.InRange(goals, 29, 59);
-                Assert.InRange(saves, 69, 98);
+                goals.Within(18, 37, "goals from the middle");
+                saves.Within(43, 61, "saves from the middle");
             }
             else
             {
-                Assert.True(goals < central);
-                // Measured the same way: goals 31-49.
-                Assert.InRange(goals, 22, 58);
+                (central - goals).Above(0, "points that a shot from the middle is better than one from the side");
+                goals.Within(14, 36, "goals from the side");
             }
         }
     }

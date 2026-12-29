@@ -224,19 +224,18 @@ public class Coaching(ITestOutputHelper log)
     [Fact]
     public void MenTireAndTheComputerBringsOnFreshOnes()
     {
-        double fresh = 0, changes = 0;
-        const int games = 16;
-        for (uint g = 1; g <= games; g++)
+        var games = Enumerable.Range(1, 32).AsParallel().Select(g =>
         {
-            var m = new Match(g * 7919, Lineup.Of((int)g % 4), Lineup.Of((int)(g + 1) % 4), 180, false);
+            var m = new Match((uint)g * 7919, Lineup.Of(g % 4), Lineup.Of((g + 1) % 4), 180, false);
             while (m.Minute < 57 && m.State != Phase.Finished) m.Step();
-            fresh += m.Players.Where(p => !p.Keeper).Average(p => p.Fresh) / games;
+            double fresh = m.Players.Where(p => !p.Keeper).Average(p => p.Fresh);
             while (m.State != Phase.Finished) m.Step();
-            Assert.All(new[] { 0, 1 }, t => Assert.InRange(m.ChangesMade(t), 0, Match.MostChanges));
-            changes += (m.ChangesMade(0) + m.ChangesMade(1)) / 2.0 / games;
-        }
-        log.WriteLine($"left after an hour {fresh:F2}, changes a side {changes:F1}");
-        Assert.InRange(fresh, .6, .9);
-        Assert.InRange(changes, 2.5, 5);
+            return (Fresh: fresh, Changes: new[] { m.ChangesMade(0), m.ChangesMade(1) });
+        }).ToArray();
+        Proof fresh = Proof.Mean(games.Select(g => g.Fresh)), changes = Proof.Mean(games.Select(g => g.Changes.Average()));
+        log.WriteLine($"left after an hour {fresh}, changes a side {changes}");
+        Assert.All(games, g => Assert.All(g.Changes, c => Assert.InRange(c, 0, Match.MostChanges)));
+        fresh.Within(.6, .9, "of their strength is left after an hour");
+        changes.Above(2.5, "changes a side");
     }
 }

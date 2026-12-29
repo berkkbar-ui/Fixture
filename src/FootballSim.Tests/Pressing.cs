@@ -12,27 +12,28 @@ public class Pressing(ITestOutputHelper log)
     public void WhoStandsStillIsChallengedAndLosesTheBall(int level, bool shield, double challenged, double kept)
     {
         // Nobody covers more than some eight metres in two seconds from a trot, so this is about men who have an opponent as near as that.
-        var all = Feel.Stand(level, shield, 12).Where(r => r.Space < 8).ToArray();
-        double soon = 100.0 * all.Count(r => r.Challenged <= 2) / all.Length, still = 100.0 * all.Count(r => r.Lost > 30) / all.Length;
-        log.WriteLine($"level {level}, {(shield ? "shielding" : "doing nothing")}: {all.Length} times, challenged within 2 s {soon:F0} %, still on the ball after 30 s {still:F0} %");
-        Assert.True(soon >= challenged, "he is left alone");
-        Assert.True(still <= kept, "he keeps the ball for ever");
+        var all = Feel.Stand(level, shield, 40).Where(r => r.Space < 8).ToArray();
+        Proof soon = Proof.Share(all.Select(r => r.Challenged <= 2)), still = Proof.Share(all.Select(r => r.Lost > 30));
+        log.WriteLine($"level {level}, {(shield ? "shielding" : "doing nothing")}: {all.Length} times, challenged within 2 s {soon} %, still on the ball after 30 s {still} %");
+        soon.Above(challenged, "is challenged within two seconds");
+        still.Below(kept, "has the ball for ever");
     }
 
     // Before: 43 % for a beginner, 38 % for a professional and 37 % at World Class, so the better the level the less they read.
     [Fact]
     public void WhatADefenderCanReachHeOftenTakesAndTheBetterTheLevelTheMore()
     {
-        double Taken(int level)
+        Proof Taken(int level)
         {
-            var some = Feel.Passed(level, 72).Where(p => p.Reachable).ToArray();
-            double share = 100.0 * some.Count(p => p.Taken) / some.Length;
-            log.WriteLine($"level {level}: {share:F0} % of {some.Length} passes that a defender could get to first");
+            var some = Feel.Passed(level, 120).Where(p => p.Reachable).ToArray();
+            var share = Proof.Share(some.GroupBy(p => p.Match).Select(m => ((double)m.Count(p => p.Taken), (double)m.Count())));
+            log.WriteLine($"level {level}: {share} % of {some.Length} passes that a defender could get to first");
             return share;
         }
-        double beginner = Taken(0), professional = Taken(2), best = Taken(3);
-        Assert.True(professional >= 40 && best >= 48, "a pass that can be reached is let through");
-        Assert.True(best > beginner + 12, "the level does not show");
+        Proof beginner = Taken(0), professional = Taken(2), best = Taken(3);
+        professional.Above(40, "a professional takes what he can reach");
+        best.Above(48, "World Class takes what it can reach");
+        (best - beginner).Above(12, "points between the lowest and the highest level");
     }
 
     // Everybody else settles the ball first.

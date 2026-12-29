@@ -139,17 +139,17 @@ public class Tackling(ITestOutputHelper log)
     {
         foreach (int level in new[] { 1, 3 })
         {
-            var all = Feel.Tackle(level, 48);
-            double Of(Func<Feel.Duels, int> some, Func<Feel.Duels, int> of) => 100.0 * all.Sum(some) / all.Sum(of);
-            double won = Of(d => d.Won, d => d.Tried), front = Of(d => d.FrontWon, d => d.Front), back = Of(d => d.BackWon, d => d.Back), kept = Of(d => d.Kept, d => d.Won),
-                fouls = all.Average(d => d.Fouls), cards = Of(d => d.Cards, d => d.Fouls);
-            log.WriteLine($"level {level}: won {won:F0} %, from the front {front:F0} %, through his back {back:F0} %, kept for 2 s {kept:F0} %, {fouls:F1} fouls a match, booked {cards:F0} %");
-            Assert.InRange(front, 72, 95);
-            Assert.InRange(back, 15, 40);
-            Assert.InRange(won, 38, 60);
-            Assert.True(kept >= 68, "what he has won is gone again");
-            Assert.InRange(fouls, 1, 6);
-            Assert.InRange(cards, 4, 25);
+            var all = Feel.Tackle(level, 160);
+            Proof Of(Func<Feel.Duels, int> some, Func<Feel.Duels, int> of) => Proof.Share(all.Select(d => ((double)some(d), (double)of(d))));
+            Proof won = Of(d => d.Won, d => d.Tried), front = Of(d => d.FrontWon, d => d.Front), back = Of(d => d.BackWon, d => d.Back), kept = Of(d => d.Kept, d => d.Won),
+                fouls = Proof.Mean(all.Select(d => (double)d.Fouls)), cards = Of(d => d.Cards, d => d.Fouls);
+            log.WriteLine($"level {level}: won {won} %, from the front {front} %, through his back {back} %, kept for 2 s {kept} %, {fouls} fouls a match, booked {cards} %");
+            front.Within(72, 95, "won from the front");
+            back.Within(15, 40, "won through his back");
+            won.Within(38, 60, "won");
+            kept.Above(68, "is still his after two seconds");
+            fouls.Within(1, 6, "fouls a match");
+            cards.Within(4, 25, "of his fouls are booked");
         }
     }
 
@@ -157,14 +157,14 @@ public class Tackling(ITestOutputHelper log)
     public void CpuSlides()
     {
         // CPU defenders slide only when the boot is predicted to reach the ball first, so a slide is a rare, deliberate event.
-        double slides = Enumerable.Range(1, 40).AsParallel().Average(seed =>
+        var slides = Proof.Mean(Enumerable.Range(1, 80).AsParallel().Select(seed =>
         {
             var m = new Match((uint)seed, halfSeconds: 180);
             while (m.State != Phase.Finished) m.Step();
-            return m.Teams.Sum(t => t.Slides);
-        });
-        log.WriteLine($"{slides:F1} slides a match");
-        Assert.InRange(slides, 1.2, 4);
+            return (double)m.Teams.Sum(t => t.Slides);
+        }).ToArray());
+        log.WriteLine($"{slides} slides a match");
+        slides.Within(1.2, 4, "slides a match");
     }
 
     [Fact]
