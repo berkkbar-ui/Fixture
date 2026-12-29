@@ -50,9 +50,8 @@ internal sealed class Controls(bool away)
     // The shot being charged, as Send would give it. Power is .34 before the button is pressed.
     public Command Shot => charging == Act.Shoot || buffer.Pending == Act.Shoot
         ? new() { Power = .34f + .66f * (charging == Act.Shoot ? Power : released), Style = style } : new() { Power = .34f };
-    // What the D-pad offers while one of its pages is open, and whether that is the substitute.
+    // What the D-pad offers while one of its pages is open. The page of the substitute is empty.
     public Call[]? Offer => page;
-    public bool Subs => page is { Length: 0 };
 
     // Stands for the gamepads that are connected while the tests play without any.
     internal static Godot.Collections.Array<int>? Pretended;

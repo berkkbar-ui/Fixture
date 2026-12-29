@@ -197,13 +197,8 @@ internal sealed partial class Hud
             paint.Box(x, y, wide, h, Palette.Panel, Painter.Round);
             for (int i = 0; i < 4; i++)
             {
-                // Up, left, down, right, each with its key. What is in force stands white on grass. How bold the team is stands between the two ways to change it.
+                // Up, left, down, right, each with its key. What is in force stands white on grass.
                 float left = i switch { 1 => x, 3 => x + 160, _ => x + 80 }, line = y + (i switch { 0 => 28, 2 => 128, _ => 78 });
-                if (offer[i] == Call.None)
-                {
-                    if (i == 0) paint.Text(Mentalities[match.Mentality(t) + Match.Boldest], x, line + 8, 18, Palette.Ink, wide, Painter.Name);
-                    continue;
-                }
                 bool on = match.InForce(t, offer[i]);
                 float word = Painter.Width(Name(offer[i]), 15) + 16;
                 string way = Prompts.Of(Ways[i], controls[t]);

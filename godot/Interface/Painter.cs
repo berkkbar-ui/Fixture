@@ -204,7 +204,7 @@ internal sealed partial class Painter
         }
     }
 
-    // The sign for yes.
+    // A check mark: the option that is chosen, a team that is ready.
     public void Tick(float x, float y, float size, Color color)
     {
         Line(x - size, y, x - size * .3f, y + size * .7f, color, size * .45f);

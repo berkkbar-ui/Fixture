@@ -42,6 +42,7 @@ Hold a kick for more power. What you have pointed at is shown while you hold it:
 | B twice, B then A | Low shot, fake shot |
 | Right stick up, sideways, down | Stepover, feint, drag back |
 | LB or RT + right stick | Turn round the man, knock the ball ahead |
+| RB + B without the ball | Hard tackle |
 | X again after a slide | Get up |
 
 **Set pieces.** The left stick aims, and the kick is the same as in play: B shoots, X crosses, A plays it short, and holding longer is harder. In a wall Y jumps, LT and RT move it across. A keeper facing a penalty moves with the left stick and dives with the right one.
