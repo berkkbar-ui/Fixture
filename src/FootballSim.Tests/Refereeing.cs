@@ -11,14 +11,15 @@ public class Refereeing
 
     // Home 9 carries the ball toward +X at the given speed with away 12 sliding through him from behind.
     // The slide is past the ages at which the boot can win the ball, so the first step is always a foul.
-    static Match SlideFoul(float x, float speed)
+    // closing: how much faster than him the slider is.
+    static Match SlideFoul(float x, float speed, float closing = 0)
     {
         var m = new Match { State = Phase.Play };
         foreach (var p in m.Players) { p.P = new V(p.Id * 2 - 42, p.Team == 0 ? 31 : -31); p.Velocity = default; }
         var victim = m.Players[9];
         victim.P = new V(x, 0); victim.Face = V.UnitX; victim.Velocity = V.UnitX * speed;
         var slider = m.Players[12];
-        slider.P = new V(x - .7f, 0); slider.Face = V.UnitX; slider.Velocity = V.UnitX * speed; slider.Slide = 15;
+        slider.P = new V(x - .7f, 0); slider.Face = V.UnitX; slider.Velocity = V.UnitX * (speed + closing); slider.Slide = 15;
         m.Ball = new Ball { P = new V(x + .9f, 0), H = MathGame.R, Velocity = V.UnitX * speed };
         m.GiveBall(9);
         return m;
@@ -41,14 +42,14 @@ public class Refereeing
     [Fact]
     public void AdvantageIsPlayedForAVictimRunningAtGoal()
     {
-        var m = SlideFoul(0, 5);
+        var m = SlideFoul(0, 5, 5);
         var victim = m.Players[9];
         float ball = m.Ball.P.X;
         var told = new List<Moment>();
         m.Happened += e => told.Add(e.Kind);
         m.Step(Run);
         Assert.Equal(1, m.Teams[1].Fouls);
-        // The slide from behind is a booking, and everybody hears of it although play goes on.
+        // He comes into him from behind at 5 m/s, which is a booking, and everybody hears of it although play goes on.
         Assert.Equal(1, m.Players[12].Bookings);
         Assert.Equal([Moment.Yellow], told);
         Assert.Equal(Phase.Play, m.State);
@@ -155,13 +156,18 @@ public class Refereeing
         Assert.Equal(V.Zero, m.Ball.Velocity);
     }
 
-    [Fact]
-    public void ASlideFromBehindIsBookedAtAnySpeed()
+    // Law 12: careless is a free kick, reckless a caution and excessive force a sending-off. That he slid and came from behind is not enough by itself.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(3, 0)]
+    [InlineData(5, 1)]
+    [InlineData(8, 2)]
+    public void ASlideFromBehindIsJudgedByHowHardItHits(float closing, int bookings)
     {
-        var m = SlideFoul(0, 0);
+        var m = SlideFoul(0, 0, closing);
         m.Step(Run);
         Assert.Equal(1, m.Teams[1].SlideFouls);
-        Assert.Equal(1, m.Players[12].Bookings);
+        Assert.Equal(bookings, m.Players[12].Bookings);
     }
 
     [Theory]
@@ -215,6 +221,82 @@ public class Refereeing
         Assert.Equal(1, m.Last / 11);
     }
 
+    // Law 11: whoever stands offside when a team-mate shoots gains an advantage if the ball comes back to him from the frame, from the goalkeeper or off an opponent's body.
+    // An opponent who plays it because he wants to starts anew.
+    [Theory]
+    [InlineData("post", true)]
+    [InlineData("save", true)]
+    [InlineData("deflection", true)]
+    [InlineData("clearance", false)]
+    [InlineData("catch", false)]
+    public void WhoWasOffsideAtTheShotMayNotPutInTheRebound(string back, bool whistle)
+    {
+        var m = new Match { State = Phase.Play };
+        Invoke(m, "Restart", Phase.Play, 0, V.Zero);
+        foreach (var p in m.Players) p.P = new V(10, p.Id);
+        var (shooter, poacher, defender, keeper) = (m.Players[9], m.Players[10], m.Players[14], m.Players[11]);
+        (shooter.P, shooter.Face, poacher.P, defender.P, keeper.P) = (new V(36, 0), V.UnitX, new V(47, 3), new V(40, 1), new V(51, 0));
+        m.Ball = new Ball { P = new V(36.3f, 0), H = MathGame.R };
+        m.GiveBall(9);
+        (shooter.KickAct, shooter.KickHuman, shooter.KickAim, shooter.KickPower) = (Act.Shoot, true, V.UnitX, .5f);
+        Invoke(m, "LaunchBall", shooter, Kick.Shot);
+        m.Tick += 60;
+        if (back is "save" or "catch") Invoke(m, "Save", keeper, back == "catch", m.Ball.P, 1f);
+        if (back is "deflection" or "clearance")
+        {
+            m.Ball.Velocity = new V(back == "deflection" ? 24 : 4, 0);
+            Invoke(m, "Receive", defender, new Command(), false);
+            Assert.Equal(back == "deflection" ? Touch.Block : Touch.Control, defender.Contact);
+        }
+        Invoke(m, "Receive", poacher, new Command(), true);
+        Assert.Equal(whistle, m.State == Phase.Stopped);
+    }
+
+    // Laws 8, 13, 15 and 16: he may not play it to himself.
+    [Theory]
+    [InlineData(Phase.KickOff)]
+    [InlineData(Phase.FreeKick)]
+    [InlineData(Phase.Throw)]
+    [InlineData(Phase.GoalKick)]
+    public void WhoTakesADeadBallDoesNotPlayItTwice(Phase kind)
+    {
+        var m = new Match(5);
+        var spot = kind switch { Phase.Throw => new V(0, 34), Phase.GoalKick => new V(-47, 5), _ => V.Zero };
+        m.Stage(kind, 0, spot);
+        int taker = m.Last;
+        for (int i = 0; i < 2000 && !m.Placed; i++) m.Step(new Command(), new Command());
+        // Everybody else is far away, and he runs after his own little pass.
+        foreach (var p in m.Players) if (p.Id != taker) (p.P, p.Velocity) = (new V(-20 + 3 * (p.Id % 11), p.Id < 11 ? -30 : -33), default);
+        V way = kind == Phase.Throw ? -V.UnitY : V.UnitX;
+        for (int i = 0; i < 400 && m.Placed; i++) m.Step(new Command { Action = i == 0 ? Act.Pass : Act.None, Move = way, Assist = Assist.Manual }, new Command());
+        Assert.False(m.Placed);
+        int reached = 0;
+        for (int i = 0; i < 360 && m.Last == taker && m.State == Phase.Play; i++)
+        {
+            m.Selected[0] = taker;
+            V to = m.Ball.P - m.Players[taker].P;
+            m.Step(new Command { Move = MathGame.Unit(to), Sprint = true }, new Command());
+            if (to.Length() < .5f) reached++;
+            Assert.NotEqual(taker, m.Carrier);
+        }
+        Assert.True(reached > 0, "he never got to the ball, so nothing was shown");
+    }
+
+    // Law 10. Whoever goes first has an advantage, so a coin decides.
+    [Fact]
+    public void ACoinDecidesWhoBeginsAShootout()
+    {
+        int home = Enumerable.Range(1, 400).AsParallel().Count(seed =>
+        {
+            var m = new Match((uint)seed * 7919) { Period = 3, State = Phase.Play };
+            Invoke(m, "EndPeriod");
+            Assert.Equal(Phase.Shootout, m.State);
+            return m.PenaltyTeam == 0;
+        });
+        // Four standard errors of a fair coin.
+        Assert.InRange(home, 160, 240);
+    }
+
     // A match with the time and what was added used up, but for a tick.
     static Match LastSecond(Action<Match> situation)
     {
@@ -260,7 +342,7 @@ public class Refereeing
     [Fact]
     public void ACardGivenDuringAnAdvantageIsShownBeforePlayGoesOn()
     {
-        var m = SlideFoul(0, 5);
+        var m = SlideFoul(0, 5, 5);
         m.Step(Run);
         Assert.Equal(1, m.Players[12].Bookings);
         Assert.Equal(Phase.Play, m.State);
