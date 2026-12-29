@@ -132,7 +132,7 @@ public class Ratings(ITestOutputHelper log)
         [Stat.LongPassing] = new(v => Mean(1500, s => Miss(Kick(s, Stat.LongPassing, v, V.Zero, FootballSim.Kick.Loft, Act.Loft, new V(38, 0)), new V(38, 0))), false, 1.4, "m off target over 38 m"),
         [Stat.Vision] = new(v => Mean(1500, s => Spotted(s, v)), true, 1.3, "of runs into space found at once"),
         [Stat.Crossing] = new(v => Mean(1500, s => Miss(Kick(s, Stat.Crossing, v, new V(40, 28), FootballSim.Kick.Cross, Act.Cross, new V(43, 0)), new V(43, 0))), false, 1.4, "m off target with a cross"),
-        [Stat.Curve] = new(v => Mean(50, s => Bow(Kick(s, Stat.Curve, v, new V(30, 8), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), Style.Finesse))), true, 1.4, "m of bend on a curled shot"),
+        [Stat.Curve] = new(v => Mean(1500, s => Bow(Kick(s, Stat.Curve, v, new V(30, 8), FootballSim.Kick.Shot, Act.Shoot, new V(52.5f, 0), Style.Finesse))), true, 1.4, "m of bend on a curled shot"),
         [Stat.FreeKicks] = new(v => Mean(1500, s => FreeKick(s, v)), true, 1.2, "of free kicks at goal on target"),
         [Stat.Dribbling] = new(v => Mean(1500, s => Fooled(s, Stat.Dribbling, v, Stat.Dribbling, 75)), true, 1.5, "m past the man in front with a step-over"),
         [Stat.BallControl] = new(v => Mean(1500, s => FirstTouch(s, v)), false, 1.4, "m from where he wants the ball after a hard pass"),
@@ -200,10 +200,11 @@ public class Ratings(ITestOutputHelper log)
     }
 
     // How far a shot strays from the straight line between its two ends.
+    // How far the way to the goal line bends. It ends at a post: the way back is no bend.
     private static double Bow(Match m)
     {
         var path = new List<V>();
-        for (var b = m.Ball; b.P.X < MathGame.End && path.Count < 300; b.Step()) path.Add(b.P);
+        for (var b = m.Ball; b.P.X < MathGame.End && b.Velocity.X > 0 && path.Count < 300; b.Step()) path.Add(b.P);
         V along = MathGame.Unit(path[^1] - path[0]);
         return path.Max(p => Math.Abs(MathGame.Cross2(along, p - path[0])));
     }
