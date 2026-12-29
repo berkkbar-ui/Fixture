@@ -99,7 +99,7 @@ public class Realism(ITestOutputHelper log)
     public void NoFormationBreaksTheGame()
     {
         var pairs = (from a in Enum.GetValues<Shape>() from b in Enum.GetValues<Shape>() where a < b select (a, b)).ToArray();
-        const int each = 32;
+        const int each = 48;
         var games = Enumerable.Range(0, pairs.Length * each).AsParallel().AsOrdered().Select(i =>
         {
             var (a, b) = pairs[i / each];

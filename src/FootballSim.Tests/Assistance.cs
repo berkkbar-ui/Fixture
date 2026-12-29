@@ -6,7 +6,7 @@ namespace FootballSim.Tests;
 // The help with passes, in some thousand moments of real matches that somebody with the eight directions of a keyboard plays on (tools/Lab/Passes.cs).
 public class Assistance(ITestOutputHelper log)
 {
-    private static readonly Lazy<Passes.Result[]> played = new(() => Passes.Measure(96, 0));
+    private static readonly Lazy<Passes.Result[]> played = new(() => Passes.Measure(192, 0));
 
     private Passes.Result[] Some(string what, string kind)
     {

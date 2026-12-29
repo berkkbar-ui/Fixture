@@ -196,7 +196,7 @@ namespace FootballSim
         [
             [
                 (Position.GK, -50, 0), (Position.RB, -14, -20.25f), (Position.CB, -14, -6.75f), (Position.CB, -14, 6.75f), (Position.LB, -14, 20.25f),
-                (Position.CM, 1, -13), (Position.CDM, -5, 0), (Position.CM, 1, 13), (Position.RW, 14, -18), (Position.ST, 14, 0), (Position.LW, 14, 18)
+                (Position.CM, 0, -8.5f), (Position.CDM, -4, 0), (Position.CM, 0, 8.5f), (Position.RW, 13, -18), (Position.ST, 14, 0), (Position.LW, 13, 18)
             ],
             [
                 (Position.GK, -50, 0), (Position.RB, -14, -20.25f), (Position.CB, -14, -6.75f), (Position.CB, -14, 6.75f), (Position.LB, -14, 20.25f),
