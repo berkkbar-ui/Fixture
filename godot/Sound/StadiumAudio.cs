@@ -224,16 +224,18 @@ internal sealed class StadiumAudio
         excited = Math.Max(0, excited - dt);
         float stir = (float)Math.Min(1, excited / 3);
         along = Mathf.MoveToward(along, playing ? Math.Max(pressure, stir) : 0, (float)dt * (stir > along ? .6f : .15f));
-        Turn(murmur, Gain(Crowd) - 12 + 5 * pressure + 3 * stir);
-        Turn(singing, Gain(Crowd * along) - 13);
+        murmur.VolumeDb = Gain(Crowd) - 12 + 5 * pressure + 3 * stir;
+        singing.VolumeDb = Gain(Crowd * along) - 13;
         whistle.VolumeDb = Gain(Referee) - 12;
         metal.VolumeDb = net.VolumeDb = clap.VolumeDb = tackle.VolumeDb = Gain(Effects) - 7;
     }
 
-    // Only when somebody could hear it. Godot 4.8 throws the old volumes away two pictures later without asking whether the thread that mixes still reads them: at some
-    // hundred pictures a second, on a machine with too much to do, that ended the game.
-    private static void Turn(AudioStreamPlayer bed, float loud)
+    // Once for each picture, before anything else. Godot 4.8 changes the volume of a voice by giving it a new note of it, and throws the old one away in the next picture without asking
+    // whether the thread that mixes still reads it. If that thread is held up for so long, the game ends (AudioServer::_cleanup_lists and _mix_step). It holds this lock while it mixes: whoever
+    // has had it once knows that the notes of the picture before are read, and that the next mix takes the new ones.
+    public static void Wait()
     {
-        if (Mathf.Abs(bed.VolumeDb - loud) > .2f) bed.VolumeDb = loud;
+        AudioServer.Lock();
+        AudioServer.Unlock();
     }
 }

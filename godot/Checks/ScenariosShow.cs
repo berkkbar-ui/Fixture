@@ -114,6 +114,24 @@ internal sealed partial class Scenarios
         Check(whistles >= stops, "the referee blows once for a stop, twice for the break and three times for the end");
         GD.Print($"  {Time.GetTicksMsec() - start} ms");
         audio.Stop();
+
+        // Another thread holds up the mixing, as a machine with too much to do would. The picture must not go on before it is done, see StadiumAudio.Wait.
+        using var began = new System.Threading.ManualResetEventSlim();
+        bool done = false;
+        var busy = new System.Threading.Thread(() =>
+        {
+            AudioServer.Lock();
+            began.Set();
+            System.Threading.Thread.Sleep(150);
+            System.Threading.Volatile.Write(ref done, true);
+            AudioServer.Unlock();
+        });
+        busy.Start();
+        began.Wait();
+        StadiumAudio.Wait();
+        bool waited = System.Threading.Volatile.Read(ref done);
+        busy.Join();
+        Check(waited, "a picture waits for the thread that mixes the sound");
     }
 
     // Each camera, height and zoom: the ball stays in the picture during a match, and the stick goes where the picture points.

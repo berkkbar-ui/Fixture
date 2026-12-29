@@ -215,6 +215,12 @@ public partial class Game : Node3D
 
     public override void _Input(InputEvent e)
     {
+        try { Take(e); }
+        catch (Exception error) when (checks == null) { Recover(error); }
+    }
+
+    private void Take(InputEvent e)
+    {
         if (!e.IsPressed()) return;
         var key = e is InputEventKey k ? k.Keycode : Key.None;
         // An arrow that is held goes on through a menu. Nothing else repeats itself.
@@ -333,6 +339,7 @@ public partial class Game : Node3D
 
     public override void _Process(double delta)
     {
+        StadiumAudio.Wait();
         if (Closing()) return;
         try { Draw(delta); }
         catch (Exception error) when (checks == null) { Recover(error); }
@@ -412,9 +419,7 @@ public partial class Game : Node3D
         line.Advance(Ordered(playing.Seat, checks?.Order(match) ?? command)!.Value);
         if (line.Link == Link.Desynced)
         {
-            string file = System.IO.Path.Combine(OS.GetUserDataDir(), $"desync-{System.DateTime.Now:yyyyMMdd-HHmmss}.match");
-            line.Evidence!.Save(file);
-            GD.PushError($"The two machines came apart by tick {line.Evidence.Tick}. Lab -- replay \"{file}\" plays the match again.");
+            GD.PushError($"The two machines came apart by tick {line.Evidence!.Tick}. {Keep(line.Evidence)}");
             Quit("The two machines no longer agreed on the match. It does not count.");
             return;
         }
@@ -425,6 +430,24 @@ public partial class Game : Node3D
         hud.Notice = stalled > 30 ? "Waiting for the other player" : gone is > 0 and < 960 ? "The other player has left. The computer plays on for them."
             : line.Link == Link.Greeting ? "Connecting to the other player" : "";
         if (over && Over && stage is Stage.Live or Stage.Paused) Enter(Stage.Result);
+    }
+
+    // Writes down a match that came apart, for whoever wants to know why, and only the last few of them: the other machine decides how often it happens. A full disk is no reason to
+    // end anything. Returns what has become of it.
+    internal static string Keep(Recording evidence)
+    {
+        const int most = 5;
+        string folder = OS.GetUserDataDir(), file = System.IO.Path.Combine(folder, $"desync-{DateTime.Now:yyyyMMdd-HHmmss}.match");
+        try
+        {
+            evidence.Save(file);
+            foreach (string old in System.IO.Directory.GetFiles(folder, "desync-*.match").Order(StringComparer.Ordinal).SkipLast(most)) System.IO.File.Delete(old);
+            return $"Lab -- replay \"{file}\" plays the match again.";
+        }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+        {
+            return $"It could not be written down: {error.Message}";
+        }
     }
 
     private void Draw(double delta)
