@@ -198,7 +198,7 @@ namespace FootballSim
             if (carrier.P.X * Direction(carrier.Team) > 25) rate *= 6;
             // That somebody stands shows only after a moment: he may just have taken the ball.
             float still = standing * (.15f + .85f * bored);
-            if (still > 0) rate = Max(rate, still * (.015f + .0095f * Grade(p.Team) * Grade(p.Team)) * (1 + .9f * p.Is(Stat.Aggression)));
+            if (still > 0) rate = Max(rate, still * (.015f + .011f * Grade(p.Team) * Grade(p.Team)) * (1 + .9f * p.Is(Stat.Aggression)));
             rate *= exposed > .7f ? 6 : past ? 90 : 1;
             // A leg that finds the other man's instead of the ball is a free kick. He knows it, and mostly he leaves it.
             if (still < .5f && Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .7f * p.Is(Stat.Aggression));

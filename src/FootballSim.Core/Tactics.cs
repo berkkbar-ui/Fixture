@@ -182,7 +182,7 @@ namespace FootballSim
             // Two and a half seconds ahead: longer than nearly every pass along the ground takes.
             const int stride = 6, strides = 50;
             // Reading the lane is what a level is about: the less somebody knows of the game, the more obvious it must be that he gets there first, in seconds.
-            float sure = Level[team] switch { 0 => 2.2f, 1 => .75f, 2 => .56f, _ => -.4f };
+            float sure = Level[team] switch { 0 => 2.6f, 1 => .75f, 2 => .56f, _ => -.3f };
             var b = Ball;
             var to = Players[Receiver];
             for (int k = 0; k < strides; k++)
