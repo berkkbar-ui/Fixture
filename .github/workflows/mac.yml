@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       run: { description: "ID of a run of Build whose Mac package to try (empty: only the simulation)", default: "" }
+      machines: { description: "Labels of the machines to ask for, all at once", default: '["macos-26", "macos-15"]' }
 
 permissions:
   contents: read
@@ -12,20 +13,26 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: ${{ fromJson(inputs.machines) }}
+    name: ${{ matrix.machine }}
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     steps:
+      - run: sw_vers && uname -m
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
       - run: dotnet test --project src/FootballSim.Tests -c Release --output Detailed --filter-class "*Determinism" --filter-class "*NetplayTests"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: always() && inputs.run != ''
+        if: always() && inputs.run != '' && runner.arch == 'ARM64'
         with:
           name: packages
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
       - name: Unpack the game as a player does and play
-        if: always() && inputs.run != ''
+        if: always() && inputs.run != '' && runner.arch == 'ARM64'
         run: |
           game=$(bash tools/unpack.sh)
           codesign --verify --deep --strict "${game%/Contents/*}"
