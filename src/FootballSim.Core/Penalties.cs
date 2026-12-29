@@ -249,7 +249,7 @@ namespace FootballSim
             var ball = Ball;
             float held = Held(order.Power), run = Len(taker.Velocity) - 4;
             // Power costs him accuracy.
-            float wild = ((.44f - .31f * taker.Is(Stat.Penalties)) * (taker.Has(Talent.Specialist) ? .75f : 1) + .08f * Max(0, run)) * (1 + .5f * held);
+            float wild = ((.44f - .38f * taker.Is(Stat.Penalties)) * (taker.Has(Talent.Specialist) ? .75f : 1) + .08f * Max(0, run)) * (1 + .5f * held);
             // A longer and faster run-up puts more on the ball, and makes it harder to place.
             float speed = 20 + 1.5f * taker.Is(Stat.Penalties) + 6.5f * held + .9f * run + .7f * (routine.Back - 3), height = routine.High + 5 * Max(0, held - Fullest);
             ball.Spin = ball.Top = 0;

@@ -234,7 +234,7 @@ namespace FootballSim
                 // The hole in the back line that is easiest to reach from where he is.
                 for (int k = -2; k <= 2; k++)
                 {
-                    float y = Math.Clamp(q.P.Y + 5.5f * k, -26, 26), gap = Space(team, new V(dir * (line + 5), y)) - .55f * Math.Abs(k) + eager;
+                    float y = Math.Clamp(q.P.Y + 5.5f * k * dir, -26, 26), gap = Space(team, new V(dir * (line + 5), y)) - .55f * Math.Abs(k) + eager;
                     if (gap > bestGap) { bestGap = gap; runner = q; across = y; }
                 }
             }

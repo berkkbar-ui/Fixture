@@ -179,7 +179,7 @@ namespace FootballSim
             if (away == default) return default;
             away = Unit(away + forward * .5f);
             // Never cushion the ball back toward your own goal mouth.
-            if (p.P.X * dir < -30 && away.X * dir < .2f) away = Unit(new V(dir * .4f, Sign(p.P.Y + .01f)));
+            if (p.P.X * dir < -30 && away.X * dir < .2f) away = Unit(new V(.4f, p.P.Y * dir >= 0 ? 1 : -1) * dir);
             return away;
         }
     }

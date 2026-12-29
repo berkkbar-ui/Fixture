@@ -63,7 +63,7 @@ namespace FootballSim
         readonly byte[] stats = new byte[All];
         // How far each stat is from 75, about two thirds at 60 and 90. Small differences show less than their share, so that a team
         // rated 85 scores about seventy per cent of the goals against one rated 75, and not nine in ten.
-        static float Scaled(float steps) => .68f * steps * (Math.Abs(steps) < 1 ? .4f + .6f * steps * steps : 1);
+        static float Scaled(float steps) => .68f * steps * (Math.Abs(steps) < 1 ? .25f + .75f * steps * steps : 1);
         readonly float[] scale = new float[All];
         // Shirt number, from 1.
         public byte Number { get; }

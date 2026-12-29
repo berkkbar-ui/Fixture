@@ -101,7 +101,7 @@ namespace FootballSim
             var foe = Players[side.Chaser];
             V gap = foe.P - p.P;
             if (side.SeenOf != p.Id || gap.LengthSquared() > 9 || V.Dot(gap, p.TrickFrom) < -.3f) return;
-            float sold = Math.Clamp(.2f + .40f * p.Is(Stat.Dribbling) + (p.Has(Talent.Showman) ? .15f : 0) - .3f * foe.Is(Stat.Reactions) + .06f * (3 - Grade(foe.Team)), 0, 1);
+            float sold = Math.Clamp(.2f + .45f * p.Is(Stat.Dribbling) + (p.Has(Talent.Showman) ? .15f : 0) - .3f * foe.Is(Stat.Reactions) + .06f * (3 - Grade(foe.Team)), 0, 1);
             float away = Cross2(p.TrickFrom, p.TrickExit) >= 0 ? -1 : 1;
             side.Seen = Lerp(side.Seen, Unit(p.TrickFrom * .5f + Left(p.TrickFrom) * away) * Max(4.5f, p.TrickSpeed), sold);
             side.Sold = sold;

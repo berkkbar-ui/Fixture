@@ -19,6 +19,8 @@ namespace FootballSim
         public uint Converted;
         // Tackles: slides and their ball contact, standing tackles and the balls they won.
         public int Slides, SlidesWon, StandingTackles, StandingWon, Catches, Parries, SlideFouls, TripFouls;
+        // Cautions and sendings-off for fouls.
+        public int Cards;
     }
 
     // What one team is up to, besides its score.
@@ -147,7 +149,7 @@ namespace FootballSim
         // The team that had the ball last, and since when.
         int holders, turnover = -10000;
         // For a few seconds after winning the ball a team breaks forward, and after losing it high up a team hunts to win it back.
-        bool Breaking(int team) => holders == team && Tick - turnover < (sides[team].Plan switch { Call.Counter => 960, Call.Possession => 240, _ => 600 }) && Ball.P.X * Direction(team) < 25;
+        bool Breaking(int team) => holders == team && Tick - turnover < (sides[team].Plan switch { Call.Counter => 1200, Call.Possession => 300, _ => 840 }) && Ball.P.X * Direction(team) < 25;
         bool Hunting(int team) => holders != team && (InForce(team, Call.Hunt) || sides[team].Plan == Call.Pressure && Ball.P.X * Direction(team) > -10
             || Level[team] > 0 && Tick - turnover < (420 + 60 * Grade(team)) * (sides[team].Plan == Call.Counter ? .5f : 1) && Ball.P.X * Direction(team) > -5);
         // The tick of the latest shot strike and the team that took it (for keepers and statistics).

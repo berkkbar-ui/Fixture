@@ -391,9 +391,9 @@ namespace FootballSim
             float distance = Dist(Ball.P, new V(dir * End, 0));
             var stats = Teams[t];
             stats.Shots++;
-            // Over 16 700 shots one went in this much more often than the value by which the computer decides, which knows no luck.
+            // How often such a shot goes in, fitted to 8000 of them. The value by which the computer decides is a good deal lower from far out, because it knows no luck.
             float xg = Xg(Ball.P, t, composure);
-            stats.Xg += kind == Kick.Header ? .5f * xg : Min(.95f, .035f + 1.13f * xg);
+            stats.Xg += kind == Kick.Header ? .42f * xg : Min(.95f, Min(4 * xg, .03f + 1.6f * xg));
             stats.ShotDistance += distance;
             if (InBox(Ball.P, dir)) stats.ShotsInBox++;
             if (distance > 20) stats.LongShots++;
@@ -754,7 +754,7 @@ namespace FootballSim
         {
             int dir = Direction(p.Team);
             V goal = new V(p.P.X + dir * 16, p.P.Y * .7f);
-            if (after != null) goal = after.P + new V(dir * 3, Sign(p.P.Y - after.P.Y + .001f) * 5);
+            if (after != null) goal = after.P + new V(dir * 3, (p.P.Y >= after.P.Y ? 5 : -5));
             p.Dart(new V(dir * Math.Clamp(goal.X * dir, -End + 3, End - 6), Math.Clamp(goal.Y, -Side + 2, Side - 2)), Tick + 200);
             sides[p.Team].GiveGoFrom = p.Id;
             sides[p.Team].GiveGoUntil = Tick + 240;

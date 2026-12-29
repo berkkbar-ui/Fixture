@@ -123,6 +123,7 @@ namespace FootballSim
             Log?.Invoke($"t{Tick} p{p.Id} FOUL on {victim.Id} {(slide ? "slide" : "standing")} {(behind ? "from behind" : "from ahead")} at {force:F1} m/s denied {denied} box {box} advantage {goesOn} offence {p.Offences} booked {p.Bookings - booked}");
             if (p.Bookings > booked)
             {
+                Teams[p.Team].Cards++;
                 call = p.SentOff ? Moment.Red : Moment.Yellow;
                 if (p.SentOff) Selected[p.Team] = NextSwitch(p.Team);
             }
