@@ -1,7 +1,7 @@
 name: Mac
 run-name: Ask for a Mac
 # Plays the newest release on a Mac with Apple's processor, the way a player gets it. GitHub hardly ever has such a machine for a free account: in some twenty attempts none came.
-# So nothing waits for one. This asks by itself, for another kind of machine each time, until one has come. A run without a machine is no failure and says that nothing was tried.
+# So nothing waits for one. This asks by itself, for another kind of machine each time, until one has come. If none comes, it calls itself off before GitHub makes a failure of it.
 # It is red only if a Mac has found a fault. What can be found out without a Mac is checked in every Build (tools/mac.py).
 on:
   schedule:
@@ -10,7 +10,8 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  # To call the run off.
+  actions: write
 
 defaults:
   run:
@@ -43,15 +44,8 @@ jobs:
     if: needs.due.outputs.version != ''
     runs-on: ${{ needs.due.outputs.machine }}
     timeout-minutes: 30
-    # Whether it counts is decided below: GitHub calls it a failure as well when no machine comes.
-    continue-on-error: true
-    outputs:
-      came: ${{ steps.came.outputs.came }}
-      passed: ${{ steps.passed.outputs.passed }}
     steps:
-      - id: came
-        run: |
-          echo "came=yes" >> "$GITHUB_OUTPUT"
+      - run: |
           (sw_vers; sysctl -n machdep.cpu.brand_string) | tee mac.log
           test "$(uname -m)" = arm64
       - name: Unpack the game as a player does and play
@@ -72,22 +66,27 @@ jobs:
         run: dotnet test --project src/FootballSim.Tests -c Release --output Detailed --filter-class "*Determinism" --filter-class "*NetplayTests" | tee -a ../mac.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: "mac-${{ needs.due.outputs.version }}", path: mac.log, retention-days: 90 }
-      - id: passed
-        run: echo "passed=yes" >> "$GITHUB_OUTPUT"
 
-  result:
-    name: What has come of it
-    needs: [due, mac]
-    if: always() && needs.due.outputs.version != ''
+  # GitHub gives up after 15 minutes and calls that a failure.
+  watch:
+    name: Does one come
+    needs: due
+    if: needs.due.outputs.version != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - run: |
-          if [ "$PASSED" = yes ]; then echo "::notice::$VERSION runs on a Mac ($MACHINE)."
-          elif [ "$CAME" = yes ]; then echo "::error::$VERSION failed on a Mac ($MACHINE)."; exit 1
-          else echo "::notice::GitHub had no Mac ($MACHINE). $VERSION has not been tried on one yet. This asks again by itself."; fi
+          for i in $(seq 24); do
+            sleep 30
+            # An answer that does not arrive is asked for again half a minute later.
+            if state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select(.name == env.WANTED) | .status'); [[ "$state" == in_progress || "$state" == completed ]]; then
+              echo "::notice::A Mac has come."
+              exit
+            fi
+          done
+          echo "::notice::GitHub had no Mac. $WANTED has not been tried yet. This asks again by itself."
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"
+          sleep 120
         env:
-          VERSION: ${{ needs.due.outputs.version }}
-          MACHINE: ${{ needs.due.outputs.machine }}
-          CAME: ${{ needs.mac.outputs.came }}
-          PASSED: ${{ needs.mac.outputs.passed }}
+          WANTED: ${{ needs.due.outputs.version }} on ${{ needs.due.outputs.machine }}
+          GH_TOKEN: ${{ github.token }}
