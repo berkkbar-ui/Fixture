@@ -79,17 +79,19 @@ public class Coaching(ITestOutputHelper log)
         {
             var m = Carrier((uint)seed, new V(0, 0));
             void Hold() { m.Ball = new Ball { P = new V(5, 0), H = MathGame.R }; (m.Players[20].P, m.Players[20].Velocity) = (new V(5.4f, 0), default); if (m.Carrier != 20) m.GiveBall(20); }
-            // Until the line has settled: it runs back with every man who goes into space. Number 4 is out pressing the ball.
-            var back = m.Players[1..4];
-            for (int t = 0; t < 1000 || t < 3000 && back.Any(p => p.Velocity.Length() > 1); t++) { Hold(); m.Step(new Command(), new Command()); }
+            // Until the line has settled: it runs back with every man who goes into space. One of the four, whoever is nearest, is out pressing the ball.
+            Player[] Line() => [.. m.Players[1..5].OrderBy(p => V.Distance(p.P, m.Ball.P)).Skip(1)];
+            for (int t = 0; t < 1000 || t < 3000 && Line().Any(p => p.Velocity.Length() > 1); t++) { Hold(); m.Step(new Command(), new Command()); }
+            var back = Line();
             float before = back.Average(p => p.P.X);
             m.Step(Say(Call.Trap), new Command());
             for (int t = 0; t < 235; t++) { Hold(); m.Step(new Command(), new Command()); }
             return (Up: back.Average(p => p.P.X) - before, Deep: back.Max(p => p.P.X) - back.Min(p => p.P.X));
         }).ToArray();
-        log.WriteLine($"the back line steps up {all.Average(r => r.Up):F1} m and is then {all.Average(r => r.Deep):F1} m deep");
-        Assert.True(all.Average(r => r.Up) > 4);
-        Assert.True(all.Average(r => r.Deep) < 6);
+        Proof up = Proof.Mean(all.Select(r => (double)r.Up)), deep = Proof.Mean(all.Select(r => (double)r.Deep));
+        log.WriteLine($"the back line steps up {up} m and is then {deep} m deep");
+        up.Above(4, "metres that the back line steps up");
+        deep.Below(6, "metres from its first to its last man");
     }
 
     [Fact]
