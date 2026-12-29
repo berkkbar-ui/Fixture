@@ -98,6 +98,7 @@ jobs:
           godot --headless --path godot --export-release "macOS" ../build/macos/Fixture.zip
           godot --headless --path godot --export-release "Linux" ../build/linux/Fixture.x86_64
           python3 tools/package.py
+          python3 tools/mac.py build/packages/*-macos.zip
         env:
           EOS_PRODUCT_ID: ${{ secrets.EOS_PRODUCT_ID }}
           EOS_SANDBOX_ID: ${{ secrets.EOS_SANDBOX_ID }}

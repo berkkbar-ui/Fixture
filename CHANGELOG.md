@@ -61,6 +61,7 @@ Up to version 0.4.4 the game was called Football Kick Off.
 
 ### Systems
 - macOS only on Apple Silicon. Macs with an Intel processor stay with 0.5.0.
+- The Mac version needs macOS 14 and says so. 0.5.0 promised macOS 12, but parts of it are not made for 12 and 13.
 
 ## 0.5.0
 
