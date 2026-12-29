@@ -13,7 +13,7 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - What you point at is shown while you hold the button: the way of the ball as a strip on the grass, a ring where it comes down, the man who gets it, and for a shot the part of the goal it can end up in. The match itself works it out, so what you see is what happens.
 - Free kicks, corners, penalties, throw-ins and goal kicks are aimed with a mark and the left stick alone. Until the ball is struck the stick still counts.
 - Whoever presses pass while the ball has run ahead of him runs to it and plays it. Before, he could follow the stick and leave the ball lying.
-- Of two men in the same direction the one is meant whom the ball gets to. In open play a through ball reaches your man in 62 of 100 cases, as in 0.5.0, and 22 go to an opponent (0.5.0: 23). Of lofted passes 17 do (13).
+- Of two men in the same direction the one is meant whom the ball gets to. In open play a through ball reaches your man in 64 of 100 cases (0.5.0: 62), and 20 go to an opponent (23). Of lofted passes 16 do (13).
 - Lofted passes rise a little steeper and come down softer.
 
 ### Match play

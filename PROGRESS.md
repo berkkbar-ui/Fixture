@@ -14,18 +14,19 @@ What a fresh session has to know, and no more. Older history is in the commits a
 - **Laws.** Offside survives a rebound from post, keeper or block, a taker touches the ball once, a coin decides who starts a shoot-out, and a foul is booked for its force alone.
 - **Protocol** is 17 and has been raised for this version. The hashes in `Determinism.cs` are renewed.
 
-Measured on the final play, 320 matches or more each (`tools/Lab`):
+Measured on the final play, 2000 matches or more each (`tools/Lab`):
 
 | | 0.5.1 | Aim |
 |---|---|---|
-| Goals at 3, 4, 5, 6 minutes a half | 0.96, 1.25, 1.67, 1.96 | 0.94, 1.22, 1.61, 1.90 |
-| Goals of a side rated 85 against 75 | 73.9 % (give or take 1.1) | 60 to 75 % |
-| Goals of Harbour, Atlas, Union, Rovers | 45.6, 51.1, 53.9, 48.0 % | 45 to 55 % |
-| Shots from beyond 20 m | 38 % | under 45 % |
-| Open through ball: to him, to an opponent | 62 %, 22 % | |
-| Open lofted pass: to him, to an opponent | 52 %, 17 % | |
+| Goals at 3, 4, 5, 6 minutes a half | 0.94, 1.28, 1.62, 1.96 | 0.94, 1.22, 1.61, 1.90 |
+| Goals of a side rated 85 against 75 | 71.6 % | 60 to 75 % |
+| Goals of Harbour, Atlas, Union, Rovers | 47.4, 49.9, 53.3, 48.5 % | 45 to 55 % |
+| Shots from beyond 20 m | 40 % | under 45 % |
+| Open through ball: to him, to an opponent | 64 %, 20 % | |
+| Open lofted pass: to him, to an opponent | 53 %, 16 % | |
+| Chances of the six formations against each other | 46 to 53 % | 40 to 60 % |
 
-Near an edge, so look there first when play changes: 85 against 75, Harbour (44 % against Union and Atlas), and in `Assistance` the balls that are kept after the first touch.
+Near an edge, so look there first when play changes: 85 against 75, Union, in `Assistance` the through balls that are kept after the first touch, and in `Pressing` the best level against a man who shields the ball. The snaps of joints in `Everyone` are 8 give or take 1.5, and the limit is 10.
 
 ## Weak points, the worst first
 - Nobody has played it with a hand on the keys. Every judgement of feel is from programs that press buttons.
@@ -34,6 +35,7 @@ Near an edge, so look there first when play changes: 85 against 75, Harbour (44 
 - 33 heads for 72 players, all of them white at the owner's wish, although names such as Okafor, Mbeki and Ishikawa are among the players.
 - Goalkeepers' dives, the tackles and the falls are made by hand and not recorded.
 - Godot 4.8 can end the game when the thread that mixes the sound is held up for two whole pictures while it reads a volume (`AudioServer::_mix_step`). Seen twice in some 60 runs with random buttons, at hundreds of pictures a second on machines with too much to do, never otherwise. `StadiumAudio.Turn` makes it rarer.
+- One of 1600 pairs of matches with the ends turned differs, by half a millimetre in where one man stands (`Fairness`, pair 1506 after 9850 ticks). Something is rounded differently there. It favours nobody, and the cause is not known.
 - The targets for goals come from an old measurement of this game and not from football. Fifteen or sixteen shots in a hundred go in, in real leagues ten to twelve.
 - The history of the repository is 800 MB, because models and pictures were committed over and over. A clone with `--depth 1` avoids it.
 
