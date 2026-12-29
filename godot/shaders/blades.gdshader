@@ -1,7 +1,7 @@
 shader_type spatial;
 // Grass as it stands, around the camera when that is close to the ground (see Blades.cs): tufts of a few blades, 24 mm high as on a pitch that is ready for a match. They lie in a
 // square that repeats itself for ever, so that the camera can go anywhere without one of them being moved.
-render_mode diffuse_burley, specular_schlick_ggx, cull_disabled, shadows_disabled;
+render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 #include "turf.gdshaderinc"
 // Metres: the side of the square, how far away the last ones stand, and their height.
 uniform float side = 16.;
@@ -11,6 +11,7 @@ uniform float tall = .024;
 uniform vec2 middle = vec2(0.);
 varying flat vec3 tone;
 varying flat float ink;
+varying flat float stands;
 varying float up;
 
 void vertex() {
@@ -20,13 +21,16 @@ void vertex() {
 	vec3 plain = textureLod(blades, vec2(.5), 9.).rgb;
 	ink = lines(p, .02);
 	tone = lawn(p, .06, CAMERA_POSITION_WORLD.xz, plain, plain, wear);
-	// They shrink towards the rim and where the ground is worn, and lie the way the mower went.
-	float high = tall * (.65 + .7 * chance.x) * (1. - smoothstep(.55, 1., away)) * (1. - 1.6 * wear);
+	// Towards the rim there are fewer and fewer of them, in no order, so that nobody sees where they end. They are shorter where the ground is worn, and lie the way the mower went.
+	stands = 1. - smoothstep(.2, 1., away);
+	float high = tall * (.65 + .7 * chance.x) * step(chance.y, stands * 1.05) * (.55 + .45 * stands) * (1. - 1.6 * wear);
 	// Paint weighs nothing on a blade, but green ones in front of a line would hide it from a low camera, which real grass is too thick for.
 	high *= 1. - .6 * step(ink, .1) * step(.01, lines(p + normalize(CAMERA_POSITION_WORLD.xz - p) * -.12, .12));
+	// A line is mown short before it is marked, which keeps its edges straight.
+	high *= 1. - .5 * ink;
 	float band = sign(sin(p.x * 3.14159 / 5.25));
 	up = VERTEX.y;
-	vec2 lean = vec2((chance.y - .5) * .9, band * .45 + (chance.z - .5) * .9) * up * up;
+	vec2 lean = vec2((fract(chance.y * 7.) - .5) * .9, band * .45 + (chance.z - .5) * .9) * up * up;
 	vec2 turned = vec2(chance.w * 6.2832);
 	turned = vec2(cos(turned.x), sin(turned.x));
 	vec2 flat_ = vec2(VERTEX.x * turned.x - VERTEX.z * turned.y, VERTEX.x * turned.y + VERTEX.z * turned.x);
@@ -38,9 +42,9 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = mix(tone, vec3(.80, .82, .78) * .92, ink * smoothstep(.1, .5, up)) * mix(.78, 1.22, up);
-	ROUGHNESS = .7;
-	SPECULAR = .25;
-	BACKLIGHT = tone * .35 * up;
+	ALBEDO = mix(tone, vec3(.80, .82, .78) * .92, ink * smoothstep(.1, .5, up)) * mix(1., mix(.75, 1.2, up), stands);
+	ROUGHNESS = .82;
+	SPECULAR = .22;
+	BACKLIGHT = tone * .15 * (1. - ink);
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 }
