@@ -13,7 +13,7 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - What you point at is shown while you hold the button: the way of the ball as a strip on the grass, a ring where it comes down, the man who gets it, and for a shot the part of the goal it can end up in. The match itself works it out, so what you see is what happens.
 - Free kicks, corners, penalties, throw-ins and goal kicks are aimed with a mark and the left stick alone. Until the ball is struck the stick still counts.
 - Whoever presses pass while the ball has run ahead of him runs to it and plays it. Before, he could follow the stick and leave the ball lying.
-- Of two men in the same direction the one is meant whom the ball gets to. In open play a through ball reaches your man in 64 of 100 cases (0.5.0: 62), and 20 go to an opponent (23). Of lofted passes 16 do (13).
+- Of two men in the same direction the one is meant whom the ball gets to. In open play a through ball reaches your man in 64 of 100 cases (0.5.0: 62), and 20 go to an opponent (23). Of lofted passes 17 do (13).
 - Lofted passes rise a little steeper and come down softer.
 
 ### Match play
@@ -25,13 +25,13 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - A shot misses by an angle: goals from far out are rare, and the computer waits for a chance inside the box more often.
 - Goalkeepers correct themselves while they watch a shot. Before, they kept to their first impression however long the ball was in the air, and too many shots from far out went in.
 - The computer's goalkeeper reads a penalty from the body of the taker, turned towards his corner as he begins to swing. Before, he could know where you were aiming. Whoever changes his mind late now sends him the wrong way.
-- Nobody is ever put somewhere: a taker who cannot get at the ball takes a spare one, and a keeper steps out of his goal by himself. Both used to jump into place in rare cases.
+- Nobody is put somewhere while you watch: a taker who cannot get at the ball takes a spare one, and a keeper steps out of his goal by himself. Both used to jump into place in rare cases.
 - Results of matches change, and both players of an online match need this version.
 
 ### Fair to both
 - Neither side has an advantage from being home or away, from the end it plays towards, from the order of the team sheet, or from being played by a person or the computer. Two sides that swap their names or their ends now play the same match the other way round, to the last bit. Before, one side was always first in every tick: it struck before the other could tackle and took loose balls that both had reached.
 - A coin decides who takes the first penalty of a shoot-out. It was always the home side.
-- All formations are worth about the same: each gets 46 to 53 % of the chances against the others. While this version was made, the 4-2-3-1 got 40 and the 3-5-2 and 3-4-3 up to 58.
+- All formations are worth about the same: each gets 47 to 54 % of the chances against the others. While this version was made, the 4-2-3-1 got 40 and the 3-5-2 and 3-4-3 up to 58.
 - Union is closer to the other clubs. Four of its players lost a point or three where they were best.
 - Good players still win more, but a star side no longer runs away with it: beyond a rating of 90 and below 60 each point counts for less.
 
@@ -53,7 +53,7 @@ Up to version 0.4.4 the game was called Football Kick Off.
 
 ### Safe and steady
 - The game no longer ends by itself on a machine with too much to do. The engine threw away the volume of a sound while its own thread could still be reading it. The game now waits for that thread at the beginning of each picture.
-- An online match is closed to everybody without its code. Until 0.5.0 Epic's service listed open matches to whoever asked it. The codes can no longer be guessed from earlier ones.
+- An online match is closed to everybody without its code. Up to and including 0.5.0 Epic's service listed open matches to whoever asked it. The codes can no longer be guessed from earlier ones.
 - Somebody who floods you with packets, or sends spoilt ones, no longer slows your game down. Whatever goes wrong in Epic's service is reported and does not end the game.
 - A settings file from somebody else can only change settings. The engine would have run programs hidden in it.
 - A full disk no longer matters when a match that came apart is written down, and only the last five of these files are kept.

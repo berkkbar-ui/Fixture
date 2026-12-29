@@ -39,21 +39,22 @@ python3 tools/check.py all                   # everything. Once, before a push t
 
 ## Where things are
 - `src/FootballSim.Core`: the match, in metres and seconds at 120 ticks a second. `Match` is one partial class, one file per subject. `Netplay`, `Recording`, `Lobby`, `Room` are for play over a network, `Ratings` says what a player is, `Squads.txt` holds the clubs. Grep `Stat.Name` to see what a stat does.
-- `src/FootballSim.Tests`: tests by subject; `Scenes.cs` sets up situations. `new Match(seed)` plays with men who are 75 at everything.
+- `src/FootballSim.Tests`: tests by subject; `Scenes.cs` sets up situations. `Fairness`, `Moving` (nobody is ever put somewhere) and `Hostile` (what comes from outside) hold rules for the whole game. `new Match(seed)` plays with men who are 75 at everything.
 - `src/FootballSim.Online`: Epic Online Services, needs `tools/sdk.py`.
 - `godot/Footballers`: `Athlete` is one man, one file per subject; `AthletePose.cs` gives the order in which a pose comes about. `Motion` reads the clips.
 - `godot/Broadcast`: `Tape` records what is shown, `Director` and `BroadcastCamera` choose the pictures, `Foresight` plays a moment ahead so that bodies can prepare.
 - `godot/Interface`: `Palette` has all colours, `Painter` all shapes and type, `Menu` the frame of a page, `Screens` one file per page, `HudPlay` and `HudStory` the match display.
 - `godot/Ground` the stadium, `godot/Sound` what is heard, `godot/Checks` the scenarios, stills and films.
-- `tools/blender` makes models, textures and clips, `tools/icon.py` the logo, `tools/fonts.py` the fonts. `docs/realism.md` holds measurements of real football with sources.
+- `tools/blender` makes models, textures and clips, `tools/icon.py` the logo, `tools/fonts.py` the fonts. `tools/sounds.py` and `tools/voice.py` the sounds. `docs/realism.md` holds measurements of real football with sources, `docs/fc27.md` how EA rates players.
 
 ## The simulation
+- **Nobody cheats.** The computer knows what it could see, not what a hidden order says. Nobody and no ball is put anywhere while somebody watches: whoever has to be somewhere goes there. A figure from real football is a target, one measured in this game is not.
 - Core never refers to Godot. The front end reads a match and writes to it only through `Command`. Whatever it remembers from tick to tick must follow `Tape.Rewind`, because an online match goes back many times a second.
-- The same setup and commands give the same match on every processor: `DetMath` and `MathGame`, never `MathF.Sin` or `Vector2.Lerp`, and chance only from the match's own generator. A tick allocates nothing. New state is copied by `Snapshot` and `Restore`.
+- The same setup and commands give the same match on every processor: `DetMath` and `MathGame`, never `MathF.Sin` or `Vector2.Lerp`, and chance only from the match's own generator. A tick allocates nothing, and where the ball will be comes from `Course` (`Ball.After`), which works it out once. New state is copied by `Snapshot` and `Restore`.
 - The computer plays through the same kicks, contacts and limits as a person. Difficulty changes its reactions and judgement, not physics. At whatever a stat controls, 90 clearly beats 60.
 - **Fair to the last bit.** `Fairness` plays the same dice with the sides swapped and with the ends turned and wants the mirrored match. So never loop over the 22 from 0 to 21 where the first one gets something (`InTurn` begins with the side that has the ball), never compare positions without the direction of play, and scatter along the way somebody plays and not along the pitch.
 - **When play changes on purpose**: raise `Netplay.Protocol` once for the version, and renew the hashes in `Determinism.cs` once at the end, not after every step. Say in CHANGELOG.md that results change.
-- Balance to aim at: 0.94, 1.22, 1.61 and 1.90 goals a match at 3, 4, 5 and 6 minutes a half, every club with 45 to 55 % of the goals, a side rated 85 with 60 to 75 % against one rated 75.
+- Balance to aim at, by choice and not from football: 0.94, 1.22, 1.61 and 1.90 goals a match at 3, 4, 5 and 6 minutes a half, every club with 45 to 55 % of the goals, a side rated 85 with 60 to 75 % against one rated 75.
 - **Controls answer first.** What a button does is decided as late as possible: aim, power and style may change until the boot is at the ball. The scenario `Buttons` holds this.
 
 ## The look
@@ -66,7 +67,7 @@ python3 tools/check.py all                   # everything. Once, before a push t
 - Compare the new picture with the old one side by side. If you have to look for the improvement, it is none.
 
 ## Code
-One subject per file, one fact in one place, no dead code, no swallowed errors. A constant says its unit and its source, or that it was tuned by feel. A comment says why.
+One subject per file, one fact in one place, no dead code, no swallowed errors. The build reports what nobody uses (`.globalconfig`), and on GitHub it stops there. A constant says its unit and its source, or that it was tuned by feel. A comment says why.
 
 ## Assets
 `python tools/blender/sources.py mpfb cmu` fetches what the clips need (seconds), without names it fetches everything (1.6 GB). The scripts need Python 3.13 with `bpy`, `numpy`, `scipy`, `pillow`; each says in its first lines what it reads and writes.
