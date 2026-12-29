@@ -49,14 +49,14 @@ namespace FootballSim
         }
 
         // Expected-goal model of an unobstructed strike from (distance to goal line, lateral offset).
-        // An open shot from the penalty spot is ~0.35, from 20 m ~0.11.
+        // An open shot from the penalty spot is ~0.35, from 20 m ~0.10.
         public static float Quality(float distance, float lateral, float composure)
         {
             float x = Max(.01f, distance);
             float angle = Atan2(2 * Post * x, x * x + lateral * lateral - Post * Post);
             if (angle < 0) angle += PI;
             float range = Sqrt(x * x + lateral * lateral);
-            return Math.Clamp(.95f * (1 - Exp(-1.6f * angle)) * Exp(-.09f * Max(0, range - 5) - .07f * Max(0, range - 18)) * composure, .003f, .9f);
+            return Math.Clamp(.95f * (1 - Exp(-1.6f * angle)) * Exp(-.09f * Max(0, range - 5) - .13f * Max(0, range - 18)) * composure, .003f, .9f);
         }
 
         // Shot value from a point for a team: geometry, defenders inside the shooting cone and the keeper's position.

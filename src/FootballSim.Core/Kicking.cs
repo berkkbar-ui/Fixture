@@ -403,7 +403,7 @@ namespace FootballSim
         {
             Kick.Volley => 1.6f * p.Is(Stat.Volleys),
             Kick.Header => 1.6f * p.Is(Stat.Heading),
-            _ => 1.4f * p.Is(Stat.Finishing) + (1.5f * p.Is(Stat.LongShots) - 1.4f * p.Is(Stat.Finishing)) * Math.Clamp((distance - 15) / 5, 0, 1)
+            _ => 1.4f * p.Is(Stat.Finishing) + (1.1f * p.Is(Stat.LongShots) - 1.4f * p.Is(Stat.Finishing)) * Math.Clamp((distance - 15) / 5, 0, 1)
         };
 
         // How exactly the computer points, where a person has his thumb: the usual miss, as a share of a full miss. What the foot then makes of it is the same for both.
@@ -435,7 +435,7 @@ namespace FootballSim
             composure *= Player.Rate(eye);
             CountShot(p, kind, composure);
             // From long range a shot at full pace gives accuracy away: about one in three is on target from 25 m.
-            float beyond = Max(0, distance - 16), spread = (1.88f + distance * .188f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .15f * eye) * .42f;
+            float beyond = Max(0, distance - 16), spread = (.7f + distance * .29f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .15f * eye) * .4f;
             float error = Math.Clamp((Rand() + Rand() + Rand() - 1.5f) * 2 * spread, -Post * 2.2f, Post * 2.2f);
             float power = p.KickPower, coming = V.Dot(Ball.Velocity, Unit(toGoal));
             var shot = Technique(p, kind, distance, power, composure);
