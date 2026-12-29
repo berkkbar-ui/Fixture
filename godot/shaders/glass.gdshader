@@ -12,6 +12,6 @@ void fragment() {
 	ROUGHNESS = .06;
 	METALLIC = .35;
 	SPECULAR = .9;
-	EMISSION = warm * lit * (.03 + .10 * hash(room + 3.));
+	EMISSION = warm * lit * (.012 + .040 * hash(room + 3.)) * mix(.5, 1.3, clamp(fract(UV.y / 3.), 0., 1.));
 	AO = mix(.35, 1., COLOR.r);
 }

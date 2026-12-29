@@ -12,7 +12,7 @@ internal sealed class Blades
 
     public Blades(Node3D parent, ShaderMaterial turf)
     {
-        foreach (string sheet in new[] { "blades", "bumps", "noise" }) paint.SetShaderParameter(sheet, turf.GetShaderParameter(sheet));
+        foreach (string sheet in new[] { "blades", "bumps", "ground" }) paint.SetShaderParameter(sheet, turf.GetShaderParameter(sheet));
         paint.SetShaderParameter("side", Side);
         paint.SetShaderParameter("reach", Side / 2);
         int across = (int)(Side * Dense), count = across * across;

@@ -75,7 +75,8 @@ public class Assets
     public void EveryHeadMakesAFootballerOfABody(int number, string hands = "Hand")
     {
         var body = Man($"Body{number}");
-        Assert.Equal(51, body.Joints.Length);
+        // 51 that move him, and one more in each elbow and knee that keeps the joint as thick as it is when it bends.
+        Assert.Equal(55, body.Joints.Length);
         Assert.InRange(body.Low, -.02, .04);
         foreach (string piece in new[] { "Skin", "Shirt", "Shorts", "Socks", "Boots", hands }) Assert.Contains(piece, body.Pieces);
         for (int i = 0; i < 28; i++)

@@ -154,21 +154,21 @@ internal sealed class Stadium
         net.SetShaderParameter("age", age);
     }
 
-    // The light at one hour: the sun, the four floodlights, the sky and the air. Air of density d hides 1 - exp(-d x) of what lies x metres away behind its own light: at
-    // night, when the floodlights fill it, a seventh of the far stand.
-    private sealed record Hour(Vector3 Sun, string SunColor, float SunEnergy, float Floods, float House, string Top, string Horizon, string Glow, string Cloud, float Spread,
-        float Ambient, string Haze, float Density, float Exposure, float Lamps, float Boards);
+    // The light at one hour: the sun, the four floodlights, what lights the stands, the sky and the air. Around is where the sun stands in the photograph of the sky (tools/skies.py),
+    // below 0 for a night without one, and Sky the light of all of that sky on level ground. On a clear day the sun gives four to five times as much. Air of density d hides
+    // 1 - exp(-d x) of what lies x metres away behind its own light.
+    private sealed record Hour(Vector3 Sun, string SunColor, float SunEnergy, float Floods, float House, string Photo, float Around, Vector3 Sky,
+        string Haze, float Density, float Exposure, float Lamps, float Boards);
 
     private static readonly Hour[] Hours =
     [
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
-        new(new(-52, -34, 0), "ffefd6", 2.4f, 0, 0, "5a74b0", "bcd0ea", "ffe9c8", "fffefb", 1, 1.8f, "b4c8e0", .00035f, 1.0f, 2.2f, .6f),
-        // Evening: low and warm from behind one corner, long shadows, the floodlights just switched on.
-        new(new(-34, 58, 0), "ffc48a", 2.7f, .16f, .12f, "4c639c", "d9b9a6", "ffb878", "ffd9bc", 1.2f, .66f, "d6b8a8", .0006f, 1.05f, 4, .52f),
+        new(new(-46, -64, 0), "fff0da", 3.15f, 0, .12f, "sky_afternoon.hdr", .5947f, new(.34f, .40f, .53f), "b4c3d4", .0009f, .98f, 1.2f, .60f),
+        // Evening: low and warm from behind one corner, long shadows, the floodlights already on.
+        new(new(-27, 62, 0), "ffb273", 2.9f, .26f, .12f, "sky_evening.hdr", .6030f, new(.20f, .22f, .30f), "c2a894", .0012f, 1.12f, 6, .55f),
         // Night: four floodlit corners, and stands lit by little more than what spills over.
-        new(new(-58, -34, 0), "ffffff", 0, .74f, .5f, "0d1424", "26324a", "000000", "1d2536", 0, .7f, "4a5870", .0014f, 1.12f, 7, .42f)
+        new(new(-58, -34, 0), "ffffff", 0, .80f, .26f, "sky_evening.hdr", -1, new(.015f, .021f, .036f), "323d50", .0014f, 1.10f, 10, .46f)
     ];
-
     public static readonly string[] HourNames = ["Afternoon", "Evening", "Night"];
 
     // Shadows of the bowl itself fall in the sun only: the floodlights hang above everything that could be in their way.
@@ -189,14 +189,12 @@ internal sealed class Stadium
             house.Visible = h.House > 0;
             house.LightEnergy = h.House;
             foreach (var lamp in floods) (lamp.Visible, lamp.LightEnergy) = (h.Floods > 0, h.Floods);
-            sky.SetShaderParameter("top", Linear(h.Top));
-            sky.SetShaderParameter("horizon", Linear(h.Horizon));
-            sky.SetShaderParameter("glow", Linear(h.Glow));
-            sky.SetShaderParameter("cloud", Linear(h.Cloud));
+            sky.SetShaderParameter("photo", Shaders.Picture(h.Photo));
+            sky.SetShaderParameter("around", h.Around);
+            sky.SetShaderParameter("light", h.Sky);
             sky.SetShaderParameter("ground", Bounced(h));
-            sky.SetShaderParameter("spread", h.Spread);
-            (environment.AmbientLightColor, environment.AmbientLightEnergy) = (new Color(h.Haze), h.Ambient);
-            environment.FogLightColor = new Color(h.Haze);
+            // At night the stands themselves are the only thing that lights the shade.
+            (environment.AmbientLightColor, environment.AmbientLightEnergy) = (new Color("c8d2e4"), h.Around < 0 ? .10f : .16f);            environment.FogLightColor = new Color(h.Haze);
             environment.FogDensity = h.Density;
             environment.TonemapExposure = h.Exposure;
             lamps.EmissionEnergyMultiplier = h.Lamps;
@@ -209,15 +207,14 @@ internal sealed class Stadium
     }
 
     // The light that comes from below and fills the shade under chins and brows: what falls on level ground, from the sun, the four floodlights and the sky, times the
-    // share that the ground returns. A matt surface sends it evenly to all sides (Lambert). Below him a man sees grass (the mean of grass.jpg as turf.gdshader tints
-    // it), and towards the edges boards, concrete and people. Half and half of both is by eye: the engine has one such light for the pitch and the stands.
-    private static readonly Vector3 Grass = new(.038f, .122f, .024f), Around = new(.085f, .085f, .085f);
+    // share that the ground returns. A matt surface sends it evenly to all sides (Lambert). Below him a man sees grass (GREEN in turf.gdshaderinc), and towards the edges
+    // boards, concrete and people. Half and half of both is by eye: the engine has one such light for the pitch and the stands.
+    private static readonly Vector3 Grass = new(.050f, .102f, .024f), Around = new(.10f, .10f, .10f);
     private static Vector3 Bounced(Hour h)
     {
-        var light = Linear(h.SunColor) * h.SunEnergy * Mathf.Sin(Mathf.DegToRad(-h.Sun.X)) + Linear(FloodColor) * h.Floods * 4 * Mathf.Sin(Mathf.DegToRad(FloodDrop)) + (Linear(h.Top) + Linear(h.Horizon)) / 2;
+        var light = Linear(h.SunColor) * h.SunEnergy * Mathf.Sin(Mathf.DegToRad(-h.Sun.X)) + Linear(FloodColor) * h.Floods * 4 * Mathf.Sin(Mathf.DegToRad(FloodDrop)) + h.Sky;
         return light * (Grass + Around) / 2;
     }
-
     private static Vector3 Linear(string color)
     {
         var c = new Color(color).SrgbToLinear();
@@ -285,11 +282,12 @@ internal sealed class Stadium
             AmbientLightSkyContribution = .75f,
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx,
-            TonemapAgxContrast = 1.4f,
+            TonemapAgxContrast = 1.36f,
             SsaoEnabled = true,
-            SsaoRadius = .7f,
-            SsaoIntensity = 1.8f,
-            SsaoPower = 1.4f,
+            SsaoRadius = .55f,
+            SsaoIntensity = 2.6f,
+            SsaoPower = 1.5f,
+            SsaoLightAffect = .18f,
             GlowEnabled = true,
             GlowIntensity = .35f,
             GlowBloom = .02f,
@@ -354,12 +352,12 @@ internal sealed class Stadium
         "Skylight" => new StandardMaterial3D { AlbedoColor = new Color(.80f, .88f, .93f, .42f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = .3f, CullMode = BaseMaterial3D.CullModeEnum.Disabled },
         "Shelter" => new StandardMaterial3D { AlbedoColor = new Color(.62f, .74f, .80f, .28f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = .08f, CullMode = BaseMaterial3D.CullModeEnum.Disabled },
         // What can be seen of the lit concourse through a stair mouth or a door.
-        "Mouth" => new StandardMaterial3D { AlbedoColor = new Color("2b2723"), Roughness = .9f, EmissionEnabled = true, Emission = new Color("ffdcae"), EmissionEnergyMultiplier = .22f },
+        "Mouth" => new StandardMaterial3D { AlbedoColor = new Color("1b1917"), Roughness = .9f, EmissionEnabled = true, Emission = new Color("ffd9a8"), EmissionEnergyMultiplier = .045f },
         "Dark" => new StandardMaterial3D { AlbedoColor = new Color("0c0e11"), Roughness = .8f },
         "Bench" => new StandardMaterial3D { AlbedoColor = new Color("16191f"), Roughness = .42f },
-        "Concrete" => Structure("a7a59f", .92f, .55f),
-        "Stair" => Structure("c4bfa9", .9f, .4f),
-        "Wall" => Structure("b9bcc0", .8f, .35f),
+        "Concrete" => Structure("8b8a86", .92f, .6f),
+        "Stair" => Structure("8f8d86", .9f, .5f),
+        "Wall" => Structure("9b9ea2", .8f, .4f),
         "Cladding" => Structure("59616c", .55f, .25f),
         "Roof" => Structure("d3d7dc", .6f, .18f),
         "Track" => Structure("6e7378", .95f, .5f),
@@ -384,7 +382,7 @@ internal sealed class Stadium
         var m = Shaders.Material("turf");
         m.SetShaderParameter("blades", Shaders.Picture("grass.jpg"));
         m.SetShaderParameter("bumps", Shaders.Picture("grass_normal.jpg"));
-        m.SetShaderParameter("noise", Shaders.Picture("concrete.jpg"));
+        m.SetShaderParameter("ground", Shaders.Picture("ground.jpg"));
         return m;
     }
 

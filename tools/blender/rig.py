@@ -1,11 +1,11 @@
-"""The 51-bone footballer skeleton: names, parents, joint positions, skin weights and the T-pose used by motion data."""
+"""The 55-bone footballer skeleton: names, parents, joint positions, skin weights and the T-pose used by motion data."""
 import numpy as np
 import human
 
 # Side 0 is the left limb and 1 the right, as in godot/Athlete.cs.
 CORE = ["Hips", "Spine", "Ribs", "Chest", "Neck", "Head", "Jaw"]
 LIMB = ["Clav", "Arm", "Biceps", "Fore", "Twist", "Hand", "Finger{j}0", "Finger{j}1", "Finger{j}2", "Finger{j}3", "Finger{j}4",
-        "Bend{j}0", "Bend{j}1", "Bend{j}2", "Bend{j}3", "Bend{j}4", "Thigh", "Quad", "Leg", "Calf", "Foot", "Toe"]
+        "Bend{j}0", "Bend{j}1", "Bend{j}2", "Bend{j}3", "Bend{j}4", "Thigh", "Quad", "Leg", "Calf", "Foot", "Toe", "Elbow", "Knee"]
 
 
 def limb(name, j):
@@ -15,9 +15,10 @@ def limb(name, j):
 BONES = CORE + [limb(n, j) for j in (0, 1) for n in LIMB]
 PARENT = dict(Spine="Hips", Ribs="Spine", Chest="Ribs", Neck="Chest", Head="Neck", Jaw="Head")
 for j in (0, 1):
-    # Arm and Thigh swing without twisting. Biceps and Quad add the twist, so the forearm and shin hang from them.
+    # Arm and Thigh swing without twisting. Biceps and Quad add the twist, so the forearm and shin hang from them. Elbow and Knee turn half as far as what is below them, so
+    # that a joint keeps its thickness when it bends.
     chain = dict(Clav="Chest", Arm="Clav", Biceps="Arm", Fore="Biceps", Twist="Fore", Hand="Fore",
-                 Thigh="Hips", Quad="Thigh", Leg="Quad", Calf="Leg", Foot="Leg", Toe="Foot")
+                 Thigh="Hips", Quad="Thigh", Leg="Quad", Calf="Leg", Foot="Leg", Toe="Foot", Elbow="Biceps", Knee="Quad")
     for child, parent in chain.items():
         PARENT[child + str(j)] = parent if parent in CORE else parent + str(j)
     for f in range(5):

@@ -116,6 +116,7 @@ internal sealed partial class Athlete
         strikes.Clear();
         dirt = -1;
         FindFace();
+        FindDrapes();
         foreach (var gait in Gaits) rig.FindSteps(gait, Vector3.Forward);
         foreach (var gait in new[] { Upright, Driving, Loose, Easy, Stroll, Bend, Launch }) rig.FindSteps(gait, Vector3.Forward);
         rig.FindSteps(WalkBack, Vector3.Back);
@@ -182,6 +183,7 @@ internal sealed partial class Athlete
         mesh.Visible = head.Visible = !small;
         // Only the one that is shown hears about eyes and faces.
         eyesShown = new(9, 9);
+        (armsShown, legsShown) = (new(9, 9, 9, 9), new(9, 9, 9, 9));
         Array.Fill(shown, -1);
     }
 
@@ -225,8 +227,8 @@ internal sealed partial class Athlete
             "Shorts" => Cloth(1),
             "Socks" => Cloth(2),
             "Boots" => Boots(suit != null),
-            "Glove" => Made("glove", ("colour", shirt)),
-            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.jpg")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts)),
+            "Glove" => Made("glove", ("colour", shirt), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg"))),
+            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.png")), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts)),
             "Eye" => Made("eye", ("colour", EyeColours[eyes[(face * 5 + twin) % eyes.Length]]), ("seed", self * 1.7f)),
             "Strands" => Made("strands", ("colours", Shaders.Picture($"head{face}_hair.webp")), ("dye", dye), ("grey", grey)),
             "Head" => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan)),
@@ -238,25 +240,32 @@ internal sealed partial class Athlete
             var second = beside?.Yoke ?? (plain ? shirt.Lerp(Colors.Black, .45f) : club!.Second);
             var trim = plain ? shirt.Darkened(.72f) : club!.Trim;
             var print = !plain ? club!.Print : Readable(shirt);
+            string cut = part == 1 ? "shorts" : keeper ? "long" : "shirt";
+            Texture2D Drape(string pose) => part == 2 ? Shaders.Picture("folds_shorts_stand.png") : Shaders.Picture($"folds_{cut}_{pose}.png");
             return Made("cloth",
                 ("part", part), ("primary", part == 1 ? shorts : part == 2 ? plain ? shorts : shirt.Darkened(.06f) : shirt), ("secondary", second), ("trim", part == 1 ? shirt : trim),
-                ("print", part == 1 ? Readable(shorts) : print), ("folds", Shaders.Picture("folds.png")), ("sheet", Shaders.Picture($"kit{(plain ? Club.KeeperSheet : club!.Index)}.png")),
-                ("letters", letters), ("grain", Shaders.Picture("concrete.jpg")), ("outline", print.Luminance > .5f ? trim.Darkened(.2f) : second.Luminance > .5f ? second : shirt),
+                ("print", part == 1 ? Readable(shorts) : print), ("stand", Drape("stand")), ("run", Drape("run")), ("raise", Drape("up")), ("bow", Drape("crouch")),
+                ("seams", Shaders.Picture($"seams_{(part == 2 ? "shorts" : cut)}.png")), ("sheet", Shaders.Picture($"kit{(plain ? Club.KeeperSheet : club!.Index)}.png")),
+                ("bands", plain ? new Vector3(0, .010f, 0) : club!.Bands), ("letters", letters), ("grain", Shaders.Picture("concrete.jpg")),
+                ("outline", print.Luminance > .5f ? trim.Darkened(.2f) : second.Luminance > .5f ? second : shirt),
                 ("cell", Shirts.Place(id)), ("badge", Shirts.Place(Shirts.Badge + (beside?.Side ?? id / 11 % 2))), ("suited", suit != null), ("lettered", club != null),
-                ("captain", captain), ("seed", id * .37f));
+                ("captain", captain), ("seed", self * .37f));
         }
     }
-
     private static Color Readable(Color on) => on.Luminance > .42f ? new("10141c") : new("fbfbf6");
+
+    // What is sold to professionals: loud colours, and now and then black or white leather. Each man has his own pair.
+    private static readonly (string Upper, string Accent, string Sole, float Leather)[] Pairs =
+    [
+        ("14161a", "e9e9e4", "1a1c20", 1), ("e6e6e0", "15171b", "c9c9c2", 1), ("e8501c", "1a1c22", "20232a", 0), ("c8e234", "15181d", "23262c", 0), ("18a4d4", "f0f0ea", "e4e4de", 0),
+        ("d92a63", "f0f0ea", "1c1f24", 0), ("eceae4", "d8321f", "d8321f", 0), ("1b2a52", "e8c23a", "e8c23a", 0), ("26282d", "39d0b4", "1a1c20", 0)
+    ];
 
     private Material Boots(bool trainers)
     {
-        Color[] uppers = [new("16181d"), new("f2f2ee"), new("ff5a1f"), new("d7f23a"), new("1fb7e8"), new("e8296b")];
-        int style = trainers ? 0 : (self * 5 + 2) % uppers.Length;
-        return Made("boots", ("marks", Shaders.Picture("boots.png")), ("upper", uppers[style]), ("accent", style is 0 or 5 ? new Color("f2f2ee") : new Color("16181d")),
-            ("sole", trainers ? new Color("f2f2ee") : style is 0 ? new Color("ff5a1f") : new Color("23262c")));
+        var (upper, accent, sole, leather) = trainers ? ("1c1e23", "e9e9e4", "e4e4de", 0) : Pairs[(self * 5 + 2) % Pairs.Length];
+        return Made("boots", ("upper", new Color(upper)), ("accent", new Color(accent)), ("sole", new Color(sole)), ("leather", leather), ("grain", Shaders.Picture("concrete.jpg")));
     }
-
     private static ShaderMaterial Made(string shader, params ReadOnlySpan<(string Name, Variant Value)> settings)
     {
         var made = Shaders.Material(shader);

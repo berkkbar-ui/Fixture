@@ -11,7 +11,7 @@ internal sealed class Rig
     // Per skeleton bone: its global T-pose rotation and the inverse of its parent's.
     private readonly Quaternion[] tpose, inverseParent;
     private readonly int[] parent, driver;
-    // S swing of an upper limb, T forearm twist, C calf twist, F finger, B its middle joint, J jaw, R turns with its motion bone.
+    // S swing of an upper limb, T forearm twist, C calf twist, H half of an elbow or a knee, F finger, B its middle joint, J jaw, R turns with its motion bone.
     private readonly char[] kinds;
     // The side of a limb, or the hand of a finger, and which finger it is.
     private readonly int[] sides, fingers;
@@ -56,7 +56,7 @@ internal sealed class Rig
             inverseParent[b] = before.Inverse();
             string name = skeleton.GetBoneName(b);
             driver[b] = Driver(name);
-            kinds[b] = name[..^1] is "Arm" or "Thigh" ? 'S' : name.StartsWith("Twist") ? 'T' : name.StartsWith("Calf") ? 'C'
+            kinds[b] = name[..^1] is "Arm" or "Thigh" ? 'S' : name.StartsWith("Twist") ? 'T' : name.StartsWith("Calf") ? 'C' : name.StartsWith("Elbow") || name.StartsWith("Knee") ? 'H'
                 : name.StartsWith("Finger") ? 'F' : name.StartsWith("Bend") ? 'B' : name == "Jaw" ? 'J' : 'R';
             bool finger = kinds[b] is 'F' or 'B';
             (sides[b], fingers[b]) = (name[finger ? ^2 : ^1] - '0', finger ? name[^1] - '0' : -1);
@@ -85,9 +85,9 @@ internal sealed class Rig
         return name[..^1] switch
         {
             "Biceps" => Bone.Arm(side),
-            "Twist" => Bone.Fore(side),
+            "Twist" or "Elbow" => Bone.Fore(side),
             "Quad" => Bone.Thigh(side),
-            "Calf" => Bone.Leg(side),
+            "Calf" or "Knee" => Bone.Leg(side),
             _ => name == "Jaw" ? Bone.Head : Array.IndexOf(Bone.Names, name)
         };
     }
@@ -360,6 +360,12 @@ internal sealed class Rig
                 {
                     var foot = Back(turn) * G[Bone.Foot(side)];
                     turn *= Pose.Mix(Quaternion.Identity, Twist(foot, Vector3.Down), .33f);
+                    break;
+                }
+                case 'H':  // between the two parts of the limb, so that the joint keeps its thickness
+                {
+                    var before = G[Bone.Parent[bone]];
+                    turn = before * Pose.Mix(Quaternion.Identity, (Back(before) * turn).Normalized(), .5f);
                     break;
                 }
                 case 'F' or 'B':

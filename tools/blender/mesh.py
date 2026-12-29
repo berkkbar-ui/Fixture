@@ -58,25 +58,35 @@ def cut(part, height, near=.006):
     return compact(part)
 
 
+def corners(faces):
+    """All corners of all faces in one row, and how many each face has."""
+    size = np.fromiter((len(f) for f in faces), int, len(faces))
+    return np.fromiter((i for f in faces for i in f), int, size.sum()), size
+
+
 def normals(v, faces):
-    n = np.zeros_like(v)
-    for f in faces:
-        a = np.cross(v[f[1]] - v[f[0]], v[f[-1]] - v[f[0]])
-        n[list(f)] += a
+    flat, size = corners(faces)
+    start = np.r_[0, np.cumsum(size)[:-1]]
+    a = np.cross(v[flat[start + 1]] - v[flat[start]], v[flat[start + size - 1]] - v[flat[start]])
+    n = np.stack([np.bincount(flat, np.repeat(a[:, k], size), len(v)) for k in range(3)], 1)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 
 
 def smooth(v, faces, rounds, move):
     """Laplacian smoothing of the vertices in the mask move, weighted 0 to 1."""
-    pairs = np.unique(np.sort([(f[i], f[i - 1]) for f in faces for i in range(len(f))], axis=1), axis=0)
+    from scipy.sparse import coo_matrix, diags
+    flat, size = corners(faces)
+    start = np.repeat(np.r_[0, np.cumsum(size)[:-1]], size)
+    place = np.arange(len(flat)) - start
+    after = flat[start + (place + 1) % np.repeat(size, size)]
+    pairs = np.unique(np.sort(np.stack((flat, after), 1), axis=1), axis=0)
     a, b = np.r_[pairs[:, 0], pairs[:, 1]], np.r_[pairs[:, 1], pairs[:, 0]]
-    count = np.bincount(a, minlength=len(v)).clip(1)[:, None]
+    lead = coo_matrix((np.ones(len(a)), (a, b)), (len(v), len(v))).tocsr()
+    mean = diags(1 / np.maximum(np.asarray(lead.sum(1)).ravel(), 1)) @ lead
+    much = move[:, None] * .5
     for _ in range(rounds):
-        total = np.zeros_like(v)
-        np.add.at(total, a, v[b])
-        v = v + (total / count - v) * move[:, None] * .5
+        v = v + (mean @ v - v) * much
     return v
-
 
 def ramp(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
