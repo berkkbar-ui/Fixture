@@ -559,6 +559,27 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             }
         Check(!any, "nobody sees a marker at the other side's penalty or with two players at one screen");
 
+        // The way of a held kick late in a half that is longer than those of the match before.
+        int usual = Game.fixture.Half, held = 0, told = 0;
+        foreach (int half in new[] { 0, Fixture.HalfMinutes.Length - 1 })
+        {
+            Game.fixture.Half = half;
+            Begin(false);
+            int late = half == 0 ? 0 : (Fixture.HalfMinutes[0] + 1) * 60 * 120;
+            while (match.Clock < late) match.Step();
+            (held, told) = (0, 0);
+            for (int i = 0; i < 7200 && held < 60; i++)
+            {
+                bool ours = match.State == Phase.Play && match.Carrier > 0 && match.Carrier == match.Selected[0];
+                Go(1, ours ? [Button.Right, Button.Pass] : []);
+                if (match.State != Phase.Play || !match.Players[match.Selected[0]].Kicking(match.Tick)) continue;
+                held++;
+                if (sight.Held != null) told++;
+            }
+        }
+        Game.fixture.Half = usual;
+        Check(held >= 60 && told > held * .8f, $"the way of a kick is shown late in a longer half than the last match had, {told} times of {held}");
+
         // The same power shot with and without the shake.
         var looks = new System.Collections.Generic.List<Vector3>[2];
         int struck = 0;

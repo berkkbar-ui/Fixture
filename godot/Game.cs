@@ -153,6 +153,7 @@ public partial class Game : Node3D
         audio.Load(match, known, fixture);
         audio.Rumble.Load(match, fixture.TwoPlayers ? [home, away] : [home]);
         cast.Line.Load(known, fixture, cast.Letters);
+        cast.Sight.Load();
         known.Happened += Gasp;
         (shown, chance) = ((-1, -1), (0, -1000));
     }

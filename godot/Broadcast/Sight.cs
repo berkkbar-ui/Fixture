@@ -48,6 +48,14 @@ internal sealed class Sight
         for (int i = 0; i < count; i++) flown[i] = Place(path[i]);
     }
 
+    // Another match. The copy goes with the old one: it can only follow a match that was set up like its own, with halves of the same length.
+    public void Load()
+    {
+        ahead = null;
+        Rest();
+        Hide();
+    }
+
     // Nobody holds a kick.
     public void Rest() => (Held, looked) = (null, -1);
 
