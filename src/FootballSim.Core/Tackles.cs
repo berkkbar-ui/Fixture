@@ -107,7 +107,7 @@ namespace FootballSim
             Player? c = Carrier >= 0 ? Players[Carrier] : null;
             // From in front he has the ball in plain sight, from behind he reaches round a body for it.
             float sight = c == null ? 0 : V.Dot(Unit(p.P - c.P), c.Face);
-            float wild = (Wild + .07f * Len(p.Velocity)) * (1 - .2f * sight) * (1 - .24f * p.Is(Stat.StandingTackle));
+            float wild = (Wild + .07f * Len(p.Velocity)) * (1 - .2f * sight) * (1 - .18f * p.Is(Stat.StandingTackle));
             V foot = p.P + Planted(p) + new V(Rand() + Rand() - 1, Rand() + Rand() - 1) * wild;
             if (c != null && c.Team == p.Team) return;
             float sweep = Sweep + .05f * p.Is(Stat.StandingTackle), off = Dist(foot, Ball.P);
@@ -227,7 +227,7 @@ namespace FootballSim
             // A leg drawn back for a kick cannot guard it, until it has come down again.
             float drawn = c.Kicking(Tick) ? .2f * Math.Clamp((c.KickStrike - Tick - 6) / 16f, 0, 1) : 0;
             return .56f + .8f * (exposed - .5f) + (front > 0 ? .4f : 0) * front + beside + drawn + still - held - (c.Has(Talent.Oak) ? .54f : .36f) * covered
-                + .22f * (1 - .7f * idle) * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
+                + .15f * (1 - .7f * idle) * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
         }
 
         void SlideStep(Player p)
