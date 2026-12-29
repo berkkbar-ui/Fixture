@@ -363,7 +363,7 @@ internal sealed partial class Scenarios
         Check(m.Ball.Velocity.X >= 5, "B starts the run-up and shoots");
         Place(0);
         Press(true, (1, [Button.Shoot]), (12, [Button.Shoot, Button.Up]));
-        Check(m.Routine.Mark.Y > .2f, "the left stick aims, also on the way");
+        Check(m.Routine.Mark.Y > .5f, $"the left stick aims, also on the way ({m.Routine.Mark.Y:F2} m)");
         // The keeper.
         Place(1);
         var keeper = m.Players[0];

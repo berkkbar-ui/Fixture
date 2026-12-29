@@ -150,16 +150,17 @@ namespace FootballSim
         // Before he sets off he aims. The button for a shot starts his run-up.
         void Ready(Command c)
         {
-            Point(c, 1);
+            Point(c);
             if (pause > 150 || c.Action != Act.Shoot) return;
             duel = Duel11.RunUp;
             routine.Order = new Command { Action = Act.Shoot, Power = .34f };
             Steer(c);
         }
 
-        void Point(Command c, float hand)
+        // The few steps of a run-up are short, so the stick counts in full until the ball is struck.
+        void Point(Command c)
         {
-            V push = Eased(c.Move) * (hand * Dt);
+            V push = Eased(c.Move) * Dt;
             routine.Mark.Y = Math.Clamp(routine.Mark.Y + push.Y * AcrossGoal, -Post - 1, Post + 1);
             routine.High = Math.Clamp(routine.High + push.X * PenaltyEnd * UpGoal, .15f, Bar + .6f);
         }
@@ -168,7 +169,7 @@ namespace FootballSim
         void Steer(Command c)
         {
             ref var order = ref routine.Order;
-            Point(c, .7f);
+            Point(c);
             if (c.Action == Act.Shoot) (order.Power, order.Style) = (c.Power, c.Style);
             else if (c.Style == Style.Low) order.Style = Style.Low;
         }
