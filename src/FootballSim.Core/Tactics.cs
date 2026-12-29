@@ -182,7 +182,7 @@ namespace FootballSim
             // Two and a half seconds ahead: longer than nearly every pass along the ground takes.
             const int stride = 6, strides = 50;
             // Reading the lane is what a level is about: the less somebody knows of the game, the more obvious it must be that he gets there first, in seconds.
-            float sure = Level[team] switch { 0 => 1.8f, 1 => .75f, 2 => .56f, _ => -.4f };
+            float sure = Level[team] switch { 0 => 2.2f, 1 => .75f, 2 => .56f, _ => -.4f };
             var b = Ball;
             var to = Players[Receiver];
             for (int k = 0; k < strides; k++)
@@ -198,7 +198,7 @@ namespace FootballSim
                         if (p.SentOff || p.Cooldown > 20 || p.Slide > 0) continue;
                         // Nobody runs faster than ten metres a second: most are ruled out without the exact sum.
                         if (Dist(p.P, b.P) * .1f > first + .06f) continue;
-                        float there = Arrive(p, b.P, .6f + .25f * p.Is(Stat.Interceptions), Max(0, .12f - .12f * p.Is(Stat.Interceptions) - (p.Has(Talent.Reader) ? .06f : 0)) + .3f * p.Strange) + sure;
+                        float there = Arrive(p, b.P, .6f + .25f * p.Is(Stat.Interceptions), Max(0, .12f - .17f * p.Is(Stat.Interceptions) - (p.Has(Talent.Reader) ? .06f : 0)) + .3f * p.Strange) + sure;
                         if (there < first) { first = there; best = i; }
                     }
                     if (best >= 0)

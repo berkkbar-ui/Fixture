@@ -25,7 +25,7 @@ public class Pressing(ITestOutputHelper log)
     {
         Proof Taken(int level)
         {
-            var some = Feel.Passed(level, 120).Where(p => p.Reachable).ToArray();
+            var some = Feel.Passed(level, 240).Where(p => p.Reachable).ToArray();
             var share = Proof.Share(some.GroupBy(p => p.Match).Select(m => ((double)m.Count(p => p.Taken), (double)m.Count())));
             log.WriteLine($"level {level}: {share} % of {some.Length} passes that a defender could get to first");
             return share;

@@ -151,7 +151,7 @@ public class Ratings(ITestOutputHelper log)
         [Stat.Heading] = new(v => Mean(24000, s => Straight(Kick(s, Stat.Heading, v, new V(43, 3), FootballSim.Kick.Header, Act.Shoot, new V(52.5f, 0), height: 1.8f)) ? 1 : 0), true, 1.2, "of headers from 10 m between the posts"),
         [Stat.Strength] = new(v => Exact(Shoulder(v)), true, 1.15, "of the ground held shoulder to shoulder"),
         [Stat.Stamina] = new(v => Exact(Spent(Alone(Stat.Stamina, v))), true, 1.3, "of his energy left after 30 s of sprinting"),
-        [Stat.Aggression] = new(v => Whole(80, Stat.Aggression, v, Field, m => (m.Teams[0].StandingTackles + m.Teams[0].Slides, 1)), true, 1.25, "tackles a match"),
+        [Stat.Aggression] = new(v => Whole(200, Stat.Aggression, v, Field, m => (m.Teams[0].StandingTackles + m.Teams[0].Slides, 1)), true, 1.25, "tackles a match"),
         [Stat.Jumping] = new(v => Mean(12000, s => InTheAir(s, v)), true, 1.3, "of duels in the air won"),
         [Stat.Reach] = new(v => Exact(MathGame.Dist(Match.DiveHands(Diving(v, Stat.Reach), 30), default)), true, 1.1, "m from hip to hand at full stretch"),
         [Stat.Spring] = new(v => Mean(600, s => Off(Shot(s, Stat.Spring, v, 24, Corner, .8f))), true, 1.08, "m covered in a dive for the corner"),

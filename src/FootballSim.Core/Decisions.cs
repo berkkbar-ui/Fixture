@@ -169,7 +169,7 @@ namespace FootballSim
                 c.Sprint = false;
                 return c;
             }
-            if (Smothers(p, carrier, out V across) && Rand() < .28f + .10f * Grade(p.Team) + .18f * p.Is(Stat.Aggression)) return Lunging(p, c, across);
+            if (Smothers(p, carrier, out V across) && Rand() < .28f + .10f * Grade(p.Team) + .25f * p.Is(Stat.Aggression)) return Lunging(p, c, across);
             // Last-ditch slide: only when the boot will reach the ball's predicted position before the carrier's next touch.
             if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && exposed > 0.58f && Slide(p, out V aim))
             {
@@ -193,15 +193,15 @@ namespace FootballSim
             // Face to face with somebody who keeps the ball close he bides his time and gives ground, until a touch runs too far.
             ask += .30f * Math.Clamp(.3f + V.Dot(Unit(p.P - carrier.P), Unit(carrier.Velocity)), 0, 1) * (1 - standing) * Math.Clamp((.8f - exposed) / .3f, 0, 1);
             if (Duel(p, carrier) <= ask) return false;
-            float rate = (.008f + .003f * Grade(p.Team)) * (1 + 1.2f * p.Is(Stat.Aggression));
+            float rate = (.008f + .003f * Grade(p.Team)) * (1 + 1.4f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             if (carrier.P.X * Direction(carrier.Team) > 25) rate *= 6;
             // That somebody stands shows only after a moment: he may just have taken the ball.
             float still = standing * (.15f + .85f * bored);
-            if (still > 0) rate = Max(rate, still * (.015f + .0095f * Grade(p.Team) * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
+            if (still > 0) rate = Max(rate, still * (.015f + .0095f * Grade(p.Team) * Grade(p.Team)) * (1 + .9f * p.Is(Stat.Aggression)));
             rate *= exposed > .7f ? 6 : past ? 90 : 1;
             // A leg that finds the other man's instead of the ball is a free kick. He knows it, and mostly he leaves it.
-            if (still < .5f && Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .5f * p.Is(Stat.Aggression));
+            if (still < .5f && Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .7f * p.Is(Stat.Aggression));
             return Rand() < rate;
         }
 

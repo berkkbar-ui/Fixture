@@ -28,7 +28,7 @@ namespace FootballSim
         {
             keeperPace = Len(k.Velocity);
             keeperGap = Dist(k.P, Ball.P);
-            keeperSlip = (Rand() + Rand() - 1) * (1 - .15f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 2.2f, 1 => 1.7f, 2 => .7f, _ => .4f };
+            keeperSlip = (Rand() + Rand() - 1) * (1 - .15f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 2.4f, 1 => 1.85f, 2 => .85f, _ => .4f };
         }
 
         // How far his hands can be from his hips along the dive, by its age in ticks: 1.4 m at full stretch for a man of 1.88 m. They go no further than to the ball.
