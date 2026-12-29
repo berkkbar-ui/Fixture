@@ -227,7 +227,7 @@ namespace FootballSim
             // A leg drawn back for a kick cannot guard it, until it has come down again.
             float drawn = c.Kicking(Tick) ? .2f * Math.Clamp((c.KickStrike - Tick - 6) / 16f, 0, 1) : 0;
             return .56f + .8f * (exposed - .5f) + (front > 0 ? .4f : 0) * front + beside + drawn + still - held - (c.Has(Talent.Oak) ? .54f : .36f) * covered
-                + .15f * (1 - .7f * idle) * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
+                + .13f * (1 - .7f * idle) * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
         }
 
         void SlideStep(Player p)

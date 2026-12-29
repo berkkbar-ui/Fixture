@@ -87,7 +87,7 @@ namespace FootballSim
             p.Be(who, place, role);
             (p.Fresh, p.Stamina) = (1, 1);
             const float usual = .25f, metresPerSecond = 3.4f;
-            p.Wear = usual * (1 - .28f * p.Is(Stat.Stamina)) * (p.Has(Talent.Engine) ? .75f : 1) / (2 * half * Dt * metresPerSecond);
+            p.Wear = usual * (1 - .2f * p.Is(Stat.Stamina)) * (p.Has(Talent.Engine) ? .75f : 1) / (2 * half * Dt * metresPerSecond);
         }
 
         // Everybody goes to where he helps most in another formation. The men stay who they are, only their places change.

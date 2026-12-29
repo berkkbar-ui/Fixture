@@ -403,7 +403,7 @@ namespace FootballSim
         {
             Kick.Volley => 1.6f * p.Is(Stat.Volleys),
             Kick.Header => 1.6f * p.Is(Stat.Heading),
-            _ => 1.4f * p.Is(Stat.Finishing) + (1.1f * p.Is(Stat.LongShots) - 1.4f * p.Is(Stat.Finishing)) * Math.Clamp((distance - 15) / 5, 0, 1)
+            _ => 1.25f * p.Is(Stat.Finishing) + (1.1f * p.Is(Stat.LongShots) - 1.25f * p.Is(Stat.Finishing)) * Math.Clamp((distance - 15) / 5, 0, 1)
         };
 
         // How exactly the computer points, where a person has his thumb: the usual miss, as a share of a full miss. What the foot then makes of it is the same for both.

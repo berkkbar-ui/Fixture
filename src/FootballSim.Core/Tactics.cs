@@ -66,7 +66,7 @@ namespace FootballSim
             if (Row(p) == 0 && Ball.P.X * dir < 5 && (p.P.X - p.Target.X) * dir > 1.5f) return true;
             if (mark >= 0 && Bursting(Players[mark]) && Dist(Players[mark].P, Ball.P) < 35) return true;
             // Near his own goal a good marker does not leave his man a yard, a poor one notices late that he has.
-            if (mark >= 0 && Players[mark].P.X * dir < -20 && Dist(p.P, p.Target) > 1.9f - 1.6f * p.Is(Stat.Marking)) return true;
+            if (mark >= 0 && Players[mark].P.X * dir < -20 && Dist(p.P, p.Target) > 1.9f - 1.2f * p.Is(Stat.Marking)) return true;
             return (p.P.X - Ball.P.X) * dir > 3 && Dist(p.P, p.Target) > 6 && Last >= 0 && Len(Players[Last].Velocity) > 4;
         }
 
@@ -182,7 +182,7 @@ namespace FootballSim
             // Two and a half seconds ahead: longer than nearly every pass along the ground takes.
             const int stride = 6, strides = 50;
             // Reading the lane is what a level is about: the less somebody knows of the game, the more obvious it must be that he gets there first, in seconds.
-            float sure = Level[team] switch { 0 => 1.8f, 1 => .7f, 2 => .2f, _ => -.4f };
+            float sure = Level[team] switch { 0 => 1.8f, 1 => .7f, 2 => .42f, _ => -.4f };
             var b = Ball;
             var to = Players[Receiver];
             for (int k = 0; k < strides; k++)
@@ -404,10 +404,10 @@ namespace FootballSim
             var mark = Players[marked];
             // Goal-side and a step off: tight near goal or on a runner, zonal in midfield.
             float own = mark.P.X * dir;
-            float gap = (own < -30 ? 1.4f : own < -15 ? 2.1f : hunting ? 2.2f : 3.4f) * (1 - .7f * p.Is(Stat.Marking)) * (Plays(p, Role.StepsOut) ? .65f : 1);
-            V goalSide = mark.P + mark.Velocity * (.25f + .25f * p.Is(Stat.Marking)) + Unit(goal - mark.P) * gap + Unit(b - mark.P) * .6f;
+            float gap = (own < -30 ? 1.4f : own < -15 ? 2.1f : hunting ? 2.2f : 3.4f) * (1 - .5f * p.Is(Stat.Marking)) * (Plays(p, Role.StepsOut) ? .65f : 1);
+            V goalSide = mark.P + mark.Velocity * (.25f + .18f * p.Is(Stat.Marking)) + Unit(goal - mark.P) * gap + Unit(b - mark.P) * .6f;
             float w = Bursting(mark) ? .84f : own < -30 ? .8f : own < -10 ? .7f : .4f;
-            w += .4f * p.Is(Stat.Marking) - .35f * p.Strange + (Plays(p, Role.StepsOut) ? .15f : 0);
+            w += .3f * p.Is(Stat.Marking) - .35f * p.Strange + (Plays(p, Role.StepsOut) ? .15f : 0);
             if (Dist(mark.P, b) > 30) w *= .4f;
             V at = Lerp(zone, goalSide, Math.Clamp(w + Level[team] switch { 0 => -.3f, 1 => -.14f, 2 => 0, _ => .06f }, 0, .9f));
             // The back line holds its height: nobody lets a forward who stands on his shoulder push him back into his own goal. Only a run in behind is gone along with.

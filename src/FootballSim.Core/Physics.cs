@@ -664,7 +664,7 @@ namespace FootballSim
             Velocity += acc * Dt;
             float speed = Len(Velocity);
             Advance(Dt);
-            float spent = .022f * (1 - .28f * Is(Stat.Stamina)) * (Has(Talent.Engine) ? .75f : 1);
+            float spent = .022f * (1 - .2f * Is(Stat.Stamina)) * (Has(Talent.Engine) ? .75f : 1);
             // Standing about costs nothing.
             Fresh = Max(.4f, Fresh - Wear * speed * Dt * (speed > 6 ? 2 : speed < .3f ? 0 : 1));
             Stamina = Math.Clamp(Stamina + Dt * (speed > 6 ? -spent : speed < 3 ? .014f : .002f), 0, Fresh);

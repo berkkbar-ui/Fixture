@@ -18,7 +18,7 @@ namespace FootballSim
             bool hurry = chasing && !attack || p.Keeper || p.RunUntil > Tick || !attack && InForce(p.Team, Call.Trap) && Row(p) == 0 || p.Haste;
             // Forward with the attack he goes quickly, everywhere else he takes his time, most of all when the others have the ball in front of the block.
             // Once his side has the ball in the other half nobody strolls: whoever arrives late there is no help to it.
-            float soon = !attack ? (Row(p) == 0 ? 2.6f : 4.6f) - 2 * p.Is(Stat.Marking) : delta.X * Direction(p.Team) > 0 && Ball.P.X * Direction(p.Team) > -10 ? 1.2f : 3;
+            float soon = !attack ? (Row(p) == 0 ? 2.6f : 4.6f) - 1.4f * p.Is(Stat.Marking) : delta.X * Direction(p.Team) > 0 && Ball.P.X * Direction(p.Team) > -10 ? 1.2f : 3;
             var c = hurry ? Go(p, delta, p.Drift / Dt, true, p.Keeper ? 6 : 4)
                 : attack && Ball.P.X * Direction(p.Team) > 0 ? Go(p, delta, p.Drift / Dt, false, 4) : Drift(p, delta, p.Drift / Dt, soon);
             if (p.Id == Carrier) return Carry(p, c);
@@ -193,12 +193,12 @@ namespace FootballSim
             // Face to face with somebody who keeps the ball close he bides his time and gives ground, until a touch runs too far.
             ask += .30f * Math.Clamp(.3f + V.Dot(Unit(p.P - carrier.P), Unit(carrier.Velocity)), 0, 1) * (1 - standing) * Math.Clamp((.8f - exposed) / .3f, 0, 1);
             if (Duel(p, carrier) <= ask) return false;
-            float rate = (.008f + .003f * Grade(p.Team)) * (1 + .8f * p.Is(Stat.Aggression));
+            float rate = (.008f + .003f * Grade(p.Team)) * (1 + 1.2f * p.Is(Stat.Aggression));
             // Within shooting range nobody can wait for the swing, because it is over before he has seen it: he goes in on the guess that a shot is coming.
             if (carrier.P.X * Direction(carrier.Team) > 25) rate *= 6;
             // That somebody stands shows only after a moment: he may just have taken the ball.
-            float still = standing * (.3f + .7f * bored);
-            if (still > 0) rate = Max(rate, still * (.024f + .015f * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
+            float still = standing * (.15f + .85f * bored);
+            if (still > 0) rate = Max(rate, still * (.015f + .0095f * Grade(p.Team) * Grade(p.Team)) * (1 + .55f * p.Is(Stat.Aggression)));
             rate *= exposed > .7f ? 6 : past ? 90 : 1;
             // A leg that finds the other man's instead of the ball is a free kick. He knows it, and mostly he leaves it.
             if (still < .5f && Reckons(p, carrier) > Trip && Duel(p, carrier) < Clean) rate *= .5f * (1 + .5f * p.Is(Stat.Aggression));
