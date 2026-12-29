@@ -2,26 +2,35 @@
 
 What a fresh session has to know, and no more. Older history is in the commits and in CHANGELOG.md. Keep this file under two pages: replace what is no longer true instead of adding to it.
 
-## Now: 0.5.0, not released
-On the branch `claude/epic-ride-bwzmtk`, which holds everything of `cursor/play-feel-050-4677` (pull request 13). That one never had a green Build, this one has. What was mended on top of it:
-- **Controls.** Aim, power, finesse, low shots and fakes can change again until the boot is at the ball, and balls that come in high or bounce are played first time again. The scenario `Buttons` checks all of it with real button presses.
-- **Play.** Loosened tests and deleted checks are back as they were in 0.4.4, except the through balls in `Assistance`: the reason stands there. Keepers side-step as in 0.4.4: the new turning had made them save 32 of 32. `Netplay.Protocol` is 16.
-- **Bodies.** Two men no longer run through each other (trunks closer than 15 cm in 1.6 % of pictures, 5.9 before, 5.1 in 0.4.4).
-- **Movement.** Kicks, headers, chest and first touch are new clips: the recorded men sat down into their kicks. Walking legs straighten.
-- **Name and look.** The game is called Fixture since 0.5.0, before that Football Kick Off. Settings are read once from the folder of the old name (`Settings.Load`). The new look is described in AGENTS.md. The owner chose it, step by step: keep to it.
-- **Every screen.** The picture fills any shape (`Lens`, `Painter.All`), pages and match display stay in the middle.
-- **Clock.** A half starts when the ball is kicked, as Law 8 has it. Until then the first match display names the main buttons.
-- **Speed.** The graphics card was the limit, not the processor: every one of 37 people was drawn eight times over for every shadow map. Now a man in the wide picture has a light body and throws his shadow from one simple mesh (`Light`, `AthleteLook.Fit`), floodlights need one map each, and shadows are softened by a fixed amount. `Resolution` lowers the points of the stadium when the card cannot keep up. `--cost` measures all of it, `--parts` says what costs how much.
-- **Work.** `tools/setup.sh`, `tools/check.py`, `motions.py -- draw`, quick films, and these instructions.
+## Now: 0.5.1, not released
+0.5.0 is out and is `main`. 0.5.1 is on the branch `claude/busy-maxwell-n0dz41`. Merging and publishing wait for the owner's word.
+- **Controls.** The Classic layout of FC and one principle: one stick aims, one button acts. What fell away is in CHANGELOG.md, what is left in `Interface/Guide.cs` and docs/guide.md. The menus follow the same rule: directions move, A opens.
+- **Aiming.** The match plays a kick on a copy of itself and `Broadcast/Sight.cs` draws the way, so the strip, the ring and the ellipse on the goal are what will happen. Dead balls have a mark, moved with the left stick until the ball is struck.
+- **One set of rules.** A person's kicks and tackles go through the same code and scatter as the computer's. A level changes what is seen, dared and kept calm (`Grade`), never a delay, a speed or a limit.
+- **Duels.** Won by reach, angle, moment and bodies in the way (`Tackles.cs`). A defender follows what he has seen (`Skills.Deceive`), so a feint and a cut work through him.
+- **Joints.** Knees snapped because the boot was lifted by its heel at one moment and by its toe at the next, and because arms and boots were sent to two places in one tick. The faster turning in `Physics.cs` was not the cause. Judge snaps and slides over 16 matches: a single one says anything from 5 to 20.
+- **Limits.** Those of 0.5.0 hold again everywhere. Scenes in `Ratings` that were wrong are mended, and tests that hung on chance play more matches, each in a commit that says why. Before you believe a figure, work out its error: 80 matches at four minutes say 1.25 goals give or take .12.
+- **Protocol** is 17 and has been raised for this version. The hashes in `Determinism.cs` are renewed.
 
-Measured with this version, the computer against itself: 0.87, 1.20, 1.44 and 1.85 goals a match at 3, 4, 5 and 6 minutes a half (aim 0.94, 1.22, 1.61, 1.90), the clubs between 47 and 52 % of the goals, a side rated 85 with 69 % against one rated 75. A pass leaves the boot 133 ms after a press of 100 ms, a shot after 200 ms (0.4.4: 225 and 300).
+Measured on the final play, 320 matches or more each (`tools/Lab`):
+
+| | 0.5.1 | Aim |
+|---|---|---|
+| Goals at 3, 4, 5, 6 minutes a half | 0.96, 1.25, 1.67, 1.96 | 0.94, 1.22, 1.61, 1.90 |
+| Goals of a side rated 85 against 75 | 73.9 % (give or take 1.1) | 60 to 75 % |
+| Goals of Harbour, Atlas, Union, Rovers | 45.6, 51.1, 53.9, 48.0 % | 45 to 55 % |
+| Shots from beyond 20 m | 38 % | under 45 % |
+| Open through ball: to him, to an opponent | 62 %, 22 % | |
+| Open lofted pass: to him, to an opponent | 52 %, 17 % | |
+
+Near an edge, so look there first when play changes: 85 against 75, Harbour (44 % against Union and Atlas), and in `Assistance` the balls that are kept after the first touch.
 
 ## Weak points, the worst first
 - Nobody has played it with a hand on the keys. Every judgement of feel is from programs that press buttons.
 - No frame rate is known: no machine here has a graphics card.
 - Faces are uneven in close-ups, shirts are stiff, hands hardly move. From the television camera it does not show.
 - 33 heads for 72 players, all of them white at the owner's wish, although names such as Okafor, Mbeki and Ishikawa are among the players.
-- Goalkeepers' dives and the tackles are keyed poses and not recordings.
+- Goalkeepers' dives, the tackles and the falls are made by hand and not recorded.
 - Godot 4.8 can end the game when the thread that mixes the sound is held up for two whole pictures while it reads a volume (`AudioServer::_mix_step`). Seen twice in some 60 runs with random buttons, at hundreds of pictures a second on machines with too much to do, never otherwise. `StadiumAudio.Turn` makes it rarer.
 - The targets for goals come from an old measurement of this game and not from football.
 - The history of the repository is 800 MB, because models and pictures were committed over and over. A clone with `--depth 1` avoids it.

@@ -2,6 +2,39 @@
 
 Up to version 0.4.4 the game was called Football Kick Off.
 
+## 0.5.1
+
+### On a controller, from the first page to the last
+- The gamepad has the Classic layout of FIFA and FC. Directions only move the choice in a menu, A opens it, B goes back, LB and RB turn the page. A page lists every button, with the signs of the gamepad in your hands.
+- Many controls are gone because one stick and one button do the same: shirt pulling, dummies, the ball roll, double presses other than the low shot, the run-up and the bend on the right stick, taking over a man in the box, and walls that creep or charge.
+- Help with passes is On or Off. Your setting comes along: Manual becomes Off, the other two become On.
+
+### Aiming
+- What you point at is shown while you hold the button: the way of the ball as a strip on the grass, a ring where it comes down, the man who gets it, and for a shot the part of the goal it can end up in. The match itself works it out, so what you see is what happens.
+- Free kicks, corners, penalties, throw-ins and goal kicks are aimed with a mark and the left stick alone. Until the ball is struck the stick still counts.
+- Whoever presses pass while the ball has run ahead of him runs to it and plays it. Before, he could follow the stick and leave the ball lying.
+- Of two men in the same direction the one is meant whom the ball gets to. In open play a through ball reaches your man in 62 of 100 cases, as in 0.5.0, and 22 go to an opponent (0.5.0: 23). Of lofted passes 17 do (13).
+- Lofted passes rise a little steeper and come down softer.
+
+### Match play
+- A person and the computer play by one set of rules: the same power, scatter, reach and reaction. The levels differ only in what the computer sees, how well it stands, what it dares and how calm it stays under pressure. The better the level, the earlier it steps into the way of a pass. There are no delays and no boosts.
+- Duels follow from where the boot, the ball and the two bodies are, and not from a throw of the dice. Defenders notice a change of direction a moment late, a feint takes them the wrong way, and somebody who keeps the ball close is contained before he is challenged. A keeper who holds the ball cannot be tackled.
+- The ball stays within a stride at a jog and runs a little further ahead at a sprint. You knock it far ahead only when you ask for it.
+- A receiver without an order puts his body between the ball and somebody who runs at him.
+- Dribbling, heading, long shots, reactions, balance, curve, free kicks and standing tackles make a clearer difference between a good and a poor player.
+- Fewer cards: the referee judges how fast the tackler comes into the other man.
+- A shot misses by an angle: goals from far out are rare, and the computer waits for a chance inside the box more often.
+- Results of matches change, and both players of an online match need this version.
+
+### Movement and pictures
+- Touches with the inside, the outside and the laces, new tackles, falls and jumps over a sliding man. Boots stand still on the grass, and joints snap a little less often than in 0.5.0 (11 instead of 12 times a player and minute).
+- For every throw-in, corner and goal kick the ball is fetched and picked up. It no longer floats or jumps into place.
+- Standing grass around a camera close to the ground, shirts that crease, and skin that is not of one colour.
+- The picture follows the simulation after 8 ms and no longer after 42.
+
+### Systems
+- macOS only on Apple Silicon. Macs with an Intel processor stay with 0.5.0.
+
 ## 0.5.0
 
 ### A new name and a new face
