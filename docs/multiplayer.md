@@ -13,7 +13,7 @@ Both machines run the whole match. Only commands travel, eight bytes per tick, s
 6. Every 120 ticks the two compare checksums of the settled match. A difference ends it as `Desynced` on both sides, and each saves a `Recording`: seed, line-ups, all commands, its checksums and the tick. The game puts it in its data folder as `desync-*.match`, and `dotnet run -c Release --project tools/Lab -- replay FILE` plays the match again and says which machine went wrong.
 7. If the opponent is silent for 6 seconds or leaves, the computer takes over his team.
 
-This works only because the same setup and commands give the same match on every processor. CI checks that on x64 and ARM64, with and without AVX2. The Mac workflow, run by hand, checks it on Apple Silicon.
+This works only because the same setup and commands give the same match on every processor. CI checks that on x64 and ARM64, with and without AVX2. The workflow Mac checks it on Apple Silicon whenever GitHub has such a machine.
 
 The tests in `src/FootballSim.Tests/Netplay.cs` play over a simulated line with delay, jitter, reordering and up to 25 % loss.
 

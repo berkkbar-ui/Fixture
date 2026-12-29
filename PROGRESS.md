@@ -50,4 +50,4 @@ Near an edge, so look there first when play changes: 85 against 75, Harbour and 
 - The worker pool is drained before the game closes (`Game.Closing`), or Godot can hang.
 - .NET comes out of Microsoft's container image (`tools/setup.sh`), because its download server is blocked on the cloud machines. Pictures are drawn there by the processor.
 - The packages of a Build are sealed, because the game holds Epic's client keys and the repository is public.
-- A Mac with Apple's processor is not asked for: GitHub never gave one.
+- Nobody waits for a Mac. GitHub gave none with Apple's processor in some twenty attempts with every label it has (`macos-15`, `macos-26`, `macos-latest`, `xcode-27`), and Intel Macs only three times. `tools/mac.py` checks the package in every Build, and the workflow Mac asks six times a day until one has tried the newest release. It is red only for a fault found on a Mac.
