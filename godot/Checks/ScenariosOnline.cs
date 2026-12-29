@@ -19,6 +19,8 @@ internal sealed partial class Scenarios
         public Lineup Team = Lineup.Of(2);
         // Whether he is ready as soon as he sees us.
         public bool Ready;
+        // Of the match that he offers as the host, in seconds.
+        public int Half = 60;
         private readonly Monkey hands = new(4);
         private Netplay? line;
 
@@ -41,7 +43,6 @@ internal sealed partial class Scenarios
             Lobby.Leave();
         }
 
-        // As the host he offers a match of two minutes.
         public void Tick()
         {
             (Wan.Now, Service.Now) = (Wan.Now + 1, Service.Now + 1);
@@ -50,8 +51,8 @@ internal sealed partial class Scenarios
             if (Lobby.Channel == null) (line, Room) = (null, null);
             else if (line == null)
             {
-                Room ??= new(Lobby.Channel, Lobby.Hosting, Team, 60, 8);
-                Room.Choose(Team, 60);
+                Room ??= new(Lobby.Channel, Lobby.Hosting, Team, Half, 8);
+                Room.Choose(Team, Half);
                 Room.Say(Ready);
                 Room.Tick();
                 line = Room.Match;
@@ -199,7 +200,8 @@ internal sealed partial class Scenarios
 
         // We join our friend's match, by a code typed first wrong and then right, on the keyboard and on a gamepad.
         const string Known = "KRT47";
-        (foe.Team, foe.Ready) = (Lineup.Of(0), false);
+        // So long a match that a goal falls: without one the replays below could not be checked. In 118 of 120 rehearsals there was one, against 172 of 240 in half the time.
+        (foe.Team, foe.Half, foe.Ready) = (Lineup.Of(0), 120, false);
         void Open()
         {
             foe.Lobby.Open(Known);
@@ -272,7 +274,7 @@ internal sealed partial class Scenarios
         // To the last whistle, and once more.
         Game.tape.Foresight.Blind = true;
         var witness = new Witness(Game);
-        for (int i = 0; i < 60000 && Game.stage != Game.Stage.Result; i++)
+        for (int i = 0; i < 120000 && Game.stage != Game.Stage.Result; i++)
         {
             Drive(1, Attack(Game.match, 1), i % 60 == 0);
             Game.director.Cue(0);
