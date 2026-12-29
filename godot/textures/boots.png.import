@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://iw3w5cvdqoy8"
 path.s3tc="res://.godot/imported/boots.png-493abf04774b63d8c866c34218e6d1ff.s3tc.ctex"
+path.etc2="res://.godot/imported/boots.png-493abf04774b63d8c866c34218e6d1ff.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/boots.png"
-dest_files=["res://.godot/imported/boots.png-493abf04774b63d8c866c34218e6d1ff.s3tc.ctex"]
+dest_files=["res://.godot/imported/boots.png-493abf04774b63d8c866c34218e6d1ff.s3tc.ctex", "res://.godot/imported/boots.png-493abf04774b63d8c866c34218e6d1ff.etc2.ctex"]
 
 [params]
 

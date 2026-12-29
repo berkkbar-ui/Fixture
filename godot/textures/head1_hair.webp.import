@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfbdfc4gn53mh"
 path.bptc="res://.godot/imported/head1_hair.webp-9787b9a4e5e888f7a2a3ea11f4be8550.bptc.ctex"
+path.astc="res://.godot/imported/head1_hair.webp-9787b9a4e5e888f7a2a3ea11f4be8550.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/head1_hair.webp"
-dest_files=["res://.godot/imported/head1_hair.webp-9787b9a4e5e888f7a2a3ea11f4be8550.bptc.ctex"]
+dest_files=["res://.godot/imported/head1_hair.webp-9787b9a4e5e888f7a2a3ea11f4be8550.bptc.ctex", "res://.godot/imported/head1_hair.webp-9787b9a4e5e888f7a2a3ea11f4be8550.astc.ctex"]
 
 [params]
 

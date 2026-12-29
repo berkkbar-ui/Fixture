@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ymemix7s4e40"
 path.bptc="res://.godot/imported/head18_relief.webp-ae89836f660113a3c3a98625f84e7e77.bptc.ctex"
+path.astc="res://.godot/imported/head18_relief.webp-ae89836f660113a3c3a98625f84e7e77.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/head18_relief.webp"
-dest_files=["res://.godot/imported/head18_relief.webp-ae89836f660113a3c3a98625f84e7e77.bptc.ctex"]
+dest_files=["res://.godot/imported/head18_relief.webp-ae89836f660113a3c3a98625f84e7e77.bptc.ctex", "res://.godot/imported/head18_relief.webp-ae89836f660113a3c3a98625f84e7e77.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmykxcg28mhly"
 path.bptc="res://.godot/imported/folds.png-f061750c825923e57873f665dc02112d.bptc.ctex"
+path.astc="res://.godot/imported/folds.png-f061750c825923e57873f665dc02112d.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/folds.png"
-dest_files=["res://.godot/imported/folds.png-f061750c825923e57873f665dc02112d.bptc.ctex"]
+dest_files=["res://.godot/imported/folds.png-f061750c825923e57873f665dc02112d.bptc.ctex", "res://.godot/imported/folds.png-f061750c825923e57873f665dc02112d.astc.ctex"]
 
 [params]
 

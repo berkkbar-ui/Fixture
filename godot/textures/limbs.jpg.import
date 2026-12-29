@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://wf6kc5btbtjd"
 path.bptc="res://.godot/imported/limbs.jpg-0986435c1c372c8331b62efe94ba5906.bptc.ctex"
+path.astc="res://.godot/imported/limbs.jpg-0986435c1c372c8331b62efe94ba5906.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/limbs.jpg"
-dest_files=["res://.godot/imported/limbs.jpg-0986435c1c372c8331b62efe94ba5906.bptc.ctex"]
+dest_files=["res://.godot/imported/limbs.jpg-0986435c1c372c8331b62efe94ba5906.bptc.ctex", "res://.godot/imported/limbs.jpg-0986435c1c372c8331b62efe94ba5906.astc.ctex"]
 
 [params]
 
