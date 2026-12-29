@@ -1,6 +1,4 @@
-using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using V = System.Numerics.Vector2;
 
 namespace FootballSim
@@ -76,6 +74,9 @@ namespace FootballSim
         // The furthest the present may run ahead of what both sides know. Beyond it the match waits.
         public const int Horizon = 48;
         const int Ring = 256, Patience = 720;
+        // Halves in seconds that two may agree on, and the most packets that are read in a tick. Somebody who keeps to the rules sends one every other tick: whoever sends more than
+        // is read only fills his own queue, and does not hold up the game of the other.
+        internal const int Shortest = 60, Longest = 600, Most = 64;
         // The most commands that can be unconfirmed: the other side may stand still that far behind, and this one plays on from its last word. With fewer
         // in a packet the first ones he lacks would be missing, and he could never go on.
         const int Unconfirmed = 2 * (Horizon + Delay);
@@ -155,7 +156,7 @@ namespace FootballSim
         {
             polls++;
             if (Link is Link.Refused) return false;
-            while (Link != Link.Lost && channel.Receive(packet) is int length and > 0) Read(packet.AsSpan(0, length));
+            for (int i = 0; i < Most && Link != Link.Lost && channel.Receive(packet) is int length and > 0; i++) Read(packet.AsSpan(0, length));
             if (Link is Link.Greeting && polls % 12 == 1) Greet();
             if (World == null || Link == Link.Refused) return false;
             if (Link is Link.Greeting or Link.Playing && ++silent > Patience) Link = Link.Lost;
@@ -314,12 +315,9 @@ namespace FootballSim
             {
                 case Hello when Team == 1 && Link == Link.Greeting && r.Length >= 5:
                     if (BinaryPrimitives.ReadInt32LittleEndian(r[1..]) != Protocol) { Turn(); return; }
-                    if (World != null || r.Length != HelloSize) return;
-                    Lineup? home = Lineup.Read(r[16..]), away = Lineup.Read(r[(16 + Lineup.Size)..]);
-                    int half = BinaryPrimitives.ReadInt32LittleEndian(r[9..]);
-                    if (half is < 60 or > 3600 || home == null || away == null || r[14] > 3 || r[15] > 3) return;
-                    if (!home.Official || !away.Official ) { Turn(); return; }
-                    Begin(new MatchSetup(BinaryPrimitives.ReadUInt32LittleEndian(r[5..]), home, away, half, r[13] == 1, r[14], r[15]));
+                    if (World != null || Offered(r) is not MatchSetup offer) return;
+                    if (!offer.Home.Official || !offer.Away.Official) { Turn(); return; }
+                    Begin(offer);
                     polls = 0;
                     return;
                 case Ready when Team == 0 && Link == Link.Greeting && r.Length == 5:
@@ -346,6 +344,14 @@ namespace FootballSim
                     Hear(r);
                     return;
             }
+        }
+
+        // The match that a host sends, or null when it makes no sense. It costs next to nothing to ask, whereas to begin a match takes megabytes.
+        internal static MatchSetup? Offered(ReadOnlySpan<byte> r)
+        {
+            if (r.Length != HelloSize || r[14] > 3 || r[15] > 3 || BinaryPrimitives.ReadInt32LittleEndian(r[9..]) is not (>= Shortest and <= Longest and var half)) return null;
+            if (Lineup.Read(r[16..]) is not Lineup home || Lineup.Read(r[(16 + Lineup.Size)..]) is not Lineup away) return null;
+            return new(BinaryPrimitives.ReadUInt32LittleEndian(r[5..]), home, away, half, r[13] == 1, r[14], r[15]);
         }
 
         void Turn()

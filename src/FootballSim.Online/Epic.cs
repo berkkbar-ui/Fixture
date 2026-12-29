@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Epic.OnlineServices;
@@ -50,7 +51,7 @@ public readonly record struct Keys(string Product, string Sandbox, string Deploy
 // one start and one end per process, so make one player and dispose of it when the game closes.
 public sealed class EpicPlayer : ILobbyService
 {
-    private const string Bucket = "match", Code = "CODE", Version = "PROTOCOL", Socket = "match";
+    private const string Bucket = "match", Socket = "match";
     private static bool running;
     private readonly PlatformInterface platform;
     private readonly ulong members, expiry;
@@ -58,8 +59,9 @@ public sealed class EpicPlayer : ILobbyService
     private readonly string name;
     private readonly Action<string> log;
     private ProductUserId? me, other;
-    // The lobby that was found last, which joining asks for.
-    private LobbyDetails? found;
+    // What Epic has answered, and what it has logged. Epic calls back from within its own code and logs on any thread. An exception that gets back into that code ends the game without
+    // a word. So the callbacks only leave here what there is to do, and Tick does it.
+    private readonly ConcurrentQueue<Action> answers = new();
 
     public Action<string, string, bool> Moved { private get; set; } = (_, _, _) => { };
 
@@ -73,7 +75,7 @@ public sealed class EpicPlayer : ILobbyService
         return NativeLibrary.Load(File.Exists(beside) ? beside : Path.Combine(AppContext.BaseDirectory, file));
     });
 
-    // log: hears what Epic warns of and what went wrong without standing in the player's way, on any thread and without the keys.
+    // log: hears what Epic warns of and what went wrong without standing in the player's way, from within Tick and without the keys.
     public EpicPlayer(Keys keys, string name, string folder, Action<string> log)
     {
         (this.name, this.log) = (name, log);
@@ -83,7 +85,11 @@ public sealed class EpicPlayer : ILobbyService
             Must(PlatformInterface.Initialize(ref start), "start");
             running = true;
             LoggingInterface.SetLogLevel(LogCategory.AllCategories, LogLevel.Warning);
-            LoggingInterface.SetCallback((ref LogMessage m) => log(keys.Clean($"{m.Category}: {m.Message}")));
+            LoggingInterface.SetCallback((ref LogMessage m) =>
+            {
+                string line = $"{m.Category}: {m.Message}";
+                answers.Enqueue(() => log(keys.Clean(line)));
+            });
             // Epic's threads outlive .NET when the process ends without a word, and must not call back then.
             AppDomain.CurrentDomain.ProcessExit += (_, _) => { if (running) LoggingInterface.SetLogLevel(LogCategory.AllCategories, LogLevel.Off); };
         }
@@ -98,19 +104,41 @@ public sealed class EpicPlayer : ILobbyService
             CacheDirectory = folder,
             TickBudgetInMilliseconds = 2
         };
-        platform = PlatformInterface.Create(ref options) ?? throw new InvalidOperationException("Epic refuses the product, sandbox, deployment or client ID");
+        var made = PlatformInterface.Create(ref options);
+        // Epic may have said why not.
+        Answer();
+        platform = made ?? throw new InvalidOperationException("Epic refuses the product, sandbox, deployment or client ID");
 
         var p2p = platform.GetP2PInterface();
         // Relays carry the packets where routers forbid a direct line. Relaying always keeps the players' addresses from each other.
         var relay = new SetRelayControlOptions { RelayControl = RelayControl.ForceRelays };
         Must(p2p.SetRelayControl(ref relay), "relays");
         var member = new AddNotifyLobbyMemberStatusReceivedOptions();
-        members = platform.GetLobbyInterface().AddNotifyLobbyMemberStatusReceived(ref member, null, (ref LobbyMemberStatusReceivedCallbackInfo i) => Changed(i));
+        members = platform.GetLobbyInterface().AddNotifyLobbyMemberStatusReceived(ref member, null, (ref LobbyMemberStatusReceivedCallbackInfo i) =>
+        {
+            var change = i;
+            answers.Enqueue(() => Changed(change));
+        });
         var auth = new AddNotifyAuthExpirationOptions();
-        expiry = platform.GetConnectInterface().AddNotifyAuthExpiration(ref auth, null, (ref AuthExpirationCallbackInfo _) => Login(trouble => { if (trouble != null) log(trouble); }));
+        expiry = platform.GetConnectInterface().AddNotifyAuthExpiration(ref auth, null, (ref AuthExpirationCallbackInfo _) => answers.Enqueue(() => Login(trouble => { if (trouble != null) log(trouble); })));
     }
 
-    public void Tick() => platform.Tick();
+    public void Tick()
+    {
+        platform.Tick();
+        Answer();
+    }
+
+    private void Answer()
+    {
+        while (answers.TryDequeue(out var answer)) answer();
+    }
+
+    // Once Epic is done with a request, and not each time that it tries again.
+    private void Later(Result result, Action what)
+    {
+        if (Common.IsOperationComplete(result)) answers.Enqueue(what);
+    }
 
     // With the identity of this device, which Epic makes up and which says nothing about the person.
     public void SignIn(Action<string?> answer)
@@ -123,10 +151,13 @@ public sealed class EpicPlayer : ILobbyService
         var options = new CreateDeviceIdOptions { DeviceModel = OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "Mac" : "Linux" };
         platform.GetConnectInterface().CreateDeviceId(ref options, null, (ref CreateDeviceIdCallbackInfo i) =>
         {
-            if (!Common.IsOperationComplete(i.ResultCode)) return;
-            // The device keeps its identity from one start of the game to the next.
-            if (i.ResultCode is Result.Success or Result.DuplicateNotAllowed) Login(answer);
-            else answer($"device ID: {i.ResultCode}");
+            var result = i.ResultCode;
+            Later(result, () =>
+            {
+                // The device keeps its identity from one start of the game to the next.
+                if (result is Result.Success or Result.DuplicateNotAllowed) Login(answer);
+                else answer($"device ID: {result}");
+            });
         });
     }
 
@@ -139,124 +170,92 @@ public sealed class EpicPlayer : ILobbyService
         };
         platform.GetConnectInterface().Login(ref options, null, (ref LoginCallbackInfo i) =>
         {
-            if (!Common.IsOperationComplete(i.ResultCode)) return;
-            if (i.ResultCode == Result.InvalidUser)
+            var (result, id, token) = (i.ResultCode, i.LocalUserId, i.ContinuanceToken);
+            Later(result, () =>
             {
                 // The first time this device is seen.
-                var create = new CreateUserOptions { ContinuanceToken = i.ContinuanceToken };
-                platform.GetConnectInterface().CreateUser(ref create, null, (ref CreateUserCallbackInfo c) =>
-                {
-                    if (!Common.IsOperationComplete(c.ResultCode)) return;
-                    if (c.ResultCode == Result.Success) SignedIn(c.LocalUserId);
-                    answer(Trouble("new player", c.ResultCode));
-                });
-                return;
-            }
-            if (i.ResultCode == Result.Success) SignedIn(i.LocalUserId);
-            answer(Trouble("sign in", i.ResultCode));
+                if (result == Result.InvalidUser) Register(token, answer);
+                else SignedIn("sign in", result, id, answer);
+            });
         });
     }
 
-    private void SignedIn(ProductUserId id)
+    private void Register(ContinuanceToken token, Action<string?> answer)
     {
-        me = id;
-        if (requests != 0) return;
-        var request = new AddNotifyPeerConnectionRequestOptions { LocalUserId = id };
-        requests = platform.GetP2PInterface().AddNotifyPeerConnectionRequest(ref request, null, (ref OnIncomingConnectionRequestInfo i) => Accept(i.RemoteUserId));
+        var options = new CreateUserOptions { ContinuanceToken = token };
+        platform.GetConnectInterface().CreateUser(ref options, null, (ref CreateUserCallbackInfo i) =>
+        {
+            var (result, id) = (i.ResultCode, i.LocalUserId);
+            Later(result, () => SignedIn("new player", result, id, answer));
+        });
     }
 
-    public void Create(Action<string, string?> answer)
+    private void SignedIn(string step, Result result, ProductUserId id, Action<string?> answer)
+    {
+        if (result == Result.Success)
+        {
+            me = id;
+            if (requests == 0)
+            {
+                var request = new AddNotifyPeerConnectionRequestOptions { LocalUserId = id };
+                requests = platform.GetP2PInterface().AddNotifyPeerConnectionRequest(ref request, null, (ref OnIncomingConnectionRequestInfo i) =>
+                {
+                    var from = i.RemoteUserId;
+                    answers.Enqueue(() => Accept(from));
+                });
+            }
+        }
+        answer(Trouble(step, result));
+    }
+
+    // A lobby is named after its code and the version of the game. Whoever does not know the code can neither look for it nor have it shown to him.
+    private static string Named(string code) => $"fixture-{Netplay.Protocol}-{code}";
+
+    public void Create(string code, Action<string, string?> answer)
     {
         var options = new CreateLobbyOptions
         {
             LocalUserId = me,
+            LobbyId = Named(code),
             MaxLobbyMembers = 2,
-            PermissionLevel = LobbyPermissionLevel.Publicadvertised,
+            PermissionLevel = LobbyPermissionLevel.Inviteonly,
+            EnableJoinById = true,
             BucketId = Bucket,
             DisableHostMigration = true,
             EnableRTCRoom = false
         };
         platform.GetLobbyInterface().CreateLobby(ref options, null, (ref CreateLobbyCallbackInfo i) =>
         {
-            if (Common.IsOperationComplete(i.ResultCode)) answer(i.LobbyId, Trouble("create a lobby", i.ResultCode));
+            var (result, lobby) = (i.ResultCode, (string)i.LobbyId);
+            Later(result, () => answer(lobby, Trouble("create a lobby", result)));
         });
     }
 
-    public void Publish(string lobby, string code, Action<string?> answer)
+    public void Enter(string code, Action<string?, string, string?> answer)
     {
-        var lobbies = platform.GetLobbyInterface();
-        var options = new UpdateLobbyModificationOptions { LobbyId = lobby, LocalUserId = me };
-        var result = lobbies.UpdateLobbyModification(ref options, out var change);
-        if (result != Result.Success) { answer(Trouble("describe the lobby", result)); return; }
-        foreach (var data in new[] { Attribute(Code, code), Attribute(Version, Netplay.Protocol.ToString()) })
+        var options = new JoinLobbyByIdOptions { LobbyId = Named(code), LocalUserId = me };
+        platform.GetLobbyInterface().JoinLobbyById(ref options, null, (ref JoinLobbyByIdCallbackInfo i) =>
         {
-            var add = new LobbyModificationAddAttributeOptions { Attribute = data, Visibility = LobbyAttributeVisibility.Public };
-            result = change.AddAttribute(ref add);
-            if (result == Result.Success) continue;
-            change.Release();
-            answer(Trouble("describe the lobby", result));
-            return;
-        }
-        var update = new UpdateLobbyOptions { LobbyModificationHandle = change };
-        lobbies.UpdateLobby(ref update, null, (ref UpdateLobbyCallbackInfo i) =>
-        {
-            if (!Common.IsOperationComplete(i.ResultCode)) return;
-            change.Release();
-            answer(i.ResultCode == Result.NoChange ? null : Trouble("describe the lobby", i.ResultCode));
+            var (result, lobby) = (i.ResultCode, (string)i.LobbyId);
+            Later(result, () =>
+            {
+                if (result is Result.NotFound or Result.LobbyTooManyPlayers) { answer(null, "", null); return; }
+                if (result != Result.Success) { answer(null, "", Trouble("join", result)); return; }
+                if (Owner(lobby) is string host) { answer(lobby, host, null); return; }
+                Quit(lobby, own: false);
+                answer(null, "", "join: nobody owns the lobby");
+            });
         });
     }
 
-    private static AttributeData Attribute(string key, string value) => new() { Key = key, Value = new AttributeDataValue { AsUtf8 = value } };
-
-    public void Find(string code, Action<string?, string?> answer)
+    private string? Owner(string lobby)
     {
-        var options = new CreateLobbySearchOptions { MaxResults = 1 };
-        var result = platform.GetLobbyInterface().CreateLobbySearch(ref options, out var search);
-        if (result != Result.Success) { answer(null, Trouble("search", result)); return; }
-        foreach (var data in new[] { Attribute(LobbyInterface.SEARCH_BUCKET_ID, Bucket), Attribute(Code, code), Attribute(Version, Netplay.Protocol.ToString()) })
-        {
-            var by = new LobbySearchSetParameterOptions { Parameter = data, ComparisonOp = ComparisonOp.Equal };
-            result = search.SetParameter(ref by);
-            if (result == Result.Success) continue;
-            search.Release();
-            answer(null, Trouble("search", result));
-            return;
-        }
-        var find = new LobbySearchFindOptions { LocalUserId = me };
-        search.Find(ref find, null, (ref LobbySearchFindCallbackInfo i) =>
-        {
-            if (!Common.IsOperationComplete(i.ResultCode)) return;
-            Forget();
-            var first = new LobbySearchCopySearchResultByIndexOptions { LobbyIndex = 0 };
-            var result = i.ResultCode == Result.Success ? search.CopySearchResultByIndex(ref first, out found) : i.ResultCode;
-            search.Release();
-            string? lobby = found == null ? null : Name(found);
-            answer(lobby, result == Result.NotFound ? null : result == Result.Success && lobby == null ? "search: a lobby without a name" : Trouble("search", result));
-        });
-    }
-
-    private static string? Name(LobbyDetails lobby)
-    {
-        var options = new LobbyDetailsCopyInfoOptions();
-        return lobby.CopyInfo(ref options, out var info) == Result.Success ? info?.LobbyId : null;
-    }
-
-    private void Forget()
-    {
-        found?.Release();
-        found = null;
-    }
-
-    public void Enter(string lobby, Action<string, string?> answer)
-    {
-        if (found == null || Name(found) != lobby) { answer("", "join: forgotten"); return; }
+        var options = new CopyLobbyDetailsHandleOptions { LobbyId = lobby, LocalUserId = me };
+        if (platform.GetLobbyInterface().CopyLobbyDetailsHandle(ref options, out var details) != Result.Success) return null;
         var owner = new LobbyDetailsGetLobbyOwnerOptions();
-        if (found.GetLobbyOwner(ref owner) is not { } host) { answer("", "join: nobody owns the lobby"); return; }
-        var options = new JoinLobbyOptions { LobbyDetailsHandle = found, LocalUserId = me };
-        platform.GetLobbyInterface().JoinLobby(ref options, null, (ref JoinLobbyCallbackInfo i) =>
-        {
-            if (Common.IsOperationComplete(i.ResultCode)) answer(host.ToString(), Trouble("join", i.ResultCode));
-        });
+        string? host = details.GetLobbyOwner(ref owner)?.ToString();
+        details.Release();
+        return host;
     }
 
     public void Quit(string lobby, bool own)
@@ -264,12 +263,20 @@ public sealed class EpicPlayer : ILobbyService
         if (own)
         {
             var options = new DestroyLobbyOptions { LocalUserId = me, LobbyId = lobby };
-            platform.GetLobbyInterface().DestroyLobby(ref options, null, (ref DestroyLobbyCallbackInfo i) => Note("close the lobby", i.ResultCode));
+            platform.GetLobbyInterface().DestroyLobby(ref options, null, (ref DestroyLobbyCallbackInfo i) =>
+            {
+                var result = i.ResultCode;
+                Later(result, () => Note("close the lobby", result));
+            });
         }
         else
         {
             var options = new LeaveLobbyOptions { LocalUserId = me, LobbyId = lobby };
-            platform.GetLobbyInterface().LeaveLobby(ref options, null, (ref LeaveLobbyCallbackInfo i) => Note("leave the lobby", i.ResultCode));
+            platform.GetLobbyInterface().LeaveLobby(ref options, null, (ref LeaveLobbyCallbackInfo i) =>
+            {
+                var result = i.ResultCode;
+                Later(result, () => Note("leave the lobby", result));
+            });
         }
     }
 
@@ -306,7 +313,7 @@ public sealed class EpicPlayer : ILobbyService
 
     private void Note(string step, Result result)
     {
-        if (Common.IsOperationComplete(result) && Trouble(step, result) is string trouble) log(trouble);
+        if (Trouble(step, result) is string trouble) log(trouble);
     }
 
     private static void Must(Result result, string step)
@@ -316,11 +323,10 @@ public sealed class EpicPlayer : ILobbyService
 
     public void Dispose()
     {
-        Forget();
         if (requests != 0) platform.GetP2PInterface().RemoveNotifyPeerConnectionRequest(requests);
         platform.GetLobbyInterface().RemoveNotifyLobbyMemberStatusReceived(members);
         platform.GetConnectInterface().RemoveNotifyAuthExpiration(expiry);
-        platform.Tick();
+        Tick();
         platform.Release();
         PlatformInterface.Shutdown();
         running = false;
@@ -356,7 +362,8 @@ public sealed class EpicPlayer : ILobbyService
 
         public int Receive(Span<byte> buffer)
         {
-            while (true)
+            // Nobody but the other one is let in. Should there be more than a few packets of somebody else's all the same, they do not keep the game busy.
+            for (int i = 0; i < 16; i++)
             {
                 var options = new ReceivePacketOptions { LocalUserId = me, MaxDataSizeBytes = (uint)got.Length };
                 if (p2p.ReceivePacket(ref options, ref sender, ref from, out _, new ArraySegment<byte>(got), out uint length) != Result.Success) return 0;
@@ -364,6 +371,7 @@ public sealed class EpicPlayer : ILobbyService
                 got.AsSpan(0, (int)length).CopyTo(buffer);
                 return (int)length;
             }
+            return 0;
         }
     }
 }

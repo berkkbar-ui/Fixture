@@ -7,7 +7,7 @@ Both machines run the whole match. Only commands travel, eight bytes per tick, s
 
 1. A local command takes effect 4 ticks (33 ms) later and is sent at once. This hides most of the distance to the opponent.
 2. Until the opponent's command for a tick arrives, the match assumes that he goes on doing what he did last.
-3. If the real command differs, the match returns to the last tick both sides know and plays forward to the present again, within the same frame. At about 9 µs a tick, the longest replay of 48 ticks costs less than half a millisecond.
+3. If the real command differs, the match returns to the last tick both sides know and plays forward to the present again, within the same frame. At 5 to 6 µs a tick, the longest replay of 48 ticks costs less than a third of a millisecond.
 4. Every packet repeats all commands the other side has not confirmed. Lost and reordered packets need no other handling.
 5. Whoever runs ahead skips the odd tick, so that both guess equally far.
 6. Every 120 ticks the two compare checksums of the settled match. A difference ends it as `Desynced` on both sides, and each saves a `Recording`: seed, line-ups, all commands, its checksums and the tick. The game puts it in its data folder as `desync-*.match`, and `dotnet run -c Release --project tools/Lab -- replay FILE` plays the match again and says which machine went wrong.
@@ -37,11 +37,12 @@ When the match goes back to a tick, `Netplay.Returned` says so, and `Netplay.Pla
 
 Whoever cancels can start again at once, while the service is still busy with what was called off. `Lobby` in the Core therefore numbers its attempts: an answer to an older one changes nothing, and a lobby that it brings is given back. `SlowLobbies` is a service for tests that answers late and in any order.
 
-`Online` in the Godot project leads from the menu to the match: it signs in, opens or looks for a lobby, and keeps the `Room` until the match begins. If the friend leaves the room, the host's lobby stays open under the same code. After the match the same two can go back to the room.
+`Online` in the Godot project leads from the menu to the match: it signs in, opens or enters a lobby, and keeps the `Room` until the match begins. If the friend leaves the room, the host's lobby stays open under the same code. After the match the same two can go back to the room.
 
 ## Epic Online Services
 - **Identity**: a device ID that Epic makes up. No account, no name, no personal data.
-- **Lobby**: two members, found by the code and by `Netplay.Protocol`, so that two versions never meet. The line-ups follow in the first packets.
+- **Lobby**: two members. Its name is `Netplay.Protocol` and the code, so two versions never meet. It is private: Epic's service neither finds nor lists it, and whoever enters has to know the name. The code is five of 28 letters and figures from the system's generator of secrets. The line-ups follow in the first packets.
+- **Callbacks**: Epic calls back from inside its own code, and an exception there would end the game without a word. So a callback only leaves behind what there is to do, and `EpicPlayer.Tick` does it afterwards.
 - **Transport**: P2P with unreliable, unordered packets of at most 1,170 bytes on one socket, always over Epic's relays, which keep the players' addresses from each other. The line from `EpicPlayer` drops packets from anyone but the other member.
 - **Keys**: a build takes the five EOS values from the environment (`src/FootballSim.Online/FootballSim.Online.csproj`). They are inside the game that ships, as Epic intends, but never in the repository. The client uses the policy Peer2Peer, which allows no more than a player needs.
 - **SDK**: `tools/sdk.py` fetches it from a private repository to `build/eos`. Its licence allows it only inside the finished game. Without it everything else still builds, and the menu says that there is no online play.
@@ -50,6 +51,7 @@ The workflow `epic.yml` checks all this between two runners: with `matches=0` th
 
 ## Limits
 - Each machine knows the whole match, so a changed client could read it. It cannot change it without a desync.
+- The host's machine chooses the seed of the match. A changed one could try many and send the best.
 - Two players only. More per side needs a command per person in `Match.Step`, which today takes one per team.
-- Nothing in a packet is trusted: what is malformed, or lies about the time, is dropped. An opponent can still end the match, by leaving or by not playing by the rules.
+- Nothing in a packet is trusted: what is malformed, or lies about the time, is dropped, and at most 64 packets are read in a tick. `Hostile` tries it with spoilt copies of true packets. An opponent can still end the match, by leaving or by not playing by the rules.
 - Matches between versions are refused, since any change to gameplay changes results.

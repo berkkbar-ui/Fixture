@@ -42,7 +42,7 @@ using (player)
     if (!Until(() => player.Stage == LobbyStage.Ready, 60)) return Failed("sign in to Epic with a device ID");
     Passed("signed in to Epic with a device ID");
 
-    // Nobody may find this one: the guest looks for it at the end.
+    // Nobody may get into this one: the guest tries at the end.
     string off = args[2] + "-off";
     if (host)
     {
@@ -61,10 +61,10 @@ using (player)
         {
             player.Join(args[2]);
             Until(() => player.Stage is LobbyStage.Together or LobbyStage.Ready, 60);
-            if (player.Stage == LobbyStage.Failed || clock.Elapsed.TotalSeconds > end) return Failed("find and join the lobby");
+            if (player.Stage == LobbyStage.Failed || clock.Elapsed.TotalSeconds > end) return Failed("enter the lobby");
             if (player.Stage != LobbyStage.Together) Until(() => false, 3);
         }
-        Passed("found the lobby by its code and joined it");
+        Passed("entered the lobby by its code");
     }
 
     if (matches > 0) return Play() ? 0 : 1;
@@ -121,17 +121,17 @@ using (player)
     player.Leave();
     Until(() => false, 3);
     player.Join(off);
-    Until(() => player.Stage != LobbyStage.Searching, 60);
-    if (player.Stage != LobbyStage.Ready) return Failed("a match that was called off can still be found");
-    Passed("a match called off before Epic had answered cannot be found");
-    foreach (var stage in new[] { LobbyStage.Searching, LobbyStage.Joining })
+    Until(() => player.Stage != LobbyStage.Joining, 60);
+    if (player.Stage != LobbyStage.Ready) return Failed("a match that was called off can still be entered");
+    Passed("a match called off before Epic had answered cannot be entered");
+    foreach (double after in new[] { 0, .1 })
     {
         player.Join(args[2]);
-        if (!Until(() => player.Stage == stage, 60)) return Failed($"get as far as {stage}");
+        Until(() => false, after);
         player.Leave();
         bool late = Until(() => player.Stage != LobbyStage.Ready || player.Channel != null, 6);
-        if (late) return Failed($"stay away after calling it off while {stage}");
-        Passed($"called off while {stage}, and nothing came of it");
+        if (late) return Failed($"stay away after calling it off {after} s after asking");
+        Passed($"called off {after} s after asking, and nothing came of it");
     }
     player.Join(args[2]);
     if (!Until(() => player.Stage == LobbyStage.Together, 60)) return Failed("find room in the lobby again");

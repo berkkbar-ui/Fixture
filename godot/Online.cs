@@ -50,7 +50,7 @@ internal sealed class Online(Fixture fixture)
     {
         LobbyStage.Opening => "Opening the match",
         LobbyStage.Waiting => "Waiting for your friend",
-        LobbyStage.Searching or LobbyStage.Joining => "Looking for the match",
+        LobbyStage.Joining => "Looking for the match",
         // He may still be looking at the result.
         _ when again => "Waiting for your friend",
         _ => "Connecting to your friend"
@@ -68,7 +68,8 @@ internal sealed class Online(Fixture fixture)
 
     public void Open(string? code = null)
     {
-        Code = code ?? string.Concat(Enumerable.Range(0, Length).Select(_ => Letters[Random.Shared.Next(Letters.Length)]));
+        // The code is the only key to the match, so it must not be possible to work out the next one from those before.
+        Code = code ?? System.Security.Cryptography.RandomNumberGenerator.GetString(Letters, Length);
         Begin(Wish.Open);
     }
 
@@ -143,7 +144,7 @@ internal sealed class Online(Fixture fixture)
                 wish = Wish.None;
                 return;
             case LobbyStage.Ready:
-                Leave($"No open match has the code {Code}, or it was opened with another version of the game.");
+                Leave($"No open match has the code {Code}, somebody else is in it already, or it was opened with another version of the game.");
                 return;
             case LobbyStage.Together when lobby.Alone && hosting:
                 // The code is still good.
@@ -166,7 +167,7 @@ internal sealed class Online(Fixture fixture)
         if (Room == null)
         {
             Trouble = "";
-            Room = new(lobby!.Channel!, hosting, fixture.Teams[0], Fixture.HalfMinutes[fixture.Half] * 60, (uint)Random.Shared.Next(1, int.MaxValue));
+            Room = new(lobby!.Channel!, hosting, fixture.Teams[0], Fixture.HalfMinutes[fixture.Half] * 60, (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(1, int.MaxValue));
         }
         Room.Choose(fixture.Teams[0], Fixture.HalfMinutes[fixture.Half] * 60);
         Room.Tick();

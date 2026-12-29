@@ -2,6 +2,7 @@ using Godot;
 using FootballSim;
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 // One thing the player can change. It is a whole number from 0 to below Count, and Text is how the menu shows it.
 internal sealed class Setting(string name, string help, string key, int usual, int count, Func<int, string> text)
@@ -90,16 +91,32 @@ internal sealed class Settings
 
     public void Load()
     {
-        file.Clear();
         // At the first start there is none, unless the game was here before it was called Fixture: then they lie in the folder of its old name.
-        var read = file.Load(Path);
-        if (read == Error.FileNotFound && !Tested) read = file.Load(OS.GetUserDataDir().GetBaseDir().PathJoin("Football Kick Off").PathJoin(Path.GetFile()));
+        var read = Open(Path);
+        if (read == Error.FileNotFound && !Tested) read = Open(OS.GetUserDataDir().GetBaseDir().PathJoin("Football Kick Off").PathJoin(Path.GetFile()));
         if (read is not (Error.Ok or Error.FileNotFound)) GD.PushWarning($"The settings in {Path} could not be read and begin anew: {read}");
         Carry(file);
         foreach (var setting in all) setting.Read(file);
         for (int side = 0; side < 2; side++)
             for (int i = 0; i < ButtonNames.Length; i++)
-                Side(side).Bindings[i] = (Key)file.GetValue(Section(side), ((Button)i).ToString(), (long)Side(side).Bindings[i]).AsInt64();
+                if (file.GetValue(Section(side), ((Button)i).ToString(), 0).AsInt64() is > 0 and <= (long)KeyModifierMask.CodeMask and var key) Side(side).Bindings[i] = (Key)key;
+    }
+
+    // Godot builds whatever a settings file describes, also objects with programs in them, which then run. Somebody who is given the settings of another one must not get that. So only
+    // the lines that this game writes are read: the name of a group, and a name with numbers, a yes or a no.
+    private static readonly Regex Ours = new(@"\A(\[[A-Za-z0-9 ]{1,40}\]|[A-Za-z0-9_]{1,40}=(true|false|-?[0-9.]{1,24}|Packed(Byte|Int32)Array\([0-9, ]{0,200}\)))?\z", RegexOptions.CultureInvariant);
+    private const ulong Largest = 1 << 16;
+
+    private Error Open(string path)
+    {
+        file.Clear();
+        if (!FileAccess.FileExists(path)) return Error.FileNotFound;
+        using var opened = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        if (opened == null) return FileAccess.GetOpenError();
+        if (opened.GetLength() > Largest) return Error.FileCorrupt;
+        string[] lines = opened.GetBuffer((long)opened.GetLength()).GetStringFromUtf8().Split('\n', StringSplitOptions.TrimEntries), known = [.. lines.Where(l => Ours.IsMatch(l))];
+        if (known.Length < lines.Length) GD.PushWarning($"{lines.Length - known.Length} lines in {path} are not from this game and are left out.");
+        return file.Parse(string.Join('\n', known));
     }
 
     // Up to 0.5.0 the help had three steps under another key: assisted, semi and manual. Only manual was without any help.

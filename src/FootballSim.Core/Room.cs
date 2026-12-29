@@ -1,6 +1,4 @@
-using System;
 using System.Buffers.Binary;
-using System.Threading;
 
 namespace FootballSim
 {
@@ -61,7 +59,7 @@ namespace FootballSim
         {
             if (Refused || Match != null) return;
             silent++;
-            while (Match == null && !Refused && channel.Receive(packet) is int length and > 0) Read(packet.AsSpan(0, length));
+            for (int i = 0; i < Netplay.Most && Match == null && !Refused && channel.Receive(packet) is int length and > 0; i++) Read(packet.AsSpan(0, length));
             if (Match != null || Refused) return;
             if (Hosting && Ready && TheyAreReady && confirmed == version)
                 Match = new Netplay(channel, Agreed(seed, Mine, Theirs!));
@@ -89,11 +87,11 @@ namespace FootballSim
         {
             // The host has heard that both are ready and sends the match, which he repeats until he is answered. It has to be exactly the one that
             // was agreed on. The host has only the seed to choose.
-            if (r[0] == Netplay.Hello && !Hosting && Ready && TheyAreReady)
+            if (r[0] == Netplay.Hello && !Hosting && Ready && TheyAreReady && Netplay.Offered(r) is MatchSetup offer && offer.Equals(Agreed(offer.Seed, Theirs!, Mine)))
             {
-                var match = new Netplay(channel);
-                match.Read(r);
-                if (match.World != null && match.Setup.Equals(Agreed(match.Setup.Seed, Theirs!, Mine))) Match = match;
+                Match = new Netplay(channel);
+                Match.Read(r);
+                return;
             }
             if (r[0] == Netplay.Refuse) Refused = true;
             if (r[0] != Here || r.Length < 5) return;
@@ -105,7 +103,7 @@ namespace FootballSim
             int number = BinaryPrimitives.ReadInt32LittleEndian(r[5..]), known = BinaryPrimitives.ReadInt32LittleEndian(r[9..]), half = BinaryPrimitives.ReadInt32LittleEndian(r[14..]);
             if (number < heard) return;
             (heard, confirmed, Theirs, TheyAreReady) = (number, Math.Max(confirmed, known), theirs, r[13] == 1);
-            if (!Hosting && half is >= 60 and <= 3600) Half = half;
+            if (!Hosting && half is >= Netplay.Shortest and <= Netplay.Longest) Half = half;
         }
 
         void Turn()

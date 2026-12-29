@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace FootballSim
 {
     // A line between two ends in one process that is as slow and unreliable as asked: for tests and trials. Times are in ticks. A packet
@@ -47,12 +43,12 @@ namespace FootballSim
     {
         readonly Random dice = new(seed);
         readonly List<(int Due, Member To, Action What)> way = new();
-        readonly Dictionary<string, (string? Code, List<Member> Inside)> open = new();
+        readonly Dictionary<string, (string Code, List<Member> Inside)> open = new();
         int Way => least + dice.Next(spread + 1);
         int made;
         public int Now;
-        // The codes of all lobbies there are. One that nobody can find has none.
-        public IEnumerable<string?> Codes => open.Values.Select(l => l.Code);
+        // The codes of all lobbies there are.
+        public IEnumerable<string> Codes => open.Values.Select(l => l.Code);
 
         // Somebody who uses the service, and his line to whomever he meets there.
         public ILobbyService Player(string name, IChannel line) => new Member(this, name, line);
@@ -76,33 +72,21 @@ namespace FootballSim
 
             public void SignIn(Action<string?> answer) => Later(() => answer(null));
 
-            public void Create(Action<string, string?> answer) => Later(() =>
+            public void Create(string code, Action<string, string?> answer) => Later(() =>
             {
                 string lobby = $"lobby {++service.made}";
-                service.open[lobby] = (null, [this]);
+                service.open[lobby] = (code, [this]);
                 Later(() => answer(lobby, null));
             });
 
-            public void Publish(string lobby, string code, Action<string?> answer) => Later(() =>
+            public void Enter(string code, Action<string?, string, string?> answer) => Later(() =>
             {
-                bool there = service.open.TryGetValue(lobby, out var l);
-                if (there) service.open[lobby] = (code, l.Inside);
-                Later(() => answer(there ? null : "gone"));
-            });
-
-            public void Find(string code, Action<string?, string?> answer) => Later(() =>
-            {
-                string? lobby = service.open.FirstOrDefault(l => l.Value.Code == code).Key;
-                Later(() => answer(lobby, null));
-            });
-
-            public void Enter(string lobby, Action<string, string?> answer) => Later(() =>
-            {
-                if (!service.open.TryGetValue(lobby, out var l) || l.Inside.Count > 1) { Later(() => answer("", "gone or full")); return; }
+                var (lobby, l) = service.open.FirstOrDefault(l => l.Value.Code == code);
+                if (lobby == null || l.Inside.Count > 1) { Later(() => answer(null, "", null)); return; }
                 Tell(lobby, true);
                 l.Inside.Add(this);
                 string host = l.Inside[0].Name;
-                Later(() => answer(host, null));
+                Later(() => answer(lobby, host, null));
             });
 
             public void Quit(string lobby, bool own) => Later(() =>

@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
-
 namespace FootballSim
 {
-    // How far a lobby has come: signing in, signed in, opening one, waiting in it, looking for one, joining it, both there.
-    public enum LobbyStage { Idle, SigningIn, Ready, Opening, Waiting, Searching, Joining, Together, Failed }
+    // How far a lobby has come: signing in, signed in, opening one, waiting in it, joining one, both there.
+    public enum LobbyStage { Idle, SigningIn, Ready, Opening, Waiting, Joining, Together, Failed }
 
     // A service where two players can meet, whoever provides it. Nothing here waits: each step answers later, from within Tick, with the
     // trouble it had or null. A lobby and a member are known by names of the service's own.
@@ -12,14 +9,10 @@ namespace FootballSim
     {
         void Tick();
         void SignIn(Action<string?> answer);
-        // A lobby for two, which nobody can find yet.
-        void Create(Action<string, string?> answer);
-        // From now on others find it by this code.
-        void Publish(string lobby, string code, Action<string?> answer);
-        // The lobby with this code, or none.
-        void Find(string code, Action<string?, string?> answer);
-        // Into a lobby that was found last. The answer names the member who opened it.
-        void Enter(string lobby, Action<string, string?> answer);
+        // A lobby for two. The code is the only way into it: no search may find it, and nobody may be told which there are.
+        void Create(string code, Action<string, string?> answer);
+        // Into the lobby with this code. The answer names it and the member who opened it. The lobby is null when there is none, or no room in it.
+        void Enter(string code, Action<string?, string, string?> answer);
         // Out of a lobby. One of our own ends with that.
         void Quit(string lobby, bool own);
         // Somebody else has come into a lobby, or it has lost a member, which may be ourselves: the lobby, the member, and whether he came.
@@ -61,11 +54,11 @@ namespace FootballSim
             });
         }
 
-        // Opens a lobby that others find by its code.
+        // Opens a lobby that others enter by its code.
         public void Open(string code)
         {
             int mine = Begin(LobbyStage.Opening, hosting: true);
-            service.Create((made, trouble) =>
+            service.Create(code, (made, trouble) =>
             {
                 if (mine != attempt)
                 {
@@ -73,37 +66,25 @@ namespace FootballSim
                     return;
                 }
                 if (trouble != null) { Fail(trouble); return; }
-                lobby = made;
-                service.Publish(made, code, trouble =>
-                {
-                    if (mine != attempt) return;
-                    if (trouble != null) Fail(trouble);
-                    else if (Stage == LobbyStage.Opening) Stage = LobbyStage.Waiting;
-                });
+                (lobby, Stage) = (made, LobbyStage.Waiting);
             });
         }
 
-        // Looks for the lobby with this code and joins it. If there is none, the stage is Ready again and Trouble says so.
+        // Joins the lobby with this code. If there is none, the stage is Ready again and Trouble says so.
         public void Join(string code)
         {
-            int mine = Begin(LobbyStage.Searching, hosting: false);
-            service.Find(code, (found, trouble) =>
+            int mine = Begin(LobbyStage.Joining, hosting: false);
+            service.Enter(code, (entered, host, trouble) =>
             {
-                if (mine != attempt) return;
-                if (trouble != null) { Fail(trouble); return; }
-                if (found == null) { (Stage, Trouble) = (LobbyStage.Ready, "no such match"); return; }
-                Stage = LobbyStage.Joining;
-                service.Enter(found, (host, trouble) =>
+                if (mine != attempt)
                 {
-                    if (mine != attempt)
-                    {
-                        if (trouble == null) service.Quit(found, own: false);
-                        return;
-                    }
-                    if (trouble != null) { Fail(trouble); return; }
-                    lobby = found;
-                    Meet(host);
-                });
+                    if (trouble == null && entered != null) service.Quit(entered, own: false);
+                    return;
+                }
+                if (trouble != null) { Fail(trouble); return; }
+                if (entered == null) { (Stage, Trouble) = (LobbyStage.Ready, "no such match"); return; }
+                lobby = entered;
+                Meet(host);
             });
         }
 

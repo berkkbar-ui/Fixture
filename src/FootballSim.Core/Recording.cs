@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 
@@ -11,6 +8,8 @@ namespace FootballSim
     public sealed class Recording
     {
         const string Mark = "KICKOFF1";
+        // In ticks: extra time, a shoot-out and every stoppage included, no match comes near it.
+        const int Longest = 4 * 3600 * 120;
 
         public int Protocol { get; private init; } = Netplay.Protocol;
         public string Machine { get; private init; } = $"{RuntimeInformation.OSDescription}, {RuntimeInformation.ProcessArchitecture}";
@@ -51,9 +50,16 @@ namespace FootballSim
             w.Write(Theirs);
         }
 
+        // Whatever is wrong with the file is an InvalidDataException.
         public static Recording Load(string path)
         {
             using var r = new BinaryReader(new GZipStream(File.OpenRead(path), CompressionMode.Decompress));
+            try { return Read(r); }
+            catch (Exception error) when (error is EndOfStreamException or FormatException) { throw new InvalidDataException("The recording is damaged.", error); }
+        }
+
+        static Recording Read(BinaryReader r)
+        {
             if (r.ReadString() != Mark) throw new InvalidDataException("This is no recording of a match.");
             int protocol = r.ReadInt32();
             string machine = r.ReadString();
@@ -64,9 +70,12 @@ namespace FootballSim
             int homeLevel = r.ReadByte(), awayLevel = r.ReadByte();
             Lineup Side() => Lineup.Read(r.ReadBytes(Lineup.Size)) ?? throw new InvalidDataException("The recording holds a line-up that cannot be.");
             Lineup home = Side(), away = Side();
-            var commands = new (ulong, ulong)[r.ReadInt32()];
+            if (team > 1 || half is < Netplay.Shortest or > Netplay.Longest || homeLevel > 3 || awayLevel > 3) throw new InvalidDataException("The recording holds a match that cannot be.");
+            // Who sent the file has written these numbers, and memory is set aside by them.
+            int Count(int most) => r.ReadInt32() is >= 0 and int n && n <= most ? n : throw new InvalidDataException("The recording says that it is longer than any match.");
+            var commands = new (ulong, ulong)[Count(Longest)];
             for (int i = 0; i < commands.Length; i++) commands[i] = (r.ReadUInt64(), r.ReadUInt64());
-            var sums = new uint[r.ReadInt32()];
+            var sums = new uint[Count(Longest / Netplay.Audit)];
             for (int i = 0; i < sums.Length; i++) sums[i] = r.ReadUInt32();
             return new()
             {

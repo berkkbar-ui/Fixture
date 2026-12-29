@@ -419,6 +419,20 @@ internal sealed partial class Scenarios
         fresh.Load();
         fresh.Recall(recalled = new Fixture());
         Check(fresh.Quality.Value >= 0 && fresh.Quality.Value < Settings.Qualities.Length && fresh.Assist.Value == 0 && fresh.Crowd.Share == 1 && recalled.Teams[0].Club == 0 && recalled.Level == 2 && recalled.Half is >= 0 and < 4, "a damaged settings file does no harm");
+        // Godot would build what these lines describe, and run it.
+        using (var foreign = FileAccess.Open(Kept, FileAccess.ModeFlags.Write))
+            foreign.StoreString("[match]\nlevel=1\naway=Object(Node,\"name\":\"x\")\nhome=Resource(\"res://project.godot\")\ntwo=true ; Object(Node)\nhour=[Object(Node,\n\"name\":\"y\")]\n[video]\nvsync=true\n[ATL]\nshape=1\n");
+        fresh = new Settings(first, second) { Path = Kept };
+        fresh.Load();
+        fresh.Recall(recalled = new Fixture());
+        fresh.Save();
+        string left = FileAccess.GetFileAsString(Kept);
+        Check(recalled.Level == 1 && !left.Contains("Object") && !left.Contains("Resource"), "from the settings of somebody else only what belongs there is read");
+        using (var endless = FileAccess.Open(Kept, FileAccess.ModeFlags.Write)) endless.StoreString("[match]\nlevel=1\n" + new string('\n', 1 << 17));
+        fresh = new Settings(first, second) { Path = Kept };
+        fresh.Load();
+        fresh.Recall(recalled = new Fixture());
+        Check(recalled.Level == 2, "and nothing at all of a file that is far too long");
         // The help with passes as 0.5.0 saved it: assisted, semi and manual. Once saved anew the old line is gone and does not count again.
         var carried = new string[3];
         for (int old = 0; old < 3; old++)
