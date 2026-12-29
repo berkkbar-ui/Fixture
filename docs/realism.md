@@ -62,7 +62,7 @@ Light passes the epidermis, whose melanin absorbs it (1.3 to 6 % of its volume i
 | Drag | drops to about a third between 10 and 18 m/s | the same |
 | Passes that arrive | 78.9 % (2016/17) to 83.7 % (2024/25) in the Premier League [17] | 78 % |
 | Passes in a match | 880 to 945 in some 56 minutes of play [17] [18], 16 a minute | 24 a minute, because eight minutes stand for ninety |
-| Goals from shots | 10.3 % since 2003/04, 11.9 % in 2023/24, Premier League [27] | 15 to 16 %: fewer shots than in ninety minutes, and better ones |
+| Goals from shots | 10.3 % since 2003/04, 11.9 % in 2023/24, Premier League [27] | 12.6 %, give or take 1.5, penalties apart |
 | Shots from outside the penalty area | 31.7 % in 2024/25 [28] | 34 % |
 | Fouls that bring a card | 2.7 to 3.7 yellow cards a match up to 2022/23, 4.2 in 2023/24 [29], for some 20 fouls [30]: 13 to 21 % | 20 %, give or take 4 |
 
@@ -85,7 +85,7 @@ fifths of the slip as a change of speed end it. The ball is a thin shell of 0.43
 | What | Real | Ours |
 |---|---|---|
 | Speed with which a pass leaves the foot | 16.2 m/s on average, matches of one Swedish club [23] | along the ground 11, 15, 18 and 21 m/s for 6, 12, 20 and 30 m |
-| Shots on target that are saved: all, from inside, from outside the penalty area | 69, 60, 85 % [26] | `Keeping` measures it by distance and level |
+| Shots on target that are saved: all, from inside, from outside the penalty area | 69, 60, 85 % [26] | 66 % of all in matches. By distance and level see `Keeping`: at Professional 66, 76 and 77 % of a person's shots into a corner from 12, 16 and 20 m |
 
 ## Television
 - 42 cameras at the World Cup of 2022, eight of them for slow and four for very slow motion [4] [19]. The director of its final wants fewer cuts away from the main camera, because

@@ -390,9 +390,9 @@ namespace FootballSim
             float distance = Dist(Ball.P, new V(dir * End, 0));
             var stats = Teams[t];
             stats.Shots++;
-            // How often such a shot goes in, fitted to 8000 of them. The value by which the computer decides is a good deal lower from far out, because it knows no luck.
+            // How often such a shot goes in, fitted to 13000 of them. The value by which the computer decides is a good deal lower from far out, because it knows no luck.
             float xg = Xg(Ball.P, t, composure);
-            stats.Xg += kind == Kick.Header ? .47f * xg : Min(.95f, Min(4 * xg, .033f + 1.8f * xg));
+            stats.Xg += kind == Kick.Header ? .43f * xg : Min(.95f, Min(3.7f * xg, .03f + 1.66f * xg));
             stats.ShotDistance += distance;
             if (InBox(Ball.P, dir)) stats.ShotsInBox++;
             if (distance > 20) stats.LongShots++;
