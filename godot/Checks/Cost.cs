@@ -55,16 +55,19 @@ internal sealed class Cost : Checks
     // Without a screen: what the game itself needs of the processor, for a second of the match and for a picture of it, at 60 pictures a second.
     private void Alone()
     {
+        // Until .NET has seen what is done over and over it runs code that it has put together in haste. That takes most of a minute.
+        const int warm = 3600, pictures = 3600;
         double match = 0;
-        for (int i = 0; i < 3600; i++)
+        for (int i = 0; i < warm + pictures; i++)
         {
+            if (i == warm) match = 0;
             clock.Restart();
             Game.Step(null, null);
             Game.Step(null, null);
             match += clock.Elapsed.TotalMilliseconds;
             clock.Restart();
             Game.Picture(1 / 60f, 0);
-            if (i >= 600) ours.Add(clock.Elapsed.TotalMilliseconds);
+            if (i >= warm) ours.Add(clock.Elapsed.TotalMilliseconds);
         }
         GD.Print($"The match needs {match / 60:F1} ms for a second of play, a picture {Middle(ours):F2} ms, the slowest in a hundred {ours.Order().ElementAt(ours.Count * 99 / 100):F2} ms, "
             + $"{GC.CollectionCount(0)} collections of garbage");

@@ -232,7 +232,7 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
     {
         var man = team.Bench[i];
         var area = Rows[11 + i].Area;
-        var (x, y, w, h) = (area.Position.X, area.Position.Y, area.Size.X, area.Size.Y);
+        var (x, y, w) = (area.Position.X, area.Position.Y, area.Size.X);
         bool on = Menu.Cursor == 11 + i, coming = Live?.Coming(man) == true, free = team.Free(i);
         if (on) Paint.Surface(area, Painter.Corner, Palette.Lifted);
         var (ink, quiet) = (free ? Palette.Ink : Palette.Quiet, Palette.Quiet);

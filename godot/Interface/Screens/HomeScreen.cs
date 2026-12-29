@@ -1,5 +1,4 @@
 using Godot;
-using FootballSim;
 
 // The first page: the stadium and the captain of the player's club over the whole picture, one bar with what there is to do, and over it in large type
 // what the word under the cursor is about.

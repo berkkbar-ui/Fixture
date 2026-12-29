@@ -1,5 +1,3 @@
-using FootballSim;
-
 // Both captains face each other between their teams, and everything about the match between them stands underneath.
 internal sealed class MatchScreen(Menu menu) : Screen(menu)
 {

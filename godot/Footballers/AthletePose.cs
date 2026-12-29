@@ -73,7 +73,7 @@ internal sealed partial class Athlete
         lastTime = time;
         lastPlace = p.Position;
         p = Settle(p, dt, jump);
-        PlaceBody(p, time, jump ? 0 : dt, jump, mark);
+        PlaceBody(p, jump ? 0 : dt, jump, mark);
         busy = stance = 0;
         shift = Vector3.Zero;
         footless = p.Position.Y > .02f ? 1 : 0;
@@ -171,7 +171,7 @@ internal sealed partial class Athlete
         (small ? light : mesh).SetInstanceShaderParameter("sway", body.Basis.Inverse() * trail);
     }
 
-    private void PlaceBody(BodyFrame p, float time, float dt, bool jump, int mark)
+    private void PlaceBody(BodyFrame p, float dt, bool jump, int mark)
     {
         if (jump) (heading, turnRate) = (p.Heading, 0);
         else Spring(ref heading, ref turnRate, heading + Mathf.AngleDifference(heading, p.Heading), 20 - 7 * cutting, dt);

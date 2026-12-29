@@ -1,4 +1,3 @@
-using Godot;
 using FootballSim;
 using System;
 using System.Collections.Generic;

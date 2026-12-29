@@ -1,6 +1,5 @@
 using Godot;
 using System;
-using System.Linq;
 
 // How many points the stadium is drawn with, as a share of the screen's height. Automatic draws fewer as long as the graphics card cannot keep up, and more again
 // when it has time to spare. Menus and match display always have the full sharpness of the screen.

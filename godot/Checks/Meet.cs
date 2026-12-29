@@ -1,8 +1,6 @@
 using Godot;
 using FootballSim;
 using System;
-using System.Linq;
-using System.Collections.Generic;
 
 // --meet=host:CODE on one machine and --meet=guest:CODE on another: the two find each other at Epic Online Services and play a whole match with
 // random buttons. --leave=N lets this side leave after N ticks. The other one, started with --alone, then has to finish against the computer.

@@ -23,10 +23,13 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - A receiver without an order puts his body between the ball and somebody who runs at him.
 - Dribbling, heading, long shots, reactions, balance, curve, free kicks and standing tackles make a clearer difference between a good and a poor player.
 - A shot misses by an angle: goals from far out are rare, and the computer waits for a chance inside the box more often.
+- Goalkeepers correct themselves while they watch a shot. Before, they kept to their first impression however long the ball was in the air, and too many shots from far out went in.
+- The computer's goalkeeper reads a penalty from the body of the taker, turned towards his corner as he begins to swing. Before, he could know where you were aiming. Whoever changes his mind late now sends him the wrong way.
+- Nobody is ever put somewhere: a taker who cannot get at the ball takes a spare one, and a keeper steps out of his goal by himself. Both used to jump into place in rare cases.
 - Results of matches change, and both players of an online match need this version.
 
 ### Fair to both
-- Neither side has an advantage from being home or away, from the end it plays towards, from the order of the team sheet, or from being played by a person or the computer. Two sides that swap their names or their ends now play the same match the other way round. Of 1800 such pairs one differed, by half a millimetre. Before, one side was always first in every tick: it struck before the other could tackle and took loose balls that both had reached.
+- Neither side has an advantage from being home or away, from the end it plays towards, from the order of the team sheet, or from being played by a person or the computer. Two sides that swap their names or their ends now play the same match the other way round, to the last bit. Before, one side was always first in every tick: it struck before the other could tackle and took loose balls that both had reached.
 - A coin decides who takes the first penalty of a shoot-out. It was always the home side.
 - All formations are worth about the same: each gets 46 to 53 % of the chances against the others. While this version was made, the 4-2-3-1 got 40 and the 3-5-2 and 3-4-3 up to 58.
 - Union is closer to the other clubs. Four of its players lost a point or three where they were best.
@@ -47,6 +50,14 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - For every throw-in, corner and goal kick the ball is fetched and picked up. It no longer floats or jumps into place.
 - Standing grass around a camera close to the ground, shirts that crease, and skin that is not of one colour.
 - The picture follows the simulation after 8 ms and no longer after 42.
+
+### Safe and steady
+- The game no longer ends by itself on a machine with too much to do. The engine threw away the volume of a sound while its own thread could still be reading it. The game now waits for that thread at the beginning of each picture.
+- An online match is closed to everybody without its code. Until 0.5.0 Epic's service listed open matches to whoever asked it. The codes can no longer be guessed from earlier ones.
+- Somebody who floods you with packets, or sends spoilt ones, no longer slows your game down. Whatever goes wrong in Epic's service is reported and does not end the game.
+- A settings file from somebody else can only change settings. The engine would have run programs hidden in it.
+- A full disk no longer matters when a match that came apart is written down, and only the last five of these files are kept.
+- The match takes a little more than half as much of the processor as before.
 
 ### Systems
 - macOS only on Apple Silicon. Macs with an Intel processor stay with 0.5.0.

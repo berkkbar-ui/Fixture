@@ -1,6 +1,4 @@
 using Godot;
-using FootballSim;
-using System;
 using System.Collections.Generic;
 
 // One footballer on the pitch: body, face, kit and the markers under his feet. AthleteLook.cs says who he is, AthleteFrame.cs samples a player from the

@@ -1,5 +1,4 @@
 using Godot;
-using FootballSim;
 
 // Whoever is next to him: an arm around a team-mate in joy, and room for the elbows of everybody else.
 internal sealed partial class Athlete

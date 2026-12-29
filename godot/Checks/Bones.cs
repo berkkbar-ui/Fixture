@@ -1,8 +1,5 @@
 using Godot;
 using FootballSim;
-using System;
-using System.Linq;
-using System.Collections.Generic;
 
 // --bones=FROM:TO: writes where every joint of the 22 players and the ball are, sixty times a second from one tick of a match to another. tools/bones.py
 // measures them, which takes seconds instead of the hours of a film.

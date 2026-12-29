@@ -1,8 +1,6 @@
 using Godot;
 using FootballSim;
-using System;
 using System.Linq;
-using System.Collections.Generic;
 
 // Runs that test the game instead of being played. They are chosen after "--" on Godot's command line.
 internal abstract class Checks(Game game)

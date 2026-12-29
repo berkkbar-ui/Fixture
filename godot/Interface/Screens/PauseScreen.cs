@@ -1,5 +1,3 @@
-using Godot;
-
 // The match stands still behind what can be done now and its figures.
 internal sealed class PauseScreen(Menu menu) : Screen(menu)
 {

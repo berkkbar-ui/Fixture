@@ -1,5 +1,4 @@
 using Godot;
-using FootballSim;
 using System;
 
 // Where his parts are, for the cameras, the scenarios and the smoke test.

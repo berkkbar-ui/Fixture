@@ -1,6 +1,5 @@
 using Godot;
 using FootballSim;
-using System;
 using System.Linq;
 
 // The coaches and substitutes in front of the main stand. They only watch: they rise for a goal, suffer after a miss, and late in the match two of
