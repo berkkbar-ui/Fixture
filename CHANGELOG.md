@@ -26,16 +26,16 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - Results of matches change, and both players of an online match need this version.
 
 ### Fair to both
-- Neither side has an advantage from being home or away, from the end it plays towards, from the order of the team sheet, or from being played by a person or the computer. Two sides that swap their names or their ends now play the very same match the other way round, to the last touch. Before, one side was always first in every tick: it struck before the other could tackle and took loose balls that both had reached.
+- Neither side has an advantage from being home or away, from the end it plays towards, from the order of the team sheet, or from being played by a person or the computer. Two sides that swap their names or their ends now play the same match the other way round. Of 1800 such pairs one differed, by half a millimetre. Before, one side was always first in every tick: it struck before the other could tackle and took loose balls that both had reached.
 - A coin decides who takes the first penalty of a shoot-out. It was always the home side.
-- All formations are worth about the same: each gets 46 to 53 % of the chances against the others. Before, the 4-2-3-1 got 40 and the 3-5-2 and 3-4-3 up to 58.
-- Union is no longer the strongest club by far. Four of its players lost a point or three where they were best.
+- All formations are worth about the same: each gets 46 to 53 % of the chances against the others. While this version was made, the 4-2-3-1 got 40 and the 3-5-2 and 3-4-3 up to 58.
+- Union is closer to the other clubs. Four of its players lost a point or three where they were best.
 - Good players still win more, but a star side no longer runs away with it: beyond a rating of 90 and below 60 each point counts for less.
 
 ### By the laws
-- Offside is still given when the ball comes back from the post, the keeper or a defender who blocks it. About one goal in sixty was scored that way.
+- Offside is still given when the ball comes back from the post, the keeper or a defender who blocks it. In our tests about one goal in sixty was scored that way.
 - Whoever takes a free kick, corner, throw-in, goal kick or penalty may not touch the ball again before somebody else has.
-- The referee books a foul for its force, how fast the tackler comes into the other man, and no longer every slide from behind. He took out a card for two fouls in three, now it is about one in five, and real leagues lie between one in five and one in seven.
+- The referee books a foul for its force, how fast the tackler comes into the other man, and no longer every slide from behind. About one foul in five brings a card, and in real leagues it is between one in five and one in seven.
 
 ### Less like a machine
 - The computer finds runners more naturally: passes no longer go to where a sprinting man might be a second later, but to where he can still change his mind. Nine passes out of ten to a man in the open arrive.
