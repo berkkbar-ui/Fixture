@@ -108,10 +108,10 @@ namespace FootballSim
             // From in front he has the ball in plain sight, from behind he reaches round a body for it.
             float sight = c == null ? 0 : V.Dot(Unit(p.P - c.P), c.Face);
             float wild = (Wild + .07f * Len(p.Velocity)) * (1 - .2f * sight) * (1 - .18f * p.Is(Stat.StandingTackle));
-            V foot = p.P + Planted(p) + new V(Rand() + Rand() - 1, Rand() + Rand() - 1) * wild;
+            V foot = p.P + Planted(p) + new V(Rand() + Rand() - 1, Rand() + Rand() - 1) * (wild * Direction(p.Team));
             if (c != null && c.Team == p.Team) return;
             float sweep = Sweep + .05f * p.Is(Stat.StandingTackle), off = Dist(foot, Ball.P);
-            bool there = Ball.H < .6f && off < sweep && c is not { Holding: true };
+            bool there = Ball.H < .6f && off < sweep && c is not { Holding: true } && p.Id != spent;
             float met = !there ? 0 : c == null ? 1 : Duel(p, c) + (Rand() + Rand() - 1) * Untimely + .1f * (1 - 1.4f * off / sweep) + (p.TackleHard ? .06f : 0);
             if (met > Contested)
             {
@@ -135,6 +135,7 @@ namespace FootballSim
                 {
                     // Block tackle: the ball stays with the tackler, who comes away with it while the other one is still falling into where it was.
                     Carrier = p.Id;
+                    offside = 0;
                     if (c != null)
                     {
                         // He puts his weight behind the ball, which stops him, and goes on with it.
@@ -240,7 +241,7 @@ namespace FootballSim
             p.Travel();
             p.Stride = (p.Stride + Dt * 4) % (2 * PI);
             int age = SlideTicks - p.Slide;
-            if (p.KickResult == 0 && age >= 3 && age <= 42 && Ball.H < .45f && State == Phase.Play)
+            if (p.KickResult == 0 && age >= 3 && age <= 42 && Ball.H < .45f && State == Phase.Play && p.Id != spent)
             {
                 // The leading boot sweeps along the ground ahead of the hip.
                 V leg = p.P + p.Face * .92f;
@@ -286,7 +287,7 @@ namespace FootballSim
                     Teams[loser.Team].Dispossessed++;
                 }
             }
-            Carrier = passer = shooter = striker = Receiver = -1;
+            Carrier = passer = shooter = striker = Receiver = spent = -1;
             Last = p.Id;
             p.LastAction = Tick;
             p.Contact = Touch.Tackle;
@@ -301,11 +302,12 @@ namespace FootballSim
         // knock staggers the one who takes more of it and may shake the ball loose.
         void Separate()
         {
+            int first = First;
             for (int i = 0; i < 21; i++)
                 for (int j = i + 1; j < 22; j++)
                 {
-                    var a = Players[i];
-                    var b = Players[j];
+                    var a = Players[InTurn(first, i)];
+                    var b = Players[InTurn(first, j)];
                     if (a.SentOff || b.SentOff) continue;
                     V diff = a.P - b.P;
                     if (diff.LengthSquared() >= .36f) continue;

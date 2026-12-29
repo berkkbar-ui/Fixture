@@ -11,9 +11,10 @@ namespace FootballSim
         // A slider who takes man before ball is penalised; the ball-first challenge is legal and the carrier goes down.
         bool Foul()
         {
-            for (int i = 0; i < 22; i++)
+            int first = First;
+            for (int k = 0; k < 22; k++)
             {
-                var p = Players[i];
+                var p = Players[InTurn(first, k)];
                 // His leg has to be out before it can take anybody's.
                 if (p.Slide <= 0 || SlideTicks - p.Slide < Launch || p.Keeper || p.SentOff) continue;
                 int victimId = Carrier >= 0 ? Carrier : (Last / 11 != p.Team && Dist(Players[Last].P, Ball.P) < 2 ? Last : -1);
@@ -45,7 +46,8 @@ namespace FootballSim
         // danger to the opponent, is a caution, and one that endangers him is a sending-off. What endangers him is how hard he is hit, that is how much
         // faster than him the other one comes, and whether he can see it coming: not that somebody runs, which everybody does.
         // Denying an obvious goal-scoring opportunity is a sending-off, or a caution where the penalty restores it or play goes on. Stopping a promising
-        // attack is a caution, and so is the fourth foul of one man.
+        // attack is a caution, and so is the fourth foul of one man. A slide from behind is judged like anything else: most of them are late and no more than that. Until 0.5.0
+        // each one was booked, which made two fouls in three a card, where real referees book about one in six (docs/realism.md).
         // Metres a second at which one man runs into the other: a man standing still who is run down at a jog from behind (5.4 m/s) is well above the first.
         const float RecklessBehind = 4.25f, RecklessAhead = 6.9f, Violent = 6.8f;
         const int Persistent = 4;
@@ -117,7 +119,8 @@ namespace FootballSim
             int denied = Denied(victim, p);
             p.Offences++;
             if (violent || denied == 2 && !box && !goesOn) p.Bookings = 2;
-            else if (slide && behind || force > (behind ? RecklessBehind : RecklessAhead) || denied == 2 || denied == 1 && !box && !goesOn || p.Offences == Persistent) p.Bookings++;
+            else if (force > (behind ? RecklessBehind : RecklessAhead) || denied == 2 || denied == 1 && !box && !goesOn || p.Offences == Persistent) p.Bookings++;
+            Log?.Invoke($"t{Tick} p{p.Id} FOUL on {victim.Id} {(slide ? "slide" : "standing")} {(behind ? "from behind" : "from ahead")} at {force:F1} m/s denied {denied} box {box} advantage {goesOn} offence {p.Offences} booked {p.Bookings - booked}");
             if (p.Bookings > booked)
             {
                 call = p.SentOff ? Moment.Red : Moment.Yellow;

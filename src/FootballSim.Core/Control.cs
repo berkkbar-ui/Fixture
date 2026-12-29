@@ -99,17 +99,19 @@ namespace FootballSim
         // As high as this the inside of a boot still gets over a ball to take it along the ground, in metres.
         const float Ankle = .3f;
 
-        // An opponent closer to a ball that has left the carrier's feet nicks it.
+        // An opponent closer to a ball that has left the carrier's feet nicks it, the nearest of them if there are more.
         Player? Poacher(Player p, float dist)
         {
+            Player? best = null;
+            float near = Min(.2f, dist * dist);
             for (int i = 0; i < 22; i++)
             {
                 var o = Players[i];
                 if (o.SentOff || o.Team == p.Team || o.Cooldown > 0 || o.Slide != 0 || o.Kicking(Tick) || Ball.H > 1.5f) continue;
                 float gap = V.DistanceSquared(o.P, Ball.P);
-                if (gap < .2f && gap < dist * dist) return o;
+                if (gap < near) (near, best) = (gap, o);
             }
-            return null;
+            return best;
         }
 
         // How hard the carrier shields the ball (0 to 1): of his own accord from an opponent close behind him, on purpose from

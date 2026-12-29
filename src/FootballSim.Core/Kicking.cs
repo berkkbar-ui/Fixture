@@ -57,6 +57,7 @@ namespace FootballSim
         {
             if (p.Keeper && p.Slide > 0) return;
             bool own = Carrier == p.Id && Dist(p.P, Ball.P) < 2.4f;
+            if (p.Id == spent) return;
             // Where he pointed when he let go stays with a kick that waits for the ball. One without any direction takes the next that comes.
             if (human) cmd.Move = p.IntentUntil >= Tick && p.Intent.Action == cmd.Action && p.Intent.Power == cmd.Power && p.Intent.Move != default ? p.Intent.Move : sides[p.Team].Aim;
             if (p.Cooldown > 0 && !own)
@@ -307,7 +308,7 @@ namespace FootballSim
             {
                 p.KickKind = Kick.None;
                 Tell(Moment.Offside, p.Id);
-                Restart(Phase.FreeKick, 1 - p.Team, Ball.P);
+                Stop(1 - p.Team, Ball.P, false, OffsideStop);
                 return;
             }
             // Physical contact: the boot (or head or hands) reaches the ball where it is.
@@ -330,8 +331,10 @@ namespace FootballSim
             {
                 var o = Players[i];
                 if (o.KickKind != Kick.Header || o.KickStrike < Tick || o.KickStrike > Tick + 10 || V.DistanceSquared(o.P, p.P) > 1.4f) continue;
-                // The defender faces the ball, the attacker has to find it on the run.
-                float nearer = V.Dot(o.P - p.P, Unit(Ball.Velocity)), facing = InBox(p.P, Direction(p.Team)) ? -.18f : .18f;
+                // In front of a goal the defender faces the ball and the attacker has to find it on the run. Anywhere else nobody has that advantage, least of all for having
+                // jumped a moment sooner.
+                int dir = Direction(p.Team);
+                float nearer = V.Dot(o.P - p.P, Unit(Ball.Velocity)), facing = InBox(p.P, dir) ? -.18f : InBox(p.P, -dir) ? .18f : 0;
                 return Rand() > Math.Clamp(.5f + facing + InTheAir(p) - InTheAir(o) + .3f * nearer, .1f, .9f);
             }
             return false;
@@ -350,6 +353,7 @@ namespace FootballSim
             offside = 0;
             var origin = restartKind;
             bool aimed = Aimed;
+            spent = setPiece ? p.Id : -1;
             restartKind = Phase.Play;
             setPiece = false;
             p.Holding = false;
@@ -361,11 +365,13 @@ namespace FootballSim
             p.Decision = Tick + 28 + (int)(Min(Space(t, p.P), 8) * 3);
             float composure = Composed(p, kind);
             if (aimed && kind == Kick.Shot) ShootFreeKick(p, composure * p.Rate(Stat.FreeKicks));
-            else if (aimed && kind == Kick.Cross) Deliver(p, composure * p.Rate(origin == Phase.Corner ? Stat.Crossing : Stat.FreeKicks), origin);
+            else if (aimed && kind == Kick.Cross) Deliver(p, composure * p.Rate(origin == Phase.Corner ? Stat.Crossing : Stat.FreeKicks));
             else if (kind == Kick.Shot || kind is Kick.Volley or Kick.Header && p.KickAct == Act.Shoot)
                 Shoot(p, kind, composure);
             else
-                Send(p, kind, composure, origin);
+                Send(p, kind, composure);
+            // A shot as well as a pass: who stands offside when it is struck may not put the rebound in.
+            if (origin is not (Phase.Throw or Phase.Corner or Phase.GoalKick)) FlagOffside(p);
         }
 
         // How cleanly he can strike the ball here. What he makes of it depends on the kind of kick.
@@ -444,7 +450,7 @@ namespace FootballSim
             float height = shot.Height + (Rand() + Rand() - 1) * spread * shot.Error * .55f;
             Ball.Spin = shot.Spin;
             Ball.Top = shot.Top;
-            V target = p.KickHuman ? Sighted(p, p.KickAim, p.KickAssist) : p.PlanDest + new V(0, (Rand() + Rand() - 1) * 2.4f * Thumb);
+            V target = p.KickHuman ? Sighted(p, p.KickAim, p.KickAssist) : p.PlanDest + new V(0, (Rand() + Rand() - 1) * 2.4f * Thumb * dir);
             target += Left(Unit(target - Ball.P)) * (error * shot.Error);
             // A header pressed down hits the ground a few steps in front of the line.
             if (kind == Kick.Header && p.KickStyle == Style.Low) (target, height) = (Lerp(Ball.P, target, Math.Clamp(1 - 2.5f / distance, .3f, 1)), R);
@@ -525,7 +531,7 @@ namespace FootballSim
             // Five places across the goal, not three: he can pick a post, a half or the middle.
             for (int lane = -2; lane <= 2; lane++)
             {
-                float y = lane * 1.45f;
+                float y = lane * 1.45f * Direction(p.Team);
                 float value = Corridor(p.Team, toGoal + new V(0, y), distance) + .32f * Min(2, Abs(y - keeper.P.Y)) - .08f * Abs(y);
                 // From a wide angle the far post is the longer way round the keeper.
                 if (Abs(Ball.P.Y) > 8) value += .12f * Sign(y) * -Sign(Ball.P.Y);
@@ -581,7 +587,7 @@ namespace FootballSim
         }
 
         // The passing family: destination, technique and pace.
-        void Send(Player p, Kick kind, float composure, Phase origin)
+        void Send(Player p, Kick kind, float composure)
         {
             int t = p.Team;
             bool air = Airborne(kind);
@@ -650,7 +656,6 @@ namespace FootballSim
                 Ball.Lift = 0;
             }
 
-            if (origin is not (Phase.Throw or Phase.Corner or Phase.GoalKick)) FlagOffside(p);
             through = kind == Kick.Through || p.KickAct == Act.Through;
             if (id >= 0) Receiver = Selected[t] = id;
             // Played into space: whoever gets there first is the next to steer.
@@ -750,7 +755,7 @@ namespace FootballSim
             int dir = Direction(p.Team);
             V goal = new V(p.P.X + dir * 16, p.P.Y * .7f);
             if (after != null) goal = after.P + new V(dir * 3, Sign(p.P.Y - after.P.Y + .001f) * 5);
-            p.Dart(new V(Math.Clamp(goal.X, -End + 3, End - 6), Math.Clamp(goal.Y, -Side + 2, Side - 2)), Tick + 200);
+            p.Dart(new V(dir * Math.Clamp(goal.X * dir, -End + 3, End - 6), Math.Clamp(goal.Y, -Side + 2, Side - 2)), Tick + 200);
             sides[p.Team].GiveGoFrom = p.Id;
             sides[p.Team].GiveGoUntil = Tick + 240;
             Teams[p.Team].GiveAndGo++;

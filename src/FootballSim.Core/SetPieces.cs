@@ -196,9 +196,9 @@ namespace FootballSim
             if (!Aimed && order.Action == Act.Shoot) order.Action = Act.Loft;
             if (Aimed && order.Action is Act.Pass or Act.Through)
             {
-                // To whoever is best placed that way.
+                // To whoever is best placed that way. Without help it goes where he points, as in open play.
                 order.Action = Act.Pass;
-                if (human) p.PlanTarget = Choose(p, order.Move == default && Long ? Unit(routine.Mark - Ball.P) : order.Move, true);
+                if (human) p.PlanTarget = order.Assist == Assist.Manual ? -1 : Choose(p, order.Move == default && Long ? Unit(routine.Mark - Ball.P) : order.Move, true);
                 if (p.PlanTarget >= 0) (p.PlanDest, p.PlanAct) = (Players[p.PlanTarget].P, Act.Pass);
             }
             if (Shooting && order.Action == Act.Cross) routine.Mark.X = Direction(p.Team) * (End - 9);
@@ -212,15 +212,14 @@ namespace FootballSim
         {
             ref var order = ref routine.Order;
             Kick kind = KindFor(order);
-            bool straight = Aimed && order.Action is Act.Cross or Act.Shoot;
-            V way = straight ? Unit(routine.Mark - Ball.P) : KickDirection(p, kind, order, p.KickHuman && !Aimed);
+            bool straight = Aimed && order.Action is Act.Cross or Act.Shoot, human = p.KickHuman && (!Aimed || order.Action != Act.Pass || order.Assist == Assist.Manual);
+            V way = straight ? Unit(routine.Mark - Ball.P) : KickDirection(p, kind, order, human && !straight);
             V gap = Ball.P - ContactPoint(default, way, p.Foot, kind) - p.P;
             float far = Len(gap), pace = kind switch { Kick.Shot => 5.2f, Kick.Cross or Kick.Loft => 4.4f, _ => 3.2f };
             float speed = Max(1.5f, V.Dot(p.Velocity, Unit(gap)));
             int wind = WindUp(kind, order.Power, order.Style);
             if (far <= speed * wind * Dt)
             {
-                bool human = p.KickHuman && !(Aimed && order.Action == Act.Pass);
                 p.PlanPower = order.Power;
                 StartKick(p, kind, order, human, Tick + wind);
                 p.KickHuman = human;
@@ -259,7 +258,7 @@ namespace FootballSim
         {
             CountShot(p, Kick.Shot, composure);
             float scatter = FreeKickScatter(p, p.KickPower, composure), up = (Rand() + Rand() - 1) * scatter;
-            Ball = FreeKick(p, p.KickPower, p.KickStyle, (Rand() + Rand() + Rand() - 1.5f) * 1.3f * scatter, up);
+            Ball = FreeKick(p, p.KickPower, p.KickStyle, (Rand() + Rand() + Rand() - 1.5f) * 1.3f * scatter * Direction(p.Team), up);
             HoldWall();
             if (OnTarget(Direction(p.Team))) Teams[p.Team].ShotsOnTarget++;
         }
@@ -305,11 +304,11 @@ namespace FootballSim
         }
 
         // A cross to the mark: looped, driven the longer the button was held, or low and hard.
-        void Deliver(Player p, float composure, Phase origin)
+        void Deliver(Player p, float composure)
         {
             int t = p.Team;
             float scatter = Dist(routine.Mark, Ball.P) * (.012f + .11f * Max(0, 1 - composure)) * (p.Has(Talent.Server) ? .7f : 1);
-            float flight = Swing(ref Ball, p, p.KickFoot, routine.Mark + new V((Rand() + Rand() - 1) * scatter, (Rand() + Rand() - 1) * scatter), p.KickPower, p.KickStyle);
+            float flight = Swing(ref Ball, p, p.KickFoot, routine.Mark + new V(Rand() + Rand() - 1, Rand() + Rand() - 1) * (scatter * Direction(t)), p.KickPower, p.KickStyle);
             // It is meant for whoever gets there first.
             int id = -1;
             float first = float.MaxValue;
@@ -321,7 +320,6 @@ namespace FootballSim
                 first = there;
                 id = i;
             }
-            if (origin != Phase.Corner) FlagOffside(p);
             Receiver = first < flight + .8f ? id : -1;
             Selected[t] = id;
             passer = p.Id;

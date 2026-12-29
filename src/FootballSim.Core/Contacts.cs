@@ -24,7 +24,7 @@ namespace FootballSim
             for (int i = 0; i < 22; i++)
             {
                 var p = Players[i];
-                if (p.SentOff || p.Cooldown > 0 || p.Slide > 0 || p.Kicking(Tick) || Tick < released && p.Team != Last / 11) continue;
+                if (p.SentOff || p.Id == spent || p.Cooldown > 0 || p.Slide > 0 || p.Kicking(Tick) || Tick < released && p.Team != Last / 11) continue;
                 if (p.Id == Last && Tick - p.LastAction < 30 && p.Contact != Touch.Control && p.Contact != Touch.Chest) continue;
                 float d = V.DistanceSquared(p.P, Ball.P);
                 bool hands = Hands(p);
@@ -62,13 +62,17 @@ namespace FootballSim
             var stats = Teams[t];
             float speed = Len(Ball.Velocity);
             bool hands = Hands(p) && (Last / 11 != t || shooter >= 0);
+            int waiting = offside;
             offside = 0;
+            spent = -1;
             restartKind = Phase.Play;
             Selected[t] = p.Id;
             if (hands)
             {
                 if (passer >= 0) stats.Interceptions++;
                 Gather(p, speed);
+                // Law 11: a save or a deflection is no new pass. Whoever was offside when the ball was played still is when it comes back to him.
+                if (!p.Holding) offside = waiting;
                 return;
             }
             bool fresh = Last != p.Id, struck = TooSoon(p);
@@ -85,7 +89,12 @@ namespace FootballSim
             if (fresh) p.Felt = .5f * Pressure(p);
             // He knew before the ball came what he would do with it.
             if (fresh && !human && sides[t].Relay == p.Id) p.Decision = Tick + 8;
-            if (fresh && (struck && speed > 6 || speed > (shot ? 12 : 19))) Block(p, shot);
+            if (fresh && (struck && speed > 6 || speed > (shot ? 12 : 19)))
+            {
+                Block(p, shot);
+                // Off an opponent it is the same ball still. Off a man of the same side it has been played anew, from where it is now.
+                if ((waiting & 0x7FF << t * 11) == 0) offside = waiting; else FlagOffside(p);
+            }
             else if (Ball.H > 1.55f) NodOn(p, speed);
             else Control(p, cmd, human, speed);
         }
@@ -111,7 +120,7 @@ namespace FootballSim
         {
             p.Contact = Touch.Header;
             p.Cooldown = 30;
-            V away = Unit(new V(Direction(p.Team) * 2, (Rand() - .5f) * 2));
+            V away = Unit(new V(2, (Rand() - .5f) * 2) * Direction(p.Team));
             // He turns his forehead halfway between where the ball comes from and where it is to go.
             V brow = Unit(away - .8f * Unit(Ball.Velocity));
             Ball.Meet(brow == default ? away : brow, .35f, p.Velocity + away * (1.5f + Rand()), .7f, Cloth);
@@ -140,7 +149,7 @@ namespace FootballSim
             V move = aim - Ball.P, way = Unit(move);
             float sloppy = (1 - quality) * (Rand() - .5f) * 1.6f;
             // What the foot fails to absorb stays in the ball, more the faster it came: it springs a little this way or that.
-            V came = Ball.Velocity - p.Velocity, spring = new V(Rand() - .5f, Rand() - .5f) * (.5f * (1 - quality) * Len(came));
+            V came = Ball.Velocity - p.Velocity, spring = new V(Rand() - .5f, Rand() - .5f) * (.5f * (1 - quality) * Len(came) * Direction(p.Team));
             float send = air ? Len(move) / time : Ball.Push(Len(move), time, way);
             Ball.Play(Limit(Rotate(way, sloppy) * send * (1 + (1 - quality) * (Rand() - .3f)) + spring, 12), air ? Math.Clamp(-.12f * Ball.Lift, 0, 1.2f) : 0);
             p.Contact = Ball.H > .84f ? Touch.Chest : Touch.Control;

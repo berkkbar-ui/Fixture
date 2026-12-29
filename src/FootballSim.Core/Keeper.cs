@@ -173,7 +173,7 @@ namespace FootballSim
             int t = 0;
             while (t < 150 && (b.P.X - k.P.X) * g < 0) { b.Step(); t++; }
             if (t >= 150) { k.DiveFor = shotTick; return; }
-            float slip = keeperSlip * Min(1.3f, Len(Ball.Velocity) / 25), across = b.P.Y - k.P.Y + slip;
+            float slip = keeperSlip * Min(1.3f, Len(Ball.Velocity) / 25), seems = b.P.Y - g * slip, across = seems - k.P.Y;
             // Clearly wide or high: watch it go.
             var e = b;
             for (int u = 0; u < 90 && Abs(e.P.X) < End; u++) e.Step();
@@ -183,14 +183,14 @@ namespace FootballSim
             if (t > (central ? 24 : Math.Clamp(15 * Abs(across), 30, 40)) && (!central || high))
             {
                 // Meanwhile he moves across to where it will come, and back under one that is dropping behind him.
-                k.Target = new V(b.H > 2.4f ? g * (End - .6f) : k.P.X, Math.Clamp(b.P.Y + slip, -Post, Post));
+                k.Target = new V(b.H > 2.4f ? g * (End - .6f) : k.P.X, Math.Clamp(seems, -Post, Post));
                 return;
             }
             k.DiveFor = shotTick;
             if (central && !high)
             {
                 // Step behind it: the hands and body do the rest (see Loose).
-                k.Target = new V(k.P.X, b.P.Y + slip);
+                k.Target = new V(k.P.X, seems);
                 return;
             }
             k.Face = new V(-g, 0);
@@ -316,9 +316,10 @@ namespace FootballSim
             float lateral = Cross2(k.Face, Ball.P - k.P);
             k.SaveHands = hold || Abs(lateral) < 1.1f ? 3 : lateral > 0 ? 1 : 2;
             Last = k.Id;
-            Carrier = shooter = passer = Receiver = -1;
+            Carrier = shooter = passer = Receiver = spent = -1;
             if (hold)
             {
+                offside = 0;
                 k.Cooldown = 0;
                 Catch(k, 150, 110);
                 return;
@@ -332,7 +333,7 @@ namespace FootballSim
                 Ball.Play(new V(g * 2.5f, Ball.Velocity.Y * .3f), 4.4f);
                 return;
             }
-            float side = Abs(Ball.P.Y - k.P.Y) > .1f ? Sign(Ball.P.Y - k.P.Y) : Rand() < .5f ? -1 : 1;
+            float side = Abs(Ball.P.Y - k.P.Y) > .1f ? Sign(Ball.P.Y - k.P.Y) : Rand() < .5f ? g : -g;
             // Turned round the post when he is near his line, otherwise out to the side.
             float ahead = k.P.X * g > End - 5 && Abs(Ball.P.Y) > 1.2f && Rand() < .6f + .2f * k.Is(Stat.Parrying) ? -.7f : (.3f + .6f * Rand()) * (1 - .5f * k.Is(Stat.Parrying));
             // He turns his palms halfway between where the ball comes from and where it is to go, and pushes. Gloves give back about as much as other parts of a body that are not

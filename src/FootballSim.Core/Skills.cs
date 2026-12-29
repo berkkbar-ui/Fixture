@@ -158,7 +158,9 @@ namespace FootballSim
             float far = Len(gap);
             order.Move = Unit(gap);
             order.Sprint = far > 2.2f;
-            if (far < 1.25f && p.Cooldown <= 0 && Tick % 24 == p.Id % 24) order.Action = Act.Tackle;
+            // He goes in when his chances are good, like any other defender, and not by the clock.
+            V soon = Ball.P + Ball.Velocity * (Lunge * Dt);
+            if (p.Cooldown <= 0 && p.Slide == 0 && GoesIn(p, c, Dist(p.P + p.Velocity * (Lunge * Dt), soon), Dist(soon, c.P + c.Velocity * (Lunge * Dt)), Standing(c))) (order.Action, order.Sprint) = (Act.Tackle, false);
             return order;
         }
 

@@ -56,7 +56,7 @@ namespace FootballSim
                 for (int i = 0; i < (ring == 0 ? 1 : 8); i++)
                 {
                     float turn = i * PI / 4;
-                    V spot = natural + new V(Cos(turn), Sin(turn)) * (2.5f * ring);
+                    V spot = natural + new V(Cos(turn), Sin(turn)) * (2.5f * ring * Direction(p.Team));
                     if (Abs(spot.X) > End - 4 || Abs(spot.Y) > Side - 3) continue;
                     float d = Dist(Ball.P, spot);
                     float launch = Loft(d), flight = d / (launch * Hang), late = Max(0, Arrive(q, spot, .6f, .1f) - flight);

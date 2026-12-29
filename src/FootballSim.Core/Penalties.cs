@@ -28,7 +28,7 @@ namespace FootballSim
             int k = penaltyTeam, dir = PenaltyEnd;
             Last = Selected[k] = PenaltyTaker(k, Teams[k].Kicks);
             Selected[1 - k] = 11 * (1 - k);
-            Carrier = Receiver = passer = shooter = -1;
+            Carrier = Receiver = passer = shooter = spent = -1;
             Ball = new Ball { P = new V(dir * (End - 11), 0), H = R };
             for (int i = 0; i < 22; i++)
             {
@@ -73,8 +73,8 @@ namespace FootballSim
         V AroundTheBox(Player p, int dir)
         {
             if (p.Keeper) return new V(-dir * 40, 0);
-            int slot = (p.Id % 11 - 1) * 2 + p.Team;
-            float y = (slot - 9.5f) * 1.9f, arc = Abs(y) < 9.3f ? 11 + Sqrt(9.3f * 9.3f - y * y) : 0;
+            int slot = (p.Id % 11 - 1) * 2 + (p.Team == penaltyTeam ? 0 : 1);
+            float y = (slot - 9.5f) * 1.9f * dir, arc = Abs(y) < 9.3f ? 11 + Sqrt(9.3f * 9.3f - y * y) : 0;
             return new V(dir * (End - Max(17.1f, arc) - .7f * (slot % 3)), y);
         }
 
@@ -179,7 +179,7 @@ namespace FootballSim
         {
             duel = Duel11.RunUp;
             routine.Planned = true;
-            float side = Rand() < .5f ? -1 : 1, nerve = Rand();
+            float side = Rand() < .5f ? -PenaltyEnd : PenaltyEnd, nerve = Rand();
             routine.Mark.Y = nerve > .93f ? 0 : side * (3.15f - (1.45f - .4f * taker.Is(Stat.Penalties)) * Rand());
             routine.Order = new Command
             {
@@ -222,13 +222,13 @@ namespace FootballSim
             int dir = PenaltyEnd;
             Contacted?.Invoke(new ContactEvent(Tick, taker.Id, Kick.Shot, false, ContactPoint(taker.P, taker.Face, taker.KickFoot, Kick.Shot), R,
                 Ball.P, Ball.H, taker.Face, new V(dir, 0), taker.KickFoot));
-            float across = Rand() + Rand() + Rand() - 1.5f;
+            float across = (Rand() + Rand() + Rand() - 1.5f) * dir;
             Ball = PenaltyKick(taker, across, Rand() + Rand() - 1, out _);
             taker.LastAction = Tick;
             taker.Contact = Touch.Laces;
             taker.KickKind = Kick.None;
             routine.Order = default;
-            shooter = striker = Last = taker.Id;
+            shooter = striker = Last = spent = taker.Id;
             shotTick = Tick;
             keeperPace = 0;
             keeperGap = 12.5f;
@@ -273,7 +273,7 @@ namespace FootballSim
                 Dive(keeper, c.Look.Y, 1.1f + 1.1f * c.Look.X * dir);
                 return;
             }
-            float want = order is Command d ? d.Move.Y * 1.4f : .55f * Sin(Tick * .024f + keeper.Id) - keeper.P.Y;
+            float want = order is Command d ? d.Move.Y * 1.4f : .55f * dir * Sin(Tick * .024f) - keeper.P.Y;
             if (Abs(keeper.P.Y) > 2.2f && want * keeper.P.Y > 0) want = 0;
             keeper.Velocity += Limit(new V(0, want) - keeper.Velocity, 9 * Dt);
             FaceTowards(keeper, new V(-dir, 0), 6);
@@ -295,7 +295,7 @@ namespace FootballSim
         {
             keeper.DiveFor = shotTick;
             float side = Rand();
-            side = side < .08f ? 0 : side < .3f + .06f * Grade(keeper.Team) + (keeper.Has(Talent.Mindreader) ? .2f : 0) ? routine.Mark.Y : Rand() < .5f ? -1 : 1;
+            side = side < .08f ? 0 : side < .3f + .06f * Grade(keeper.Team) + (keeper.Has(Talent.Mindreader) ? .2f : 0) ? routine.Mark.Y : Rand() < .5f ? -PenaltyEnd : PenaltyEnd;
             Dive(keeper, Abs(side) < .3f ? 0 : Sign(side), .3f + 1.1f * Rand());
         }
 

@@ -48,7 +48,7 @@ namespace FootballSim
                 p.Haste = Hastens(p, attack, marks[i - team * 11]);
                 // Whoever does not know his place is never quite where he should be.
                 if (p.Strange > 0 && !p.Keeper && !Dead && i != Receiver && i != sides[team].Chaser)
-                    p.Target += new V(Sin(Tick * .0031f + 1.7f * i), Sin(Tick * .0043f + 2.9f * i)) * (5 * p.Strange);
+                    p.Target += new V(Sin(Tick * .0031f + 1.7f * (i % 11)), Sin(Tick * .0043f + 2.9f * (i % 11))) * (5 * p.Strange * dir);
                 if (Dead && !attack && !p.Keeper) p.Target = KeepOff(p.Target);
             }
         }
@@ -103,7 +103,7 @@ namespace FootballSim
             for (int i = team * 11 + 1; i < team * 11 + 11; i++)
             {
                 var p = Players[i];
-                if (p.SentOff) continue;
+                if (p.SentOff || i == spent) continue;
                 float d = i == Receiver ? -2
                     : i == Carrier || i == Last && speed < 10 && Dist(p.P, Ball.P) < 2.4f ? -1
                     : Carrier >= 0 && Carrier / 11 != team ? Confront(p, Players[Carrier]) - (i == before ? .15f : 0) + Leaving(p)

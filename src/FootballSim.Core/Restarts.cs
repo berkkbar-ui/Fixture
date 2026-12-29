@@ -92,7 +92,7 @@ namespace FootballSim
         void Restart(Phase state, int team, V where)
         {
             spot = where;
-            Carrier = Receiver = passer = shooter = striker = -1;
+            Carrier = Receiver = passer = shooter = striker = spent = -1;
             State = restartKind = state;
             // Long enough to see what was given and to take up places. A free kick far from goal, which nobody puts up a wall for, is taken at once. By feel.
             pause = state switch { Phase.KickOff => 200, Phase.Throw => 80, Phase.FreeKick => InRange(team, spot) ? 200 : 70, Phase.Corner => 180, _ => 130 };
@@ -103,6 +103,8 @@ namespace FootballSim
             Ball = new Ball { P = spot, H = R };
             offside = 0;
             advantageEnd = 0;
+            // Nobody has won a ball that he is given: both sides have had the time to sort themselves, so it is neither a counter-attack nor something to be won back at once.
+            (holders, turnover) = (team, -10000);
             for (int i = 0; i < 22; i++)
             {
                 var p = Players[i];
@@ -166,8 +168,8 @@ namespace FootballSim
             {
                 if (Tick % 10 == 0)
                 {
-                    Think(0);
-                    Think(1);
+                    Think(First);
+                    Think(1 - First);
                 }
                 for (int i = 0; i < 22; i++)
                     if (i != Last) WalkTo(Players[i], .62f);
@@ -268,14 +270,15 @@ namespace FootballSim
             else if (Period == 3)
             {
                 State = Phase.Shootout;
-                penaltyTeam = 0;
+                // Law 10: the referee tosses a coin. Going first is an advantage, so nobody has it by right.
+                penaltyTeam = Rand() < .5f ? 0 : 1;
                 SetPenalty();
             }
         }
 
         // How the scorer celebrates.
         public enum Rejoice { KneeSlide, Whirl, Listen, Leap, Flip, Sky }
-        public Rejoice Party => (Rejoice)((Last * 7 + 3 * Teams[0].Goals + 5 * Teams[1].Goals + Period) % 6);
+        public Rejoice Party => (Rejoice)((Last % 11 * 7 + 3 * Teams[1 - conceding].Goals + 5 * Teams[conceding].Goals + Clock / 120) % 6);
         // Ticks until he stops to do it, and until the others may come close.
         const int Stunt = 250, Crowded = 440;
 
@@ -297,7 +300,7 @@ namespace FootballSim
             float apart = party is Rejoice.Whirl or Rejoice.Flip or Rejoice.Leap && age < Crowded ? 2.8f : .9f;
             for (int i = 0; i < 22 && age < GoalBreak; i++)
             {
-                var p = Players[i];
+                var p = Players[InTurn(First, i)];
                 if (p.SentOff) continue;
                 if (p.Slide > 0) { SlideStep(p); continue; }
                 if (p.Grounded(Tick)) { Lie(p); continue; }
@@ -311,7 +314,7 @@ namespace FootballSim
                 }
                 V to = p == hero ? corner
                     : p.Team == scorers ? p.Keeper ? p.P : hero.P + Unit(p.P - hero.P) * apart
-                    : new V((Slot(p).X - 18) * Direction(p.Team), Slot(p).Y);
+                    : new V(Slot(p).X - 18, Slot(p).Y) * Direction(p.Team);
                 bool glad = p.Team == scorers;
                 V gap = to - p.P;
                 float far = Len(gap);
@@ -319,7 +322,7 @@ namespace FootballSim
                 V way = Unit(gap);
                 for (int j = 0; j < 22; j++)
                 {
-                    var o = Players[j];
+                    var o = Players[InTurn(First, j)];
                     if (o != p && !o.SentOff && !(glad && o == hero)) way += Unit(p.P - o.P) * ((o == hero ? 3 : 1.5f) * Max(0, 1 - Dist(o.P, p.P) / (o == hero ? 6 : 1.6f)));
                 }
                 float hurry = p == hero ? far > 1 ? age < 240 ? 1 : party == Rejoice.Sky ? .3f : 0 : 0 : glad ? Math.Clamp((far - .1f) / 2, 0, 1) : Dist(p.P, hero.P) < 5 ? .7f : age < 150 ? 0 : .3f;

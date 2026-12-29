@@ -98,6 +98,10 @@ namespace FootballSim
         TeamState[] sides = { new TeamState(), new TeamState() };
         Command[] orders = new Command[22];
         bool Human(Player p) => sides[p.Team].Manned && p.Id == Selected[p.Team];
+        // Whose turn comes first when everybody acts in the same tick: the side that had the ball last, and never the home side for being the first on the team sheet.
+        // Somebody has to be first, and a side that always were would win every close thing. The tests swap the sides and ask for the same match (see Fairness).
+        int First => Last / 11;
+        static int InTurn(int first, int k) => (first * 11 + k) % 22;
         readonly int half;
         readonly bool knockout;
         // CPU difficulty per team: 0 Beginner, 1 Amateur, 2 Professional (baseline), 3 World Class.
@@ -136,7 +140,10 @@ namespace FootballSim
         Phase restartKind;
         int conceding;
         bool through, setPiece;
+        // offside: who was in an offside position when a man of his own side last played the ball, one bit for each. He may not touch it before somebody else has played it.
         int pause, passer = -1, shooter = -1, offside = 0;
+        // Who has just taken a dead ball, or -1. Laws 8, 10 and 13 to 17: he may not touch it again until it has touched somebody else.
+        int spent = -1;
         // The team that had the ball last, and since when.
         int holders, turnover = -10000;
         // For a few seconds after winning the ball a team breaks forward, and after losing it high up a team hunts to win it back.
@@ -225,6 +232,7 @@ namespace FootballSim
             if (setPiece && Carrier < 0) setPiece = false;
             Teams[Last / 11].Possession++;
             if (Carrier >= 0 && Carrier / 11 != holders) (holders, turnover) = (Carrier / 11, Tick);
+            int first = First;
             Watch(0);
             Watch(1);
             if (Tick % 10 == 0 || pause == 0) PlanTeams();
@@ -236,8 +244,8 @@ namespace FootballSim
             Direct(ref home, ref away);
             Switch(0, home);
             Switch(1, away);
-            for (int i = 0; i < 22; i++)
-                if (!Players[i].SentOff) Play(Players[i], home, away);
+            for (int k = 0; k < 22; k++)
+                if (Players[InTurn(first, k)] is { SentOff: false } p) Play(p, home, away);
 
             Separate();
             if (advantageEnd > 0 && Tick < advantageEnd && Last / 11 != advantageTeam)
@@ -257,8 +265,9 @@ namespace FootballSim
         {
             Span<V> before = stackalloc V[22];
             for (int i = 0; i < 22; i++) before[i] = Players[i].Target;
-            Think(0);
-            Think(1);
+            int first = First;
+            Think(first);
+            Think(1 - first);
             pause = -1;
             for (int i = 0; i < 22; i++)
             {
@@ -401,12 +410,19 @@ namespace FootballSim
         // Returns whether play goes on.
         bool ResolveTouches()
         {
-            for (int i = 0; i < 22; i++)
+            int first = First;
+            // Of a kick and a tackle that arrive in the same tick the kick is first: the ball is gone before the other boot is through.
+            for (int k = 0; k < 22; k++)
             {
-                var p = Players[i];
-                if (p.SentOff) continue;
-                if (p.KickKind != Kick.None && p.KickStrike == Tick) Strike(p);
+                var p = Players[InTurn(first, k)];
+                if (p.SentOff || p.KickKind == Kick.None || p.KickStrike != Tick) continue;
+                Strike(p);
                 if (State != Phase.Play) return false;
+            }
+            for (int k = 0; k < 22; k++)
+            {
+                var p = Players[InTurn(first, k)];
+                if (p.SentOff) continue;
                 if (p.LungeTick > 0 && Tick >= p.LungeTick && Tick <= p.LungeTick + Lunge - Committed) p.LungeAt = Expects(p, p.LungeTick + Lunge - Tick).P;
                 if (p.LungeTick > 0 && p.LungeTick + Lunge == Tick) ResolveLunge(p);
                 if (State != Phase.Play) return false;

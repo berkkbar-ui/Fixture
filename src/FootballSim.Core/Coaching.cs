@@ -157,7 +157,7 @@ namespace FootballSim
                 Enter(p, man, p.Place, FootballSim.Lineup.Fitting(Squads.Clubs[Lineup(team).Club].Roles[man.Number - 1], p.Place));
                 (p.Bookings, p.Offences) = (0, 0);
                 // He runs on at the halfway line, in front of the benches, while the restart waits for him.
-                if (!still) (p.P, p.Velocity, p.Face, pause) = (new V((team == 0 ? -1.2f : 1.2f) * (1 + side.Changes), 1 - Side), default, V.UnitY, Math.Max(pause, ChangeTicks));
+                if (!still) (p.P, p.Velocity, p.Face, pause) = (new V(-1.2f * Direction(team) * (1 + side.Changes), 1 - Side), default, V.UnitY, Math.Max(pause, ChangeTicks));
                 Tell(Moment.Change, id, off);
             }
             side.Waiting = later;
