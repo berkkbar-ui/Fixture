@@ -25,7 +25,7 @@ public class Pressing(ITestOutputHelper log)
     {
         double Taken(int level)
         {
-            var some = Feel.Passed(level, 24).Where(p => p.Reachable).ToArray();
+            var some = Feel.Passed(level, 72).Where(p => p.Reachable).ToArray();
             double share = 100.0 * some.Count(p => p.Taken) / some.Length;
             log.WriteLine($"level {level}: {share:F0} % of {some.Length} passes that a defender could get to first");
             return share;

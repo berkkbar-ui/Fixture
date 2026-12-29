@@ -45,7 +45,7 @@ public class Keeping(ITestOutputHelper log)
     public void KeepersStopWhatRealOnesStopAndLessOnALowerLevel()
     {
         float[] far = [12, 16, 20];
-        double[][] stopped = [.. Enumerable.Range(0, 4).Select(level => far.Select(f => Feel.Stopped(level, f, 240)).ToArray())];
+        double[][] stopped = [.. Enumerable.Range(0, 4).Select(level => far.Select(f => Feel.Stopped(level, f, 2400)).ToArray())];
         for (int level = 0; level < 4; level++) log.WriteLine($"level {level}: " + string.Join(", ", far.Select((f, i) => $"{f} m {stopped[level][i]:F0} %")));
         // These are all struck at a corner with nobody in the way, which is harder than the usual shot from there.
         Assert.InRange(stopped[2][0], 55, 78);

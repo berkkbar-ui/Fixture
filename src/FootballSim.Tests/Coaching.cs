@@ -71,21 +71,25 @@ public class Coaching(ITestOutputHelper log)
         Assert.False(m.InForce(0, Call.Trap));
     }
 
+    // A man of theirs who runs into space takes a defender with him, so one scene says little.
     [Fact]
     public void TheOffsideTrapStepsUpTogether()
     {
-        var m = Carrier(4, new V(0, 0));
-        void Hold() { m.Ball = new Ball { P = new V(5, 0), H = MathGame.R }; (m.Players[20].P, m.Players[20].Velocity) = (new V(5.4f, 0), default); if (m.Carrier != 20) m.GiveBall(20); }
-        // Until the line has settled: it runs back with every man who goes into space.
-        for (int t = 0; t < 1000; t++) { Hold(); m.Step(new Command(), new Command()); }
-        // Number 4 is out pressing the ball.
-        float before = Enumerable.Range(1, 3).Average(i => m.Players[i].P.X);
-        m.Step(Say(Call.Trap), new Command());
-        for (int t = 0; t < 235; t++) { Hold(); m.Step(new Command(), new Command()); }
-        float[] line = Enumerable.Range(1, 3).Select(i => m.Players[i].P.X).ToArray();
-        log.WriteLine($"back line from {before:F1} to {line.Average():F1}, {line.Max() - line.Min():F1} m deep");
-        Assert.True(line.Average() > before + 4);
-        Assert.True(line.Max() - line.Min() < 6);
+        var all = Enumerable.Range(1, 40).AsParallel().Select(seed =>
+        {
+            var m = Carrier((uint)seed, new V(0, 0));
+            void Hold() { m.Ball = new Ball { P = new V(5, 0), H = MathGame.R }; (m.Players[20].P, m.Players[20].Velocity) = (new V(5.4f, 0), default); if (m.Carrier != 20) m.GiveBall(20); }
+            // Until the line has settled: it runs back with every man who goes into space. Number 4 is out pressing the ball.
+            var back = m.Players[1..4];
+            for (int t = 0; t < 1000 || t < 3000 && back.Any(p => p.Velocity.Length() > 1); t++) { Hold(); m.Step(new Command(), new Command()); }
+            float before = back.Average(p => p.P.X);
+            m.Step(Say(Call.Trap), new Command());
+            for (int t = 0; t < 235; t++) { Hold(); m.Step(new Command(), new Command()); }
+            return (Up: back.Average(p => p.P.X) - before, Deep: back.Max(p => p.P.X) - back.Min(p => p.P.X));
+        }).ToArray();
+        log.WriteLine($"the back line steps up {all.Average(r => r.Up):F1} m and is then {all.Average(r => r.Deep):F1} m deep");
+        Assert.True(all.Average(r => r.Up) > 4);
+        Assert.True(all.Average(r => r.Deep) < 6);
     }
 
     [Fact]
