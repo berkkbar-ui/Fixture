@@ -26,6 +26,7 @@ internal sealed class Stadium
     private float near;
     private ShaderMaterial? turf;
     private readonly Blades blades;
+    private Occasion occasion = null!;
 
     public Stadium(Node3D parent)
     {
@@ -63,6 +64,7 @@ internal sealed class Stadium
             detail = value;
             blades.Detail = value;
             foreach (var many in seats) many.Visible = true;
+            occasion.Visible = value > 0;
             foreach (var model in models.Values) model.Visible = true;
             environment.SsaoEnabled = value > 1;
             environment.GlowEnabled = value > 0;
@@ -83,7 +85,7 @@ internal sealed class Stadium
     public IEnumerable<(string Name, Action Without)> Parts(int quality)
     {
         yield return ("the shadows", () => { foreach (var light in floods.Append(sun)) light.ShadowEnabled = false; });
-        yield return ("the crowd and the seats", () => { foreach (var many in seats) many.Visible = false; });
+        yield return ("the crowd and the seats", () => { foreach (var many in seats) many.Visible = false; occasion.Visible = false; });
         yield return ("the stands", () => models["Stadium"].Visible = false);
         yield return ("the pitch", () => models["Pitch"].Visible = false);
         if (quality == 0) yield break;
@@ -100,6 +102,7 @@ internal sealed class Stadium
         crowd.SetShaderParameter("home", home);
         crowd.SetShaderParameter("away", away);
         ribbon.SetShaderParameter("wash", home);
+        occasion.Dress(home, away);
     }
 
     public void Show(string text)
@@ -150,6 +153,7 @@ internal sealed class Stadium
             mood[t] = Mathf.Lerp(mood[t], to, 1 - Mathf.Exp(-dt * (to > mood[t] ? 5 : 1.1f)));
         }
         crowd.SetShaderParameter("mood", new Vector2(mood[0], mood[1]));
+        occasion.Update(new(mood[0], mood[1]));
         net.SetShaderParameter("impact", impact);
         net.SetShaderParameter("age", age);
     }
@@ -165,9 +169,9 @@ internal sealed class Stadium
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
         new(new(-46, -64, 0), "fff0da", 3.15f, 0, .12f, "sky_afternoon.hdr", .5947f, new(.34f, .40f, .53f), "b4c3d4", .0009f, .98f, 1.2f, .60f),
         // Evening: low and warm from behind one corner, long shadows, the floodlights already on.
-        new(new(-27, 62, 0), "ffb273", 2.9f, .26f, .12f, "sky_evening.hdr", .6030f, new(.20f, .22f, .30f), "c2a894", .0012f, 1.12f, 6, .55f),
+        new(new(-27, 62, 0), "ffbd86", 2.8f, .38f, .14f, "sky_evening.hdr", .6030f, new(.24f, .26f, .34f), "b8a596", .0012f, 1.12f, 6, .55f),
         // Night: four floodlit corners, and stands lit by little more than what spills over.
-        new(new(-58, -34, 0), "ffffff", 0, .80f, .26f, "sky_evening.hdr", -1, new(.015f, .021f, .036f), "323d50", .0014f, 1.10f, 10, .46f)
+        new(new(-58, -34, 0), "ffffff", 0, .80f, .44f, "sky_evening.hdr", -1, new(.015f, .021f, .036f), "323d50", .0014f, 1.10f, 10, .46f)
     ];
     public static readonly string[] HourNames = ["Afternoon", "Evening", "Night"];
 
@@ -458,6 +462,7 @@ internal sealed class Stadium
         var places = new List<float>[sectors];
         for (int s = 0; s < sectors; s++) places[s] = new List<float>(count / sectors * stride * 2);
         var rng = new Random(116);
+        var loud = new List<(Vector3, bool)>();
         for (int i = 0; i < count; i++)
         {
             float Metres(int k) => BitConverter.ToInt16(raw, i * 10 + k * 2) / 100f;
@@ -466,9 +471,12 @@ internal sealed class Stadium
             float cos = Mathf.Cos(turn), sin = Mathf.Sin(turn), angle = Mathf.Atan2(z, x) / Mathf.Tau + .5f;
             // The away supporters have the corner beside their bench, across from the camera.
             bool visitors = angle is > .30f and < .385f;
+            // Flags are swung in the lower tier behind the home goal and among the visitors.
+            if (y < 13 && y > 3 && (visitors ? i % 53 == 0 : x < -59 && Mathf.Abs(z) < 26 && i % 47 == 0)) loud.Add((new(x, y, z), visitors));
             places[Math.Min((int)(angle * sectors), sectors - 1)].AddRange([cos, 0, sin, x, 0, 1, 0, y, -sin, 0, cos, z,
                 rng.NextSingle(), sky, visitors ? 1 : 0, rng.NextSingle()]);
         }
+        occasion = new Occasion(root, loud);
         var chair = Chair();
         var card = new QuadMesh { Size = new(1.05f, 2.1f), CenterOffset = new(0, 1.05f, 0) };
         var seat = Shaders.Material("seat");

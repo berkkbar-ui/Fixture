@@ -80,6 +80,7 @@ internal sealed partial class Athlete
         glad = p.Cheer >= 0;
         Meet(all);
         Gait(p, time);
+        Bear(p, time);
         Emotion(p, jump ? 0 : dt);
         Actions(p);
         Smooth(jump ? 0 : dt, jump);

@@ -10,6 +10,9 @@ uniform vec3 away : source_color = vec3(.8, .1, .1);
 uniform vec2 mood = vec2(0.);
 // Where a scorer celebrates (x and z), and how much the people near him surge towards him.
 uniform vec3 scorer = vec3(0.);
+// Somebody at work instead of a supporter: custom data then holds a random number, the light, his pose and another random number.
+uniform bool works = false;
+uniform vec3 bib : source_color = vec3(1., .4, .1);
 const vec2 PEOPLE = vec2(16., 4.);
 varying flat vec3 shirt;
 varying flat vec3 scarf;
@@ -32,6 +35,7 @@ void vertex() {
 	float beat = fract(TIME * (1.4 + .8 * b) + a);
 	float row = up ? (b > .55 || heat > .75 ? 3. : 2.) : (c > .62 ? 1. : 0.);
 	float hop = up ? abs(sin((TIME * (1.6 + .5 * b) + a) * 3.1416)) * (row > 2.5 ? .16 : .04) * min(heat * 1.4, 1.) : 0.;
+	if (works) { up = false; hop = 0.; taken = 1.; row = seat.z; close = 0.; }
 	float person = floor(a * PEOPLE.x * .9999);
 	bool flip = b > .5;
 	UV = (vec2(person + (flip ? 1. - UV.x : UV.x), row + UV.y)) / PEOPLE;
@@ -42,7 +46,8 @@ void vertex() {
 		: pick < .87 ? vec3(.115, .085, .055) : pick < .92 ? vec3(.045, .062, .040) : pick < .96 ? vec3(.13, .13, .135) : vec3(.12, .024, .024);
 	float grey = dot(club, vec3(.2, .7, .1));
 	shirt = c < (seat.z > .5 ? .58 : .30) ? mix(club, vec3(grey), .22) * .72 * shade : plain * shade;
-	scarf = mix(mix(club, vec3(grey), .25), vec3(.42), .8 * step(.62, b)) * (.32 + .35 * a);	sky_share = seat.y;
+	scarf = mix(mix(club, vec3(grey), .25), vec3(.42), .8 * step(.62, b)) * (.32 + .35 * a);	if (works) shirt = bib * .8;
+	sky_share = seat.y;
 	vec3 root = MODEL_MATRIX[3].xyz + vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z) * (up ? .28 : .02);
 	root.xz += normalize(there + vec2(.001)) * close * (.15 + .3 * c);
 	vec3 view = CAMERA_POSITION_WORLD - root;
