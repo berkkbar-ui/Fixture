@@ -1,42 +1,93 @@
 name: Mac
-# Run it by hand, before each release and after a change to how a match is computed. It is apart from the main build because GitHub may take a while to give a machine
-# with Apple's processor, the only one the game supports. If the job gets none, it is cancelled after about 15 minutes: start Mac again.
+run-name: Ask for a Mac
+# Plays the newest release on a Mac with Apple's processor, the way a player gets it. GitHub hardly ever has such a machine for a free account: in some twenty attempts none came.
+# So nothing waits for one. This asks by itself, for another kind of machine each time, until one has come. A run without a machine is no failure and says that nothing was tried.
+# It is red only if a Mac has found a fault. What can be found out without a Mac is checked in every Build (tools/mac.py).
 on:
+  schedule:
+    - cron: "23 1,5,9,13,17,21 * * *"
   workflow_dispatch:
-    inputs:
-      run: { description: "ID of a run of Build whose Mac package to try (empty: only the simulation)", default: "" }
-      machines: { description: "Labels of the machines to ask for, all at once", default: '["macos-26", "macos-15"]' }
 
 permissions:
   contents: read
   actions: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  mac:
-    strategy:
-      fail-fast: false
-      matrix:
-        machine: ${{ fromJson(inputs.machines) }}
-    name: ${{ matrix.machine }}
-    runs-on: ${{ matrix.machine }}
-    timeout-minutes: 30
+  due:
+    name: What is there to try
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.due.outputs.version }}
+      machine: ${{ steps.due.outputs.machine }}
     steps:
-      - run: sw_vers && uname -m
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-      - run: dotnet test --project src/FootballSim.Tests -c Release --output Detailed --filter-class "*Determinism" --filter-class "*NetplayTests"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: always() && inputs.run != '' && runner.arch == 'ARM64'
-        with:
-          name: packages
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
-      - name: Unpack the game as a player does and play
-        if: always() && inputs.run != '' && runner.arch == 'ARM64'
+      # The Mac that has tried a release leaves its log. That lasts for 90 days, and then it is tried again.
+      - id: due
         run: |
-          game=$(bash tools/unpack.sh)
-          codesign --verify --deep --strict "${game%/Contents/*}"
-          test "$(lipo -archs "$game")" = arm64
-          "$game" --headless --fixed-fps 60 -- --smoke
+          version=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].tag_name')
+          tried=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=mac-$version" --jq '[.artifacts[] | select(.expired | not)] | length')
+          if [ "$tried" != 0 ]; then echo "::notice::A Mac has tried $version already."; exit; fi
+          machines=(macos-26 macos-15 xcode-27)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "machine=${machines[GITHUB_RUN_NUMBER % 3]}" >> "$GITHUB_OUTPUT"
         env:
-          EOS_SDK_TOKEN: ${{ secrets.EOS_SDK_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+
+  mac:
+    name: ${{ needs.due.outputs.version }} on ${{ needs.due.outputs.machine }}
+    needs: due
+    if: needs.due.outputs.version != ''
+    runs-on: ${{ needs.due.outputs.machine }}
+    timeout-minutes: 30
+    # Whether it counts is decided below: GitHub calls it a failure as well when no machine comes.
+    continue-on-error: true
+    outputs:
+      came: ${{ steps.came.outputs.came }}
+      passed: ${{ steps.passed.outputs.passed }}
+    steps:
+      - id: came
+        run: |
+          echo "came=yes" >> "$GITHUB_OUTPUT"
+          (sw_vers; sysctl -n machdep.cpu.brand_string) | tee mac.log
+          test "$(uname -m)" = arm64
+      - name: Unpack the game as a player does and play
+        run: |
+          gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --pattern '*-macos.zip'
+          ditto -x -k ./*-macos.zip .
+          codesign --verify --deep --strict Fixture.app
+          Fixture.app/Contents/MacOS/Fixture --headless --fixed-fps 60 -- --smoke 2>&1 | tee -a mac.log
+        env:
+          VERSION: ${{ needs.due.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { ref: "${{ needs.due.outputs.version }}", path: code }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with: { global-json-file: code/global.json }
+      - name: Play the same matches as every other processor
+        working-directory: code
+        run: dotnet test --project src/FootballSim.Tests -c Release --output Detailed --filter-class "*Determinism" --filter-class "*NetplayTests" | tee -a ../mac.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: "mac-${{ needs.due.outputs.version }}", path: mac.log, retention-days: 90 }
+      - id: passed
+        run: echo "passed=yes" >> "$GITHUB_OUTPUT"
+
+  result:
+    name: What has come of it
+    needs: [due, mac]
+    if: always() && needs.due.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          if [ "$PASSED" = yes ]; then echo "::notice::$VERSION runs on a Mac ($MACHINE)."
+          elif [ "$CAME" = yes ]; then echo "::error::$VERSION failed on a Mac ($MACHINE)."; exit 1
+          else echo "::notice::GitHub had no Mac ($MACHINE). $VERSION has not been tried on one yet. This asks again by itself."; fi
+        env:
+          VERSION: ${{ needs.due.outputs.version }}
+          MACHINE: ${{ needs.due.outputs.machine }}
+          CAME: ${{ needs.mac.outputs.came }}
+          PASSED: ${{ needs.mac.outputs.passed }}
