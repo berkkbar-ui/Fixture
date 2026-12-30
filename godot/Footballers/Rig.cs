@@ -24,7 +24,7 @@ internal sealed class Rig
     public readonly float Fit;
     // Boot tip ahead of the toe joint, and palm beyond the wrist.
     private static readonly Vector3 ToeTip = new(0, -.004f, -.075f);
-    private const float Palm = .095f;
+    private const float Palm = .090f;
 
     public Rig(Node model)
     {
@@ -373,7 +373,7 @@ internal sealed class Rig
                     int finger = fingers[b];
                     float sign = side == 0 ? 1 : -1, bend = kinds[b] == 'B' ? 1.9f : 1;
                     // The little finger curls more than the index, and the middle joint nearly as much again as the knuckle.
-                    turn *= finger == 0 ? new Quaternion(Vector3.Up, sign * (.70f - Mathf.Max(spread, 0) * 1.4f)) * new Quaternion(Vector3.Back, sign * curl * .4f * bend)
+                    turn *= finger == 0 ? new Quaternion(Vector3.Up, sign * (.46f - Mathf.Max(spread, 0) * .72f)) * new Quaternion(Vector3.Back, sign * curl * .4f * bend)
                         : new Quaternion(Vector3.Back, sign * curl * (.6f + .12f * finger) * bend) * new Quaternion(Vector3.Up, sign * (2.5f - finger) * spread * .22f);
                     break;
                 }

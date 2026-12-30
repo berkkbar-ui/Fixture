@@ -91,7 +91,7 @@ class Body:
 
 # The sculpt is a man who lifts weights: 112 cm around the chest, 36 around the upper arm, shoulders a third of his height across. A footballer of 1.80 m and 75 kg has 97, 30 and
 # 27 %. So the sculpt is made leaner before anything else is done with it, by these shares: see PLAIN.
-ATHLETE = dict(shoulders=-.140, chest=-.155, waist=-.065, arms=-.21, thighs=-.09, calves=-.02, neck=-.11)
+ATHLETE = dict(shoulders=-.140, chest=-.155, waist=-.065, arms=-.21, thighs=-.09, calves=-.02, neck=-.11, hands=-.055)
 
 
 @cache
@@ -141,8 +141,8 @@ def raw_joints():
                 # The thumb starts at the wrist.
                 p[f"Finger{j}0"], p[f"Bend{j}0"] = wrist + (web - wrist) * .52, second
             else:
-                # A knuckle lies as far behind the web as four tenths of the first link are long.
-                p[f"Finger{j}{f}"], p[f"Bend{j}{f}"] = web + (web - second) * .75, second
+                # Under the bump that one sees on the back of the hand, 10 cm from the wrist and a finger's breadth behind the web.
+                p[f"Finger{j}{f}"], p[f"Bend{j}{f}"] = web + (web - second) * .35, second
             p[f"Last{j}{f}"] = third
         p[f"tip{j}"] = b.v[sorted(points[FINGERS[j][2][2]])].min(0) * (0, 0, 1) + b.v[sorted(points[FINGERS[j][2][2]])].mean(0) * (1, 1, 0)
         toes = b.v[np.unique([i for f, s in zip(b.faces, b.sets) if s in ((46,), (36,))[j] for i in f])]
@@ -294,7 +294,7 @@ def finer(values, level):
 
 # How a build differs from the sculpt: the whole height in metres, the share by which the legs are longer, and how much wider shoulders, chest and waist, arms, thighs
 # and calves are.
-PLAIN = dict(tall=TALL, legs=0., shoulders=0., chest=0., waist=0., arms=0., thighs=0., calves=0., neck=0.)
+PLAIN = dict(tall=TALL, legs=0., shoulders=0., chest=0., waist=0., arms=0., thighs=0., calves=0., neck=0., hands=0.)
 
 
 def built(spec, v, w, p):
@@ -320,8 +320,11 @@ def built(spec, v, w, p):
             if k[:3] in ("Arm", "Bic", "For", "Elb", "Twi", "Han", "Fin", "Ben", "Las", "tip") and k.rstrip("01234")[-1:] and (k[-1] == str(j) and k[:3] not in ("Fin", "Ben", "Las") or k[:3] in ("Fin", "Ben", "Las") and k[-2] == str(j)):
                 q[k] = p[k] + move
         q[f"Clav{j}"] = placed(p[f"Clav{j}"])
+        for k in p:
+            if k[:3] in ("Fin", "Ben", "Las") and k[-2] == str(j) or k == f"tip{j}":
+                q[k] = q[f"Hand{j}"] + (p[k] - p[f"Hand{j}"]) * (1 + spec["hands"])
     girth = dict(Arm="arms", Biceps="arms", Elbow="arms", Fore="arms", Twist="arms", Thigh="thighs", Quad="thighs", Knee="thighs", Leg="calves", Calf="calves", Spine="waist", Ribs="chest", Chest="chest", Hips="waist")
-    share = dict(Elbow=.7, Knee=.45, Twist=.40, Hips=.85, Fore=.78)
+    share = dict(Elbow=.62, Knee=.45, Twist=.29, Hips=.85, Fore=.52)
     ends = dict(Arm="Fore", Biceps="Fore", Elbow="Hand", Fore="Hand", Twist="Hand", Thigh="Leg", Quad="Leg", Knee="Foot", Leg="Foot", Calf="Foot")
     out = np.zeros_like(v)
     for i, bone in enumerate(rig.BONES):
@@ -337,7 +340,11 @@ def built(spec, v, w, p):
             t = (x - a) @ way
             aside = x - a - t[:, None] * way
             y = c + (t * np.linalg.norm(d - c) / np.linalg.norm(b - a))[:, None] * new + aside * grow
-        elif bone.startswith(("Hand", "Finger", "Bend", "Foot", "Toe")):
+        elif bone.startswith(("Hand", "Finger", "Bend")):
+            # The hand as a whole, about the wrist.
+            wrist = "Hand" + bone.lstrip("HandFigerB")[0]
+            y = q[wrist] + (x - p[wrist]) * (1 + spec["hands"])
+        elif bone.startswith(("Foot", "Toe")):
             y = x + q[bone] - p[bone]
         else:
             y = placed(x)
