@@ -5,7 +5,7 @@
 | When | What | Takes |
 |---|---|---|
 | While working | `python3 tools/check.py NAME ...`, or without names for what the changes touch | seconds to two minutes |
-| Before a merge | Build on the branch: everything, on every system | see PROGRESS.md |
+| Before a merge | Build on the branch: everything, on every system | nine minutes, five more after a change of assets |
 | Before a release | Epic with the packages of that run | half an hour |
 
 All output is in `build/check/NAME.txt`. The figures that tests print are there even if they pass: read them after a change to play, for a limit that still holds can hide a large step.
@@ -38,6 +38,7 @@ A match is its seed, its setup and its commands, so every failure can be played 
 - A limit holds only if it holds for the whole 99 % interval (`Proof.cs`). Matches are the independent witnesses and not the passes in them.
 - Before changing a sample compare error² x time. Thinning the moments of `Assistance` out over more matches was tried on 30 December 2026 (24 matches with a moment every 40 ticks against 48 with one every 120) and gained nothing: moments of a match hardly resemble each other there. Cut work whose result nobody reads instead, and prove with a fingerprint that what is read stays the same.
 - Several limits in one test go into `Proof.Each`, or the first that fails hides the rest.
+- GitHub's machines differ: a tick took from 7.5 to 11.8 µs on six of them in one run. Each part of the simulation prints its processor and the cost of a tick first. Compare times only together with that.
 - Never tune the game until a figure fits, nor the sample. Find the moment behind the figure and repair that.
 
 ## Known failures
