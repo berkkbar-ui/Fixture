@@ -189,8 +189,6 @@ internal sealed partial class Scenarios
                     foreach (var key in new[] { Key.Up, Key.Down, Key.Left, Key.Right })
                     {
                         menu.Hover(from);
-                        // Left and right change the value of a line in a list.
-                        if (key is Key.Left or Key.Right && menu.Row is { Pick: not null, Look: Look.Line }) continue;
                         Press(key);
                         seen.Add(menu.Cursor);
                     }
@@ -209,25 +207,7 @@ internal sealed partial class Scenarios
     // Every value of every page is opened, moved, left as it was, and changed, with a pad alone.
     private void Values()
     {
-        // In a list left and right do it at once, and the main button goes on to the next one.
-        menu.Open(Menu.Page.Settings);
-        int seen = 0;
-        for (int row = 0; row < menu.Rows; row++)
-        {
-            menu.Hover(row);
-            if (menu.Row!.Pick is not { } pick) continue;
-            seen++;
-            int value = pick.Now();
-            bool last = pick.Level && value == pick.Count - 1;
-            Pad(last ? JoyButton.DpadLeft : JoyButton.DpadRight);
-            int other = pick.Now();
-            Pad(last ? JoyButton.DpadRight : JoyButton.DpadLeft);
-            bool back = pick.Now() == value;
-            for (int i = 0; i < pick.Count && !pick.Level; i++) Pad(JoyButton.A);
-            Check(other != value && back && pick.Now() == value && menu.Cursor == row && !menu.Picking, $"Settings, {menu.RowName}: changes at once, and back");
-        }
-        Check(seen == kept.Groups.Sum(g => g.Settings.Length), $"every one of the {seen} settings is in one list, and nothing has to be opened");
-        foreach (var page in new[] { Menu.Page.Squad })
+        foreach (var page in new[] { Menu.Page.Squad, Menu.Page.Settings })
         {
             menu.Open(page);
             for (int row = 0; row < menu.Rows; row++)
@@ -417,6 +397,7 @@ internal sealed partial class Scenarios
     {
         menu.Open(Menu.Page.Settings);
         Check(kept.Groups.SelectMany(g => g.Settings).All(s => s.Help != ""), "every setting is explained");
+        Check(kept.Groups.SelectMany(g => g.Settings).All(s => { menu.Point(s.Name); return menu.RowName == s.Name; }), "and all of them are in one list");
         Point("Camera shake");
         Pad(JoyButton.A);
         var fresh = new Settings(first, second) { Path = Kept };
@@ -425,9 +406,11 @@ internal sealed partial class Scenarios
         Forget();
         Point("Crowd");
         kept.Crowd.Value = 10;
+        Pad(JoyButton.A);
         Pad(JoyButton.DpadRight);
-        Check(menu.RowName == "Crowd" && !Saved(), "a level at its limit saves nothing");
+        Check(menu.RowName == "Crowd" && menu.Picking && !Saved(), "a level at its limit saves nothing");
         Pad(JoyButton.DpadLeft);
+        Pad(JoyButton.A);
         Check(Mathf.IsEqualApprox(kept.Crowd.Share, .9f) && Saved(), "a changed level is saved");
         Point("Restore defaults");
         Pad(JoyButton.A);

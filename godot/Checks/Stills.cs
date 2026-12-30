@@ -201,7 +201,7 @@ internal sealed class Stills : Checks
             if (view == "settings")
             {
                 Game.menu.Open(Menu.Page.Settings);
-                Game.menu.Hover(tick);
+                Game.menu.Hover(tick % 100); if (tick >= 100) Game.menu.Input(Key.None, JoyButton.A);
             }
             if (view is "choose" or "code")
             {
@@ -218,11 +218,11 @@ internal sealed class Stills : Checks
             if (view == "online") Game.menu.Open(Menu.Page.Online);
             if (view == "ask") Game.menu.Leave();
             // The cursor on another row than the first.
-            if (tick is > 0 and < 10 && view is not ("squad" or "menu" or "settings")) Game.menu.Hover(tick);
+            if (tick is > 0 and < 10 && view is not ("squad" or "menu" or "settings")) Game.menu.Hover(tick % 100); if (tick >= 100) Game.menu.Input(Key.None, JoyButton.A);
             if (view == "squad")
             {
                 Game.menu.Open(Menu.Page.Squad);
-                Game.menu.Hover(tick);
+                Game.menu.Hover(tick % 100); if (tick >= 100) Game.menu.Input(Key.None, JoyButton.A);
             }
             return;
         }

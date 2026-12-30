@@ -270,8 +270,8 @@ internal sealed partial class Menu
         if (Beside && (key == Key.Tab || pad is JoyButton.LeftShoulder or JoyButton.RightShoulder)) Slide(pad == JoyButton.LeftShoulder ? -1 : 1);
         else if (key == Key.Up || pad == JoyButton.DpadUp) Move(0, -1);
         else if (key == Key.Down || pad == JoyButton.DpadDown) Move(0, 1);
-        else if (key == Key.Left || pad == JoyButton.DpadLeft) Aside(-1);
-        else if (key == Key.Right || pad == JoyButton.DpadRight) Aside(1);
+        else if (key == Key.Left || pad == JoyButton.DpadLeft) Move(-1, 0);
+        else if (key == Key.Right || pad == JoyButton.DpadRight) Move(1, 0);
         else if (key == Key.Enter || pad == JoyButton.A) Choose();
         else if (key == Key.Escape || pad == JoyButton.B) GoBack();
         // What most people want here: go on, kick off, ready, once more.
@@ -285,26 +285,8 @@ internal sealed partial class Menu
         var row = Row!;
         Sound(true);
         if (row.Act != null) row.Act();
-        else if (row.Look != Look.Line) Open(row.Pick!);
-        else if (!row.Pick!.Level) Step(1);
+        else Open(row.Pick!);
     }
-
-    // The value of a line in a list changes at once: left and right, and the main button goes on to the next one.
-    private static bool Direct(Row? row) => row is { Pick: not null, Look: Look.Line };
-    private void Aside(int by) { if (Direct(Row)) Step(by); else Move(by, 0); }
-
-    private void Step(int by)
-    {
-        var pick = Row!.Pick!;
-        int now = pick.Now(), to = pick.Level ? Math.Clamp(now + by, 0, pick.Count - 1) : (now + by + pick.Count) % pick.Count;
-        if (to == now) return;
-        Sound(false);
-        pick.Set(to);
-        Paint.Board.QueueRedraw();
-    }
-
-    // Whether what begins there on a long page is between the bar at the top and the lower edge.
-    public bool Seeing(float y) => y - moved is > 116 and < 800;
 
     public void GoBack()
     {
@@ -367,33 +349,17 @@ internal sealed partial class Menu
             Move(0, button.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
             return;
         }
-        // The end of a bar stays under the mouse while its button is down.
-        if (Row is { Pick.Level: true } held && (e as InputEventMouseMotion)?.ButtonMask.HasFlag(MouseButtonMask.Left) == true)
-        {
-            Slip(held);
-            return;
-        }
         int at = Screen.Rows.FindIndex(r => Seeing(r.Area.Position.Y) && r.Area.HasPoint(mouse.Position + new Vector2(0, moved)));
         if (at < 0) return;
         Hover(at);
         if (!pressed) return;
-        // One arrow goes back, and the rest of the line on.
-        if (Row is { Pick.Level: true } bar) Slip(bar);
-        else if (Direct(Row) && Mathf.Abs(mouse.Position.X - Back(Row!)) < 24) Step(-1);
-        else Choose();
+        Choose();
         if (Picking) Choosing(mouse.Position, false);
         Paint.Board.QueueRedraw();
-
-        void Slip(Row row)
-        {
-            int to = Mathf.RoundToInt(Mathf.Clamp((mouse.Position.X - row.Area.End.X + Track) / Long, 0, 1) * (row.Pick!.Count - 1));
-            if (to != row.Pick.Now()) Step(to - row.Pick.Now());
-        }
     }
 
-    // Where the bar of a level begins before the end of its row, how long it is, and where the arrow back stands.
-    private const float Track = 330, Long = 220;
-    private static float Back(Row row) => row.Area.End.X - 24 - 44 - Painter.Width(row.Says, 25);
+    // Whether what begins there on a long page is between the bar at the top and the lower edge.
+    public bool Seeing(float y) => y - moved is > 116 and < 800;
 
     // A dark room that is a little lighter above. A match that waits behind the page shows through it, out of focus.
     private void Ground()
@@ -535,16 +501,10 @@ internal sealed partial class Menu
         }
         if (row.Pick is { Level: false })
         {
-            if (on)
-            {
-                Paint.Arrow(right - 4, middle, 1, 8, ink);
-                Paint.Arrow(Back(row), middle, -1, 8, ink);
-            }
+            Paint.Choices(right - 6, middle, 6.5f, quiet);
             right -= 24;
         }
         Paint.Text(row.Says, right, middle + size * .35f, size, quiet, -1);
-        if (row.Pick is not { Level: true } pick) return;
-        Paint.Bar(row.Area.End.X - Track, middle - 3, Long, 6, pick.Share, ink, dark ? new(Palette.Night, .2f) : Palette.Track);
-        if (on) Paint.Dot(row.Area.End.X - Track + Long * pick.Share, middle, 9, ink);
+        if (row.Pick is { Level: true } pick) Paint.Bar(right - 258, middle - 3, 180, 6, pick.Share, dark ? Palette.Night : Palette.White, dark ? new(Palette.Night, .2f) : Palette.Track);
     }
 }

@@ -1,6 +1,6 @@
 using Godot;
 
-// Every setting in one list that moves along with the cursor, under a heading for each part: nothing has to be opened. Under the list stands a word about the one under the cursor.
+// Every setting in one list that moves along with the cursor, under a heading for each part. Only the main button opens a value and confirms it, so scrolling changes nothing. Under the list stands a word about the one under the cursor.
 internal sealed class SettingsScreen(Menu menu) : Screen(menu)
 {
     private const float Wide = 860, Edge = 800 - Wide / 2, High = 60, Step = 66;
