@@ -57,7 +57,7 @@ def check(commit):
             sys.exit(f"FAIL {NOTES.name} has no section {header!r}")
     # 0.6.0 went out without a match over Epic, and its notes did not say so.
     untried = text.split("## Never tried")[1].split("\n## ")[0]
-    if os.environ.get("ONLINE", "0") == "0" and "Epic" not in untried:
+    if int(os.environ.get("ONLINE") or 0) == 0 and "Epic" not in untried:
         sys.exit(f"FAIL no run of Epic has played these packages: start it, or say under 'Never tried' in {NOTES.name} that online play over Epic is untried")
     found = sorted(p.name for p in PACKAGES.iterdir())
     if found != sorted(NEEDED):

@@ -41,6 +41,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+  # A cache that a branch has made is seen by that branch alone, one of main by all. So main imports what it does not build, unless it has it already.
+  keep:
+    name: Keep the assets for every branch
+    needs: due
+    if: needs.due.outputs.new == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: barichello/godot-ci:mono-4.8@sha256:157ad5673d0aafa2c93e284ba3caa391c6941bc5e696d2b2767b5f8d98ca0ce3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+      - uses: ./.github/actions/ready
+        with: { fresh: "true" }
+
   # Four classes play most of all matches. Shared out like this no machine needs more than some eight minutes.
   simulation:
     needs: due

@@ -2,7 +2,7 @@
 
 Replace what is no longer true instead of adding to it, and keep this under two pages. History is in Git and CHANGELOG.md.
 
-**0.6.0 is out** (30 December 2026, commit `bc8843d`). Next is 0.6.1. Nobody has played 0.6.0 with a gamepad in the hands: every judgement of feel comes from programs.
+**0.6.0 is out** (30 December 2026, commit `bc8843d`). Its packages have played each other over Epic, with 20 more matches between two machines (run 52761727320, after the release). Next is 0.6.1. Nobody has played 0.6.0 with a gamepad in the hands: every judgement of feel comes from programs.
 
 ## Open, worst first
 

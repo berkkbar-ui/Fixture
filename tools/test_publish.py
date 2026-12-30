@@ -130,6 +130,8 @@ class Publish(unittest.TestCase):
         (self.repo / "releases/v0.9.1.md").write_text("## What is new\n- Epic\n## Never tried\n- a real Mac\n## Known limits\n- Epic\n")
         self.commit()
         self.tool("--publish", error="no run of Epic has played these packages")
+        self.env["ONLINE"] = ""
+        self.tool("--publish", error="no run of Epic has played these packages")
         self.env["ONLINE"] = "1"
         self.tool()
 
@@ -175,6 +177,7 @@ class Workflows(unittest.TestCase):
         for file in self.FILES:
             text = file.read_text()
             for line in text.splitlines():
+                self.assertNotRegex(line, r"export \w+=\$\(", f"{file.name}: export hides the failure of the command")
                 self.assertNotRegex(line, r"continue-on-error|\|\| *(true|:|echo)|&& *echo|set \+e", file.name)
                 if file.name != "action.yml" and re.search(r"\b(tar|openssl|godot|dotnet|python3|curl)\b[^|]*\|(?!\|)", line):
                     self.assertRegex(text, r"(?m)^defaults:\n  run:\n    shell: bash$", f"{file.name}: {line.strip()}")
