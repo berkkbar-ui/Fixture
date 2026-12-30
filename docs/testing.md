@@ -5,7 +5,7 @@
 | When | What | Takes |
 |---|---|---|
 | While working | `python3 tools/check.py NAME ...`, or without names for what the changes touch | seconds to two minutes |
-| Before a merge | Build on the branch: everything, on every system | nine minutes, five more after a change of assets |
+| Before a merge | Build on the branch: everything, on every system | nine to eleven minutes, depending on the machines, and some four more for the game after a change of assets |
 | Before a release | Epic with the packages of that run | half an hour |
 
 All output is in `build/check/NAME.txt`. The figures that tests print are there even if they pass: read them after a change to play, for a limit that still holds can hide a large step.

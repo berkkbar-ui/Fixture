@@ -72,7 +72,9 @@ jobs:
           - part: Pressing
             which: --filter-class "*.Pressing"
           - part: Realism
-            which: --filter-class "*.Realism"
+            which: --filter-class "*.Realism" --filter-not-method "*.HigherDifficultyBeatsLower"
+          - part: Levels
+            which: --filter-method "*.HigherDifficultyBeatsLower"
           - part: Tackling, Keeping
             which: --filter-class "*.Tackling" --filter-class "*.Keeping"
           - part: everything else
