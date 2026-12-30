@@ -55,6 +55,8 @@ class Recording:
                 up = names[parents[i]]
                 self.rotation[name] = self.rotation[up] @ local
                 self.position[name] = self.position[up] + np.einsum("nij,nj->ni", self.rotation[up], move)
+        # Where the joints are in the T-pose.
+        self.rest = {name: self.position[name][0] @ AXES.T * METRE for name in names}
         for name in names:
             # Relative to the T-pose, in game axes, without the T-pose frame itself.
             r = self.rotation[name]

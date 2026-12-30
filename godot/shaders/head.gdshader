@@ -24,13 +24,14 @@ void fragment() {
 	vec3 r = texture(relief, UV).rgb;
 	// The inside of the mouth lies in the lower left corner of the sheet.
 	float mouth = step(UV.x, .178) * step(.898, UV.y), hair = c.a * (1. - mouth);
-	ALBEDO = c.rgb * mix(tan_, 1., max(hair, mouth)) * mix(vec3(1.), dye, hair) * mix(1., .55, mouth);
+	ALBEDO = c.rgb * mix(tan_ * vec3(.90, .79, .70), vec3(1.), max(hair, mouth)) * mix(vec3(1.), dye, hair) * mix(1., .55, mouth);
 	ALBEDO = mix(ALBEDO, vec3(dot(c.rgb, vec3(.5, .8, .5)) + .04), grey * hair);
 	NORMAL_MAP = vec3(r.rg, 1.);
 	NORMAL_MAP_DEPTH = 1.45 - .5 * hair;
 	// The forehead, the nose and the lips shine more than the cheeks, and more so when he sweats.
-	ROUGHNESS = mix(mix(.62 - .20 * r.b - .13 * dirt, .68, hair), .85, mouth);
-	SPECULAR = mix(mix(.34 + .14 * r.b, .15, hair), .08, mouth);
+	// A film of sweat lies on it from the first minutes on, thickest on the forehead and the nose.
+	ROUGHNESS = mix(mix(.57 - .20 * r.b - .13 * dirt, .72, hair), .85, mouth);
+	SPECULAR = mix(mix(.40 + .15 * r.b, .18, hair), .08, mouth);
 	SSS_STRENGTH = .28 * (1. - max(hair, mouth));
 	AO = 1. - .75 * mouth;
 	AO_LIGHT_AFFECT = .8;

@@ -10,3 +10,5 @@ dist/
 __pycache__/
 VisualReview/wip/
 __pycache__/
+VisualReview/before/
+VisualReview/after/

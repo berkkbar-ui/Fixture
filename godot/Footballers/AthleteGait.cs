@@ -106,10 +106,11 @@ internal sealed partial class Athlete
     private void Gait(BodyFrame p, float time)
     {
         float beat = time + id * 1.37f, set = Ease(0, 1, ready);
-        Stand.Sample(beat / Stand.Duration, pose, id % 2 == 0);
+        var (stand, watchful) = (Stands[id % 3], p.Keeper ? Ready : Alert);
+        stand.Sample(beat / stand.Duration, pose, id % 2 == 0);
         if (set > 0)
         {
-            Ready.Sample(beat / Ready.Duration, other, id % 2 == 0);
+            watchful.Sample(beat / watchful.Duration, other, id % 2 == 0);
             pose.Blend(other, set);
         }
         bend = off = 0;

@@ -4,18 +4,72 @@ Clips face +y. Times are seconds from the moment that matters (ball contact, lan
 so one-off moves keep only the hips' movement around that path.
 """
 import sys
+from functools import cache
 from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import bvh, human
+import bvh, human, sources
 from motion import *
 
 RATE = 30
 
 
+def read(name, step=4):
+    return bvh.Recording((human.SOURCES / "cmu" / (name + ".bvh")).read_text(), 1, None, step)
+
+
 def recording(name, ref, step=4):
-    return mend_ankles(retarget(name, bvh.Recording((human.SOURCES / "cmu" / (name + ".bvh")).read_text(), 1, None, step), ref))
+    return unbent(mend_ankles(retarget(name, read(name, step), ref)), ref, bias(name.split("_")[0]))
+
+
+@cache
+def bias(subject):
+    """By how many degrees the recordings of a man bend his left and his right knee too much. Whoever waits on both feet for a second or more has a leg under him that is all but
+    straight. Some of these men show 25 to 30 degrees there, for as long as a minute: their knee joints were put too far forward when the markers were read. What is above 6 degrees
+    in their straightest moment of standing is taken for that error, in all recordings of the same man. Nobody else is corrected: how far a runner bends his knees is his own."""
+    least = [[], []]
+    for t in (read(t) for t in sources.TAKES if t.split("_")[0] == subject):
+        p, k = t.position, max(1, int(.5 / t.interval))
+        pace = lambda b: np.linalg.norm(p[b][k:, :2] - p[b][:-k, :2], axis=1) / (k * t.interval)
+        # Upright and with his arms down: a boxer on guard is meant to have his knees bent.
+        hang = np.all([p[s + "ForeArm"][:, 2] - p[s + "Hand"][:, 2] > .08 for s in ("Left", "Right")], 0)[:-k] & (p["Hips"][:-k, 2] > .9 * t.rest["Hips"][2])
+        still = np.r_[False, (np.maximum(pace("LeftFoot"), pace("RightFoot")) < .08) & (pace("Hips") < .12) & hang, False].astype(int)
+        for a, b in zip(np.flatnonzero(np.diff(still) == 1), np.flatnonzero(np.diff(still) == -1)):
+            if (b - a) * t.interval < 1:
+                continue
+            for j, side in enumerate(("Left", "Right")):
+                u, v = p[side + "Leg"][a:b] - p[side + "UpLeg"][a:b], p[side + "Foot"][a:b] - p[side + "Leg"][a:b]
+                least[j].append(np.percentile(np.degrees(np.arccos(np.clip((u * v).sum(1) / np.linalg.norm(u, axis=1) / np.linalg.norm(v, axis=1), -1, 1))), 5))
+    return [float(np.clip(min(x) - 6, 0, 25)) if x else 0. for x in least]
+
+
+def unbent(clip, ref, much):
+    """Takes the error out of his knees. much: degrees for the left and for the right one. The hips rise until the leg that carries him has lost them; his feet stay where they were."""
+    q, o = clip.joints(ref), ref["offset"]
+    rise, load = [], []
+    for j, less in zip("01", much):
+        hip, knee, foot = (q[:, INDEX[b + j]] for b in ("Thigh", "Leg", "Foot"))
+        a, b = np.linalg.norm(o[INDEX["Leg" + j]]), np.linalg.norm(o[INDEX["Foot" + j]])
+        far = np.linalg.norm(foot - hip, axis=1)
+        bend = np.degrees(np.arccos(np.clip((far ** 2 - a * a - b * b) / (2 * a * b), -1, 1)))
+        rise.append((np.sqrt(a * a + b * b + 2 * a * b * np.cos(np.radians(np.maximum(bend - less, 0)))) - far) * (hip - foot)[:, 2] / far)
+        load.append(foot[:, 2])
+    w = np.exp(-(np.array(load) - np.min(load, 0)) / .02)
+    rise = (np.array(rise) * w).sum(0) / w.sum(0)
+    k = max(1, int(.05 * clip.rate))
+    window = np.hanning(2 * k + 3)[1:-1]
+    clip.hips = clip.hips + np.convolve(np.pad(rise, k, "edge"), window / window.sum(), "valid")[:, None] * (0, 0, 1)
+    return onto(clip, ref, q)
+
+def standing(name, ref, a, b):
+    """Somebody who stands and waits, from second a to b of a recording, as a loop: he shifts his weight, looks about and lets his arms hang."""
+    c = recording(name, ref)
+    c = c.cut(int(a * c.rate), int(b * c.rate))
+    c = facing(c, range(len(c)))
+    c.hips[:, :2] -= c.joints(ref)[:, [INDEX["Foot0"], INDEX["Foot1"]], :2].mean((0, 1))
+    c = level(loop(c, int(.7 * c.rate)))
+    return Clip("", np.concatenate((c.rotation, c.rotation[:1])), np.concatenate((c.hips, c.hips[:1])), c.rate, loop=True)
 
 
 def mend_ankles(clip, limit=50):
@@ -234,26 +288,10 @@ def add(clip, bones, pitch, start=None):
     return clip
 
 
-def carried(clip, ref, pelvis, trunk, neck, taller=0.):
-    """The same gait with the trunk carried as footballers carry it. The recorded men stoop, and their heads hang forward and are thrown back again.
-    pelvis, trunk and neck are how far each leans forward on average, in degrees; the head stays level. The swing around that average stays as it was
-    recorded, and the ankles stay where they were. taller: how much higher the hips are, in metres, which straightens the knees."""
-    g, ankles = clip.rotation, clip.joints(ref)
-    lean = lambda b: np.degrees(np.arctan2(*(g[:, INDEX[b]] @ (0, 0, 1.)).mean(0)[1:]))
-    wanted = dict(Hips=pelvis, Spine=pelvis + (trunk - pelvis) / 3, Ribs=pelvis + (trunk - pelvis) * 2 / 3, Chest=trunk, Neck=neck, Head=0)
-    by = {b: euler(lean(b) - v) for b, v in wanted.items()}
-    for b in MBONES:
-        if not b.startswith(("Thigh", "Leg", "Foot", "Toe")):
-            g[:, INDEX[b]] = by.get(b, by["Chest"]) @ g[:, INDEX[b]]
-    clip.hips = clip.hips + (0, 0, taller)
-    now, o = clip.joints(ref), ref["offset"]
-    for j in "01":
-        upper, lower, foot = (INDEX[b + j] for b in ("Thigh", "Leg", "Foot"))
-        for f in range(len(clip)):
-            root, was = now[f, upper], ankles[f]
-            knee, ankle = limb_ik(root, was[foot], np.linalg.norm(o[lower]), np.linalg.norm(o[foot]), was[lower] - (was[upper] + was[foot]) / 2)
-            g[f, upper] = rig.swing(was[lower] - was[upper], knee - root) @ g[f, upper]
-            g[f, lower] = rig.swing(was[foot] - was[lower], ankle - knee) @ g[f, lower]
+def level(clip):
+    """His head level on average, because where a player looks is up to the game."""
+    ahead = clip.rotation[:, INDEX["Head"], :, 1].mean(0)
+    clip.rotation[:, INDEX["Head"]] = rig.swing(ahead, ahead * (1, 1, 0)) @ clip.rotation[:, INDEX["Head"]]
     return clip
 
 
@@ -461,20 +499,20 @@ def library(ref):
     # Gaits. Sample 0 is the landing of the left foot.
     walk, jog = cycle(recording("82_12", ref), ref), cycle(recording("02_03", ref), ref)
     easy, fast = cycle(recording("104_37", ref), ref), cycle(recording("78_12", ref), ref)
-    put("WalkBack", carried(backwards(walk, ""), ref, 2, 2, 7, .012)), put("JogBack", carried(backwards(jog, ""), ref, 4, 5, 9, .012))
-    put("Sprint", carried(sprint(easy, fast), ref, 9, 11, 14))
-    put("Walk", carried(walk, ref, 2, 2, 7, .012)), put("Jog", carried(jog, ref, 4, 7, 11, .014))
-    put("Run", carried(easy, ref, 6, 9, 13, .008)), put("Fast", carried(fast, ref, 8, 11, 14, .006))
+    put("WalkBack", level(backwards(walk, ""))), put("JogBack", level(backwards(jog, "")))
+    put("Sprint", level(sprint(easy, fast)))
+    put("Walk", level(walk)), put("Jog", level(jog))
+    put("Run", level(easy)), put("Fast", level(fast))
     # Four other runners: one upright with his arms close, one low and driving, one who throws his arms and shoulders about and one who takes it easy.
     # Every footballer runs a little like one of them. And a walk of somebody who has all the time in the world.
-    put("Upright", carried(cycle(recording("35_22", ref), ref), ref, 4, 5, 9, .008)), put("Driving", carried(cycle(recording("127_07", ref), ref), ref, 10, 14, 17, .055))
-    put("Loose", carried(cycle(recording("104_48", ref), ref), ref, 6, 11, 14, .010)), put("Easy", carried(cycle(recording("09_01", ref), ref), ref, 4, 7, 11, .008))
-    put("Stroll", carried(cycle(recording("35_01", ref), ref), ref, 1, 1, 6, .014))
+    put("Upright", level(cycle(recording("35_22", ref), ref))), put("Driving", level(cycle(recording("127_07", ref), ref)))
+    put("Loose", level(cycle(recording("104_48", ref), ref))), put("Easy", level(cycle(recording("09_01", ref), ref)))
+    put("Stroll", level(cycle(recording("35_01", ref), ref)))
     # Sideways steps to the right.
     c = recording("141_33", ref)
-    put("StepRight", carried(closed(facing(c, range(57, 95)), 57, 94, "", 1.35), ref, 5, 6, 10))
+    put("StepRight", level(closed(facing(c, range(57, 95)), 57, 94, "", 1.35)))
     c = recording("78_29", ref)
-    put("Shuffle", carried(closed(facing(c, range(19, 34)), 19, 34, "", 3.0), ref, 12, 22, 20, .05))
+    put("Shuffle", level(closed(facing(c, range(19, 34)), 19, 34, "", 3.0)))
     # Changes of pace. The time of a start is the stride phase: the right foot lands at .5 and the left one at 1. The time of a stop is what is
     # left of the way to a standstill, when the studs brake at 9 m/s2: the recorded speed at t is -9 t.
     put("Start", timed(recording("127_17", ref, 2), [(0, 138), (.5, 161), (1, 185), (1.125, 190)], SAMPLES))
@@ -485,9 +523,11 @@ def library(ref):
     c = c.sample(pchip([0, .5, 1], np.array([[20.], [41.], [58.]]), np.arange(SAMPLES + 1) / SAMPLES)[:, 0])
     bend = closed(c, 0, SAMPLES, "", 3.4)
     bend.rotation, bend.hips = np.roll(bend.rotation, SAMPLES // 2, 0), np.roll(bend.hips, SAMPLES // 2, 0)
-    put("Bend", carried(rounded(bend), ref, 9, 13, 15, .02))
+    put("Bend", level(rounded(bend)))
     # Standing.
-    put("Stand", keyed("", ref, [(0, {}), (1.0, dict(hips=(.012, 0, .984), bend=(1, 0, 1), hand0=(-.09, .10, -.48))), (2.1, dict(hips=(-.014, .004, .981), body=(0, -.6, 0), bend=(3, .5, -1))), (3.2, {**STAND})]), loop=True)
+    put("Stand", standing("137_28", ref, 26.3, 30.9)), put("Stand2", standing("40_12", ref, 27.1, 30.7)), put("Stand3", standing("41_11", ref, 15.8, 19.0))
+    # A footballer who waits for the ball to be put down. Ready is a goalkeeper on his line.
+    put("Alert", standing("10_01", ref, 0, 3.4))
     put("Ready", keyed("", ref, [(0, READY), (.55, dict(hips=(.02, -.045, .910), hand0=(-.19, .25, -.33))), (1.1, dict(hips=(-.02, -.05, .898), hand1=(.19, .25, -.33))), (1.6, READY)], start={**STAND, **READY}), loop=True)
 
     # Kicks with the right foot, time 0 at contact.

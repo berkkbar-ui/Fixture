@@ -871,9 +871,15 @@ def sculpted(number, face, balls, nose, chin, collar):
     kept = np.load(faces.FILE, allow_pickle=True)
     x, start, uv = kept["x"], kept["start"], [np.array(q, float) for q in kept["uv"]]
     template, quads, sets, used = faces.template()
+    # Laid over point by point, the sheet is a little creased at the cheeks and the corners of the mouth. Evened on the face, but for the lids and the lips.
     first = np.zeros((len(x), 2))
     for f, q in zip(quads, uv):
         first[list(f)] = q
+    loose = np.where((np.abs(first[:, 0] - .5) < .17) & (first[:, 1] < .80), 1., 0)
+    loose[np.unique([i for loop in rims(quads) for i in loop])] = 0
+    evened = smooth(first, quads, 14, loose)
+    uv = [np.where((loose[list(f)] > 0)[:, None], evened[list(f)], q) for f, q in zip(quads, uv)]
+    first = evened
     his = faces.sampled(outer, face.v, first)
     # What the sculptor cut finer than the library has it: ears whole, all else without its broad shape.
     more = start - x
@@ -888,6 +894,12 @@ def sculpted(number, face, balls, nose, chin, collar):
     down = ramp(chin[2] - .012, chin[2] - .060, v[:, 2] - .30 * np.minimum(v[:, 1] - chin[1] + .05, 0))[:, None]
     v = v * (1 - down) + body * down
     moves = {k: faces.sampled(outer, d, first) * (1 - down) for k, d in face.moves.items()}
+    # The library's picture of an ear fits only the library's ear. The sculpt's takes the plain colour of his skin from the patch in the corner, and its own form does the rest.
+    plain = np.array([1 - .5 * PATCH / WIDE, .5 * PATCH / HIGH])
+    for k, (f, s) in enumerate(zip(quads, sets)):
+        if s in faces.EARS:
+            at = v[list(f)][:, 1:] - v[[i for i in np.where(ears > .9)[0]]][:, 1:].mean(0)
+            uv[k] = plain + np.clip(at * .35, -.45 * PATCH / WIDE, .45 * PATCH / WIDE)
     fine, fine_faces, fine_uv = subdivide(v, quads, uv)
     moves = {k: subdivide(v + d, quads, uv)[0] - fine for k, d in moves.items()}
     w = nearest(fine, face.v, face.w, 6)

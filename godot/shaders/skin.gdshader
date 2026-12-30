@@ -22,7 +22,7 @@ void vertex() {
 void fragment() {
 	vec4 sheet = texture(limbs, UV);
 	vec3 shape = texture(relief, UV).rgb;
-	vec3 tone = textureLod(colours, vec2(.977, .967), 3.).rgb * tan_;
+	vec3 tone = textureLod(colours, vec2(.977, .967), 3.).rgb * tan_ * vec3(.90, .79, .70);
 	// Palms stay pale on dark men.
 	float dark = smoothstep(.30, .06, tone.r);
 	vec3 skin = mix(tone, vec3(.46, .27, .19), .7 * dark * sheet.b) * sheet.r * 2.;
@@ -36,7 +36,7 @@ void fragment() {
 	ALBEDO = cloth ? suit : skin;
 	NORMAL_MAP = vec3(cloth ? vec2(.5) : shape.rg, 1.);
 	NORMAL_MAP_DEPTH = 1.;
-	ROUGHNESS = cloth ? .85 : mix(.56 - .16 * dirt - .10 * (fine.g - .5), .30, sheet.a);
+	ROUGHNESS = cloth ? .85 : mix(.50 - .14 * dirt - .10 * (fine.g - .5), .30, sheet.a);
 	SPECULAR = cloth ? .2 : .42;
 	AO = cloth ? 1. : clamp(shape.b / .72, 0., 1.);
 	AO_LIGHT_AFFECT = .4;

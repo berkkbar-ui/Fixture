@@ -1,48 +1,44 @@
 using Godot;
 using System;
 
-// How he holds himself when nothing else asks for his body. The clips stand square and upright; a footballer stands on one leg with the other loose, one hip higher than the other, shoulders
-// the other way and rounded, elbows bent and no two limbs alike, and he runs with his trunk ahead of his hips. Added to the pose of the gait, so that every action clip still replaces it.
+// What the recordings do not have. They are of rested men, and of thinner ones.
 internal sealed partial class Athlete
 {
-    private void Bear(BodyFrame p, float time)
+    // A tired man's trunk sinks over his hips, his shoulders come forward, his arms get heavy and his head goes down when nothing happens near him.
+    private void Bear(BodyFrame p)
     {
-        float free = p.Holding || p.Keeper && p.Alert ? .25f : 1, still = (1 - moving) * (1 - .7f * ready) * free;
-        if (still > .01f)
-        {
-            // Now and then he changes the leg he stands on, which takes him a second.
-            float beat = time * (.16f + .02f * (self % 5)) + self * 1.7f, side = MathF.Tanh(5 * MathF.Sin(beat)), breath = MathF.Sin(time * 1.5f + self);
-            float own = .75f + .5f * (self * 7 % 10) / 10f, w = still * own;
-            pose.Hips += new Vector3(.034f * side, -.010f, 0) * w;
-            Add(Bone.Hips, new Vector3(0, .05f * side, .075f * side) * w);
-            Add(Bone.Spine, new Vector3(-.035f, -.03f * side, -.075f * side) * w);
-            Add(Bone.Ribs, new Vector3(-.045f - .006f * breath, -.02f * side, -.035f * side) * w);
-            Add(Bone.Chest, new Vector3(-.055f - .010f * breath, -.03f * side, 0) * w);
-            // The chin stays level while the back is round.
-            Add(Bone.Neck, new Vector3(.06f, 0, .02f * side) * w);
-            Add(Bone.Head, new Vector3(.05f, .06f * MathF.Sin(beat * 1.7f), .03f * side) * w);
-            for (int i = 0; i < 2; i++)
-            {
-                float out_ = i == 0 ? -1 : 1, loose = .5f + .5f * out_ * side, uneven = (self * (3 + i) % 7) / 7f;
-                Add(Bone.Clav(i), new Vector3(0, .09f * out_, -.05f * out_) * w);
-                // Hanging arms turn in and come forward a little; the elbows are never straight.
-                Add(Bone.Arm(i), new Vector3(.05f + .10f * uneven, 0, .03f * out_) * w);
-                Add(Bone.Fore(i), new Vector3(0, out_ * (.16f + .22f * uneven + .06f * loose), 0) * w);
-                Add(Bone.Thigh(i), new Vector3(0, -.13f * out_, .035f * out_) * w);
-            }
-        }
-        if (moving > .01f)
-        {
-            // Sprinters lean by 8 to 12 degrees, joggers by half of that.
-            float lead = moving * free * (.025f + .085f * Ease(2.5f, 8, p.Speed));
-            Add(Bone.Spine, new Vector3(-lead * .55f, 0, 0));
-            Add(Bone.Ribs, new Vector3(-lead * .45f, 0, 0));
-            Add(Bone.Chest, new Vector3(-lead * .35f, 0, 0));
-            Add(Bone.Neck, new Vector3(lead * .65f, 0, 0));
-            Add(Bone.Head, new Vector3(lead * .45f, 0, 0));
-        }
+        float worn = Ease(.25f, .75f, p.Tired) * (p.Holding || p.Keeper ? 0 : 1), slow = 1 - Ease(2, 6, p.Speed);
+        if (worn < .01f) return;
+        Add(Bone.Spine, new Vector3(-.05f, 0, 0) * worn);
+        Add(Bone.Ribs, new Vector3(-.05f, 0, 0) * worn);
+        Add(Bone.Chest, new Vector3(-.06f, 0, 0) * worn);
+        Add(Bone.Neck, new Vector3(.10f - .12f * slow, 0, 0) * worn);
+        for (int i = 0; i < 2; i++) Add(Bone.Clav(i), new Vector3(0, i == 0 ? -.10f : .10f, 0) * worn);
 
         // Turned in the frame of the bone that it hangs from, by an angle about each axis: x backwards, y to the left, z to the left side.
         void Add(int bone, Vector3 by) => pose.Q[bone] = (Turned(by) * pose.Q[bone]).Normalized();
+    }
+    // Half the width and the depth of his hips in shorts, with half a forearm.
+    private const float Wide = .225f, Deep = .165f;
+
+    // No arm goes through his own trunk: where a forearm or a hand would, it moves out to the side until it lies against him.
+    private void OffHimself()
+    {
+        var hips = rig.G[Bone.Hips];
+        // The trunk leans and bends: its middle at the height of a point lies on the way from the hips to the chest.
+        var spine = hips.Inverse() * (rig.At[Bone.Chest] - rig.At[Bone.Hips]);
+        for (int j = 0; j < 2; j++)
+        {
+            float side = j == 0 ? -1 : 1, far = 0;
+            Vector3 wrist = rig.At[Bone.Hand(j)], palm = rig.PalmAt(j);
+            foreach (var point in (ReadOnlySpan<Vector3>)[palm, wrist, wrist.Lerp(rig.At[Bone.Fore(j)], .5f)])
+            {
+                var at = hips.Inverse() * (point - rig.At[Bone.Hips]);
+                at -= spine with { Y = 0 } * Mathf.Clamp(at.Y / spine.Y, 0, 1.6f);
+                float across = at.Z / Deep, reach = Ease(-.40f, -.30f, at.Y) * (1 - Ease(.40f, .52f, at.Y));
+                if (MathF.Abs(across) < 1) far = MathF.Max(far, (Wide * MathF.Sqrt(1 - across * across) - at.X * side) * reach);
+            }
+            if (far > .0005f) rig.ReachHand(j, wrist + hips * new Vector3(side * far, 0, 0), Ease(0, .03f, far));
+        }
     }
 }

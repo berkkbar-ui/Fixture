@@ -14,31 +14,22 @@ permanent: `toolbox` (tools, Python packages), `sources` (downloads), `reference
 | Import changed assets | `Invoke-Game --headless --import` (about a minute, needed after every new texture or model) |
 | Pictures | `python tools\look.py NAME "live:900,body:900,model:9" hour=0,1,2` to `VisualReview\NAME` |
 | Film | `python tools\look.py film NAME "shot:2" from=television fps=30` |
-| Garment drapes | `C:\FixtureGraphics\toolbox\drape.ps1 'shorts:stand+run+crouch;copy:x;shirt:stand+run+up+crouch;long:stand+run+up+crouch'` (three at once, log in `scratch\drape.log`) |
-| Drapes to textures and shapes | `Invoke-Blender tools\blender\folds.py shorts` (`shirt`, `long`; add `shapes` to skip the pictures) |
-| Bodies | `Invoke-Blender tools\blender\footballer.py 0 1 2 ...` (2 s each; 4 and 9 are keepers and need `long`) |
-| Heads | head 24 first, then `C:\FixtureGraphics\toolbox\heads.ps1` (all 33) |
+| Garment drapes | `C:\FixtureGraphics\toolbox\drape.ps1 'shorts:stand+run+crouch;copy:x;shirt:stand+run+up+crouch;long:stand+run+up+crouch'` (three at once, 5 minutes, log in `scratch\drape.log`) |
+| Garments, bodies, import | `C:\FixtureGraphics\toolbox\people.ps1 'shorts shirt long'` (2 minutes; without garments only the ten bodies) |
+| Heads | `C:\FixtureGraphics\toolbox\heads.ps1` (all 33, 8 minutes) or `heads.ps1 '21 17'`; after deleting `build\character\face.npz` head 24 alone first |
+| Pace | `Invoke-Game -- --pace=20 --quality=2 --size=1920x1080 --hour=2` |
 | Checks | `python tools\check.py` |
 
-Order after a change to the body: drapes, folds, bodies, heads, import.
-
+Run the three asset scripts in the background: they have no time limit, and each ends with "complete" only if every file it makes is new and whole. Stopping one leaves empty files behind, which then
+have to be made again. Order after a change to the body: drapes, garments and bodies, heads, import. The untouched v0.5.1 is a worktree in `C:\FixtureGraphics\baseline`, for pictures before and after.
 ## Done
 - Body: Blender Studio's CC0 male (`tools/blender/sculpt.py`), made lean in `ATHLETE`; rig has four helper bones for elbows and knees (55 in all, `Rig.cs`, `rig.py`, `Assets.cs`).
 - Garments: cut and draped offline (`garment.py`), baked to normal maps and blend shapes (`folds.py`), mixed at runtime by `Footballers/AthleteCloth.cs` and `cloth.gdshader`.
 - Skin of limbs from the sculpt (`limbs.py`), boots, socks, gloves (`footballer.py`), new kit artwork (`textures.py`).
 - Pitch from photographed lawn (`tools/turf.py`, `turf.gdshaderinc`), photographed skies (`tools/skies.py`), new light for three hours (`Ground/Stadium.cs`), darker crowd.
 
-## Unfinished
-- Bodies and heads in `godot/models` may be older than the scripts until the order above has been run through once on the lean body.
-- `faces.py` / `SCULPTED` in `heads.py`: puts the sculpt's skull and neck under the photo faces. Tried on head 24 in clay only.
-- Keepers (Body4, Body9) still need the `long` shirt; until then `folds_long_*` and `seams_long` are copies of the short one.
-- Posture: standing is stiff, trunk upright, arms hang evenly. Planned as a small layer after `Gait` in `AthletePose.cs`.
-- Not started: performance profile, exported build, integration package, `CREDITS.txt` and `tools/package.py` for new sources, `CHANGELOG.md`.
-
-## Known faults
-- Shorts came through the front of the shirt and socks through the boots on the first bodies; fixes are in the scripts, not yet seen in a picture.
-- Folds read weakly in the game; colours of kits were too pure (lowered in `cloth.gdshader`).
-- People beside the pitch wear a recoloured kit as a tracksuit.
+## Open
+See the list at the end of VisualReview/README.md.
 
 ## New sources, all CC0
 Blender Studio Human Base Meshes 1.4.1 (blender.org, zip SHA-256 `811F43AC...3B2515`, unpacked to `build/sources/blender`), ambientCG Grass005, Poly Haven `kloofendal_48d_partly_cloudy_puresky` and

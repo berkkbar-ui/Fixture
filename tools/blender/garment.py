@@ -19,9 +19,9 @@ from sculpt import BUILD, HAND, HEAD, LOWER, NAPE, PELVIS, SHIN, THIGH, TORSO, U
 
 # Heights on the sculpt, which is 1.80 m tall: the hem of the shirt at the front, how much longer its back is, the hem of the shorts, and where the shirt stops lying
 # on the body and hangs.
-HEM, TAIL, SHORT, HANG = .868, .022, .600, 1.300
+HEM, TAIL, SHORT, HANG = .868, .022, .618, 1.330
 # From the shoulder joint to the end of a sleeve, and how wide shirt, sleeves and the legs of the shorts are there, once around: size M of today's match kits.
-SLEEVE, CHEST, CUFF, LEG = .212, 1.075, .385, .640
+SLEEVE, CHEST, CUFF, LEG = .232, 1.170, .450, .800
 LONG = .52
 # How far his arms are raised in the cut, in degrees from how the sculpt holds them.
 RAISED = 24
@@ -178,7 +178,7 @@ def shirt(long=False):
     r = np.array([reach(ribs, z, middle, ANGLES) for z in heights]) + .010
     full = np.array([around(x) for x in r])
     # Every row is let out to the width of the chest, and no row is narrower than the one above by more than a little.
-    want = np.interp(heights, (HEM, 1.10, HANG, HANG + .05), (CHEST * 1.0, CHEST * .965, CHEST, CHEST))
+    want = np.interp(heights, (HEM, 1.10, HANG, HANG + .05), (CHEST * 1.0, CHEST * .985, CHEST, CHEST))
     widest = np.maximum.accumulate(r, 0)
     r = np.maximum(r, widest - .030)
     full = np.array([around(x) for x in r])
@@ -327,8 +327,8 @@ def shorts():
 
 # The poses in which cloth is draped, as turns of the bones in degrees: see sculpt.bent. Sprinting is the left leg ahead with the right arm.
 POSES = dict(
-    stand=dict(Arm0=(0, -8, 0), Arm1=(0, 8, 0), Fore0=(12, 0, 0), Fore1=(12, 0, 0)),
-    run=dict(Thigh0=(72, 0, 0), Leg0=(-85, 0, 0), Thigh1=(-22, 0, 0), Leg1=(-35, 0, 0), Spine=(-4, 0, 6), Chest=(-4, 0, 8), Arm0=(-48, -8, 0), Fore0=(80, 0, 0), Arm1=(42, 4, 0), Fore1=(85, 0, 0)),
+    stand=dict(Clav0=(0, -7, 0), Clav1=(0, 7, 0), Arm0=(0, -8, 0), Arm1=(0, 8, 0), Fore0=(12, 0, 0), Fore1=(12, 0, 0)),
+    run=dict(Clav0=(0, -7, 0), Clav1=(0, 7, 0), Thigh0=(72, 0, 0), Leg0=(-85, 0, 0), Thigh1=(-22, 0, 0), Leg1=(-35, 0, 0), Spine=(-4, 0, 6), Chest=(-4, 0, 8), Arm0=(-48, -8, 0), Fore0=(80, 0, 0), Arm1=(42, 4, 0), Fore1=(85, 0, 0)),
     up=dict(Clav0=(0, 14, 0), Clav1=(0, -14, 0), Arm0=(0, 112, 0), Arm1=(0, -112, 0), Fore0=(20, 0, 0), Fore1=(20, 0, 0)),
     crouch=dict(Hips=(-22, 0, 0), Spine=(-12, 0, 0), Ribs=(-8, 0, 0), Thigh0=(62, 4, 0), Thigh1=(62, -4, 0), Leg0=(-62, 0, 0), Leg1=(-62, 0, 0), Arm0=(28, 14, 0), Arm1=(28, -14, 0), Fore0=(40, 0, 0), Fore1=(40, 0, 0)))
 
@@ -417,7 +417,7 @@ def settle(which, v, faces, cut, man, below, last, quality, self_):
     s.rest_shape_key = size
     s.bending_model = "ANGULAR"
     s.tension_stiffness = s.compression_stiffness = 20
-    s.shear_stiffness, s.bending_stiffness = 8, .30
+    s.shear_stiffness, s.bending_stiffness = 8, 1.4
     s.tension_damping = s.compression_damping = 8
     s.shear_damping, s.bending_damping = 6, .4
     s.vertex_group_mass, s.pin_stiffness = "pin", 1.2

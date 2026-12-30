@@ -23,7 +23,7 @@ REVIEW = ROOT / "VisualReview"
 AT_ONCE = 3
 
 
-def game(slot, options, limit=300):
+def game(slot, options, limit=110):
     """Runs the game with options of its own user folder and returns that folder's pictures and what it said."""
     home = ROOT / "build" / "look" / slot
     data = home / "Godot" / "app_userdata" / "Fixture"
@@ -31,10 +31,16 @@ def game(slot, options, limit=300):
     for old in data.glob("*.png"):
         old.unlink()
     env = {**os.environ, "APPDATA": str(home), "XDG_DATA_HOME": str(home)}
-    done = subprocess.run(["godot", "--path", str(ROOT / "godot"), "--", *options], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=limit)
-    said = done.stdout + done.stderr
+    # A game that fails in a check goes on failing in every picture and never ends by itself.
+    log = home / "said.txt"
+    with open(log, "w", encoding="utf-8") as out:
+        try:
+            code = subprocess.run(["godot", "--path", str(ROOT / "godot"), "--", *options], env=env, stdout=out, stderr=subprocess.STDOUT, timeout=limit).returncode
+        except subprocess.TimeoutExpired:
+            code = "never ended"
+    said = log.read_text("utf-8", "replace")
     # Where Godot keeps user data differs between systems.
-    return next((p.parent for p in home.rglob("*.png") if "shader_cache" not in p.parts), data), said, done.returncode
+    return next((p.parent for p in home.rglob("*.png") if "shader_cache" not in p.parts), data), said, code
 
 
 def label(picture, text):
@@ -101,7 +107,7 @@ def film(name, moves, given):
     rest = [f"--{k}={v}" if v else f"--{k}" for k, v in ({"quality": "2", "size": "1280x720", "seed": "8", "fps": fps} | given).items()]
 
     def one(move):
-        slot = "f" + move.replace(":", "-")
+        slot = "f" + move.replace(":", "-") + given.get("from", "side") + given.get("hour", "0")
         data, said, _ = game(slot, [f"--film={move}", *rest], 600)
         pictures = sorted(data.glob("film-*.png"))
         if not pictures:

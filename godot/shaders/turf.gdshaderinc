@@ -6,7 +6,7 @@ uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D ground : filter_linear_mipmap_anisotropic, repeat_enable;
 const float PART = 5.;
 // The mean of a watered pitch in linear light. Lawns reflect 4 to 7 % of red, 9 to 13 % of green and 2 to 4 % of blue light.
-const vec3 GREEN = vec3(.050, .102, .024);
+const vec3 GREEN = vec3(.032, .088, .020);
 const vec3 EARTH = vec3(.115, .098, .052);
 const vec3 CHALK = vec3(.70, .72, .69);
 const vec2 HALF = vec2(52.5, 34.);
@@ -93,7 +93,7 @@ vec3 lawn(vec2 p, float px, vec3 eye, out float wear) {
 	float band = clamp(along / w, -1., 1.) * inside, cross_band = clamp(across / w, -1., 1.);
 	float lane = fract(sin(floor((p.x + wobble * .5) / 1.05) * 91.7) * 437.5) - .5;
 	vec3 look = normalize(vec3(p.x, 0., p.y) - eye);
-	float shine = band * look.z * .088 + cross_band * -look.x * .070 + lane * .026;
+	float shine = band * look.z * .17 + cross_band * -look.x * .12 + lane * .026;
 	grass *= 1. - shine;
 	grass *= vec3(1. - .20 * shine, 1., 1. + .35 * shine);
 	// Looking flat over it one sees only the tips, which are paler and let the light through.

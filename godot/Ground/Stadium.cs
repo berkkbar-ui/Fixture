@@ -167,11 +167,11 @@ internal sealed class Stadium
     private static readonly Hour[] Hours =
     [
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
-        new(new(-46, -64, 0), "fff0da", 3.15f, 0, .12f, "sky_afternoon.hdr", .5947f, new(.34f, .40f, .53f), "b4c3d4", .0009f, .98f, 1.2f, .60f),
+        new(new(-46, -64, 0), "fff0da", 3.15f, 0, .12f, "sky_afternoon.hdr", .5947f, new(.34f, .40f, .53f), "b4c3d4", .0002f, 1.02f, 1.2f, .60f),
         // Evening: low and warm from behind one corner, long shadows, the floodlights already on.
-        new(new(-27, 62, 0), "ffbd86", 2.8f, .38f, .14f, "sky_evening.hdr", .6030f, new(.24f, .26f, .34f), "b8a596", .0012f, 1.12f, 6, .55f),
+        new(new(-27, 62, 0), "ffcb9c", 2.8f, .50f, .14f, "sky_evening.hdr", .6030f, new(.24f, .26f, .34f), "b8a596", .0003f, 1.24f, 6, .55f),
         // Night: four floodlit corners, and stands lit by little more than what spills over.
-        new(new(-58, -34, 0), "ffffff", 0, .80f, .44f, "sky_evening.hdr", -1, new(.015f, .021f, .036f), "323d50", .0014f, 1.10f, 10, .46f)
+        new(new(-58, -34, 0), "ffffff", 0, .80f, .44f, "sky_evening.hdr", -1, new(.015f, .021f, .036f), "323d50", .0004f, 1.12f, 10, .46f)
     ];
     public static readonly string[] HourNames = ["Afternoon", "Evening", "Night"];
 
@@ -287,6 +287,9 @@ internal sealed class Stadium
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx,
             TonemapAgxContrast = 1.36f,
+            // AgX takes colour out of whatever is bright, and with it the difference between two kits.
+            AdjustmentEnabled = true,
+            AdjustmentSaturation = 1.03f,
             SsaoEnabled = true,
             SsaoRadius = .55f,
             SsaoIntensity = 2.6f,

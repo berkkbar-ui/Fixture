@@ -14,7 +14,7 @@ internal enum Tumble { Flat, Roll, Back, Hands, Side }
 // and is below 0 without one; Caught says so a moment before. Brace points from his body to the opponent he leans on, as far as he does,
 // and Knock the way the last knock sent him. Cut is the time since he planted a foot to turn sharply, CutFoot which one and CutAt where on the pitch. Party is how the scorer celebrates, below 0 for everybody else. Stoop is how far
 // he is down on a ball that he picks up. Way is where his next touch sends the ball, Hop the time since he was at the top of a jump over a man who slides in,
-// Craft how good he is on the ball from 0 to 1, and Rests that he stands with a sole on it. Ages are seconds since an event; negative ages lead up to it.
+// Craft how good he is on the ball from 0 to 1, Rests that he stands with a sole on it, and Tired how much of his strength is gone. Ages are seconds since an event; negative ages lead up to it.
 internal readonly record struct BodyFrame(Vector3 Position, float Heading, float Speed, float Course, float Soon,
     float Stride, float Lean, float Pitch, float Shield, Vector3 Brace, Vector3 Knock, bool Carry, bool Alert,
     Touch Contact, Kick Kick, float Age, float Duration, float Power, Style Style, int Foot, Vector3 Target,
@@ -24,7 +24,7 @@ internal readonly record struct BodyFrame(Vector3 Position, float Heading, float
     float Due, int DueFoot, int DueKind, Vector3 Meet,
     int Take, Tumble Down,
     Gesture Gesture, bool Hidden, int Party = -1, float Cut = 9, int CutFoot = 0, Vector3 CutAt = default, float Stoop = 0,
-    Vector3 Way = default, float Hop = 9, float Craft = .5f, bool Rests = false)
+    Vector3 Way = default, float Hop = 9, float Craft = .5f, bool Rests = false, float Tired = 0)
 {
     public bool Holding => Held >= 0;
 
@@ -214,7 +214,7 @@ internal sealed partial class Athlete
             gaze, nod, cheer, gloom, (match.Tick - p.FallTick) / 120f, (match.Tick - p.StumbleTick) / 120f,
             p.TouchFoot, (match.Tick - p.TouchTick) / 120f, p.TouchKind, touchPoint, match.Tick - p.TrickTick < 130 ? p.Trick : Trick.None, (match.Tick - p.TrickTick) / 120f, 99, 0, 0, default,
             (actionTick & 0xffff) * 5 + p.Id, tumble,
-            rest, p.SentOff && match.State != Phase.Stopped, party, (match.Tick - cutTick) / 120f, cutFoot, cutAt, stoop, default, (match.Tick - hopTick) / 120f, craft, rests);
+            rest, p.SentOff && match.State != Phase.Stopped, party, (match.Tick - cutTick) / 120f, cutFoot, cutAt, stoop, default, (match.Tick - hopTick) / 120f, craft, rests, 1 - p.Stamina);
     }
 
     // The latest strike, tackle, dive or touch, which the pose plays out over the following ticks.

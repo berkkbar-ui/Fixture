@@ -27,7 +27,7 @@ internal sealed partial class Athlete
     ];
     private static readonly Color[] EyeColours = [new("2b180d"), new("3d2614"), new("4b4227"), new("3a4e5c"), new("434f49"), new("4c331b"), new("5d7a8c")];
     // The outfield bodies of BODIES in footballer.py: how tall in metres and how strong, 0 to 1. Goalkeepers have two of their own, with gloves.
-    private static readonly (int Body, float Tall, float Strong)[] Builds = [(0, 1.80f, .5f), (1, 1.84f, .6f), (2, 1.73f, .3f), (3, 1.86f, .9f), (5, 1.78f, .35f), (6, 1.76f, .6f), (7, 1.83f, .95f), (8, 1.86f, .3f)];
+    private static readonly (int Body, float Tall, float Strong)[] Builds = [(0, 1.80f, .5f), (1, 1.87f, .5f), (2, 1.70f, .4f), (3, 1.89f, .95f), (5, 1.77f, .15f), (6, 1.74f, .85f), (7, 1.83f, .85f), (8, 1.91f, .2f)];
     private static readonly int[] Keepers = [4, 9];
 
     private Node3D? model;
@@ -44,7 +44,7 @@ internal sealed partial class Athlete
     public void Become(int club, int number, int? stranger = null)
     {
         self = club < 0 ? 200 + number : club * 20 + number;
-        body.Resize(.985f + self * 13 % 9 * .0045f);
+        body.Resize(.990f + self * 13 % 9 * .0025f);
         twin = Math.Max(club, 0);
         var man = club < 0 ? null : Squads.Clubs[club].Players[number - 1];
         Assemble(man == null ? Builds[number % 2].Body : man.Keeper ? Keepers[(club + number / 11) % 2] : Built(man), stranger ?? (club < 0 ? number % Men : Heads[club][number - 1]));
@@ -67,7 +67,9 @@ internal sealed partial class Athlete
     // Those who win headers are tall and those who win duels are strong.
     private static int Built(Profile man)
     {
-        float tall = 1.80f + ((man[Stat.Heading] + man[Stat.Jumping]) / 2f - 70) * .0035f, strong = Mathf.Clamp((man[Stat.Strength] - 55) / 35f, 0, 1);
+        // Chance has a say as well, or a squad would look like brothers: the same for him in every match.
+        int dice = (man.Number * 7919 + man[Stat.Heading] * 31 + man[Stat.Strength]) % 97;
+        float tall = 1.81f + ((man[Stat.Heading] + man[Stat.Jumping]) / 2f - 70) * .0040f + (dice % 13 - 6) * .009f, strong = Mathf.Clamp((man[Stat.Strength] - 52) / 36f + (dice % 7 - 3) * .09f, 0, 1);
         int best = 0;
         float miss = 99;
         foreach (var (build, t, s) in Builds)
@@ -218,7 +220,7 @@ internal sealed partial class Athlete
             {
                 string slot = names[s] == "Hand" ? "Skin" : names[s];
                 if (!worn.TryGetValue(slot, out var material)) worn[slot] = material = Of(slot);
-                on.SetSurfaceOverrideMaterial(s, material);
+                on.SetSurfaceOverrideMaterial(s, on == head && slot == "Head" ? Haired((ShaderMaterial)material, dye, grey) : material);
             }
 
         Material Of(string slot) => slot switch
@@ -252,6 +254,21 @@ internal sealed partial class Athlete
                 ("captain", captain), ("seed", self * .37f));
         }
     }
+    // The skin of the head with its hair in layers over it.
+    private const int HairLayers = 6;
+    private Material Haired(ShaderMaterial skin, Vector3 dye, float grey)
+    {
+        var scalp = (ShaderMaterial)skin.Duplicate();
+        Material last = scalp;
+        for (int k = 1; k <= HairLayers; k++)
+        {
+            var layer = Made("hair", ("colours", Shaders.Picture($"head{face}.webp")), ("dye", dye), ("grey", grey), ("layer", k / (float)HairLayers));
+            last.NextPass = layer;
+            last = layer;
+        }
+        return scalp;
+    }
+
     private static Color Readable(Color on) => on.Luminance > .42f ? new("10141c") : new("fbfbf6");
 
     // What is sold to professionals: loud colours, and now and then black or white leather. Each man has his own pair.

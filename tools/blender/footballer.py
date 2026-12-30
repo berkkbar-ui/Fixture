@@ -26,18 +26,17 @@ SOCK = .452                   # where the socks end, below the knee
 # Stature in metres, and how he differs from the sculpt: see PLAIN in sculpt.py. Footballers are lean, so the strongest are not far from the slightest. The motion clips are made
 # on the first one, and his neck is everybody's, so that every head fits every body. 4 and 9 are goalkeepers: long sleeves and gloves.
 BODIES = [
-    dict(tall=1.80),
-    dict(tall=1.84, shoulders=.015, arms=.03, thighs=.02),
-    dict(tall=1.73, legs=-.010, shoulders=-.020, arms=-.07, chest=-.02, thighs=-.03, calves=-.03),
-    dict(tall=1.86, shoulders=.035, chest=.035, waist=.02, arms=.10, thighs=.06, calves=.05),
-    dict(tall=1.88, shoulders=.020, arms=.03, legs=.010, keeper=True),
-    dict(tall=1.78, legs=.015, shoulders=-.015, arms=-.09, chest=-.02, waist=-.02, thighs=-.04, calves=-.06),
-    dict(tall=1.76, legs=-.018, shoulders=.015, chest=.025, waist=.025, arms=.05, thighs=.07, calves=.06),
-    dict(tall=1.83, legs=.008, shoulders=.030, chest=.030, arms=.11, thighs=.05, calves=.02),
-    dict(tall=1.86, legs=.020, shoulders=-.010, chest=-.025, waist=-.03, arms=-.08, thighs=-.04, calves=-.05),
-    dict(tall=1.90, legs=.012, shoulders=.030, chest=.02, arms=.06, thighs=.02, keeper=True),
-]
-# What poses do to the cloth, as the game mixes it: see AthleteCloth.cs.
+    dict(tall=1.80),                                                                                                    # the usual midfielder
+    dict(tall=1.87, legs=.015, shoulders=.02, arms=-.02, thighs=-.02),                                                    # tall and athletic
+    dict(tall=1.70, legs=-.020, shoulders=-.02, chest=-.01, arms=-.05, thighs=.02, calves=.02),                           # small and light
+    dict(tall=1.89, shoulders=.045, chest=.05, waist=.05, arms=.08, thighs=.07, calves=.05, neck=.05),                    # a powerful centre back
+    dict(tall=1.90, legs=.012, shoulders=.03, chest=.01, arms=.02, keeper=True),
+    dict(tall=1.77, legs=.020, shoulders=-.03, chest=-.05, waist=-.05, arms=-.10, thighs=-.07, calves=-.07, neck=-.05),   # a slender winger
+    dict(tall=1.74, legs=-.025, shoulders=.03, chest=.05, waist=.05, arms=.06, thighs=.09, calves=.07, neck=.05),         # compact, with strong legs
+    dict(tall=1.83, shoulders=.035, chest=.025, waist=.01, arms=.06, thighs=.05, calves=.02, neck=.03),                   # powerful
+    dict(tall=1.91, legs=.030, shoulders=-.01, chest=-.05, waist=-.05, arms=-.09, thighs=-.07, calves=-.07, neck=-.05),   # tall and slender
+    dict(tall=1.93, legs=.020, shoulders=.01, chest=-.03, waist=-.02, arms=-.04, thighs=-.03, keeper=True),
+]# What poses do to the cloth, as the game mixes it: see AthleteCloth.cs.
 SHAPES = ["ShirtRunL", "ShirtRunR", "ShirtUpL", "ShirtUpR", "ShirtBow", "ShortsRunL", "ShortsRunR", "ShortsBow"]
 
 
@@ -104,7 +103,7 @@ def skin(number, keeper):
         share = ramp(SOCK + .030, SOCK + .004, v[:, 2])
         w[:, shin] += w[:, above].sum(1) * share
         w[:, above] *= (1 - share)[:, None]
-    v = v - n * (.0035 * ramp(SOCK + .010, SOCK - .006, v[:, 2]) * (np.abs(v[:, 0]) < .3))[:, None]
+    v = v - n * (.0080 * ramp(SOCK + .014, SOCK - .002, v[:, 2]) * (np.abs(v[:, 0]) < .3))[:, None]
     out = []
     for slot, mask in (("Skin", ~hand), ("Hand", hand)):
         if keeper and slot == "Skin":
@@ -152,7 +151,7 @@ def socks(number):
     guard = ramp(.22, .38, height) * ramp(.84, .70, height) * np.clip(n[:, 1], 0, 1) ** 1.5
     band = ramp(.88, .905, height)
     # Thin inside the boot, so that it never comes through.
-    v = b.v + n * (-.0030 * ramp(.105, .080, b.v[:, 2]) + .0030 * ramp(.085, .125, b.v[:, 2]) + .0055 * guard + .0022 * band)[:, None]
+    v = b.v + n * (-.0085 * ramp(.124, .098, b.v[:, 2]) + .0030 * ramp(.085, .125, b.v[:, 2]) + .0055 * guard + .0022 * band)[:, None]
     from garment import trim
     v, faces, w = trim(v, faces, w, SOCK - v[:, 2])
     # At the top it holds on to the shin alone, so that its edge stays level when the knee bends, and in the boot to the foot alone.
@@ -169,7 +168,8 @@ def socks(number):
         w = w * (1 - firm) + only * firm
     # What the boot hides need not be there.
     hidden = lambda f: v[list(f)][:, 2].max() < .072 or v[list(f)][:, 1].min() > p["Foot0"][1] + .050 and v[list(f)][:, 2].max() < .105
-    faces = [f for f in faces if not hidden(f)]    part = compact(Part("Socks", v, faces, [np.zeros((len(f), 2)) for f in faces], [np.zeros((len(f), 2)) for f in faces], w))
+    faces = [f for f in faces if not hidden(f)]
+    part = compact(Part("Socks", v, faces, [np.zeros((len(f), 2)) for f in faces], [np.zeros((len(f), 2)) for f in faces], w))
     part.uv = []
     for f in part.faces:
         q = part.v[list(f)]
@@ -297,6 +297,17 @@ def finished(part, number, p, skin_):
             # Even, whatever the cloth did to it.
             for _ in range(6):
                 q = (np.roll(q, 1, 0) + 2 * q + np.roll(q, -1, 0)) / 4
+            # It lies near the neck all the way round, and the cloth beside it comes along.
+            out = facing(q, skin_)
+            from scipy.spatial import cKDTree
+            pool = cKDTree(skin_[0])
+            gap = np.array([((x - skin_[0][near]) @ o).mean() for x, o, near in zip(q, out, pool.query(q, 4)[1])])
+            for _ in range(4):
+                gap = (np.roll(gap, 1) + 2 * gap + np.roll(gap, -1)) / 4
+            move = -out * np.clip(gap - .004, 0, .020)[:, None] * .8
+            far, close = cKDTree(q).query(part.v)
+            part.v = part.v + move[close] * ramp(.055, 0, far)[:, None]
+            q = q + move
             part.v[loop] = q
             out = facing(q, skin_)
             up = p["Head"] - p["Neck"]
@@ -551,7 +562,7 @@ def dressed(number):
     for q in him.parts:
         q.slot = slots[SLOTS.index(q.slot)]
     obj, arm = assemble(him.parts, him.p, slots)
-    pose_from(arm, rig.tpose(him.p))
+    pose_from(arm, sculpt.tpose(him.p))
     action = bpy.data.actions.new("TPose")
     arm.animation_data_create().action = action
     for b in rig.BONES:

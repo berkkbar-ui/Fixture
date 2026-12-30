@@ -236,18 +236,18 @@ void fragment() {
 	// Sweat darkens the chest and the back.
 	float wet = part == 0 && v > SHOULDER ? dirt * smoothstep(.17, .02, abs(x) + .12 * (g.g - .5)) * smoothstep(1.12, 1.30, z) : 0.;
 	// No dye is as pure as the one on a screen.
-	c = mix(vec3(value(c)), c, .92);
-	// And coloured polyester gives back less than half of the light that white does.
-	c = c * mix(.56, .90, smoothstep(.15, .75, min(c.r, min(c.g, c.b)))) + .005;
+	c = mix(vec3(value(c)), c, .90);
+	// And coloured polyester gives back less of the light than white does.
+	c = c * mix(.62, .86, smoothstep(.15, .75, min(c.r, min(c.g, c.b)))) + .005;
 	// Fibres stand up from the surface and catch the light along its edges.
 	float rim = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 3.);
 	ALBEDO = c * (1. - .22 * wet) * (1. + .55 * rim) + .010 * rim;
-	ROUGHNESS = mix(mix(part == 1 ? .62 : part == 2 ? .92 : .66, .50, ink), .52, wet);
-	SPECULAR = part == 2 ? .12 : .30;
+	ROUGHNESS = mix(mix(part == 2 ? .95 : .80, .55, ink), .60, wet);
+	SPECULAR = part == 2 ? .10 : .20;
 	NORMAL_MAP = vec3(slope * .5 + .5, 1.);
 	NORMAL_MAP_DEPTH = part == 2 ? 1. : 1.7;
 	AO = part == 2 ? 1. - .3 * gather : clamp(deep * deep, 0., 1.);
-	AO_LIGHT_AFFECT = .45;
+	AO_LIGHT_AFFECT = .60;
 	if (!FRONT_FACING) ALBEDO *= .35;
 	// Polyester lets a little light through.
 	BACKLIGHT = c * .10;

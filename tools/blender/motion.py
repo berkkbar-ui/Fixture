@@ -102,6 +102,16 @@ def retarget(name, recording, ref, **info):
     """Copy a recording onto the footballer. Bone lengths are the footballer's; the hips scale with the legs."""
     r = np.stack([recording.rotation[RECORDED[b]] for b in MBONES], 1)
     q = recording.position
+    unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True)
+    # In their T-pose the arms droop a little and ours are level. The joints of the limbs are the same in both skeletons, so each limb is turned to point where it pointed
+    # when it was recorded: without that every elbow stood 5 to 7 degrees out.
+    for upper, lower in (("Arm", "Fore"), ("Fore", "Hand"), ("Thigh", "Leg"), ("Leg", "Foot")):
+        for b, c in ((upper + j, lower + j) for j in "01"):
+            own = recording.rest[RECORDED[c]] - recording.rest[RECORDED[b]]
+            r[:, INDEX[b]] = r[:, INDEX[b]] @ rig.swing(unit(ref["offset"][INDEX[c]]), unit(own))
+    # Their neck has a joint more than ours, halfway up. Ours makes the movement of both.
+    was, now = unit(recording.rest["Head"] - recording.rest["Neck"]), unit(q["Head"] - q["Neck"])
+    r[:, INDEX["Neck"]] = np.stack([rig.swing(m @ was, d) @ m for m, d in zip(r[:, INDEX["Neck"]], now)])
     leg = np.linalg.norm(q["LeftLeg"] - q["LeftUpLeg"], axis=1).mean() + np.linalg.norm(q["LeftFoot"] - q["LeftLeg"], axis=1).mean()
     clip = Clip(name, orthonormal(r), q["Hips"] * ref["leg"] / leg, 1 / recording.interval, **info)
     # Recorded marker ankles sit at another height: put the lowest standing ankle on the footballer's.
@@ -125,12 +135,37 @@ def strikes(clip, ref, j):
     return [i for i in range(2, len(clip) - 2) if ahead[i] >= ahead[i - 2:i + 3].max() - 1e-9 and ahead[i] > .1]
 
 
+def onto(clip, ref, ankles):
+    """Legs to where the ankles were, with the knees bent the way they were. ankles: joints of the clip before its hips moved."""
+    g, now, o = clip.rotation, clip.joints(ref), ref["offset"]
+    for j in "01":
+        upper, lower, foot = (INDEX[b + j] for b in ("Thigh", "Leg", "Foot"))
+        for f in range(len(clip)):
+            root, was = now[f, upper], ankles[f]
+            knee, ankle = limb_ik(root, was[foot], np.linalg.norm(o[lower]), np.linalg.norm(o[foot]), was[lower] - (was[upper] + was[foot]) / 2)
+            g[f, upper] = rig.swing(was[lower] - was[upper], knee - root) @ g[f, upper]
+            g[f, lower] = rig.swing(was[foot] - was[lower], ankle - knee) @ g[f, lower]
+    return clip
+
+
+def steady(clip, ref):
+    """The same run at an even pace. Who speeds up leans into it by the angle whose tangent is his acceleration in g, and who slows down leans back. A lab is short, and these men did
+    one or the other. The game tilts a player by his own acceleration (LeanBody), so what is in the recording would count twice. Everything else about how he runs stays."""
+    t = np.arange(len(clip)) / clip.rate
+    tilt = np.arctan(2 * np.polyfit(t, clip.hips[:, 1], 2)[0] / 9.81)
+    ankles, back = clip.joints(ref), euler(np.degrees(tilt))
+    for b in MBONES:
+        if not b.startswith(("Thigh", "Leg", "Foot", "Toe")):
+            clip.rotation[:, INDEX[b]] = back @ clip.rotation[:, INDEX[b]]
+    clip.hips[:, 1] -= np.tan(tilt) * (clip.hips[:, 2] - ref["ankle"])
+    return onto(clip, ref, ankles)
+
 SAMPLES = 32
 
 
 def cycle(clip, ref, **info):
-    """One symmetric stride of SAMPLES poses, left foot landing at sample 0. The travel is removed and kept as speed."""
-    clip = straighten(clip)
+    """One symmetric stride of SAMPLES poses, left foot landing at sample 0. The travel is removed and kept as speed, and so is the tilt of speeding up or slowing down."""
+    clip = steady(straighten(clip), ref)
     left, right = strikes(clip, ref, 0), strikes(clip, ref, 1)
     spans = [(c, 0) for c in zip(left, left[1:])] + [(c, 1) for c in zip(right, right[1:])]
     spans = [(a, b, k) for (a, b), k in spans if b - a > .4 * clip.rate]

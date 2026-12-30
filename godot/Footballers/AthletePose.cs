@@ -6,7 +6,9 @@ using System;
 // The order is: gait, standing stance, action clips, inertial smoothing of cuts, contacts, foot locks, gaze.
 internal sealed partial class Athlete
 {
-    private static readonly MotionClip Stand = Motions.Get("Stand"), Ready = Motions.Get("Ready"), Hold = Motions.Get("Hold"),
+    // Three men who wait. Nobody stands like the man next to him.
+    private static readonly MotionClip[] Stands = [Motions.Get("Stand"), Motions.Get("Stand2"), Motions.Get("Stand3")];
+    private static readonly MotionClip Ready = Motions.Get("Ready"), Alert = Motions.Get("Alert"), Hold = Motions.Get("Hold"),
         Walk = Motions.Get("Walk"), Jog = Motions.Get("Jog"), Run = Motions.Get("Run"), Fast = Motions.Get("Fast"), Sprint = Motions.Get("Sprint"),
         Upright = Motions.Get("Upright"), Driving = Motions.Get("Driving"),
         Launch = Motions.Get("Start"), Stop = Motions.Get("Stop"), Skid = Motions.Get("Skid"), Bend = Motions.Get("Bend"),
@@ -80,7 +82,7 @@ internal sealed partial class Athlete
         glad = p.Cheer >= 0;
         Meet(all);
         Gait(p, time);
-        Bear(p, time);
+        Bear(p);
         Emotion(p, jump ? 0 : dt);
         Actions(p);
         Smooth(jump ? 0 : dt, jump);
@@ -99,6 +101,7 @@ internal sealed partial class Athlete
         Shoulder(p);
         Reel(p);
         rig.Move(shift);
+        if (!p.Holding) OffHimself();
         KeepApart(dt, jump);
         Sit(p, dt, jump);
         ReachBall(p, promised, dt, jump);

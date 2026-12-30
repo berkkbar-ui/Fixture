@@ -114,7 +114,7 @@ def laid(face, goals, number):
     for i, q in enumerate(x):
         at, _, f, _ = tree.find_nearest(q.tolist())
         places[i] = (f, shares(np.array(at), face.v[list(face.faces[f])]))
-    # The photograph is cut open down the back of the head, so a point there has two places: that of the half on which its face lies.
+    # The photograph is cut open from the hairline over the crown and down the back of the head, so a point there has two places: that of the half on which its face lies. His left (+x) is the left of the sheet.
     uv = []
     for f in faces:
         side = np.sign(x[list(f)][:, 0].mean())
@@ -122,7 +122,7 @@ def laid(face, goals, number):
         for i in f:
             g, share = places[i]
             at = np.array(face.uv[g])[:len(share)].T @ share
-            if abs(x[i, 0]) < .012 and x[i, 1] < .02 and (at[0] - .5) * side < 0:
+            if (x[i, 1] < .02 or at[1] > .84) and (at[0] - .5) * side > 0:
                 at[0] = 1 - at[0]
             row.append(at)
         uv.append(np.array(row))

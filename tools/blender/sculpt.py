@@ -91,7 +91,7 @@ class Body:
 
 # The sculpt is a man who lifts weights: 112 cm around the chest, 36 around the upper arm, shoulders a third of his height across. A footballer of 1.80 m and 75 kg has 97, 30 and
 # 27 %. So the sculpt is made leaner before anything else is done with it, by these shares: see PLAIN.
-ATHLETE = dict(shoulders=-.105, chest=-.155, waist=-.065, arms=-.17, thighs=-.09, calves=-.02, neck=-.11)
+ATHLETE = dict(shoulders=-.140, chest=-.155, waist=-.065, arms=-.21, thighs=-.09, calves=-.02, neck=-.11)
 
 
 @cache
@@ -234,7 +234,14 @@ def weights():
         for mine, far, before, after, half, twist, low in ((limb, elbow, "Arm", "Fore", "Elbow", "Biceps", "Twist"), (leg, knee, "Thigh", "Leg", "Knee", "Quad", "Calf")):
             reach = .052 if half == "Elbow" else .075
             total = w[:, at(before + str(j))] + w[:, at(after + str(j))]
-            up, down = ramp(-.004, -reach, far), ramp(.004, reach, far)
+            # In front of the knee and behind the elbow the skin goes round the joint. Behind the knee and in front of the elbow flesh meets flesh in one crease, with no bone between.
+            way = (p[after + str(j)] - p[before + str(j)]) / np.linalg.norm(p[after + str(j)] - p[before + str(j)])
+            aside = b.v - p[after + str(j)]
+            aside -= (aside @ way)[:, None] * way
+            inner = ramp(.0, .045 if half == "Knee" else .028, aside[:, 1] * (-1 if half == "Knee" else 1))
+            reach = reach * (1 - .72 * inner)
+            up, down = ramp(-.004, -1, far / reach), ramp(.004, 1, far / reach)
+            up, down = up + (1 - up - down) * inner * (far < 0), down + (1 - up - down) * inner * (far >= 0)
             turn = np.where(mine, total, 0)
             for name, share in ((before, up), (after, down), (half, 1 - up - down)):
                 w[:, at(name + str(j))] = np.where(mine, turn * share, w[:, at(name + str(j))])
@@ -357,6 +364,12 @@ def tpose(p):
         r[f"Hand{j}"] = hand
         for f in range(5):
             r[f"Finger{j}{f}"] = r[f"Bend{j}{f}"] = hand
+        # The sculpt spreads his fingers. In the motion data they lie side by side, a few degrees apart.
+        for f in range(1, 5):
+            link = hand @ (p[f"Bend{j}{f}"] - p[f"Finger{j}{f}"])
+            fan = np.arctan2(link[1], link[0] * side) - np.radians((3, 0, -3, -7)[f - 1])
+            c, s = np.cos(-fan * side), np.sin(-fan * side)
+            r[f"Finger{j}{f}"] = r[f"Bend{j}{f}"] = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]]) @ hand
         # The forearm turns half as far as the hand.
         turn = hand @ r[f"Fore{j}"].T
         r[f"Twist{j}"] = halfway(turn, np.array([side, 0, 0.])) @ r[f"Fore{j}"]

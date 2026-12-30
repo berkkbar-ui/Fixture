@@ -373,6 +373,32 @@ def bake(which, pictures=True):
     fine_faces, fine_sheet = steps[-1][1], steps[-1][2]
     shapes, relief = {}, {}
     w = carried(which, first["v"][:game].astype(float), mesh_faces, w0, p, garment.POSES["stand"])
+    if which != "shorts":
+        # Below the armpit the trunk of the shirt goes with the ribs alone and the sleeve with the arm alone. They hang side by side, and either would be drawn out into points when the arm moves away.
+        of = np.repeat(piece0, [len(f) for f in faces0])
+        trunk, sleeve = (np.unique([i for f, k in zip(mesh_faces, of) if (k < 2) == own for i in f]) for own in (True, False))
+        trunk, sleeve = np.setdiff1d(trunk, sleeve), np.setdiff1d(sleeve, trunk)
+        at, keep = rig.BONES.index, np.zeros(len(w))
+        keep[trunk] = ramp(1.415, 1.325, first["v"][:game][trunk, 2])
+        arms = [at(b + j) for b in ("Arm", "Biceps", "Elbow", "Fore", "Twist", "Hand") for j in "01"]
+        given = w[:, arms].sum(1) * keep
+        w[:, arms] *= (1 - keep)[:, None]
+        low = ramp(1.28, 1.18, first["v"][:game][:, 2])
+        w[:, at("Chest")] += given * (1 - low)
+        w[:, at("Ribs")] += given * low
+        own = np.zeros(len(w))
+        own[sleeve] = ramp(1.40, 1.34, first["v"][:game][sleeve, 2])
+        rest = np.setdiff1d(np.arange(w.shape[1]), arms)
+        given = w[:, rest].sum(1) * own
+        w[:, rest] *= (1 - own)[:, None]
+        for j, side in enumerate((-1, 1)):
+            w[:, at(f"Biceps{j}")] += given * (np.sign(first["v"][:game][:, 0]) == side)
+        soft_ = np.zeros(len(w))
+        soft_[trunk] = ramp(1.20, 1.28, first["v"][:game][trunk, 2]) * ramp(1.46, 1.40, first["v"][:game][trunk, 2]) * .6
+        w = smooth(w, mesh_faces, 6, soft_)
+        fifth = np.sort(w, axis=1)[:, -5][:, None]
+        w = np.maximum(w - fifth, 0)
+        w /= w.sum(1, keepdims=True)
     for name in names:
         fine = ironed(np.load(BUILD / f"{which}-{name}.npz")["v"].astype(float), fine_faces)
         # The mesh of the game takes the broad shape, and the picture the rest.
