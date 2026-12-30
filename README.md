@@ -12,6 +12,8 @@ docs/guide.md is what players get with the game: how to start it, the controls, 
 
 ## Development
 
+AI agents develop the 0.6.x versions (0.6.1, 0.6.2, 0.6.3 and so on). The owner of the repository takes no part in their development: the agents plan, build, test, judge and release them.
+
 The clubs are in src/FootballSim.Core/Squads.txt, which explains itself.
 
 You need the .NET SDK 11.0.101, Godot 4.8 .NET and, to export, its Mono templates. On a bare Ubuntu `bash tools/setup.sh` fetches them.
