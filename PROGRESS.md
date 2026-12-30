@@ -24,7 +24,7 @@ Branch `combined-preview`, 30 December 2026: gameplay `c67acc2` and graphics `59
 | Evening | 80 a second | 18.8 ms | 2.0 % | 41 |
 | Night | 73 a second | 19.4 ms | 11.5 % | 37 |
 
-Night on Medium: 109 a second, 99 % 11.8 ms. The gameplay branch alone needs 10.9 ms on the card in the afternoon, the combined game 9.7 ms. Night on High is above 60 on average and not a steady 60.
+A first start answers after 20 s, later ones after 9 s (gameplay branch alone 17 and 4). Night on Medium: 109 a second, 99 % 11.8 ms. The gameplay branch alone needs 10.9 ms on the card in the afternoon, the combined game 9.7 ms. Night on High is above 60 on average and not a steady 60.
 
 ## Tests, one complete pass on the combined candidate
 
@@ -32,7 +32,7 @@ Night on Medium: 109 a second, 99 % 11.8 ms. The gameplay branch alone needs 10.
 
 - Scenarios Posture, Arms, Everyone, Saves, Markers, Assembly: the table below.
 - Tests of the simulation, whose code is the gameplay branch's to the byte, so that the merge cannot have changed them. Known there: Tackling (1 of 12), Realism (3 of 5), Ratings for Acceleration. New, because these never finished on its last state: Ratings for Vision, Parrying and Rush (4 of 45 in all), and Moving: in 3 of 80 matches the ball turns with the nearest man 2.3 to 2.4 m away, limit 2.2.
-- Assistance and Pressing did not finish within 20 minutes beside the others. They never did on the gameplay branch either.
+- Assistance and Pressing did not finish within 20 minutes beside the others. Run again without them, Pressing passes 6 of 6 and Assistance fails 2 of 16 (WhatArrivesIsNoHarderToControl(kind: "through", speed: 9, kept: 78), WhatArrivesIsNoHarderToControl(kind: "loft", speed: 9, kept: 84)), also on unchanged simulation code.
 - Publish cannot run on Windows: its stand-in for `gh` is a script for Unix.
 ## Open in picture and scenarios, all of it already in one of the two branches
 
