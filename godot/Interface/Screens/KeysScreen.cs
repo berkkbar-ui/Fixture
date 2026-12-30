@@ -1,4 +1,6 @@
 using Godot;
+using System;
+using System.Linq;
 
 // Everything a button does. The parts of the game are the list on the right, and what belongs to the one under the cursor is on the left, as it is called on what the player holds. The last
 // one opens the keys of the keyboard, which can be changed.
@@ -73,13 +75,16 @@ internal sealed class KeysScreen(Menu menu) : ListScreen(menu)
             return;
         }
         var rows = Guide.Sections[Menu.Cursor].Rows;
-        // As many as there are, evenly about the middle.
-        float line = Mathf.Min(62, 660f / rows.Length), y = Top + 340 - rows.Length * line / 2;
+        string[][] keys = [.. Array.ConvertAll(rows, row => Prompts.Parts(Prompts.Pad ? row.Key : Prompts.OnKeys(row.Key, Menu.Settings.Side(0))).ToArray())];
+        float wide = 0;
+        foreach (var pieces in keys) wide = Mathf.Max(wide, pieces.Sum(piece => Painter.KeyWidth(piece) + 4));
+        // As many as there are, evenly about the middle, and what they do in a column of its own.
+        float line = Mathf.Min(62, 660f / rows.Length), y = Top + 340 - rows.Length * line / 2, column = Left + wide + 30;
         for (int i = 0; i < rows.Length; i++, y += line)
         {
             float x = Left;
-            foreach (string piece in Prompts.Parts(Prompts.Pad ? rows[i].Key : Prompts.OnKeys(rows[i].Key, Menu.Settings.Side(0)))) x += Paint.Key(piece, x, y) + 4;
-            Paint.Fit(rows[i].What, Left + 220, y + 8, 24, Palette.White, From - 60 - Left - 220, Painter.Body);
+            foreach (string piece in keys[i]) x += Paint.Key(piece, x, y) + 4;
+            Paint.Fit(rows[i].What, column, y + 8, 24, Palette.White, From - 60 - column, Painter.Body);
         }
     }
 }

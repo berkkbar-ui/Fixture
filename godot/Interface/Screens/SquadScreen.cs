@@ -254,9 +254,11 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
     {
         const float x = Inner, w = Man;
         var man = Who(row);
-        // His number stands behind him, as large as on his back and in the colour of his club.
-        var light = Kit.Club(Side).Light;
-        Paint.Text(Painter.Number(man.Number), x, Strip + 150, 150, light, 0, Painter.Score);
+        // His number and his club's crest on a block of its colour, as on his shirt.
+        var club = Kit.Club(Side);
+        Paint.Surface(new(x, Strip + 22, w, 130), 22, club.Shirt);
+        Paint.Text(Painter.Number(man.Number), x + 22, Strip + 126, 108, Palette.On(club.Shirt), 0, Painter.Score);
+        Paint.Crest(club, x + w - 66, Strip + 87, .9f);
         int size = 46;
         while (size > 28 && Painter.Width(team.Name(man), size, Painter.Title) > w) size--;
         Paint.Text(team.Name(man), x, Strip + 208, size, Palette.White, 0, Painter.Title);

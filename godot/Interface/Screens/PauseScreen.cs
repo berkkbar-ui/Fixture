@@ -1,21 +1,22 @@
 using System;
 
-// Over the match as it stands: who plays whom, a line of its time with what has happened on it, what can be done, and the figures. As a film is paused, and not left. The pause and the end of
-// a match are the same page with other words.
+// Over the match as it stands, and made like the page on which it began: at the left who plays whom and how it stands, with what can be done under it, and along the lower edge the line of its
+// time and the figures. The pause and the end of a match are the same page with other words.
 internal abstract class ScoreScreen(Menu menu) : Screen(menu)
 {
-    private const float Deeds = 690;
     public override bool Covers => false;
     protected abstract string Title { get; }
 
-    protected void List(params (string Name, Action Act)[] all) => Capsules(Left, Deeds, [.. Array.ConvertAll(all, a => (a.Name, "", a.Act))]);
+    protected void List(params (string Name, Action Act)[] all) => Capsules(Left, MatchScreen.Deeds, [.. Array.ConvertAll(all, a => (a.Name, "", a.Act))]);
 
     public override void Behind()
     {
-        Dusk(260);
+        Dusk(420);
+        Facts.Side(Paint);
         if (Menu.Match == null) return;
-        Facts.Story(Paint, Menu.Playing!, Menu.Match, Title, 560);
-        Facts.Figures(Paint, Menu.Match, 818);
+        Facts.Score(Paint, Menu.Playing!, Menu.Match, Title, MatchScreen.Names);
+        Facts.Story(Paint, Menu.Playing!, Menu.Match, 672);
+        Facts.Figures(Paint, Menu.Match, Menu.Playing!, 762);
     }
 }
 

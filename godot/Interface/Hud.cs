@@ -207,8 +207,10 @@ internal sealed partial class Hud
             // The same as in the pause, without anything to do.
             paint.Fade = Ease(reveal * 2.5f);
             Below(260);
-            Facts.Story(paint, fixture, known, match.IntervalTitle, 640);
-            Facts.Figures(paint, known, 790);
+            Facts.Side(paint);
+            Facts.Score(paint, fixture, known, match.IntervalTitle, 370);
+            Facts.Story(paint, fixture, known, 684);
+            Facts.Figures(paint, known, fixture, 762);
             paint.Fade = 1;
         }
         else if (!director.Replaying)

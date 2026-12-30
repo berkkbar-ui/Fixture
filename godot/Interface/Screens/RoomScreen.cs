@@ -23,7 +23,7 @@ internal sealed class RoomScreen(Menu menu) : MatchScreen(menu)
             (false, true) => "Your friend is ready and waits for you",
             _ => "The match begins when both are ready"
         } + $"  ·  {Fixture.HalfMinutes[Online.Meeting.Half]} minute halves";
-    protected override string Beside(int side) => side == Online.Meeting.Seat ? Room!.Ready ? "You, ready" : "You" : Room!.TheyAreReady ? "Your friend, ready" : "Your friend";
+    protected override string Beside(int side) => side == Online.Meeting.Seat ? "You" : "Friend";
 
     protected override void Fill()
     {

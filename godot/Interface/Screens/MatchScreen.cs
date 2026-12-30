@@ -10,8 +10,10 @@ internal sealed record Term(string Name, Pick Pick, Func<int, Sign> Sign, Func<i
 // picture behind, a press keeps it, and going back leaves everything as it was. The first page and the break before a match with a friend are both made of it.
 internal abstract class MatchScreen(Menu menu) : Screen(menu)
 {
-    protected const float Deeds = 494;
+    // Where the names of the clubs begin and where what can be done stands, also over a match.
+    public const float Names = 176, Deeds = 494;
     private const float Heading = 652, Tiles = 676, TileHigh = 172, Between = 20;
+    private static readonly Color Glass = new("2c2c30b8");
     private Term[] terms = [];
     // The one whose choices lie there now, or -1, where they begin, and how everything was before.
     private int part = -1, start;
@@ -132,29 +134,17 @@ internal abstract class MatchScreen(Menu menu) : Screen(menu)
     public override void Behind()
     {
         Dusk(420);
-        var all = Painter.All;
-        var dark = Palette.Night with { A = .86f };
-        Paint.Shade(all.Position.X, 330, all.Position.Y, all.End.Y, dark, dark);
-        Paint.Shade(330, 900, all.Position.Y, all.End.Y, dark, Palette.Night with { A = 0 });
+        Facts.Side(Paint);
     }
 
     public override void Body()
     {
         if (!Told) return;
         var (home, away) = Clubs;
+        Facts.Clubs(Paint, home, away, Names);
         for (int side = 0; side < 2; side++)
-        {
-            var club = side == 0 ? home : away;
-            const float block = 92;
-            float y = 176 + side * (block + 18);
-            // Each club has a block of its colour with its crest, as in the score of a match.
-            Paint.Surface(new(Left, y, block, block), 22, club.Shirt);
-            Paint.Crest(club, Left + block / 2, y + block / 2, .71f);
-            Paint.Text(club.Name, Left + block + 26, y + 74, 80, Palette.White, 0, Painter.Title);
-            float after = Left + block + 26 + Painter.Width(club.Name, 80, Painter.Title);
-            Paint.Text(Beside(side), after + 24, y + 74, 30, Palette.Dim, 0, Painter.Figures);
-        }
-        Paint.Text(Line, Left, 440, 25, Palette.White with { A = .85f }, 0, Painter.Name);
+            Paint.Text(Beside(side), Left + Facts.Block + 50 + Painter.Width((side == 0 ? home : away).Name, 80, Painter.Title), Names + side * Facts.Pitch + 74, 30, Palette.White with { A = .8f }, 0, Painter.Figures);
+        Paint.Text(Line, Left, Names + 264, 25, Palette.White with { A = .85f }, 0, Painter.Name);
         if (Choosing) Paint.Text(terms[part].Name, Left, Heading, 32, Palette.White, 0, Painter.Title);
     }
 
@@ -190,7 +180,7 @@ internal abstract class MatchScreen(Menu menu) : Screen(menu)
             Paint.Text(term.Name, x + 22, y + h - 58, 19, print, 0, Painter.Name);
             Paint.Fit(club.Name, x + 21, y + h - 24, 30, print, w - 40, Painter.Title);
         }
-        if (lift > 0) Paint.Surface(area.Grow(4), 28, default, 0, Palette.White with { A = lift }, 4);
+        if (lift > 0) Paint.Surface(area.Grow(9), 32, default, 0, Palette.White with { A = lift }, 4);
     }
 
     private void Plain(Rect2 area, Term term, int value, float lift, bool chosen)
@@ -198,7 +188,8 @@ internal abstract class MatchScreen(Menu menu) : Screen(menu)
         var (x, y, w, h) = (area.Position.X, area.Position.Y, area.Size.X, area.Size.Y);
         bool dark = lift > .4f;
         var (ink, quiet) = dark ? (Palette.Night, new Color(Palette.Night, .7f)) : (Palette.White, Palette.White with { A = .75f });
-        Paint.Surface(area, 24, Palette.Rest.Lerp(Palette.White, lift), 1.6f * lift);
+        Paint.Card(area, Glass, true, 24);
+        Paint.Surface(area, 24, Palette.White with { A = Mathf.Lerp(.06f, 1, lift) }, 1.6f * lift);
         Paint.Icon(term.Sign(value), x + 42, y + 44, 38, ink);
         Paint.Text(Choosing ? term.Pick.Name(value) : term.Name, x + 22, y + h - 58, Choosing ? 30 : 19, Choosing ? ink : quiet, 0, Choosing ? Painter.Title : Painter.Name);
         Paint.Fit(Choosing ? term.Word(value) : term.Pick.Name(value), x + 21, y + h - 24, Choosing ? 19 : 30, Choosing ? quiet : ink, w - 40, Choosing ? Painter.Body : Painter.Title);

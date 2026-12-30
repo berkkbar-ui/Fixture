@@ -38,7 +38,7 @@ internal sealed class ResultScreen(Menu menu) : ScoreScreen(menu)
     public override void Over()
     {
         string say = shown.Gone ? "Your friend has left" : shown.Invited ? "Your friend wants a rematch" : "";
-        if (say != "") Tell(say, Left, 440);
+        if (say != "") Tell(say, Left, 596);
     }
 
     public override bool Back()
