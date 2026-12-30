@@ -2,6 +2,10 @@
 
 > Your responsibility is to deliver an excellent football game. You are free to question, replace or remove any implementation that stands in the way. Exercise independent judgment, recognize diminishing returns, and never mistake effort for achievement.
 
+## Who develops 0.6.x
+
+AI agents develop the 0.6.x versions after 0.6.0 (0.6.1, 0.6.2, 0.6.3 and so on) on their own. The owner takes no part in their development. Do not ask the owner for decisions, playtests or approval of the work: decide, build, test, judge and release it yourself. Spending, deleting or rewriting published history and releases, and changing who can see the repository still need the owner.
+
 ## Execution
 
 - Translate the complaint into one reproducible moment and one observable improvement. Pick the shortest route to a playable or visible result. Make routine decisions yourself.
