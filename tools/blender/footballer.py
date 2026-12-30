@@ -15,7 +15,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import kit, limbs, rig, sculpt
+import garment, kit, limbs, rig, sculpt
 from mesh import PLAIN, Part, beyond, border, compact, corners, cut, hem, nearest, normals, pick, ramp, refine, rims, smooth
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,9 +106,6 @@ def skin(number, keeper):
     v = v - n * (.0080 * ramp(SOCK + .014, SOCK - .002, v[:, 2]) * (np.abs(v[:, 0]) < .3))[:, None]
     out = []
     for slot, mask in (("Skin", ~hand), ("Hand", hand)):
-        if keeper and slot == "Skin":
-            # Only the knees are bare.
-            mask = mask & (b.middle[chosen][:, 2] < .8)
         faces = [b.faces[i] for i in chosen[mask]]
         # The second sheet says what this is: 0 a hand, a half an arm, 1 a leg.
         what = [np.tile((0. if slot == "Hand" else 1. if b.middle[i][2] < .8 else .5, 0.), (4, 1)) for i in chosen[mask]]
@@ -329,6 +326,39 @@ def finished(part, number, p, skin_):
     return collar
 
 
+# What he is held against to see what his clothes cover: the poses they were draped in with their shapes, and the ends of what his joints do.
+REACHES = [(dict(), {}), (garment.POSES["stand"], {}), (garment.POSES["run"], dict(ShirtRunL=1, ShortsRunL=1)), (garment.POSES["up"], dict(ShirtUpL=1, ShirtUpR=1)), (garment.POSES["crouch"], dict(ShirtBow=1, ShortsBow=1)),
+           (dict(Arm0=(-85, 0, 0), Arm1=(60, 0, 0), Fore0=(110, 0, 0), Fore1=(20, 0, 0), Thigh0=(-30, 0, 0), Leg0=(-110, 0, 0), Thigh1=(85, 0, 0), Leg1=(-10, 0, 0)), dict(ShirtRunR=1, ShortsRunR=1)),
+           (dict(Arm0=(0, 80, 0), Arm1=(0, -80, 0), Fore0=(0, 0, 0), Fore1=(130, 0, 0), Thigh0=(20, 35, 0), Thigh1=(20, -35, 0), Leg0=(-120, 0, 0), Leg1=(-60, 0, 0)), {})]
+
+
+def seen(bare, over, p):
+    """His skin without what cloth, gloves and boots cover in every one of these poses. What shows in a single one of them stays, and a row of faces around it."""
+    from mathutils.bvhtree import BVHTree
+    hidden = np.ones(len(bare.faces), bool)
+    flat = np.array([f[:4] for f in bare.faces])
+    for pose, much in REACHES:
+        turn = sculpt.bent(p, **pose)
+        v = sculpt.posed(bare.v, bare.w, p, turn)[0]
+        x, faces, count = [], [], 0
+        for q in over:
+            x.append(sculpt.posed(q.v + sum((q.moves[k] * a for k, a in much.items() if k in q.moves), np.zeros_like(q.v)), q.w, p, turn)[0])
+            faces += [tuple(i + count for i in f) for f in q.faces]
+            count += len(q.v)
+        tree = BVHTree.FromPolygons(np.concatenate(x).tolist(), faces)
+        middle, out = v[flat].mean(1), np.cross(v[flat[:, 2]] - v[flat[:, 0]], v[flat[:, 3]] - v[flat[:, 1]])
+        out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
+        for i in np.where(hidden)[0]:
+            hidden[i] = tree.ray_cast((middle[i] - out[i] * .004).tolist(), out[i].tolist(), .09)[0] is not None
+    for _ in range(2):
+        shown = np.zeros(len(bare.v), bool)
+        shown[np.unique(flat[~hidden])] = True
+        hidden &= ~shown[flat].any(1)
+    keep = np.where(~hidden)[0]
+    print(f"  skin: {len(keep)} of {len(hidden)} faces show in some pose", flush=True)
+    return compact(Part(bare.slot, bare.v, [bare.faces[i] for i in keep], [bare.uv[i] for i in keep], [bare.sheet[i] for i in keep], bare.w))
+
+
 @cache
 def build(number, fine=True):
     """Everything about one body: its parts, its joints, the edge of its collar with the way it stands up, and the bare skin under it all."""
@@ -340,7 +370,7 @@ def build(number, fine=True):
     pool = np.unique(corners(trunk)[0])
     skin_ = skin_[0][pool], skin_[1][pool]
     parts = skin(number, keeper)
-    shirt = worn("long" if keeper else "shirt", number)
+    shirt = worn("shirt", number)
     collar = finished(shirt, number, p, skin_)
     below = worn("shorts", number)
     for loop in rims(below.faces):
@@ -352,6 +382,7 @@ def build(number, fine=True):
     line = .868 * p["Hips"][2] / sculpt.joints()["Hips"][2]
     below.v = below.v - normals(below.v, below.faces) * (.017 * ramp(line + .006, line + .050, below.v[:, 2]))[:, None]
     parts += [shirt, below, socks(number), boots(number)]
+    parts[0] = seen(parts[0], parts[1:], p)
     down = np.array([0, 0, min(q.v[:, 2].min() for q in parts)])
     for q in parts:
         q.v = q.v - down
@@ -561,7 +592,7 @@ def dressed(number):
     slots = [{"Hand": "Glove"}.get(s, s) if BODIES[number].get("keeper") else s for s in SLOTS]
     for q in him.parts:
         q.slot = slots[SLOTS.index(q.slot)]
-    obj, arm = assemble(him.parts, him.p, slots)
+    obj, arm = assemble(him.parts, him.p, slots, expressions=SHAPES)
     pose_from(arm, sculpt.tpose(him.p))
     action = bpy.data.actions.new("TPose")
     arm.animation_data_create().action = action

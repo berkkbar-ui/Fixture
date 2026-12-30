@@ -44,9 +44,7 @@ internal sealed partial class Athlete
         Hang(ShirtUpL, shirtHangs.Z);
         Hang(ShirtUpR, shirtHangs.W);
         Hang(ShirtBow, bent);
-        Hang(ShortsRunL, shortsHang.X);
-        Hang(ShortsRunR, shortsHang.Y);
-        Hang(ShortsBow, shortsHang.Z * (1 - .5f * (shortsHang.X + shortsHang.Y)));
+        // The shapes of the shorts stay unused: draped on a raised thigh, they throw up a flap between the legs in a sprint and let the thigh through. See HANDOFF.md.
 
         void Hang(int k, float much)
         {

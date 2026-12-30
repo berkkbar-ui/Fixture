@@ -101,7 +101,6 @@ internal sealed partial class Athlete
         Shoulder(p);
         Reel(p);
         rig.Move(shift);
-        if (!p.Holding) OffHimself();
         KeepApart(dt, jump);
         Sit(p, dt, jump);
         ReachBall(p, promised, dt, jump);

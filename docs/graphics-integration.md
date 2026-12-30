@@ -13,8 +13,9 @@ Base of both: v0.5.1, commit `eb58466`. Branch `graphics-overhaul`. `src/Footbal
 | File | What changed | Why |
 |---|---|---|
 | `Footballers/Rig.cs` | Bones named `Elbow*` and `Knee*` get kind `H` and turn half as far as the joint; `Driver` knows both names | The new bodies have four helper bones |
-| `Footballers/AthletePose.cs` | `Bear(p, time);` after `Gait(p, time);`, `if (!p.Holding) OffHimself();` after `rig.Move(shift);`, `Drape(jump ? 0 : dt, jump);` after `Look(p);`, finger curl in the last line | Posture, arms that do not go through the trunk, folds |
+| `Footballers/AthletePose.cs` | `Bear(p, time);` after `Gait(p, time);`, `Drape(jump ? 0 : dt, jump);` after `Look(p);`, finger curl in the last line | Posture, folds |
 | `Checks/Checks.cs`, `Checks/Pace.cs` (new) | `--pace` | Frame times of a running match |
+| `Checks/Scenarios.cs`, `Checks/Assembly.cs`, `Footballers/AthleteForm.cs` (new) | Scenario `Assembly` | Whether every body, kit and goalkeeper is in one piece |
 | `Footballers/Motion.cs` | `Bone.Clav(side)` | Used by the posture |
 | `Footballers/AthleteGait.cs`, `AthletePose.cs` | `Stands` (three clips) and `Alert` in place of `Stand` and `Ready`; `Ready` is for goalkeepers | Recorded standing |
 | `Footballers/AthleteFrame.cs` | `BodyFrame.Tired`, filled with `1 - p.Stamina` | Tired men sink a little |

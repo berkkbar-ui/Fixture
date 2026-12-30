@@ -126,6 +126,8 @@ def border(part, loop, rings, place):
             part.sheet.append([place(k, i + 1), place(k, i), place(k + 1, i), place(k + 1, i + 1)])
     part.v = np.concatenate([part.v, *rings])
     part.w = np.concatenate([part.w] + [part.w[loop]] * len(rings))
+    # What is sewn on moves with the edge that it is sewn to, in every shape.
+    part.moves = {k: np.concatenate([d] + [d[loop]] * len(rings)) for k, d in part.moves.items()}
 
 
 def hem(part, loop, inward, up):

@@ -230,7 +230,7 @@ internal sealed partial class Athlete
             "Socks" => Cloth(2),
             "Boots" => Boots(suit != null),
             "Glove" => Made("glove", ("colour", shirt), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg"))),
-            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.png")), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts)),
+            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.png")), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("sleeved", keeper), ("suit", shorts)),
             "Eye" => Made("eye", ("colour", EyeColours[eyes[(face * 5 + twin) % eyes.Length]]), ("seed", self * 1.7f)),
             "Strands" => Made("strands", ("colours", Shaders.Picture($"head{face}_hair.webp")), ("dye", dye), ("grey", grey)),
             "Head" => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan)),
@@ -242,7 +242,7 @@ internal sealed partial class Athlete
             var second = beside?.Yoke ?? (plain ? shirt.Lerp(Colors.Black, .45f) : club!.Second);
             var trim = plain ? shirt.Darkened(.72f) : club!.Trim;
             var print = !plain ? club!.Print : Readable(shirt);
-            string cut = part == 1 ? "shorts" : keeper ? "long" : "shirt";
+            string cut = part == 1 ? "shorts" : "shirt";
             Texture2D Drape(string pose) => part == 2 ? Shaders.Picture("folds_shorts_stand.png") : Shaders.Picture($"folds_{cut}_{pose}.png");
             return Made("cloth",
                 ("part", part), ("primary", part == 1 ? shorts : part == 2 ? plain ? shorts : shirt.Darkened(.06f) : shirt), ("secondary", second), ("trim", part == 1 ? shirt : trim),
