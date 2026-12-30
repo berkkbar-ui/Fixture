@@ -233,20 +233,26 @@ namespace FootballSim
             return .45f - .28f * x * x * (3 - 2 * x);
         }
 
+        // How fast a ball loses its spin to the air, for every metre that it flies: the torque grows with the pace and with the spin. Baseballs and golf balls in wind tunnels, scaled to the
+        // size, the mass and the moment of inertia of a football, give it 20 s at 25 m/s until a third is left (docs/realism.md).
+        const float Fades = .0019f;
+
         // One tick of free flight, without the ground. The lift coefficient of a spinning ball equals the spin parameter Rω/v
         // until it saturates, whatever the axis, and the lift costs drag: filmed free kicks have 0.23-0.29 of lift and 0.25-0.30 of drag.
         void Fly()
         {
-            float s = Len(Velocity), v = Sqrt(s * s + Lift * Lift), spin = Sqrt(Spin * Spin + Top * Top);
+            float s = Len(Velocity), v = Sqrt(s * s + Lift * Lift), spin = Sqrt(Spin * Spin + Top * Top), rose = Lift, keeps = 1 - Fades * v * Dt;
+            V before = Velocity;
             float lift = Min(R * spin, .33f * v), force = spin > .01f ? Air * lift / spin : 0;
             float drag = Air * (DragCoefficient(v) * v + .4f * lift), side = force * Spin, dip = force * Top;
             V along = s > .01f ? Velocity / s : default;
             Velocity += Dt * (new V(-Velocity.Y, Velocity.X) * side - drag * Velocity + along * (dip * Lift));
             Lift -= Dt * (Gravity + drag * Lift + dip * s);
-            H += Lift * Dt;
-            P += Velocity * Dt;
-            Spin *= .998f;
-            Top *= .998f;
+            // Moved on by the mean of both paces, which is exact for a steady pull. With the last one alone a shot came down 4 cm early after a second.
+            H += (rose + Lift) * (Dt * .5f);
+            P += (before + Velocity) * (Dt * .5f);
+            Spin *= keeps;
+            Top *= keeps;
         }
 
         // One tick on the grass. A ball that does not turn as fast as it runs slips: friction brakes it and makes it turn, or drives it on if it turns faster, until

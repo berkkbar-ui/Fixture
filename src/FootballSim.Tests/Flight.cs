@@ -3,7 +3,7 @@ using V = System.Numerics.Vector2;
 namespace FootballSim.Tests;
 
 // The ball in the air, on the turf and against the goal frame.
-public class Flight
+public class Flight(ITestOutputHelper log)
 {
     [Fact]
     public void RollAndFlight()
@@ -105,6 +105,38 @@ public class Flight
         float lift = b.Velocity.Y / MathGame.Dt / (.5f * 1.2f * MathF.PI * .11f * .11f / .43f * speed * speed);
         Assert.InRange(lift, .23f, .29f);
         Assert.InRange(Drag(speed, spin), .25f, .30f);
+    }
+
+    // The same forces, worked out apart from the game in double precision and with sixteen steps of fourth order to every tick of it: where the ball is after a second and a half does
+    // not depend on how the game adds up its ticks. The equations are those of docs/realism.md.
+    [Theory]
+    [InlineData(28f, 6f, 45f, 0f)]
+    [InlineData(17f, 11f, 0f, -40f)]
+    [InlineData(24f, 7f, -70f, 30f)]
+    public void TheFlightIsTheSolutionOfItsEquations(float speed, float lift, float side, float top)
+    {
+        const double g = 9.81, air = .5 * 1.2 * Math.PI * .11 * .11 / .43, fades = .0019;
+        // x, y, height, their speeds, sidespin and topspin.
+        double[] s = [0, 0, 20, speed, 0, lift, side, top];
+        double[] Rate(double[] q)
+        {
+            double flat = Math.Sqrt(q[3] * q[3] + q[4] * q[4]), v = Math.Sqrt(flat * flat + q[5] * q[5]), spin = Math.Sqrt(q[6] * q[6] + q[7] * q[7]);
+            double x = Math.Clamp((v - 10) / 8, 0, 1), lifts = Math.Min(.11 * spin, .33 * v), force = air * lifts / spin, drag = air * ((.45 - .28 * x * x * (3 - 2 * x)) * v + .4 * lifts);
+            double dip = force * q[7], bend = force * q[6];
+            return [q[3], q[4], q[5], -q[4] * bend - drag * q[3] + q[3] / flat * dip * q[5], q[3] * bend - drag * q[4] + q[4] / flat * dip * q[5], -g - drag * q[5] - dip * flat, -fades * v * q[6], -fades * v * q[7]];
+        }
+        const double h = 1 / 1920.0;
+        double[] On(double[] q, double[] by, double much) => [.. q.Zip(by, (a, b) => a + b * much)];
+        for (int i = 0; i < 1.5 / h; i++)
+        {
+            double[] a = Rate(s), b = Rate(On(s, a, h / 2)), c = Rate(On(s, b, h / 2)), d = Rate(On(s, c, h));
+            s = [.. s.Select((q, k) => q + h / 6 * (a[k] + 2 * b[k] + 2 * c[k] + d[k]))];
+        }
+        var ball = new Ball { H = 20, Velocity = V.UnitX * speed, Lift = lift, Spin = side, Top = top };
+        for (int i = 0; i < 180; i++) ball.Step();
+        double off = Math.Sqrt(Math.Pow(ball.P.X - s[0], 2) + Math.Pow(ball.P.Y - s[1], 2) + Math.Pow(ball.H - s[2], 2));
+        log.WriteLine($"{speed} m/s, sidespin {side}, topspin {top}: {off * 100:F1} cm off after 1.5 s");
+        Assert.True(off < .05, $"{off * 100:F1} cm off");
     }
 
     // Sidespin and topspin are one rotation: together they cannot lift more than a ball can be lifted.

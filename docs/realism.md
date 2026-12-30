@@ -75,6 +75,7 @@ fifths of the slip as a change of speed end it. The ball is a thin shell of 0.43
 | A kicked ball on the grass slides | dv/dt = -μ g, R dω/dt = 1.5 μ g, until v = ω R at 3/5 of the first speed | μ = 0.42 | not measured for a football as far as I could find. Chosen so that passes are as fast on average as in real matches (table below); other balls on turf have 0.3 to 0.6 |
 | Then it rolls | dv/dt = -1.15 m/s² - drag | 1.15 m/s² | FIFA's roll test, 4 to 10 m from a ramp of 1 m |
 | Drag, in the air and on the grass | 0.053 · C · v², C from 0.45 to 0.17 between 10 and 18 m/s | | wind tunnels, see above |
+| Spin in the air | dω/dt = -0.0019 · v · ω: at 25 m/s a third is left after 21 s | | scaled from golf balls and baseballs, for which wind tunnels give 20 to 25 s at 45 m/s ([Nathan](https://baseball.physics.illinois.edu/spindown-rev1.pdf)), by size, mass and moment of inertia. A football's own torque was measured at Loughborough, but the numbers are not open. Until now it lost its spin five times as fast |
 | Bounce on the grass | e = 0.68 - 0.012 · speed, at least 0.45 | | FIFA's rebound test, 0.6 to 1 m from 2 m |
 | Post and bar | e, μ | 0.7, 0.4 | FIFA's rebound on steel gives 0.8 for a drop of 2 m; a hard shot loses more. The rest is by feel |
 | Boot | v = (M (1 + e) · foot + (m - e M) · ball) / (M + m) | M = 2.29 kg, e = 0.7 | instep kicks: 2.29 ± 0.19 kg, 0.67 to 0.75, ball 1.39 to 1.48 times as fast as the foot [24]. Ours: 1.43 |
