@@ -134,20 +134,21 @@ internal sealed partial class Athlete
     }
 
     // How much wider the neck of each body is than that of the first, as BODIES in footballer.py has it.
-    private static readonly float[] Necks = [0, 0, -.03f, .08f, 0, -.07f, .07f, .05f, -.06f, 0];
+    private static readonly float[] Necks = [0, 0, -.03f, .06f, 0, -.05f, .05f, .04f, -.04f, 0];
 
-    // The library's heads measure 24.4 cm from the chin to the crown. Men of 1.80 m have 23.4 (ANSUR II), and heads that large made footballers look like boys.
-    private const float Skull = .958f;
+    // The library's heads measure 24.4 cm from the chin to the crown, and men of 1.80 m have 23.4 (ANSUR II). But over a loose shirt and the shoulders of an athlete a head of that size looks like
+    // that of a smaller man, and faces are what one knows people by: so they are larger than life.
+    private const float Skull = 1.06f;
 
     // Puts a head on the neck of a body. It was made on that of the first body, so it moves as far as the necks are apart, grows as the head of this one does, and its neck
-    // gets as wide as the collar around it.
+    // gets as wide as the collar around it, a little more than it was made for the skull that is larger than life.
     private static MeshInstance3D Attach(Node3D from, Skeleton3D onto, float wider)
     {
         var part = (MeshInstance3D)from.FindChildren("*", "MeshInstance3D", true, false)[0];
         var own = (Skeleton3D)from.FindChildren("*", "Skeleton3D", true, false)[0];
         Vector3 there = Joint(onto, "Neck"), here = Joint(own, "Neck"), middle = new(0, 0, -.012f);
         float size = there.DistanceTo(Joint(onto, "Head")) / here.DistanceTo(Joint(own, "Head"));
-        var girth = Basis.FromScale(new(1 + wider, 1, 1 + wider));
+        var girth = Basis.FromScale(new(1.03f + wider, 1, 1.03f + wider));
         var skin = new Skin();
         for (int i = 0; i < part.Skin.GetBindCount(); i++)
         {

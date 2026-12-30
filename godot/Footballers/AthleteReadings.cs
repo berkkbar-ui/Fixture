@@ -83,6 +83,12 @@ internal sealed partial class Athlete
     public bool Planted(int leg) => locked[leg];
     // How far he is tipped over, in degrees: from the middle between his feet, or from the only one on the grass, to his neck, when he is not on the run.
     // How far he hangs over to one side of the middle between his feet, in degrees.
+    // How far the lowest one of his hips, shoulders and ears is below the other one, as the largest angle of the three, in degrees.
+    public float Aslant()
+    {
+        return Mathf.Max(Of(Bone.Hips), Mathf.Max(Of(Bone.Chest), Of(Bone.Head)));
+        float Of(int bone) => Mathf.RadToDeg(Mathf.Abs(Mathf.Asin(Mathf.Clamp((rig.G[bone] * Vector3.Right).Y, -1, 1))));
+    }
     public float Hanging()
     {
         var up = rig.At[Bone.Neck] - (rig.At[Bone.Foot(0)] + rig.At[Bone.Foot(1)]) / 2;

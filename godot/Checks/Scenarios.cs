@@ -244,6 +244,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         GD.Print($"  men who tip over by more than 28 degrees: {100.0 * tipped.Deep / tipped.All:F2} % of the time, at most {tipped.Most:F0}");
         GD.Print($"  one leg more than 2 cm inside the other: {100.0 * crossed.Deep / crossed.All:F2} % of the time, at most {crossed.Most * 100:F0} cm");
         Check(crossed.Deep < .008 * crossed.All, "no leg goes through the other", $"{100.0 * crossed.Deep / crossed.All:F2} % of the time");
+        GD.Print($"  hips, shoulders or head aslant by more than 12 degrees: {100.0 * aslant.Deep / aslant.All:F2} % of the time, at most {aslant.Most:F0}");
         GD.Print($"  men who hang over to one side by more than 14 degrees: {100.0 * hangs.Deep / hangs.All:F2} % of the time, at most {hangs.Most:F0}");
         Check(hangs.Deep < .015 * hangs.All, "nobody hangs over to one side", $"{100.0 * hangs.Deep / hangs.All:F2} % of the time");
         Check(tipped.Deep < .01 * tipped.All, "nobody tips over", $"{100.0 * tipped.Deep / tipped.All:F2} % of the time");
@@ -259,7 +260,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     }
 
     private readonly System.Collections.Generic.SortedDictionary<string, (int Over, int All, Vector2 Up, Vector2 Out, Vector2 Rolled)> ankles = [];
-    private (int Deep, int All, float Most) buried, crossed, tipped, hangs;
+    private (int Deep, int All, float Most) buried, crossed, tipped, hangs, aslant;
     private readonly System.Collections.Generic.Dictionary<string, int> snapped = [];
 
     private readonly System.Collections.Generic.Dictionary<string, (int Low, int All, double Sum, float Most)> crouched = [];
@@ -306,6 +307,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 {
                     float into = who.Crossed();
                     float tips = who.Tipped();
+                    aslant = (aslant.Deep + (who.Aslant() > 12 ? 1 : 0), aslant.All + 1, Mathf.Max(aslant.Most, who.Aslant()));
                     hangs = (hangs.Deep + (who.Hanging() > 14 ? 1 : 0), hangs.All + 1, Mathf.Max(hangs.Most, who.Hanging()));
                     tipped = (tipped.Deep + (tips > 28 ? 1 : 0), tipped.All + 1, Mathf.Max(tipped.Most, tips));
                     crossed = (crossed.Deep + (into > .02f ? 1 : 0), crossed.All + 1, Mathf.Max(crossed.Most, into));

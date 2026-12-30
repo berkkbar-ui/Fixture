@@ -77,7 +77,7 @@ internal sealed partial class Athlete
         p = Settle(p, dt, jump);
         PlaceBody(p, jump ? 0 : dt, jump, mark);
         busy = stance = 0;
-        shift = Vector3.Up * (.040f * Ease(4.6f, 8, p.Speed) * (1 - busy));
+        shift = Vector3.Up * (.044f * Ease(4.2f, 8, p.Speed) * (1 - busy));
         footless = p.Position.Y > .02f ? 1 : 0;
         glad = p.Cheer >= 0;
         Meet(all);
@@ -117,6 +117,7 @@ internal sealed partial class Athlete
         MakeRoom(dt, jump, own);
         Weigh(jump ? 0 : dt, jump, own);
         Look(p);
+        Straight(Bone.Head, HeadAslant, Mathf.Max((1 - busy) * (1 - given), Ease(0, .5f, braking)) * (p.Keeper && p.Dive != 0 ? 0 : 1));
         Drape(jump ? 0 : dt, jump);
         Face(p, time, dt, jump);
         bool gloves = p.Keeper && p.Grip > 0;

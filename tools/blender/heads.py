@@ -17,7 +17,7 @@ from mathutils.bvhtree import BVHTree
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import footballer, rig
+import footballer, rig, throat
 from human import SOURCES
 from mesh import Part, compact, nearest, normals, ramp, refine, rims, smooth
 from sources import LENDERS, MEN
@@ -979,6 +979,7 @@ def export(number):
            any(q.slot == "Strands" for q in parts), {k: whole(x) for k, x in neck.items()}, cut and [whole(x) for x in cut])
     slots = [s for s in SLOTS if any(q.slot == s for q in parts)]
     footballer.export(f"Head{number}", footballer.assemble(parts, p, slots, ["Chest", "Neck", "Head"], list(EXPRESSIONS))[0])
+    throat.change(ROOT / "godot" / "models" / f"Head{number}.glb")
 
 
 if __name__ == "__main__":

@@ -26,17 +26,19 @@ SOCK = .452                   # where the socks end, below the knee
 # Stature in metres, and how he differs from the sculpt: see PLAIN in sculpt.py. Footballers are lean, so the strongest are not far from the slightest. The motion clips are made
 # on the first one, and every head is made for his neck: the game sizes it for the others, see crowned() and Attach in AthleteLook.cs. 4 and 9 are goalkeepers: long sleeves and gloves.
 BODIES = [
-    dict(tall=1.80),                                                                                                    # the usual midfielder
-    dict(tall=1.87, legs=.018, shoulders=.03, waist=-.02, arms=-.03, thighs=-.03, calves=-.02),                                                    # tall and athletic
-    dict(tall=1.70, legs=-.025, shoulders=-.035, chest=-.02, arms=-.07, thighs=.03, calves=.04, neck=-.03),                           # small and light
-    dict(tall=1.89, shoulders=.055, chest=.07, waist=.08, arms=.11, thighs=.09, calves=.06, neck=.08),                    # a powerful centre back
-    dict(tall=1.90, legs=.012, shoulders=.03, chest=.01, arms=.02, keeper=True),
-    dict(tall=1.77, legs=.025, shoulders=-.05, chest=-.07, waist=-.05, arms=-.13, thighs=-.09, calves=-.08, neck=-.07),   # a slender winger
-    dict(tall=1.74, legs=-.030, shoulders=.03, chest=.06, waist=.08, arms=.09, thighs=.11, calves=.09, neck=.07),         # compact, with strong legs
-    dict(tall=1.83, shoulders=.055, chest=.05, waist=.00, arms=.10, thighs=.06, calves=.02, neck=.05),                   # powerful
-    dict(tall=1.91, legs=.035, shoulders=-.02, chest=-.07, waist=-.05, arms=-.12, thighs=-.09, calves=-.08, neck=-.06),   # tall and slender
-    dict(tall=1.92, legs=.020, shoulders=.01, chest=-.03, waist=-.02, arms=-.04, thighs=-.03, keeper=True),
-]# What poses do to the cloth, as the game mixes it: see AthleteCloth.cs.
+    dict(tall=1.80, chest=-.03, arms=-.08, thighs=-.03, calves=-.03),                                                      # the usual midfielder
+    dict(tall=1.87, legs=.018, shoulders=.01, chest=-.03, waist=-.02, arms=-.10, thighs=-.06, calves=-.05),                # tall and athletic
+    dict(tall=1.70, legs=-.025, shoulders=-.035, chest=-.04, arms=-.12, thighs=-.01, calves=.0, neck=-.03),                # small and light
+    dict(tall=1.89, shoulders=.025, chest=.02, waist=.04, arms=-.01, thighs=.02, calves=.0, neck=.06),                     # a powerful centre back
+    dict(tall=1.90, legs=.012, shoulders=.01, chest=-.02, arms=-.05, keeper=True),
+    dict(tall=1.77, legs=.025, shoulders=-.05, chest=-.08, waist=-.05, arms=-.17, thighs=-.11, calves=-.10, neck=-.05),    # a slender winger
+    dict(tall=1.74, legs=-.030, shoulders=.01, chest=.01, waist=.04, arms=-.02, thighs=.04, calves=.03, neck=.05),         # compact, with strong legs
+    dict(tall=1.83, shoulders=.025, chest=.01, waist=-.01, arms=-.02, thighs=.0, calves=-.02, neck=.04),                   # powerful
+    dict(tall=1.91, legs=.035, shoulders=-.02, chest=-.08, waist=-.05, arms=-.16, thighs=-.11, calves=-.10, neck=-.04),    # tall and slender
+    dict(tall=1.92, legs=.020, shoulders=.0, chest=-.04, waist=-.02, arms=-.09, thighs=-.05, keeper=True),
+]
+
+# What poses do to the cloth, as the game mixes it: see AthleteCloth.cs.
 SHAPES = ["ShirtRunL", "ShirtRunR", "ShirtUpL", "ShirtUpR", "ShirtBow", "ShortsRunL", "ShortsRunR", "ShortsBow"]
 
 
@@ -436,6 +438,16 @@ def forearms(part, number):
     return arm & (past > -.02), arm & (past <= -.02)
 
 
+def sleeved(part, p):
+    """Which faces of an arm lie in the upper half of a short sleeve."""
+    middle = np.array([part.v[list(f)].mean(0) for f in part.faces])
+    out = np.zeros(len(middle), bool)
+    for j, side in enumerate((-1, 1)):
+        far = sculpt.along(middle, p[f"Arm{j}"], p[f"Fore{j}"]) / np.linalg.norm(p[f"Fore{j}"] - p[f"Arm{j}"])
+        out |= (middle[:, 0] * side > 0) & (np.abs(middle[:, 0]) > .1) & (middle[:, 2] > 1) & (far < .45)
+    return out
+
+
 def seen(bare, over, p, whole=None):
     """His skin without what cloth, gloves and boots cover in every one of these poses. What shows in a single one of them stays, and a row of faces around it."""
     from mathutils.bvhtree import BVHTree
@@ -582,7 +594,9 @@ def build(number, fine=True, long=False):
     below.v = below.v - normals(below.v, below.faces) * (.017 * ramp(line + .006, line + .050, below.v[:, 2]))[:, None]
     parts += [shirt, below, socks(number), boots(number)]
     # Under long sleeves his arms stay whole from the elbows to the hands: they go along with the cloth, and a cuff that slips shows a wrist and not a hole.
-    parts[0] = seen(parts[0], parts[1:], p, forearms(parts[0], number) if long else None)
+    # Far up in a short sleeve nobody sees one, and there it would come through where the cloth is tight over a raised arm.
+    whole = forearms(parts[0], number) if long else (np.zeros(len(parts[0].faces), bool), sleeved(parts[0], p))
+    parts[0] = seen(parts[0], parts[1:], p, whole)
     down = np.array([0, 0, min(q.v[:, 2].min() for q in parts)])
     for q in parts:
         q.v = q.v - down

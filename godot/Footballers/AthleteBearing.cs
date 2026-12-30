@@ -20,18 +20,38 @@ internal sealed partial class Athlete
     }
 
     // His trunk stands upright over his hips: what a recording or a bend leans it further than this, in radians, is taken back, to the side and forwards, at rest and at a sprint.
-    private const float SideRest = .02f, SideRun = .10f, AheadRest = .07f, AheadRun = .24f;
+    private const float SideRest = .02f, SideRun = .06f, AheadRest = .07f, AheadRun = .24f;
     private void Straighten(BodyFrame p)
     {
         // In a skid as well, which is a recording like that of a tackle but leaves him on his feet.
         float free = Mathf.Max((1 - busy) * (1 - given), Ease(0, .5f, braking)), run = Ease(1, 6.5f, p.Speed);
         if (free < .01f || p.Keeper && p.Dive != 0) return;
+        // The hips first, over feet that stay where they are.
+        Vector3 left = rig.At[Bone.Foot(0)], right = rig.At[Bone.Foot(1)];
+        Straight(Bone.Hips, HipsAslant, free);
+        rig.Put(0, left);
+        rig.Put(1, right);
         var up = rig.At[Bone.Neck] - rig.At[Bone.Hips];
         if (up.Y < .2f) return;
         float side = Mathf.Atan2(up.X, up.Y), ahead = Mathf.Atan2(-up.Z, up.Y), most = Mathf.Lerp(SideRest, SideRun, run), far = Mathf.Lerp(AheadRest, AheadRun, run);
         // Softly, so that no edge shows where it begins.
         float roll = side - most * MathF.Tanh(side / most), pitch = Mathf.Max(ahead, 0) is var on ? on - far * MathF.Tanh(on / far) : 0;
         rig.Turn(Bone.Spine, new Quaternion(Vector3.Back, roll * free) * new Quaternion(Vector3.Right, pitch * free));
+        Straight(Bone.Chest, ShouldersAslant, free);
+    }
+
+    // How far hips, shoulders and head may be aslant, in radians. A man who runs carries his eyes level.
+    private const float HipsAslant = .06f, ShouldersAslant = .07f, HeadAslant = .035f;
+
+    // Turns a part of him about the way it faces until one side is hardly lower than the other.
+    private void Straight(int bone, float most, float share)
+    {
+        var across = rig.G[bone] * Vector3.Right;
+        float roll = Mathf.Asin(Mathf.Clamp(across.Y, -1, 1)), kept = most * MathF.Tanh(roll / most);
+        var flat = across with { Y = 0 };
+        if (flat.LengthSquared() < .1f) return;
+        var to = flat.Normalized() * Mathf.Cos(kept) + Vector3.Up * Mathf.Sin(kept);
+        rig.Turn(bone, Quaternion.Identity.Slerp(new Quaternion(across.Normalized(), to.Normalized()), share).Normalized());
     }
 
     // How far out an upper arm hangs at rest, in radians, and how close an elbow and a wrist come to the middle of the body, in metres for a man of 1.80 m: beside the thigh and the shorts over it.
