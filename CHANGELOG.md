@@ -18,15 +18,21 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - Whoever walks has a foot on the grass more often: both are in the air for 13 % of the time, before 19.
 
 ### Over the match
-- One small line for score and clock, about half the size of before. Advantage and added time come out beside it.
+- A new score: one flat strip with the clock, a block of each club's colour and the goals on white, about half the size of before. Advantage and added time come out beside it.
+- The way of a pass and the place in the goal are no longer shown while you aim. *Aiming guide* in the settings brings them back, drawn anew: a few strokes along the first metres and four corners in the goal.
 - The strength of a kick stands at the feet of your man, where it hides nobody, and stays for a moment after you let go.
-- The ring has a dark rim and is seen on bright grass. It closes in on a man you have just taken over.
+- Your man stands in a crescent that is open where your stick points. The ring under the man of the next switch is gone, and a team-mate only has one while you hold a pass.
 - Your man's name comes when it says something and goes again. Buttons are shown the first three times.
+- Scorers, cards and changes stand on the picture itself, without a box. The last replay of a goal comes from in the goal, from behind the byline or from low beside it.
 - New settings: *Match display* with Everything, Balanced and Minimal, and *Player marker* in three colours. Two players at one screen have numbers over their heads.
 
-### Pages
-- Every page now has the look of the first one: dark, lit by the colours of the two clubs, white where you are and lime for what matters most.
-- The figures of a match look the same at half time, in the pause and at the end.
+### Menus
+- All pages are new, and the old ones are gone. The first page has everything about a match in one list: both clubs, how it is played, and *Kick off*, where the cursor already stands.
+- Left and right change what the cursor stands on, at once, and you see it in the picture. No more lists that open over a page to be closed again.
+- A on a club leads to its line-up.
+- The settings show their parts at the left and what is in them beside it.
+- Pause, half time and full time have the same table of both sides.
+- Colour belongs to the clubs, and everything else is black, white and grey.
 - Small crests are smooth.
 
 ### Under the hood

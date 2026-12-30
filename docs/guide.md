@@ -33,7 +33,7 @@ The gamepad has the Classic layout of the FIFA and FC series, and the keyboard h
 | D-pad left, right | More careful, bolder | The same | 2, 4 | Num * and + |
 | D-pad up, down | Orders, substitute | The same | 1, 3 | Num / and - |
 
-Hold a kick for more power. What you have pointed at is shown while you hold it: the way of the ball, the place where it comes down, the man who gets it, and for a shot the part of the goal it can end up in. Until the boot is at the ball you can change aim, power and style. A kick pressed before the ball arrives is played first time.
+Hold a kick for more power. The man who would get a pass has a ring while you hold it. *Aiming guide* in the settings also shows the way of the ball, the place where it comes down and the part of the goal a shot can end up in. Until the boot is at the ball you can change aim, power and style. A kick pressed before the ball arrives is played first time.
 
 | Together | Result |
 |---|---|
@@ -51,7 +51,7 @@ Hold a kick for more power. What you have pointed at is shown while you hold it:
 
 **Orders.** D-pad up opens four of them, and the next press picks one: offside trap, team press, swapped wings, a centre-back forward. D-pad down twice brings on the best substitute.
 
-A skips scenes and replays. Start or Escape pauses. In the menus the stick or the D-pad only moves the choice, A opens it, B goes back, LB and RB turn the page. With one gamepad in a two-player match, player 2 holds it. The number pad needs Num Lock.
+A skips scenes and replays. Start or Escape pauses. In the menus up and down go through a list, left and right change a value, A chooses, B goes back, and LB and RB turn the page. With one gamepad in a two-player match, player 2 holds it. The number pad needs Num Lock.
 
 ## Changing the team during a match
 
@@ -73,7 +73,7 @@ Online play runs over Epic Online Services. The other player does not see your i
 
 ## Players
 
-Every player has the same stats in every match: 29 of them from 1 to 99 behind six main ones, or 12 for a goalkeeper, one to three positions with an overall for each, a role and up to two special strengths. The page My team shows them all. It is also reached from Kick off, from a paused match and from the room where two friends meet. What you change is kept for that club. Enter or A picks two players who change places, R or X changes a role, and F or Y shows every figure. Out of position a player is worth less and strays from where he should be. Stats set how far, how fast and how exactly he does things. They never decide the outcome of a duel by themselves.
+Every player has the same stats in every match: 29 of them from 1 to 99 behind six main ones, or 12 for a goalkeeper, one to three positions with an overall for each, a role and up to two special strengths. The page Team shows them all. A on a club leads there too, before a match and in the room where two friends meet, and so does Team and tactics in a paused match. What you change is kept for that club. Enter or A picks two players who change places, R or X changes a role, and F or Y shows every figure. Out of position a player is worth less and strays from where he should be. Stats set how far, how fast and how exactly he does things. They never decide the outcome of a duel by themselves.
 
 All clubs, players and brands are invented, and so are the faces.
 
