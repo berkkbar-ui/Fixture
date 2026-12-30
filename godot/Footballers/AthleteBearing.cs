@@ -23,7 +23,8 @@ internal sealed partial class Athlete
     private const float SideRest = .02f, SideRun = .10f, AheadRest = .07f, AheadRun = .24f;
     private void Straighten(BodyFrame p)
     {
-        float free = (1 - busy) * (1 - given), run = Ease(1, 6.5f, p.Speed);
+        // In a skid as well, which is a recording like that of a tackle but leaves him on his feet.
+        float free = Mathf.Max((1 - busy) * (1 - given), Ease(0, .5f, braking)), run = Ease(1, 6.5f, p.Speed);
         if (free < .01f || p.Keeper && p.Dive != 0) return;
         var up = rig.At[Bone.Neck] - rig.At[Bone.Hips];
         if (up.Y < .2f) return;

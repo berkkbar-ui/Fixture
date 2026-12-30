@@ -48,6 +48,7 @@ internal sealed partial class Athlete
     private float relaxed;
 
     // Hold each standing foot at the spot where it landed. The lock sits at the ball of the foot, so the heel can lift.
+    private Vector3 weight, weightRate;
     private void Plant(BodyFrame p, float dt, bool jump)
     {
         Span<Vector3> target = stackalloc Vector3[2];
@@ -65,6 +66,19 @@ internal sealed partial class Athlete
         rig.Move(Vector3.Up * (Floor(-Mathf.Min(rig.Sole(0), rig.Sole(1)), .008f) * (1 - Ease(0, .3f, stance))));
         // At a walk his feet have steps of their own, see AthleteWalk.cs.
         bool paced = Pace(p, dt, jump);
+        // And his weight is over them: the hips go to where his feet are, to the side at a walk and any way at rest or in a step to the side.
+        var above = Vector3.Zero;
+        if (paced)
+        {
+            var between = body.ToLocal((tread[0] + tread[1]) / 2) - (rig.At[Bone.Thigh(0)] + rig.At[Bone.Thigh(1)]) / 2 + Vector3.Forward * .03f;
+            var course = body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course));
+            between.Y = 0;
+            above = (between - course * between.Dot(course) * Ease(.1f, .8f, p.Speed) * (1 - beside));
+            above = above.LimitLength(.2f);
+        }
+        if (jump) (weight, weightRate) = (above, Vector3.Zero);
+        else Spring(ref weight, ref weightRate, above, 25, dt);
+        rig.Move(weight);
         for (int i = 0; i < 2; i++)
         {
             if (flat[i] > 0) rig.Flatten(i, flat[i]);

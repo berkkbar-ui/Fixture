@@ -17,6 +17,8 @@ internal sealed partial class Athlete
     private const float Goes = .1f, Arrives = .85f;
     // How far apart the middles of two boots are that pass each other.
     private const float Room = .15f;
+    // How far a foot may be out of its place at rest before he takes another step, and between which two distances of both feet to one side of him the steps get quicker, by how much, in metres.
+    private const float Astray = .17f, Near = .08f, Far = .25f, Quicker = 3.5f;
     private bool walks;
     // How long it is since he began to walk or to run.
     private float changed = 9;
@@ -65,6 +67,7 @@ internal sealed partial class Athlete
         float lead = Mathf.Min(Lead * MathGame.StepLength(fast), Reaches), swing = Mathf.Clamp(Swinging * lead / fast, Quickest, Slowest);
         Span<Vector3> home = stackalloc Vector3[2];
         Span<float> need = stackalloc float[2];
+        float astray = 9;
         for (int i = 0; i < 2; i++)
         {
             // Under his hip and a little wider, or as he stands when he stands.
@@ -72,7 +75,9 @@ internal sealed partial class Athlete
             home[i] = body.ToGlobal(rig.Ball(i).Lerp(new(hip.X * 1.15f, 0, hip.Z - .07f), going)) with { Y = 0 };
             var off = home[i] - tread[i] with { Y = 0 };
             // It is time for a step at 1: when his hip has gone its way over the foot, or when the foot is out of place.
-            need[i] = Mathf.Max(off.Dot(way) / lead * going, off.Length() / Mathf.Lerp(.17f, lead + .08f, going));
+            float along = off.Dot(way);
+            astray = Mathf.Min(astray, Mathf.Lerp(off.Length(), (off - way * along).Length(), going));
+            need[i] = Mathf.Max(along / lead * going, off.Length() / Mathf.Lerp(Astray, lead + .08f, going));
         }
         // On a steady way he steps with the recorded walk, whose hips and arms he has: with the foot that carries nothing in it now.
         bool steady = beside < .3f && new Vector2(push, sway).Length() < .1f;
@@ -87,8 +92,8 @@ internal sealed partial class Athlete
             var was = tread[i];
             if (step[i] < 1)
             {
-                // Up to two and a half times as quick if the other foot has to leave.
-                step[i] = Mathf.Min(step[i] + dt / span[i] * (1 + (step[1 - i] < 1 ? 0 : Mathf.Clamp(5 * (need[1 - i] - 1), 0, 1.5f))), 1);
+                // Up to two and a half times as quick if the other foot has to leave, and quicker still while he turns off beside his feet: until then he hangs over them like a post.
+                step[i] = Mathf.Min(step[i] + dt / span[i] * (1 + (step[1 - i] < 1 ? 0 : Mathf.Clamp(5 * (need[1 - i] - 1), 0, 1.5f)) + Quicker * Ease(Near, Far, astray)), 1);
                 float t = step[i], over = Ease(Goes, Arrives, t);
                 if (t < Arrives) goal[i] = home[i] + way * (soon * (1 - t) * span[i] + .9f * lead * going);
                 if (t < Arrives) goal[i] += Around(goal[i], i);

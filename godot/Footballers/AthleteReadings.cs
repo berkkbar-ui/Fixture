@@ -82,6 +82,12 @@ internal sealed partial class Athlete
     public Vector3? Held { get; private set; }
     public bool Planted(int leg) => locked[leg];
     // How far he is tipped over, in degrees: from the middle between his feet, or from the only one on the grass, to his neck, when he is not on the run.
+    // How far he hangs over to one side of the middle between his feet, in degrees.
+    public float Hanging()
+    {
+        var up = rig.At[Bone.Neck] - (rig.At[Bone.Foot(0)] + rig.At[Bone.Foot(1)]) / 2;
+        return up.Y < .8f ? 0 : Mathf.Abs(Mathf.RadToDeg(Mathf.Atan(up.X / up.Y)));
+    }
     public float Tipped()
     {
         Vector3 feet = locked[0] && !locked[1] ? rig.At[Bone.Foot(0)] : locked[1] && !locked[0] ? rig.At[Bone.Foot(1)] : (rig.At[Bone.Foot(0)] + rig.At[Bone.Foot(1)]) / 2, up = rig.At[Bone.Neck] - feet;

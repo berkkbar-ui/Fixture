@@ -77,7 +77,7 @@ internal sealed partial class Athlete
         p = Settle(p, dt, jump);
         PlaceBody(p, jump ? 0 : dt, jump, mark);
         busy = stance = 0;
-        shift = Vector3.Zero;
+        shift = Vector3.Up * (.034f * Ease(5.8f, 8, p.Speed) * (1 - busy));
         footless = p.Position.Y > .02f ? 1 : 0;
         glad = p.Cheer >= 0;
         Meet(all);
@@ -104,6 +104,7 @@ internal sealed partial class Athlete
         Reel(p);
         rig.Move(shift);
         KeepApart(dt, jump);
+        StandUp(dt, jump);
         Sit(p, dt, jump);
         ReachBall(p, promised, dt, jump);
         Swing(dt, jump);

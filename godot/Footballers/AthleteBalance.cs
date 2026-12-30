@@ -19,6 +19,20 @@ internal sealed partial class Athlete
         rig.Turn(Bone.Neck, new Quaternion(Vector3.Back, roll * .5f));
     }
 
+    // The recordings of a bend and of a skid put both feet far out to one side, and he hangs over like a post that is about to fall. His feet come in under him until he leans by a few degrees.
+    private const float Hangs = .04f;
+    private float outside, outsideRate;
+    private void StandUp(float dt, bool jump)
+    {
+        float free = walks ? 0 : Mathf.Max(1 - given, Ease(0, .5f, braking)) * (footless > 0 ? 0 : 1);
+        float beyond = ((rig.At[Bone.Foot(0)].X + rig.At[Bone.Foot(1)].X) / 2 - (rig.At[Bone.Hips].X + rig.At[Bone.Neck].X) / 2) * free;
+        if (jump) (outside, outsideRate) = (beyond, 0);
+        else Spring(ref outside, ref outsideRate, beyond, 45, dt);
+        float inwards = Hangs * MathF.Tanh(outside / Hangs) - outside;
+        if (Mathf.Abs(inwards) < .001f) return;
+        for (int i = 0; i < 2; i++) rig.Put(i, rig.At[Bone.Foot(i)] + Vector3.Right * inwards);
+    }
+
     // Tip the body over its feet. A boot on the grass keeps its height and its angle and goes half of the way, one in the air goes with the body.
     private void TiltHips(Quaternion tilt)
     {

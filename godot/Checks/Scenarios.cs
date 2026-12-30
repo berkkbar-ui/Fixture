@@ -244,6 +244,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         GD.Print($"  men who tip over by more than 28 degrees: {100.0 * tipped.Deep / tipped.All:F2} % of the time, at most {tipped.Most:F0}");
         GD.Print($"  one leg more than 2 cm inside the other: {100.0 * crossed.Deep / crossed.All:F2} % of the time, at most {crossed.Most * 100:F0} cm");
         Check(crossed.Deep < .015 * crossed.All, "no leg goes through the other", $"{100.0 * crossed.Deep / crossed.All:F2} % of the time");
+        GD.Print($"  men who hang over to one side by more than 14 degrees: {100.0 * hangs.Deep / hangs.All:F2} % of the time, at most {hangs.Most:F0}");
+        Check(hangs.Deep < .015 * hangs.All, "nobody hangs over to one side", $"{100.0 * hangs.Deep / hangs.All:F2} % of the time");
         Check(tipped.Deep < .01 * tipped.All, "nobody tips over", $"{100.0 * tipped.Deep / tipped.All:F2} % of the time");
         // Ankles bend no further than those of a man, see Rig.Relax. A foot in the air may swing past that for a moment, when he is pushed or changes his mind.
         foreach (var (kind, a) in ankles) GD.Print($"  ankles of feet that {kind}: {a.Up.X:F0} to {a.Up.Y:F0} degrees up, {a.Out.X:F0} to {a.Out.Y:F0} out, {a.Rolled.X:F0} to {a.Rolled.Y:F0} with the sole in, {100.0 * a.Over / a.All:F2} % further than a man's");
@@ -257,7 +259,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     }
 
     private readonly System.Collections.Generic.SortedDictionary<string, (int Over, int All, Vector2 Up, Vector2 Out, Vector2 Rolled)> ankles = [];
-    private (int Deep, int All, float Most) buried, crossed, tipped;
+    private (int Deep, int All, float Most) buried, crossed, tipped, hangs;
     private readonly System.Collections.Generic.Dictionary<string, int> snapped = [];
 
     private readonly System.Collections.Generic.Dictionary<string, (int Low, int All, double Sum, float Most)> crouched = [];
@@ -304,6 +306,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 {
                     float into = who.Crossed();
                     float tips = who.Tipped();
+                    hangs = (hangs.Deep + (who.Hanging() > 14 ? 1 : 0), hangs.All + 1, Mathf.Max(hangs.Most, who.Hanging()));
                     tipped = (tipped.Deep + (tips > 28 ? 1 : 0), tipped.All + 1, Mathf.Max(tipped.Most, tips));
                     crossed = (crossed.Deep + (into > .02f ? 1 : 0), crossed.All + 1, Mathf.Max(crossed.Most, into));
                 }
