@@ -307,7 +307,7 @@ internal sealed class Rig
         int upper = Bone.Arm(side), lower = Bone.Fore(side), hand = Bone.Hand(side);
         var (a, b) = (G[upper], G[lower]);
         ReachHand(side, wrist);
-        (G[upper], G[lower]) = (a.Slerp(G[upper], share), b.Slerp(G[lower], share));
+        (G[upper], G[lower]) = (Pose.Mix(a, G[upper], share), Pose.Mix(b, G[lower], share));
         At[lower] = At[upper] + G[upper] * offset[lower];
         At[hand] = At[lower] + G[lower] * offset[hand];
     }

@@ -56,7 +56,7 @@ internal sealed partial class Athlete
         if (ahead > 0) ahead = NeckAhead * MathF.Tanh(ahead / NeckAhead);
         var to = new Vector3(Mathf.Tan(side), 1, -Mathf.Tan(ahead)).Normalized();
         var faces = rig.G[Bone.Head];
-        rig.Turn(Bone.Neck, Quaternion.Identity.Slerp(new Quaternion(up.Normalized(), to), share).Normalized());
+        rig.Turn(Bone.Neck, Pose.Mix(Quaternion.Identity, new Quaternion(up.Normalized(), to), share));
         rig.Turn(Bone.Head, (faces * rig.G[Bone.Head].Inverse()).Normalized());
     }
 
@@ -68,7 +68,7 @@ internal sealed partial class Athlete
         var flat = across with { Y = 0 };
         if (flat.LengthSquared() < .1f) return;
         var to = flat.Normalized() * Mathf.Cos(kept) + Vector3.Up * Mathf.Sin(kept);
-        rig.Turn(bone, Quaternion.Identity.Slerp(new Quaternion(across.Normalized(), to.Normalized()), share).Normalized());
+        rig.Turn(bone, Pose.Mix(Quaternion.Identity, new Quaternion(across.Normalized(), to.Normalized()), share));
     }
 
     // How far out an upper arm hangs at rest, in radians, and how close an elbow and a wrist come to the middle of the body, in metres for a man of 1.80 m: beside the thigh and the shorts over it.
