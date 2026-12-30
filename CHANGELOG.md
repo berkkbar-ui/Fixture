@@ -21,7 +21,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - Arms hang by the side of whoever has nothing to do with them, hands are a tenth smaller with fuller fingers, and runners close them.
 - Fewer limbs go through each other. An arm is in its own trunk or thigh for 0.4 % of the time, before 6.7 %, and one leg in the other for 0.4 %, before 2.1 %. A foot comes down beside the other one and not on it.
 - Heads and faces are a tenth larger. They were as large as in life and looked small over a loose shirt. Jaws have an edge from the ear to the chin, and necks have muscles, an Adam's apple and a base that meets the collar.
-- Builds are leaner, and hips, shoulders and eyes stay level in a run.
+- Builds are leaner, and hips, shoulders and eyes stay level in a run. Necks stand under the heads: they leaned up to 13 degrees to a side.
 - Legs of footballers: kneecaps with hollows beside them, full calves, slim ankles, and socks that lie on the leg with a level edge.
 - No more somersault after a goal: he landed bent double. That scorer leaps now.
 - Long sleeves are long sleeves. Goalkeepers and one in four of the others wear a shirt that is cut and falls that way, instead of a short one over painted arms.

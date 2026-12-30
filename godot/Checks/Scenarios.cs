@@ -244,7 +244,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         GD.Print($"  men who tip over by more than 28 degrees: {100.0 * tipped.Deep / tipped.All:F2} % of the time, at most {tipped.Most:F0}");
         GD.Print($"  one leg more than 2 cm inside the other: {100.0 * crossed.Deep / crossed.All:F2} % of the time, at most {crossed.Most * 100:F0} cm");
         Check(crossed.Deep < .008 * crossed.All, "no leg goes through the other", $"{100.0 * crossed.Deep / crossed.All:F2} % of the time");
-        GD.Print($"  hips, shoulders or head aslant by more than 12 degrees: {100.0 * aslant.Deep / aslant.All:F2} % of the time, at most {aslant.Most:F0}");
+        GD.Print($"  hips, shoulders, neck or head aslant by more than 12 degrees: {100.0 * aslant.Deep / aslant.All:F2} % of the time, at most {aslant.Most:F0}");
+        Check(aslant.Deep < .02 * aslant.All, "hips, shoulders, neck and head are level", $"{100.0 * aslant.Deep / aslant.All:F2} % of the time");
         GD.Print($"  men who hang over to one side by more than 14 degrees: {100.0 * hangs.Deep / hangs.All:F2} % of the time, at most {hangs.Most:F0}");
         Check(hangs.Deep < .015 * hangs.All, "nobody hangs over to one side", $"{100.0 * hangs.Deep / hangs.All:F2} % of the time");
         Check(tipped.Deep < .01 * tipped.All, "nobody tips over", $"{100.0 * tipped.Deep / tipped.All:F2} % of the time");

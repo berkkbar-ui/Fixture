@@ -43,6 +43,23 @@ internal sealed partial class Athlete
     // How far hips, shoulders and head may be aslant, in radians. A man who runs carries his eyes level.
     private const float HipsAslant = .06f, ShouldersAslant = .07f, HeadAslant = .035f;
 
+    // How far a neck leans to a side and forwards at most, in radians.
+    private const float NeckAside = .05f, NeckAhead = .25f;
+
+    // A neck stands under its head. Where he looks to the side or down it would otherwise hang over with a level head on it, as if it were broken. The head keeps the way it faces.
+    private void LiftNeck(float share)
+    {
+        var up = rig.At[Bone.Head] - rig.At[Bone.Neck];
+        if (share < .01f || up.Y < .03f) return;
+        float side = Mathf.Atan2(up.X, up.Y), ahead = Mathf.Atan2(-up.Z, up.Y);
+        side = NeckAside * MathF.Tanh(side / NeckAside);
+        if (ahead > 0) ahead = NeckAhead * MathF.Tanh(ahead / NeckAhead);
+        var to = new Vector3(Mathf.Tan(side), 1, -Mathf.Tan(ahead)).Normalized();
+        var faces = rig.G[Bone.Head];
+        rig.Turn(Bone.Neck, Quaternion.Identity.Slerp(new Quaternion(up.Normalized(), to), share).Normalized());
+        rig.Turn(Bone.Head, (faces * rig.G[Bone.Head].Inverse()).Normalized());
+    }
+
     // Turns a part of him about the way it faces until one side is hardly lower than the other.
     private void Straight(int bone, float most, float share)
     {
