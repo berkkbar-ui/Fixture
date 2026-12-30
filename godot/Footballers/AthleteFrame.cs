@@ -14,7 +14,7 @@ internal enum Tumble { Flat, Roll, Back, Hands, Side }
 // and is below 0 without one; Caught says so a moment before. Brace points from his body to the opponent he leans on, as far as he does,
 // and Knock the way the last knock sent him. Cut is the time since he planted a foot to turn sharply, CutFoot which one and CutAt where on the pitch. Party is how the scorer celebrates, below 0 for everybody else. Stoop is how far
 // he is down on a ball that he picks up. Way is where his next touch sends the ball, Hop the time since he was at the top of a jump over a man who slides in,
-// Craft how good he is on the ball from 0 to 1, and Rests that he stands with a sole on it. Ages are seconds since an event; negative ages lead up to it.
+// Craft how good he is on the ball from 0 to 1, Rests that he stands with a sole on it, and DueStride his stride at the next touch. Ages are seconds since an event; negative ages lead up to it.
 internal readonly record struct BodyFrame(Vector3 Position, float Heading, float Speed, float Course, float Soon,
     float Stride, float Lean, float Pitch, float Shield, Vector3 Brace, Vector3 Knock, bool Carry, bool Alert,
     Touch Contact, Kick Kick, float Age, float Duration, float Power, Style Style, int Foot, Vector3 Target,
@@ -24,7 +24,7 @@ internal readonly record struct BodyFrame(Vector3 Position, float Heading, float
     float Due, int DueFoot, int DueKind, Vector3 Meet,
     int Take, Tumble Down,
     Gesture Gesture, bool Hidden, int Party = -1, float Cut = 9, int CutFoot = 0, Vector3 CutAt = default, float Stoop = 0,
-    Vector3 Way = default, float Hop = 9, float Craft = .5f, bool Rests = false)
+    Vector3 Way = default, float Hop = 9, float Craft = .5f, bool Rests = false, float DueStride = 0)
 {
     public bool Holding => Held >= 0;
 
@@ -104,14 +104,17 @@ internal sealed partial class Athlete
     {
         float pace = p.Velocity.Length();
         // Nobody turns sharply below 2.2 m/s. Whoever does so at rest was put somewhere else in the same tick, by a whistle, and has no way to turn from.
-        if (p.Cut != Player.Plant || pace < 1) return;
+        // A small change of direction needs no foot put out for it: it is made in the stride.
+        if (p.Cut != Player.Plant || pace < 1 || Mathf.Abs(p.CutWay) < .6f) return;
         (cutTick, cutFoot) = (tick, p.PlantFoot);
         float sharp = Mathf.Min(1, Mathf.Abs(p.CutWay) / 1.4f), half = Mathf.Abs(p.CutWay) / 2;
         System.Numerics.Vector2 old = p.Velocity / pace, side = new(-old.Y, old.X);
         // Against the change of his velocity, which points halfway between backwards and the new way.
         float turn = Math.Sign(p.CutWay) * (Mathf.Pi / 2 + half);
         var away = -(old * Mathf.Cos(turn) + side * Mathf.Sin(turn));
-        cutAt = World(p.P + p.Velocity * (Player.Landing / 120f + .05f) + away * (.26f + .16f * sharp), 0);
+        // The foot outside the turn goes out for it. Caught on the other one he pushes off under his hips, or he would cross his legs.
+        bool outside = p.PlantFoot == (p.CutWay > 0 ? 1 : 0);
+        cutAt = World(p.P + p.Velocity * (Player.Landing / 120f + .05f) + away * (outside ? .26f + .16f * sharp : .08f), 0);
     }
 
     // The tick at which he is highest over the legs of an opponent who slides in at him.

@@ -20,6 +20,8 @@ namespace FootballSim
             float soon = !attack ? (Row(p) == 0 ? 2.6f : 4.6f) - 1.4f * p.Is(Stat.Marking) : delta.X * Direction(p.Team) > 0 && Ball.P.X * Direction(p.Team) > -10 ? 1.2f : 3;
             var c = hurry ? Go(p, delta, p.Drift / Dt, true, p.Keeper ? 6 : 4)
                 : attack && Ball.P.X * Direction(p.Team) > 0 ? Go(p, delta, p.Drift / Dt, false, 4) : Drift(p, delta, p.Drift / Dt, soon);
+            // A keeper who watches a shot goes across in small steps, always ready to push off. Nobody dives out of a sprint.
+            if (p.Keeper && shooter >= 0 && !p.Rushing) (c.Sprint, c.Jockey) = (false, true);
             if (p.Id == Carrier) return Carry(p, c);
             // Until the dead ball is struck nobody presses: they hold the ten yards and their places.
             if (setPiece) return c;
@@ -62,7 +64,7 @@ namespace FootballSim
         }
 
         // How much further out he throws a leg at a pass than it is comfortable, in metres: whoever reads the game goes for the ones he only just gets.
-        float Dares(int team) => Level[team] switch { 0 => -.45f, 1 => -.35f, 2 => -.25f, _ => .15f };
+        float Dares(int team) => Level[team] switch { 0 => -.45f, 1 => -.35f, _ => -.25f };
 
         // A high ball coming down in his own box is headed away, by whoever can get to it. A low one is struck away first time by
         // the nearest when an opponent is there too.
@@ -327,7 +329,7 @@ namespace FootballSim
         }
 
         // Judgement varies from choice to choice, less at higher difficulty.
-        float Jitter(int team) => 1 + Max(.02f, .12f * (3 - Grade(team)) + .06f) * (Rand() - .5f);
+        float Jitter(int team) => 1 + Max(.02f, .26f * (3 - Grade(team)) + .06f) * (Rand() - .5f);
 
         // Vision: whether the man on the ball is aware of somebody there. Beginners play to whoever is near and in front of them, the good ones know where everybody is.
         bool Sees(Player p, V there)
@@ -369,8 +371,8 @@ namespace FootballSim
             {
                 if (p.Holding || setPiece) return c;
                 c.Move = Limit((p.Target - p.P) * 1.5f, p.Holds && Space(p.Team, p.P) > 4 ? .45f : 1);
-                c.Sprint = !p.Holds && Space(p.Team, p.P + p.Face * 4) > 6 && !setPiece;
-                c.Jockey = p.Shield > .3f;
+                c.Sprint = !p.Holds && !setPiece && p.TouchKind != 3;
+                c.Jockey = p.Holds && p.Shield > .3f;
                 return c;
             }
             if (Shooting || Crossing) return PlanSetPiece(p, c);
@@ -390,11 +392,12 @@ namespace FootballSim
             {
                 p.Target = plan.Point;
                 // Committed to a carry: keep going for a few strides before reconsidering.
-                p.Decision += 18 + (int)(Math.Min(Space(p.Team, p.P), 6) * 4);
+                p.Decision += 10 + (int)(Math.Min(Space(p.Team, p.P), 6) * 5);
                 float room = Space(p.Team, plan.Point);
                 c.Move = Limit(plan.Point - p.P, plan.Hold && pressure == 0 ? .45f : 1);
-                c.Sprint = room > 5 && !plan.Hold;
-                c.Jockey = pressure > .6f && (room < 2 || plan.Hold);
+                // Into open grass he runs, and past the last man as well.
+                c.Sprint = !plan.Hold && (room > 2.5f || pressure > .3f);
+                c.Jockey = plan.Hold && pressure > .5f;
                 p.Holds = plan.Hold;
                 if (!plan.Hold) TakeOn(p, ref c, plan.Point);
                 return c;
@@ -567,11 +570,12 @@ namespace FootballSim
             if (V.Dot(p.Face, Unit(new V(dir * End, 0) - Ball.P)) < .2f) return;
             float xg = Xg(Ball.P, p.Team, Player.Rate(Marksman(p, Ball.H > .4f ? Kick.Volley : Kick.Shot, distance)) * (1 - .3f * pressure));
             // Inside the box a shot is rarely wrong: the alternatives are crowded and the chance is gone in a moment.
-            float value = xg * (InBox(Ball.P, dir) ? 3.4f : 1.9f) * Jitter(p.Team) - (1 - xg) * Loss;
+            // From the edge of the box and a little beyond it a good strike is a fair end of an attack, and what comes back off the keeper is another chance.
+            float value = xg * (InBox(Ball.P, dir) ? 3.6f : distance < 26 ? 2.9f : 1.9f) * Jitter(p.Team) - (1 - xg) * Loss;
             // A clear chance close in is always taken.
             if (xg > .3f) value = Max(value, xg * 2f);
             // Recycle a screened speculative attempt if the defenders have closed the lane.
-            if (distance > 20 && xg < .045f && pressure < .75f) value *= .5f;
+            if (distance > 22 && xg < .035f && pressure < .75f) value *= .5f;
             // Close in he places it; from further out he hits it harder, up to where it begins to rise. Nobody lets go of the button to the hundredth.
             float power = Math.Clamp(.5f + distance * .0155f, 0, .86f) + (Rand() + Rand() - 1) * .22f * Thumb;
             plan.Offer(ref plan.Shot, value, Act.Shoot, plan.Point, -1, power);
@@ -642,10 +646,10 @@ namespace FootballSim
                 if (d < 6 || d > 32) continue;
                 float pace = Launch(d, 6), rolls = RollTime(pace, d);
                 if (Arrive(q, space, .8f, 0) > rolls + .32f) continue;
+                bool behind = space.X * dir > line - 1;
                 // Nobody in the way is half of it: the other half is that his man is there before theirs.
                 float safe = Trusts(p.Team, PassSafety(p, space, pace, false, q.Id)) * (1 - .8f / (1 + Exp(7 * Ahead(q, space, rolls))));
-                if (safe < .38f) continue;
-                bool behind = space.X * dir > line - 1;
+                if (safe < (behind ? .27f : .38f)) continue;
                 plan.Safe = safe;
                 float value = PassValue(p, space, safe, .52f) * Jitter(p.Team) - (behind ? 0 : Pointless);
                 // A man who can take it at his feet is given it there, unless the run is clearly on.
@@ -654,37 +658,86 @@ namespace FootballSim
             }
         }
 
-        // Cross for a team-mate attacking the box.
+        // Cross for a team-mate attacking the box. Two men who go up for it are nothing unusual: that is what a cross is, and about every third one falls to the side that played it.
         void ConsiderCross(ref Plan plan, Player p, Player q)
         {
             int dir = Direction(p.Team);
             V spot = q.Target;
             if (!InBox(spot, dir) || Abs(spot.Y) >= 9) return;
-            float safe = Trusts(p.Team, PassSafety(p, spot, Whip(Dist(Ball.P, spot)), true, q.Id));
-            // A cross is worth the header or volley it creates: contested in the air, so about a third of the spot's quality.
-            float header = Quality(Max(.5f, End - spot.X * dir), Abs(spot.Y), 1) * .36f;
-            float value = safe * Math.Max(header, Threat(spot, p.Team) * .5f) * (.6f + .4f * Room(spot, p.Team)) * Jitter(p.Team);
+            float d = Dist(Ball.P, spot), flight = d / (Whip(d) * Hang), mine = Max(flight, Arrive(q, spot, .7f, 0)), theirs = 9, close = 9;
+            for (int i = (1 - p.Team) * 11; i < (2 - p.Team) * 11; i++)
+            {
+                var o = Players[i];
+                if (o.SentOff) continue;
+                theirs = Min(theirs, Max(flight, Arrive(o, spot, o.Keeper ? 1.7f : .8f, .15f)) - .12f * (InTheAir(q) - InTheAir(o)));
+                // Somebody right in front of his foot blocks it.
+                V rel = o.P - Ball.P;
+                if (V.Dot(rel, spot - Ball.P) > 0 && Abs(Cross2(rel, Unit(spot - Ball.P))) < .5f) close = Min(close, Len(rel));
+            }
+            // A pass is late when he is.
+            float gets = .8f / (1 + Exp(-4 * (theirs - mine))) * (close < 1.4f ? .45f : 1) * (mine > flight + .5f ? .3f : 1);
+            float header = Quality(Max(.5f, End - spot.X * dir), Abs(spot.Y), 1) * .40f;
+            plan.Safe = gets;
+            float value = (gets * header * 1.3f - (1 - gets) * Loss) * Jitter(p.Team);
             plan.Offer(ref plan.Cross, value, Act.Cross, spot, q.Id, .6f);
         }
 
-        // Running with the ball in any direction, or just keeping it: away from the opponent, across him or back.
+        // How a run with the ball comes off, from 0 to 1, when he sets out this way now. Those near him see it a moment after it has begun and have their own pace to turn round: that,
+        // and not a trick, is how a man gets past another. there: where he is by the end of it.
+        float Beats(Player p, V way, float top, ReadOnlySpan<int> foes, out V there)
+        {
+            float keep = 1;
+            Span<V> run = stackalloc V[Looks];
+            p.Carried(way, top, Look, run, out _);
+            there = run[^1];
+            Span<float> margin = stackalloc float[foes.Length];
+            margin.Fill(9);
+            for (int i = 1; i <= Looks; i++)
+            {
+                float t = i * Look;
+                for (int k = 0; k < foes.Length; k++)
+                {
+                    if (foes[k] < 0) continue;
+                    var o = Players[foes[k]];
+                    // He goes on as he was until he has seen it.
+                    const float seen = Awareness * Dt;
+                    V from = o.P + o.Velocity * Min(t, seen), to = run[i - 1] + way * .4f - from;
+                    float far = Max(0, Len(to) - .75f), left = Max(0, t - seen);
+                    float needs = far <= 0 ? 0 : o.RunTime(V.Dot(o.Velocity, to) / Max(.1f, Len(to)), far);
+                    margin[k] = Min(margin[k], needs - left);
+                }
+            }
+            foreach (float m in margin) keep *= 1 - .6f / (1 + Exp(m * 7));
+            if (Abs(there.X) > End - .8f || Abs(there.Y) > Side - .8f) keep *= .25f;
+            return keep * (.74f + .26f * p.Rate(Stat.Dribbling));
+        }
+        // How often and how far apart he looks ahead: a little over a second in all.
+        const int Looks = 4;
+        const float Look = .28f;
+
+        // Running with the ball in any direction, or just keeping it: past the opponent, across him or back.
         void ConsiderDribble(ref Plan plan, Player p, float pressure)
         {
             int dir = Direction(p.Team);
-            V forward = new V(dir, 0), safest = p.P;
-            float best = -1, sure = 0;
-            for (int i = 0; i < 12; i++)
+            V forward = new V(dir, 0), goal = new V(dir * End, 0), safest = p.P;
+            float best = -1, sure = 0, eye = Player.Rate(Marksman(p, Kick.Shot, Dist(Ball.P, goal))), top = p.WithBall(true, false, false);
+            Span<int> foes = stackalloc int[4];
+            Nearest(p.Team, p.P + p.Velocity * .3f, foes);
+            for (int k = 0; k < foes.Length; k++) if (foes[k] >= 0 && Dist(Players[foes[k]].P, p.P) > 11) foes[k] = -1;
+            for (int i = 0; i < 16; i++)
             {
-                V way = Rotate(forward, i * PI / 6), point = p.P + way * 5.5f;
-                float keep = DribbleKeep(p, point), ahead = V.Dot(way, forward);
-                // Carrying is slower than a pass or shot: the defence recovers while it happens, so its gain is discounted.
-                float value = (keep * Sqrt(keep) * (Threat(point, p.Team) * .6f + Gain(p.Team, point)) - (1 - keep) * (Threat(p.P, 1 - p.Team) * .35f + Loss) * Fear(p)) * Jitter(p.Team);
+                V way = Rotate(forward, i * PI / 8);
+                float keep = Beats(p, way, top, foes, out V point), ahead = V.Dot(way, forward);
+                // Carrying is slower than a pass: the defence recovers while it happens, so its gain is discounted. In front of the goal a step to the side is worth the shot that
+                // it opens.
+                float gain = Threat(point, p.Team) * .8f, opens = End - point.X * dir < 25 && Abs(point.Y) < 18 ? 1.7f * Xg(point, p.Team, eye) : 0;
+                float value = (keep * (.35f + .65f * keep) * (Max(gain, opens) + 1.25f * Gain(p.Team, point)) - (1 - keep) * (Threat(p.P, 1 - p.Team) * .35f + Loss) * Fear(p)) * Jitter(p.Team);
                 plan.Safe = keep;
-                plan.Offer(ref plan.Dribble, value, Act.None, point, -1, plan.Power);
+                plan.Offer(ref plan.Dribble, value, Act.None, p.P + way * 5.5f, -1, plan.Power);
                 // Turning round takes time, and the ball is exposed meanwhile. Nor is there any safety near his own goal line.
                 float ease = keep + .06f * ahead + .08f * V.Dot(way, p.Face) - Max(0, -30 - point.X * dir) * .03f;
                 if (ease <= best) continue;
-                best = ease; sure = keep; safest = point;
+                best = ease; sure = keep; safest = p.P + way * 5.5f;
             }
             // Holding the ball is worth less the nearer the goal: the defence is setting itself, so act while the chance is there.
             float held = sure * Threat(Ball.P, p.Team) * (1 - .75f * pressure) * .15f - (1 - sure) * Loss * Fear(p);

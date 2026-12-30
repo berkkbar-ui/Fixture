@@ -279,8 +279,8 @@ internal sealed class Stills : Checks
             float cheer = view == "joy" ? 2 : -1;
             // At half a second number 15 blinks.
             // Eyes and head to the right and up, and lids shut as when heading.
-            float[] look = [.. (Game.Option("--look") ?? "0,0,0").Split(',').Select(a => Mathf.DegToRad(float.Parse(a)))];
-            Game.cast.Stage(i => i == tick ? BodyFrame.Standing(Vector3.Zero, Mathf.Pi + view switch { "rear" => Mathf.Pi - .35f, "profile" => -1.40f, "front" or "eyes" => -Mathf.DegToRad(float.Parse(Game.Option("--turn") ?? "0")), _ => -.55f }) with { Cheer = cheer, Speed = cheer > 0 ? 1.6f : 0, Gaze = look[0], Nod = look[1], Contact = look[2] > 0 ? Touch.Header : Touch.None, Age = .02f } : hidden, new(-.5f, .11f, .1f), tick == 15 ? .9f : .5f);
+            float[] look = [.. (Game.Option("--look") ?? "0,0,0").Split(',').Select(a => Mathf.DegToRad(float.Parse(a, System.Globalization.CultureInfo.InvariantCulture)))];
+            Game.cast.Stage(i => i == tick ? BodyFrame.Standing(Vector3.Zero, Mathf.Pi + view switch { "rear" => Mathf.Pi - .35f, "profile" => -1.40f, "front" or "eyes" => -Mathf.DegToRad(float.Parse(Game.Option("--turn") ?? "0", System.Globalization.CultureInfo.InvariantCulture)), _ => -.55f }) with { Cheer = cheer, Speed = cheer > 0 ? 1.6f : 0, Gaze = look[0], Nod = look[1], Contact = look[2] > 0 ? Touch.Header : Touch.None, Age = .02f } : hidden, new(-.5f, .11f, .1f), tick == 15 ? .9f : .5f);
             if (face)
             {
                 // Level with his eyes, however tall he is, and in front of the middle of his head.

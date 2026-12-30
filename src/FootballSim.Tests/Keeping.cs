@@ -63,14 +63,17 @@ public class Keeping(ITestOutputHelper log)
         var m = Scene(3, 30, 4);
         var keeper = m.Players[11];
         for (int i = 1; i < 9; i++) m.Players[i].P = new V(-40, i * 3);
-        float nearest = 99;
+        float nearest = 99, furthest = 99;
         for (int i = 0; i < 360 && m.Last == 9 && m.State == Phase.Play; i++)
         {
             m.Step(new Command { Move = V.UnitX });
             nearest = Math.Min(nearest, V.Distance(keeper.P, m.Ball.P));
+            furthest = Math.Min(furthest, keeper.P.X);
         }
+        log.WriteLine($"he came out to {furthest:F1}, ended at {keeper.P.X:F1} and was {nearest:F1} m from the ball");
         Assert.True(m.Teams[1].RushTicks > 20, $"he stayed on his line: {m.Teams[1].RushTicks} ticks, keeper {keeper.P}, ball {m.Ball.P}, last {m.Last}");
-        Assert.True(keeper.P.X < 47, $"he only came to {keeper.P.X:F1}");
+        // As far as he came, and not where he ended: he gives ground again as the other one runs at him.
+        Assert.True(furthest < 47, $"he only came to {furthest:F1}");
         Assert.True(nearest < 4);
     }
 

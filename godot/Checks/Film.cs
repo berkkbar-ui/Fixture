@@ -44,7 +44,7 @@ internal sealed class Film : Checks
     private readonly Take[] takes;
     private readonly string from = Game.Option("--from") ?? "side";
     private readonly int fps = int.Parse(Game.Option("--fps") ?? "60"),
-        before = (int)(120 * float.Parse(Game.Option("--before") ?? "1.0")), after = (int)(120 * float.Parse(Game.Option("--after") ?? "1.2"));
+        before = (int)(120 * float.Parse(Game.Option("--before") ?? "1.0", System.Globalization.CultureInfo.InvariantCulture)), after = (int)(120 * float.Parse(Game.Option("--after") ?? "1.2", System.Globalization.CultureInfo.InvariantCulture));
     private readonly bool alone = Game.Option("--alone") != null;
     private int now, saved = -1;
 

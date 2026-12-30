@@ -36,6 +36,9 @@ namespace FootballSim
         // The way the stick has last clearly pointed and since when, and the way it pointed when a pass went off, until it moves (see Point).
         public System.Numerics.Vector2 Aim, Handed;
         public int AimTick;
+        // Whom he took over when, and where the stick pointed then. Lets: for how many ticks he has pointed clear of a pass (see Intent.cs).
+        public System.Numerics.Vector2 TakenStick;
+        public int TakenAt = -1000, FollowedAt = -1000, Lets;
         // The players pressing and covering, and until when the player keeps a selection he made himself.
         public int Chaser, Cover, ManualUntil;
         // Since when the presser has been within reach of the man on the ball, or -1, and who that is.
@@ -79,23 +82,6 @@ namespace FootballSim
         // Who plays where. A person's team starts with its club's plan, like the computer's.
         readonly (Lineup Home, Lineup Away) lineups;
         public Lineup Lineup(int team) => team == 0 ? lineups.Home : lineups.Away;
-        // The player a switch press takes over: the outfield team-mate closest to where the ball will be, with a bonus for
-        // being goal-side of it when defending. Deterministic, never the current player or the keeper.
-        public int NextSwitch(int team)
-        {
-            var ahead = Ball.P + Ball.Velocity * .6f;
-            int own = -Direction(team), best = -1;
-            float bestScore = float.MaxValue;
-            for (int i = 0; i < 22; i++)
-            {
-                var q = Players[i];
-                if (q.SentOff || q.Team != team || q.Keeper || q.Id == Selected[team]) continue;
-                float score = Dist(q.P, ahead);
-                if (Last / 11 != team && (q.P.X - ahead.X) * own > 0) score -= 3;
-                if (score < bestScore) { bestScore = score; best = q.Id; }
-            }
-            return best >= 0 ? best : Selected[team];
-        }
         TeamState[] sides = { new TeamState(), new TeamState() };
         Command[] orders = new Command[22];
         bool Human(Player p) => sides[p.Team].Manned && p.Id == Selected[p.Team];
@@ -292,8 +278,9 @@ namespace FootballSim
                 CallRun(team);
                 return;
             }
-            Selected[team] = look == default ? NextSwitch(team) : SwitchTowards(team, look);
-            sides[team].ManualUntil = Tick + 240;
+            if (look != default) Select(team, SwitchTowards(team, look));
+            else if (!Crossed(team)) Select(team, NextSwitch(team));
+            (sides[team].ManualUntil, sides[team].FollowedAt) = (Tick + 240, -1000);
         }
 
         // The order a player follows this tick: the controller's for the selected player, otherwise the CPU's.
@@ -325,7 +312,7 @@ namespace FootballSim
             if (p.Grounded(Tick)) { Lie(p); return; }
             if (p.Kicking(Tick)) { KickMotion(p, order); return; }
             if (p.KickKind != Kick.None && Tick > p.KickStrike) p.KickKind = Kick.None;
-            if (p.Tricking(Tick)) { TrickMotion(p); return; }
+            if (p.Tricking(Tick) && !(human && CutsShort(p, order))) { TrickMotion(p); return; }
             if (order.Trick == Trick.Knock) KnockOn(p, order.Look);
             else if (order.Trick != Trick.None && StartTrick(p, order)) return;
             if (p.Holding && p.Id == Carrier) { HoldStep(p, order, human); return; }
@@ -357,7 +344,8 @@ namespace FootballSim
                 // He runs to a ball that is too far ahead for what he means to do with it.
                 if ((p.IntentUntil >= Tick || halts) && Dist(p.P, Ball.P) > (halts ? 1.1f : .85f)) (order.Sprint, order.Jockey) = (true, false);
             }
-            if (human && Receiver == p.Id && Carrier < 0) order = Meet(p, order);
+            if (human && Carrier < 0 && !setPiece) order = Receiver == p.Id ? Meet(p, order) : Hunt(p, order);
+            else if (human && Carrier != p.Id && Carrier / 11 != p.Team) order = TakeOver(p, order);
             if (human && !setPiece && Settling(p, order)) order.Jockey = true;
             p.Move(order, Ball.P, p.Id == Carrier);
             if (order.Jockey && p.Id == Carrier && !setPiece) TurnAway(p, order.Move);
@@ -367,43 +355,22 @@ namespace FootballSim
             if (p.Rushing) Teams[p.Team].RushTicks++;
         }
 
-        // The man a pass is meant for goes to meet it by himself for as long as nobody tells him anything else. The stick still points the way the pass went, and that was for the
-        // man who played it. As soon as it moves he runs where it says, as fast as anybody. Help then only closes the last step or two between his own run and the ball.
-        Command Meet(Player p, Command order)
-        {
-            bool led = order.Move == default || sides[p.Team].Handed != default;
-            if (led)
-            {
-                if (order.Assist == Assist.Manual && order.Move != default) return order;
-                var run = Bot(p);
-                if (order.Assist != Assist.Manual && Ball.H > 1.5f && run.Action == Act.None) run = Go(p, Under(p) - p.P, default, true, 16);
-                (order.Move, order.Sprint, order.Jockey) = (run.Move, run.Sprint || order.Sprint && through, false);
-                return order;
-            }
-            if (order.Assist == Assist.Manual) return order;
-            // How close the ball comes to him if both go on like this, and where he would have to be instead. Metres and metres a second, tuned by feel.
-            float top = order.Sprint ? p.Top : Jog, near = 2, step = 2.4f;
-            V gap = Ball.P - p.P, closing = Ball.Velocity - order.Move * top;
-            float when = Math.Clamp(-V.Dot(gap, closing) / Max(.01f, closing.LengthSquared()), 0, 1.5f);
-            V miss = gap + closing * when;
-            if (Ball.H < 1.5f && Len(miss) < near) order.Move = Limit(order.Move + Limit(miss / Max(when, .15f), step) / top, 1);
-            return order;
-        }
-
-        // As far as this from his hips a man still gets a foot to the ball, in metres.
-        const float Leg = .95f;
-
         // While the ball is within reach he goes exactly where he wants, and his next touch takes it there. A longer touch he has to run down first: his legs go to it, but
         // the stick keeps a say, and whoever points away from a ball that is well ahead of him leaves it. Once he has asked for a kick the stick only says where that goes, and
         // he runs to the ball to play it.
+        const int Leaves = 90;
         V Gather(Player p, V move, bool kicks)
         {
             V toBall = Ball.P + (Ball.Velocity - p.Velocity) * .1f - p.P;
             float gap = Len(toBall), wish = Len(move);
-            if (gap <= Leg) return move;
+            if (gap <= Stretched) return move;
             if (kicks) return toBall / gap;
-            if (gap > 1.8f && wish > .3f && V.Dot(move, toBall) < 0) return move;
-            float w = Math.Clamp((gap - Leg) / .5f, 0, .75f), pace = Max(wish, .8f);
+            bool away = wish > .3f && V.Dot(move, toBall) < 0;
+            // One that he has pushed on for somebody to run after, or has not had at his feet for a while, he may leave.
+            if (away && gap > 1.8f && (p.TouchKind == 2 || Tick - p.TouchTick > Leaves)) return move;
+            // In a sharp turn it is still rolling the old way. He cannot turn with a ball that he does not have, so he fetches it, and half of each would be neither.
+            if (away) return Lerp(move, toBall / gap, Math.Clamp((gap - Stretched) / .35f, 0, 1));
+            float w = Math.Clamp((gap - Stretched) / .6f, 0, .7f), pace = Max(wish, .8f);
             return Limit(move * (1 - w) + toBall / gap * (w * pace), 1);
         }
 

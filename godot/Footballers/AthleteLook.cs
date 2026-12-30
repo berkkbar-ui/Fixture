@@ -52,6 +52,10 @@ internal sealed partial class Athlete
     // The number on his back.
     public int Number => self % 20;
 
+    // Something of his own from 0 to 1, the same in every match. which: one of many such things.
+    private float Mine(int which) => Mathf.PosMod(Mathf.Sin(self * 12.9898f + which * 78.233f) * 43758.547f, 1);
+    private float Ruddy => .15f + .8f * Mine(1);
+
     // A head that nobody on the pitch has, for the officials and the coaches.
     public static int Stranger(Fixture fixture, int which)
     {
@@ -226,10 +230,11 @@ internal sealed partial class Athlete
             "Socks" => Cloth(2),
             "Boots" => Boots(suit != null),
             "Glove" => Made("glove", ("colour", shirt)),
-            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.jpg")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts)),
+            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("ruddy", Ruddy), ("suited", suit != null), ("suit", shorts)),
             "Eye" => Made("eye", ("colour", EyeColours[eyes[(face * 5 + twin) % eyes.Length]]), ("seed", self * 1.7f)),
             "Strands" => Made("strands", ("colours", Shaders.Picture($"head{face}_hair.webp")), ("dye", dye), ("grey", grey)),
-            "Head" => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan)),
+            "Head" => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan),
+                ("ruddy", Ruddy), ("shaven", fair ? .15f + .3f * Mine(3) : .25f + .65f * Mine(3))),
             _ => throw new InvalidOperationException("Nothing to wear for " + slot)
         };
 

@@ -2,8 +2,15 @@
 
 What a fresh session has to know, and no more. Older history is in the commits and in CHANGELOG.md. Keep this file under two pages: replace what is no longer true instead of adding to it.
 
-## Now: 0.5.1 is out, since 29 December 2026
-Built from `6c01840` (Build 52560372019, Epic 52562274705 with 20 matches and 2 of the packaged games). The owner's rules hold on: no crash, safe against what comes from outside, causes mended and not symptoms, and no cheating to get a result. No Mac has tried it yet: the workflow Mac keeps asking.
+## Now: 0.6.0 is built for the owner to play, since 29 December 2026
+Not released, not committed, not pushed: this machine has no Git. It is based on commit `eb58466` (0.5.1). Gameplay is frozen until the owner has played it. The graphics are being redone in a separate session.
+- **What is new** stands in CHANGELOG.md, how it works, every changed test and everything that is open in docs/movement.md.
+- **Given up on purpose**: goals. The aim is .28 a minute, as in real football at twice five minutes, and no longer .94 a match at the shortest length. A match may end as a draw.
+- **Protocol** is 18, the fingerprints in `Determinism.cs` are renewed and hold with and without AVX2 and FMA. ARM64 was not tried.
+- **Speed** on an RTX 2060 at 1920 x 1080, measured with `--pace=20` while another program used most of the processor: High 14 ms on the graphics card and 50 to 66 pictures a second, so not a steady 60. Medium 8.5 ms and about 100.
+- **Next**: what the owner says after playing. Then the joints (scenario `Everyone`), which are the worst of what is open.
+
+## Before: 0.5.1, since 29 December 2026Built from `6c01840` (Build 52560372019, Epic 52562274705 with 20 matches and 2 of the packaged games). The owner's rules hold on: no crash, safe against what comes from outside, causes mended and not symptoms, and no cheating to get a result. No Mac has tried it yet: the workflow Mac keeps asking.
 - **Controls.** The Classic layout of FC and one principle: one stick aims, one button acts. What fell away is in CHANGELOG.md, what is left in `Interface/Guide.cs` and docs/guide.md. The menus follow the same rule: directions move, A opens.
 - **Aiming.** The match plays a kick on a copy of itself and `Broadcast/Sight.cs` draws the way, so the strip, the ring and the ellipse on the goal are what will happen. That copy can only follow a match with halves of the same length, so each match gets a new one (`Sight.Load`). Dead balls have a mark, moved with the left stick until the ball is struck.
 - **One set of rules.** A person's kicks and tackles go through the same code and scatter as the computer's. A level changes what is seen, dared and kept calm (`Grade`), never a delay, a speed or a limit.

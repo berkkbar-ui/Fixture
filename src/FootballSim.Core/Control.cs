@@ -67,34 +67,6 @@ namespace FootballSim
             Ball = ball;
         }
 
-        // Individual dribble touches. The ball rolls freely between touches; each touch is made by the foot that is
-        // swinging forward at that moment and sends the ball to where the player will be at the next touch.
-        void Dribble(Player p, Command order)
-        {
-            float dist = Dist(Ball.P, p.P);
-            // Heavy touch or the ball got away: possession is lost and the ball becomes loose.
-            if (dist > (p.TouchKind == 2 ? 7.5f : 3.2f) || Ball.H > 2)
-            {
-                Carrier = -1;
-                Ball.Step();
-                Loose();
-                return;
-            }
-            var thief = dist > .7f ? Poacher(p, dist) : null;
-            if (thief != null)
-            {
-                Carrier = -1;
-                Ball.Step();
-                Receive(thief, orders[thief.Id], Human(thief));
-                Teams[thief.Team].Interceptions++;
-                return;
-            }
-            Ball.Step();
-            p.Shield = Shielding(p, order.Jockey);
-            // One that drops from his chest or thigh has to be down before a foot can take it along.
-            if (Ball.H < Ankle) Tap(p, order);
-        }
-
         // As high as this the inside of a boot still gets over a ball to take it along the ground, in metres.
         const float Ankle = .3f;
 
@@ -160,93 +132,6 @@ namespace FootballSim
                 best = o;
             }
             return best;
-        }
-
-        // Asked for a long touch: the next time his foot gets to the ball he pushes it that way.
-        void KnockOn(Player p, V way)
-        {
-            if (Carrier != p.Id || p.Holding || setPiece) return;
-            (p.PushUntil, p.PushWay) = (Tick + 48, way == default ? p.Face : Unit(way));
-        }
-
-        // How far a touch on the run strays.
-        static float Loose(Player p) => Max(.02f, 1 - p.Rate(Stat.Dribbling));
-
-        // Past an opponent or into space, to be run after.
-        void Push(Player p)
-        {
-            V way = p.PushWay;
-            p.PushUntil = -1;
-            Ball.Play(Rotate(way, Loose(p) * (Rand() - .5f) * .3f) * Math.Clamp(7.5f + .65f * V.Dot(p.Velocity, way), 7.5f, 13));
-            p.TouchTick = Tick;
-            p.TouchFoot = TapFoot(p, Ball.P - p.P, Len(p.Velocity));
-            p.TouchKind = 2;
-            Teams[p.Team].Dribbles++;
-        }
-
-        // How far a foot is, in strides, from the last part of its swing, where it meets a ball in front of the body.
-        // One that has landed carries him and counts as further off.
-        static float OffSwing(Player p, int foot)
-        {
-            float phase = p.FootPhase(foot);
-            return phase < .4f ? 3 * (phase + .1f) : Abs(phase - .9f);
-        }
-
-        // The touching foot: the one swinging forward, and of two alike the one on the ball's side.
-        static int TapFoot(Player p, V rel, float speed)
-        {
-            int near = Cross2(p.Face, rel) > 0 ? 0 : 1;
-            return speed < 1.2f || OffSwing(p, near) < OffSwing(p, 1 - near) + .06f ? near : 1 - near;
-        }
-
-        // Where a man on the ball will be after a time running a way: with the ball he does not get up to his full speed.
-        static V Carried(Player p, V heading, float time, bool sprint, bool brisk = false) => p.Carried(heading, brisk ? p.Brisk : sprint ? p.Pace * .92f : Jog * .9f, time);
-
-        // Touch the ball if it is due: it has fallen behind the lead the run needs, drifted wide, or the run changes.
-        void Tap(Player p, Command order)
-        {
-            V rel = Ball.P - p.P;
-            float dist = Len(rel), speed = Len(p.Velocity);
-            if (Tick < p.PushUntil && dist < Leg && Tick - p.TouchTick >= 8) { Push(p); return; }
-            V want = order.Move.LengthSquared() > .01f ? Unit(order.Move) : default;
-            bool moving = want != default;
-            bool close = order.Jockey || speed < 2.4f || p.Shield > .3f;
-            V heading = moving ? want : speed > .5f ? Unit(p.Velocity) : p.Face;
-            // Shielding on the spot the ball goes to the far side of the body.
-            bool guard = false;
-            if (order.Jockey && Len(order.Move) < .35f && Nearest(p, Near) is Player foe) (guard, heading) = (true, Unit(p.P - foe.P));
-            // Under pressure the ball is kept nearer the boot: touches shorten as the nearest opponent closes in.
-            float near = Max(0, 1 - (Space(p.Team, p.P) - 1) / 4);
-            // At any speed the ball stays where the next step can play it another way. Further than that it goes only when he asks for it (see KnockOn).
-            float lead = (close ? .45f : .46f + (order.Press ? .02f * speed : .032f * speed + .1f * Max(0, speed - Jog)) * (1 - .5f * near)) * (1 - .1f * p.Is(Stat.Dribbling));
-
-            bool behind = V.Dot(rel, heading) < lead * (moving ? .7f : .4f) && speed > .6f;
-            bool astray = Abs(Cross2(heading, rel)) > .42f;
-            bool stopped = !moving && speed < .6f && dist > .62f;
-            // Let go of the stick and the next foot takes the pace out of the ball.
-            bool halt = !moving && !guard && speed > 1 && V.Dot(Ball.Velocity, heading) > speed * .8f;
-            bool cut = moving && Ball.Velocity.LengthSquared() > .3f && V.Dot(Unit(Ball.Velocity), want) < .85f;
-            bool due = guard && V.Dot(rel, heading) < .15f || behind || astray || stopped || cut || halt;
-            if (!due || Tick - p.TouchTick < 8 || dist > Leg) return;
-            // A runner touches the ball in his stride. Only a turn, or a ball about to be lost, cannot wait for the foot to come forward.
-            bool urgent = guard || cut || stopped || halt || V.Dot(rel, heading) < .25f || Abs(Cross2(heading, rel)) > .6f || dist > .8f;
-            if (speed > 1.5f && !urgent && Min(OffSwing(p, 0), OffSwing(p, 1)) > .1f) return;
-
-            // The touch is weighted for where his legs will have carried him by the next one, so in a sharp turn the ball goes round with him.
-            float along = Max(0, V.Dot(p.Velocity, heading));
-            bool turning = moving && along < speed * .7f && speed > 1.5f;
-            close |= turning;
-            float pressure = Max(0, 1 - Space(p.Team, p.P) / 3.5f);
-            float sloppy = Loose(p) * (.6f + pressure) * (order.Sprint && !order.Press ? 1.4f : .8f) * (Rand() - .5f) * .25f;
-            float interval = turning ? .32f : close ? .34f : Math.Clamp(2 * StepLength(Max(speed, 1)) / Max(speed, 1), .3f, .5f) * (1 - .3f * near);
-            // A man of poor feet needs a longer way round: the ball goes out wider of his turn.
-            if (turning) lead += .3f * Loose(p) * speed / 5;
-            V goal = halt ? p.P + p.Velocity * (interval * .8f) + heading * .5f : !moving && speed < .6f ? p.P + (guard ? heading * .5f : p.Face * .4f) : Carried(p, heading, moving ? interval : .1f, order.Sprint, order.Press) + heading * lead;
-            V move = goal - Ball.P, way = Unit(move);
-            Ball.Play(Rotate(way, sloppy) * Min(Ball.Push(Len(move), interval, way), 11));
-            p.TouchTick = Tick;
-            p.TouchFoot = TapFoot(p, rel, speed);
-            p.TouchKind = close ? 0 : 1;
         }
 
         // Metres a second at which arms bring a ball to where they want it.

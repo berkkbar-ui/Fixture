@@ -120,32 +120,35 @@ internal static class Feel
 
     // What a person's standing tackles bring in a match. Front, Back: those made from the side the other man looks to, with the ball in reach, and those
     // through his back. Kept: his side still has the ball two seconds after he won it.
-    internal readonly record struct Duels(int Tried, int Won, int Kept, int Fouls, int Cards, int Goals, int Against, int Front, int FrontWon, int Back, int BackWon);
+    // Met: those that came down while an opponent had the ball within reach, and MetWon what they won.
+    internal readonly record struct Duels(int Tried, int Won, int Kept, int Fouls, int Cards, int Goals, int Against, int Front, int FrontWon, int Back, int BackWon, int Met, int MetWon);
 
     internal static Duels[] Tackle(int level, int matches) => [.. Enumerable.Range(0, matches).AsParallel().Select(i =>
     {
         var m = new Match(Seed(i), Lineup.Of(i % 4), Lineup.Of(i / 4 % 4), 240, false) { Level = { [1] = level } };
         var hands = new Somebody(0, i);
-        int cards = 0, kept = 0, won = 0, front = 0, frontWon = 0, back = 0, backWon = 0;
+        int cards = 0, kept = 0, won = 0, front = 0, frontWon = 0, back = 0, backWon = 0, met = 0, metWon = 0;
         var watched = new Queue<int>();
         m.Happened += e => { if (e.Kind is Moment.Yellow or Moment.Red && e.Player < 11) cards++; };
         while (m.State != Phase.Finished)
         {
             // The tick in which the boot of a tackle comes down.
             float side = 0;
+            bool meets = false;
             if (m.Carrier >= 11)
                 foreach (var p in m.Players)
                     if (p.Team == 0 && p.Id == m.Selected[0] && p.LungeTick + Match.Lunge == m.Tick + 1 && V.Distance(p.P, m.Ball.P) < 1.5f)
-                        side = V.Dot(V.Normalize(p.P - m.Players[m.Carrier].P), m.Players[m.Carrier].Face);
+                        (side, meets) = (V.Dot(V.Normalize(p.P - m.Players[m.Carrier].P), m.Players[m.Carrier].Face), true);
             m.Step(hands.Play(m));
             bool taken = m.Teams[0].StandingWon > won;
+            if (meets) { met++; if (taken) metWon++; }
             if (side > .5f) { front++; if (taken) frontWon++; }
             if (side < -.5f) { back++; if (taken) backWon++; }
             if (taken) { won = m.Teams[0].StandingWon; watched.Enqueue(m.Tick + 240); }
             if (watched.Count > 0 && m.Tick >= watched.Peek()) { watched.Dequeue(); if (m.Last / 11 == 0) kept++; }
         }
         var s = m.Teams[0];
-        return new Duels(s.StandingTackles, s.StandingWon, kept, s.Fouls, cards, s.Goals, m.Teams[1].Goals, front, frontWon, back, backWon);
+        return new Duels(s.StandingTackles, s.StandingWon, kept, s.Fouls, cards, s.Goals, m.Teams[1].Goals, front, frontWon, back, backWon, met, metWon);
     })];
 
     private static void Tackles(int size)
@@ -228,7 +231,10 @@ internal static class Feel
     // Nobody near: home 9 with the ball in the middle, all others at the side.
     private static Match Alone(int seed, int stats = 0)
     {
-        var m = stats == 0 ? new Match((uint)seed + 1) : new Match((uint)seed + 1, Lineup.Of(0).Rated(stats), Lineup.Of(1).Rated(75));
+        // As good as that at everything but his pace: a faster man has more to turn.
+        var him = Lineup.Of(0).Rated(stats == 0 ? 75 : stats);
+        him = him.With(9, him.Players[9].With(Stat.SprintSpeed, 75));
+        var m = stats == 0 ? new Match((uint)seed + 1) : new Match((uint)seed + 1, him, Lineup.Of(1).Rated(75));
         while (m.State != Phase.Play) m.Step(new Command { Skip = true });
         foreach (var q in m.Players)
             if (q.Id != 9) (q.P, q.Velocity) = (q.Keeper ? new V(m.Direction(q.Team) * -51, 0) : new V(q.Id * 2 - 44, q.Team == 0 ? 33 : -33), default);

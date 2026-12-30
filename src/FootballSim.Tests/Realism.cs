@@ -34,8 +34,9 @@ public class Realism(ITestOutputHelper log)
 
     private static int Goals(Match m) => m.Teams[0].Goals + m.Teams[1].Goals;
 
-    // About one goal for every six and a quarter minutes of play, whatever the length: that is .94, 1.22, 1.61 and 1.90 goals a match. All matches together say how many it is,
-    // give or take one in twelve, which no single length could. Each length by itself then has to agree with that.
+    // A match of twice five minutes brings as many goals as a real one, 2.8 in the big leagues of Europe, and every other length as many for each minute: 1.7, 2.2, 2.8 and 3.4. Up to
+    // 0.5.1 the aim was one goal in six and a quarter minutes, .94 at the shortest length, and half of those matches ended without any. All matches together say how many it is, give
+    // or take one in twelve, which no single length could. Each length by itself then has to agree with that.
     [Fact]
     public void GoalsGrowWithTheLengthOfTheHalves()
     {
@@ -54,7 +55,7 @@ public class Realism(ITestOutputHelper log)
         all.Within(.85 * Aim, 1.15 * Aim, "goals a minute");
     }
 
-    private const double Aim = .1575;
+    private const double Aim = .28;
 
     // The value that is put on a chance is what comes of it: as many goals as the chances were worth, in all of them and from near and far.
     [Fact]

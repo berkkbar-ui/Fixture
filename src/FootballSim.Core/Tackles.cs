@@ -20,6 +20,10 @@ namespace FootballSim
         const float Boot = 1.3f, Sweep = .45f;
         // How far a boot comes down from where it was meant to at most, in metres, for a man who stands, and how much better or worse than it looked his claim to the ball turns out to be.
         const float Wild = .32f, Untimely = .12f;
+        // Nor does anybody time it to the hundredth of a second: a ball that is on its own way is this much further on or not there yet, in s. At somebody's foot it comes at the beat
+        // of his steps, and that can be read.
+        // At most: two draws together make a standard deviation of 25 ms, what people manage who meet a moving ball with a whole step.
+        const float Timing = .06f;
         // A hard one goes this much further in, and has the other man off his feet sooner: with the ball if it gets there and without it if it does not.
         const float Harder = .16f;
 
@@ -81,10 +85,15 @@ namespace FootballSim
             return best;
         }
 
-        // Where he takes the ball to be in some ticks. Somebody whom a feint has taken in goes for where the move pretended to take it.
+        // For so many ticks, a fifth of a second, nobody answers what he did not expect: the time from the eye to the muscle.
+        const int Surprise = 24;
+
+        // Where he takes the ball to be in some ticks. Somebody whom a feint has taken in goes for where the move pretended to take it, and a ball that has just been
+        // pushed on is for a moment still where it would have been.
         Ball Expects(Player p, int ticks)
         {
-            var at = Ball.After(ticks);
+            int ago = Tick - pushed;
+            var at = ago < Sooner(p, Surprise) ? unpushed.After(ago + ticks) : Ball.After(ticks);
             var side = sides[p.Team];
             if (Carrier >= 0 && side.SeenOf == Carrier && side.Chaser == p.Id && !Human(p)) at.P += (side.Seen - Players[Carrier].Velocity) * (Min(1, 2 * side.Sold) * ticks * Dt);
             return at;
@@ -106,7 +115,7 @@ namespace FootballSim
             Player? c = Carrier >= 0 ? Players[Carrier] : null;
             // From in front he has the ball in plain sight, from behind he reaches round a body for it.
             float sight = c == null ? 0 : V.Dot(Unit(p.P - c.P), c.Face);
-            float wild = (Wild + .07f * Len(p.Velocity)) * (1 - .2f * sight) * (1 - .18f * p.Is(Stat.StandingTackle));
+            float wild = (Wild + .07f * Len(p.Velocity) + (c == null || c.TouchKind == 2 ? Timing * Len(Ball.Velocity - (c?.Velocity ?? default)) : 0)) * (1 - .2f * sight) * (1 - .18f * p.Is(Stat.StandingTackle));
             V foot = p.P + Planted(p) + new V(Rand() + Rand() - 1, Rand() + Rand() - 1) * (wild * Direction(p.Team));
             if (c != null && c.Team == p.Team) return;
             float sweep = Sweep + .05f * p.Is(Stat.StandingTackle), off = Dist(foot, Ball.P);
@@ -209,6 +218,9 @@ namespace FootballSim
         // Ticks until he is ready again after a challenge: fewer the quicker he reacts.
         static int Sooner(Player p, int ticks) => (int)(ticks * (1 - .15f * p.Is(Stat.Reactions)));
 
+        // What two men who are equally good have of a ball that lies between two touches of one of them. By feel, from what a person wins.
+        const float Even = .55f;
+
         // How good a boot's claim to a ball that it reaches is, from Contested on enough to take it: better the further the ball is from its carrier's foot, best between two of his touches, and
         // the more squarely he is met and the better the tackler, worse against a body in the way, a stronger man or better feet.
         float Duel(Player p, Player c)
@@ -217,16 +229,22 @@ namespace FootballSim
             V from = Unit(p.P - c.P);
             float exposed = Dist(Ball.P, c.P), front = V.Dot(from, exposed > .15f ? Unit(Ball.P - c.P) : c.Face);
             // A body shields the ball only from whoever has it in front of him: hardly from the side, and not at all from where the ball is.
-            float covered = c.Shield * Math.Clamp(.6f - V.Dot(from, Unit(Ball.P - c.P)), 0, 1);
+            // Nobody can put his body in the way and run at the same time: at a sprint little of it is left.
+            float covered = c.Shield * Math.Clamp(.6f - V.Dot(from, Unit(Ball.P - c.P)), 0, 1) * (1 - .75f * Math.Clamp((Len(c.Velocity) - 2.5f) / 3.5f, 0, 1));
             // At a run the ball is out in front of him every other step, and somebody beside him gets a boot to it more easily than from a man who stands.
             float beside = 1.05f * Math.Clamp((Len(c.Velocity) - 5) / 2, 0, 1) * Max(0, 1 - 1.4f * Abs(front));
             // While it is still at the foot that has just touched it the ball is as good as held.
             float held = Tick - c.TouchTick < 8 ? .08f : 0;
             // A ball that nobody moves is there for the taking, and it takes no great tackler.
-            float idle = Standing(c), still = .1f * idle;
+            float idle = Standing(c), still = .06f * idle;
             // A leg drawn back for a kick cannot guard it, until it has come down again.
             float drawn = c.Kicking(Tick) ? .2f * Math.Clamp((c.KickStrike - Tick - 6) / 16f, 0, 1) : 0;
-            return .56f + .8f * (exposed - .5f) + (front > 0 ? .4f : 0) * front + beside + drawn + still - held - (c.Has(Talent.Oak) ? .54f : .36f) * covered
+            // Somebody who is just going past the other way cannot be stopped as easily as one who runs straight at the boot. What counts is how they move against each other: for a man
+            // who runs beside him at the same pace he hardly moves at all.
+            V flies = c.Velocity - p.Velocity;
+            float at = V.Dot(Unit(flies), Unit(p.P - c.P)), quick = Math.Clamp((Len(at > .8f ? c.Velocity : flies) - 3) / 3, 0, 1);
+            float past = quick * (at > .8f ? -.6f * (at - .8f) : .12f * Math.Clamp(.8f - at, 0, 1));
+            return Even - past + .66f * (Min(exposed, 1.1f) - .55f) + (front > 0 ? .4f : 0) * front + beside + drawn + still - held - (c.Has(Talent.Oak) ? .54f : .36f) * covered
                 + .13f * (1 - .7f * idle) * p.Is(Stat.StandingTackle) - .05f * c.Is(Stat.Dribbling) - .02f * c.Is(Stat.BallControl) + .05f * (p.Is(Stat.Strength) - c.Is(Stat.Strength));
         }
 

@@ -167,7 +167,7 @@ internal sealed partial class Athlete
     // Where the clips will have the toe when the ball is touched.
     private Vector3 Promised(BodyFrame p)
     {
-        SampleForward(p.Speed, p.Stride / Mathf.Tau + p.Due * p.Speed / (2 * MathGame.StepLength(p.Speed)), layer);
+        SampleForward(p.Speed, p.DueStride / Mathf.Tau, layer);
         if (p.DueKind == 3)
         {
             Trap.Sample(0, other, p.DueFoot == 0);

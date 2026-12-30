@@ -22,8 +22,7 @@ namespace FootballSim
             V chased = attack || Level[team] >= 2 ? lead : b + Unit(Ball.Velocity) * Roll(speed, Level[team] == 0 ? .24f : .32f);
             PickPressers(team, chased, speed);
             Engage(team);
-            if (!attack && Tick >= sides[team].ManualUntil && Dist(Players[Selected[team]].P, b) > 15)
-                Selected[team] = sides[team].Chaser;
+            if (!attack || Carrier < 0 && Receiver < 0) Follow(team);
             var carrier = Carrier >= 0 ? Players[Carrier] : Dead ? Players[Last] : null;
             if (attack && carrier != null && !Dead)
             {

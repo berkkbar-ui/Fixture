@@ -20,6 +20,7 @@ python3 tools/check.py all                   # everything. Once, before a push t
 | A clip | `python tools/blender/motions.py -- draw Shot,Header sheet.png` (stick figures) | 7 s |
 | Movement in play | `godot --path godot -- --film=shot:2,turn:1 --alone --fps=30 --seed=8` | 30 s |
 | A face, a kit | `... --stills=face:900 --studio` | 1 min |
+| How a match runs on a real card | `... --pace=20 --quality=2 --size=1920x1080` | 1 min |
 | Speed | `... --cost=900 --quality=2 --hour=2`, with `--parts` for what costs how much, with `--headless` for our own work on the processor. Compare with the old code on the same machine, never quote it as a frame rate | 1 min each |
 | Light, grass, stadium | `... --stills=live:900,goal:200 --quality=2 --seed=8` | 5 min without a graphics card |
 
@@ -54,7 +55,7 @@ python3 tools/check.py all                   # everything. Once, before a push t
 - The computer plays through the same kicks, contacts and limits as a person. Difficulty changes its reactions and judgement, not physics. At whatever a stat controls, 90 clearly beats 60.
 - **Fair to the last bit.** `Fairness` plays the same dice with the sides swapped and with the ends turned and wants the mirrored match. So never loop over the 22 from 0 to 21 where the first one gets something (`InTurn` begins with the side that has the ball), never compare positions without the direction of play, and scatter along the way somebody plays and not along the pitch.
 - **When play changes on purpose**: raise `Netplay.Protocol` once for the version, and renew the hashes in `Determinism.cs` once at the end, not after every step. Say in CHANGELOG.md that results change.
-- Balance to aim at, by choice and not from football: 0.94, 1.22, 1.61 and 1.90 goals a match at 3, 4, 5 and 6 minutes a half, every club with 45 to 55 % of the goals, a side rated 85 with 60 to 75 % against one rated 75.
+- Balance to aim at: .28 goals a minute, so that twice five minutes bring as many as a real match (1.7, 2.2, 2.8 and 3.4 at 3, 4, 5 and 6 minutes a half), every club with 45 to 55 % of the goals, a side rated 85 with 60 to 75 % against one rated 75.
 - **Controls answer first.** What a button does is decided as late as possible: aim, power and style may change until the boot is at the ball. The scenario `Buttons` holds this.
 
 ## The look

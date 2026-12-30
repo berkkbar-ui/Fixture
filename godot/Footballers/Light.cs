@@ -129,5 +129,9 @@ internal static class Light
         var steps = new Godot.Collections.Dictionary();
         foreach (var (off, index) in part.Coarser) steps[off] = index;
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, all, null, steps);
+        // The engine reads both while .NET no longer sees a use for them. Collected in that moment they are gone under its hands: "used when there was no value for the given key",
+        // and then the game is gone too. It happened once in some thirty starts.
+        GC.KeepAlive(steps);
+        GC.KeepAlive(all);
     }
 }

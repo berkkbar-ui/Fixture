@@ -183,7 +183,7 @@ internal sealed class Tape
         if (seenAt < 0 || Now >= seenAt + Lag) Settle();
     }
 
-    private static BodyFrame Towards(BodyFrame body, Meeting m, int tick) => body with { Due = (m.Tick - tick) / 120f, DueFoot = m.Foot, DueKind = m.Kind, Meet = m.Ball, Way = m.Way };
+    private static BodyFrame Towards(BodyFrame body, Meeting m, int tick) => body with { Due = (m.Tick - tick) / 120f, DueFoot = m.Foot, DueKind = m.Kind, Meet = m.Ball, Way = m.Way, DueStride = m.Stride };
 
     // Seconds a player has been celebrating (below 0: he is not) or suffering after a goal or the final whistle.
     private int finished;

@@ -48,6 +48,15 @@ namespace FootballSim
             return true;
         }
 
+        // Once the ball is on its way out of a move, whoever has something else in mind does that. The move does not have to be played to its end.
+        bool CutsShort(Player p, Command order)
+        {
+            float past = (Tick - p.TrickTick) - TrickTicks(p.Trick) * TurnPoint(p.Trick);
+            if (past < 9 || order.Action is < Act.Pass or > Act.Shoot && (past < 16 || Len(order.Move) < .3f || V.Dot(Unit(order.Move), p.TrickExit) > .8f)) return false;
+            p.Trick = Trick.None;
+            return true;
+        }
+
         void TrickMotion(Player p)
         {
             int age = Tick - p.TrickTick, total = TrickTicks(p.Trick);
@@ -63,7 +72,8 @@ namespace FootballSim
                 _ => leaving ? Math.Clamp(p.TrickSpeed * 1.05f + 1.2f, 3.6f, p.Pace * .92f) : Math.Clamp(p.TrickSpeed * .8f, 1.2f, 4.6f)
             };
             V heading = leaving ? p.TrickExit : p.TrickFrom;
-            p.Velocity += Limit(heading * pace - p.Velocity, 15 * Dt);
+            p.Shove(Limit(heading * pace - p.Velocity, 16 * Dt));
+            p.Force = default;
             if (leaving)
             {
                 float angle = Turn(p.Face, heading);
@@ -123,6 +133,8 @@ namespace FootballSim
         {
             int team = p.Team;
             p.Jockeying = order.Jockey && Carrier != p.Id && Dist(p.P, Ball.P) < 14;
+            // Jockeying without a direction he keeps himself between the man on the ball and the goal.
+            order.Contain |= p.Jockeying && order.Assist == Assist.Assisted && Len(order.Move) < .2f && Dist(p.P, Ball.P) < 7;
             if (Carrier < 0 || Players[Carrier].Team == team) return order;
             if (order.Rush) sides[team].CalledOut = Tick + 10;
             if (order.Press)

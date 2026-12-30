@@ -10,10 +10,13 @@ uniform vec3 away : source_color = vec3(.8, .1, .1);
 uniform vec2 mood = vec2(0.);
 // Where a scorer celebrates (x and z), and how much the people near him surge towards him.
 uniform vec3 scorer = vec3(0.);
+// 1 when the floodlights are on and the stands lie in the dark.
+uniform float night = 0.;
 const vec2 PEOPLE = vec2(16., 4.);
 varying flat vec3 shirt;
 varying flat vec3 scarf;
 varying flat float sky_share;
+varying flat float flash;
 
 float hash(float n) { return fract(sin(n * 78.233) * 43758.5453); }
 
@@ -43,6 +46,8 @@ void vertex() {
 	shirt = c < (seat.z > .5 ? .66 : .46) ? mix(club, vec3(dot(club, vec3(.33))), .15) * (.55 + .5 * b) : plain;
 	scarf = mix(club, vec3(.62), .55 * step(.86, b)) * (.7 + .4 * a);
 	sky_share = seat.y;
+	// Here and there somebody takes a picture.
+	flash = night * step(.99985, hash(a * 91.7 + b * 13.1 + floor(TIME * 9.) * .137)) * step(.4, seat.y);
 	vec3 root = MODEL_MATRIX[3].xyz + vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z) * (up ? .28 : .02);
 	root.xz += normalize(there + vec2(.001)) * close * (.15 + .3 * c);
 	vec3 view = CAMERA_POSITION_WORLD - root;
@@ -64,6 +69,7 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = .5;
 	ALPHA_ANTIALIASING_EDGE = .35;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(people, 0));
-	AO = mix(.22, 1., sky_share);
+	EMISSION = vec3(.9, .95, 1.) * 14. * flash * smoothstep(.10, .0, length((fract(UV * PEOPLE) - vec2(.5, .40)) * vec2(1., 2.)));
+	AO = mix(.12, 1., sky_share);
 	AO_LIGHT_AFFECT = 0.;
 }

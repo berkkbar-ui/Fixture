@@ -207,15 +207,15 @@ namespace FootballSim
         const float WindTurn = 11;
 
         // The last touch before a kick rolls the ball to where the standing leg will be beside it. From there on it is on its own, and the body goes to it.
+        // A ball that no leg of his gets to he has to run to first.
         void SetUp(Player p, int ticks)
         {
+            if (Dist(Ball.P, p.P) > Stretched) return;
             float time = ticks * Dt, angle = Turn(p.Face, p.KickDir), round = WindTurn * time;
             V face = Unit(Rotate(p.Face, Math.Clamp(angle, -round, round)));
             V move = ContactPoint(p.P + p.Velocity * (.85f * time), face, p.KickFoot, p.KickKind) - Ball.P, way = Unit(move);
             Ball.Play(way * Min(Ball.Push(Len(move), time, way), 11));
-            p.TouchTick = Tick;
-            p.TouchKind = 0;
-            p.TouchFoot = TapFoot(p, Ball.P - p.P, Len(p.Velocity));
+            Touched(p, Foot(p), 4);
         }
 
         // Ticks from one small touch to the next.
@@ -257,7 +257,7 @@ namespace FootballSim
             {
                 // Two slow steps with the ball in his hands.
                 V want = p.Face * Min(1.6f, Len(p.Velocity));
-                p.Velocity += Limit(want - p.Velocity, Studs * Dt);
+                p.Shove(Limit(want - p.Velocity, Studs * Dt));
             }
             else
             {
@@ -266,9 +266,10 @@ namespace FootballSim
                 V face = Unit(Rotate(p.Face, Math.Clamp(angle, -turn * k, turn * k)));
                 V need = b.P - (ContactPoint(default, face, p.KickFoot, p.KickKind));
                 V want = Limit((need - p.P) / Max(1, k) / Dt, p.Pace);
-                p.Velocity += Limit(want - p.Velocity, Stretch * Dt);
+                p.Shove(Limit(want - p.Velocity, Stretch * Dt));
             }
-            p.Advance(Dt);
+            p.Force = default;
+            p.StepInto(p.KickFoot, k);
             p.Travel();
             p.Cooldown--;
         }

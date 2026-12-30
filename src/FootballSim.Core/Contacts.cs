@@ -154,9 +154,7 @@ namespace FootballSim
             p.Contact = Ball.H > .84f ? Touch.Chest : Touch.Control;
             Carrier = p.Id;
             p.Target = p.P + (push ? along : new V(Direction(p.Team), 0)) * 2;
-            p.TouchTick = Tick;
-            p.TouchKind = 3;
-            p.TouchFoot = TapFoot(p, Ball.P - p.P, Len(p.Velocity));
+            Touched(p, Foot(p), 3);
             p.Cooldown = 6;
             Teams[p.Team].FirstTouches++;
         }

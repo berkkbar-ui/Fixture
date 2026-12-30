@@ -58,6 +58,7 @@ internal sealed class Settings
         Crowd = Setting.Volume("Crowd", "How loud the supporters are.", "crowd", 8),
         Effects = Setting.Volume("Effects", "How loud the ball, the players and the menus are.", "effects", 8),
         Whistle = Setting.Volume("Whistle", "How loud the referee's whistle is.", "whistle", 7),
+        Decided = Setting.Choice("If the scores are level", "What happens after ninety minutes without a winner. Online there is always one.", "decided", 0, ["A draw", "Extra time and penalties"]),
         Assist = Setting.Choice("Help with passes and shots", "On, the ball goes to the team-mate who is lit up, and shots stay near the goal. Off, it goes exactly where you aim.", "help", 0, ["On", "Off"]);
     // As the page of settings groups them.
     public readonly (string Name, Setting[] Settings)[] Groups;
@@ -75,7 +76,7 @@ internal sealed class Settings
     {
         (this.home, this.away) = (home, away);
         Quality.Usual = Suited();
-        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist, Signs])];
+        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist, Decided, Signs])];
         all = [.. Groups.SelectMany(g => g.Settings)];
     }
 

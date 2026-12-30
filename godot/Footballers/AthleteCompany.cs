@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 // Whoever is next to him: an arm around a team-mate in joy, and room for the elbows of everybody else.
@@ -104,21 +105,23 @@ internal sealed partial class Athlete
         }
     }
 
-    // Whatever has moved an arm by now, it weighs something. Where a gesture, a man beside him or a bend that turns over would throw a joint of it from one picture to the next, the joint
+    // Whatever has moved an arm by now, or a leg that swings, it weighs something. Where a gesture, a man beside him or a bend that turns over would throw a joint of it from one picture to the next, the joint
     // goes on as it was turning and gives in within a tenth of a second: what Smooth does for the clips, for all that comes after them. Not for hands that have to be in one
-    // place, on the ball or, in a gesture, on his own body.
-    private void Weigh(float dt, bool jump)
+    // place, on the ball or, in a gesture, on his own body. Nor for a foot that carries him, comes down or is about to play the ball: what is left there goes at once.
+    private void Weigh(float dt, bool jump, bool busyHands)
     {
-        const float stiff = 30;
         if (dt <= 0 && !jump) return;
-        for (int k = 0; k < 6; k++)
+        for (int k = 0; k < arms.Length; k++)
         {
-            int bone = k < 3 ? Bone.Arm(0) + k : Bone.Arm(1) + k - 3;
+            int side = k / 3 % 2;
+            bool leg = k >= 6, lands = leg && (locked[side] || rig.Sole(side) < .05f), held = leg ? lands || reaching[side] > .6f || footless > 0 : busyHands;
+            float stiff = !held ? 30 : lands ? 130 : 60;
+            int bone = (leg ? Bone.Thigh(side) : Bone.Arm(side)) + k % 3;
             var arm = arms[k];
             var asked = rig.Local(bone);
             var turn = jump ? Vector3.Zero : Angle(asked * Undo(arm.Asked)) / dt;
-            bool thrown = !jump && !arm.Thrown && (turn - arm.AskedPace).Length() > 14;
-            if (jump) (arm.Off, arm.OffRate) = (Vector3.Zero, Vector3.Zero);
+            bool thrown = !jump && !held && !arm.Thrown && (turn - arm.AskedPace).Length() > 14;
+            if (jump || held && !leg) (arm.Off, arm.OffRate) = (Vector3.Zero, Vector3.Zero);
             else if (thrown) (arm.Off, arm.OffRate) = (Angle(Turned(arm.Pace * dt) * arm.Shown * Undo(asked)), Vector3.Zero);
             else
             {
@@ -133,14 +136,14 @@ internal sealed partial class Athlete
         }
     }
 
-    // A joint of an arm: how it is asked to stand and how it is shown, both with the pace at which that turns, and what is left of the difference.
+    // A joint of an arm or a leg: how it is asked to stand and how it is shown, both with the pace at which that turns, and what is left of the difference.
     private sealed class Joined
     {
         public Quaternion Asked = Quaternion.Identity, Shown = Quaternion.Identity;
         public Vector3 AskedPace, Pace, Off, OffRate;
         public bool Thrown;
     }
-    private readonly Joined[] arms = [new(), new(), new(), new(), new(), new()];
+    private readonly Joined[] arms = [.. Enumerable.Range(0, 12).Select(_ => new Joined())];
 
     // How far a hand has to move for the forearm to stay out of somebody's trunk.
     private Vector3 Away(Athlete? man, int j)

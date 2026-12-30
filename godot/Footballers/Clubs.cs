@@ -72,6 +72,8 @@ internal sealed class Fixture
     public int Seat;
     // Hour: when the match is played, see Stadium.HourNames.
     public int Half, Level = 2, Hour = 1;
+    // Whether a match that is level goes on to extra time and penalties. A friendly may end in a draw. One against somebody on another machine always finds a winner.
+    public bool Decided;
     // The level that would make for a closer match after one that was won or lost by so many goals, or null when this one fits.
     public int? Fitting(int margin) => TwoPlayers ? null : margin >= 2 && Level < Levels.Length - 1 ? Level + 1 : margin <= -2 && Level > 0 ? Level - 1 : null;
 
@@ -106,5 +108,5 @@ internal sealed class Fixture
 
     // The level is the opponent's. Against the computer the player's own team-mates stay at Professional.
     public Match Kickoff(uint seed) =>
-        new MatchSetup(seed, Teams[0], Teams[1], HalfMinutes[Half] * 60, true, TwoPlayers ? Level : 2, Level).Kickoff();
+        new MatchSetup(seed, Teams[0], Teams[1], HalfMinutes[Half] * 60, Decided, TwoPlayers ? Level : 2, Level).Kickoff();
 }

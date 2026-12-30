@@ -20,7 +20,7 @@ namespace FootballSim
 
         // The keeper's speed and his distance from the ball at the latest strike at his goal, and how many metres he is wrong about where it goes: nobody reads a shot exactly,
         // and whoever knows less about the game misreads it by more. He starts just as soon and moves just as fast.
-        // The faster it is, the more: this is at 25 m/s, and as he first sees it.
+        // The faster it is, the more: this is at 25 m/s, and as he first sees it. Set so that they stop what they stopped before they could stand still so soon.
         float keeperPace, keeperGap, keeperSlip;
         // The longer he can watch the ball the better he knows, so a shot from far out has to be a good one: this share of his mistake stays, and of the rest a third after so many ticks.
         const float Watching = 36;
@@ -34,7 +34,7 @@ namespace FootballSim
         {
             keeperPace = Len(k.Velocity);
             keeperGap = Dist(k.P, Ball.P);
-            keeperSlip = (Rand() + Rand() - 1) * (1 - .15f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 2.4f, 1 => 1.85f, 2 => .85f, _ => .4f };
+            keeperSlip = (Rand() + Rand() - 1) * (1 - .15f * k.Is(Stat.Reading)) * Level[k.Team] switch { 0 => 2.45f, 1 => 1.9f, 2 => 1.02f, _ => .62f };
         }
 
         // How far his hands can be from his hips along the dive, by its age in ticks: 1.4 m at full stretch for a man of 1.88 m. They go no further than to the ball.

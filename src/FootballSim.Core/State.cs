@@ -52,6 +52,7 @@ namespace FootballSim
             (nextTeam, nextSpot, nextPenalty) = (from.nextTeam, from.nextSpot, from.nextPenalty);
             (routine, spot, penaltyTeam, duel, flight, straying) = (from.routine, from.spot, from.penaltyTeam, from.duel, from.flight, from.straying);
             (stray, strayed, wanted, lost, spare) = (from.stray, from.strayed, from.wanted, from.lost, from.spare);
+            (unpushed, pushed) = (from.unpushed, from.pushed);
         }
 
         // Two copies of a match that differ anywhere soon differ here: every random draw and every collision feeds into it.

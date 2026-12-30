@@ -162,11 +162,11 @@ internal sealed class Stadium
     private static readonly Hour[] Hours =
     [
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
-        new(new(-52, -34, 0), "ffefd6", 2.4f, 0, 0, "5a74b0", "bcd0ea", "ffe9c8", "fffefb", 1, 1.8f, "b4c8e0", .00035f, 1.0f, 2.2f, .6f),
+        new(new(-46, -38, 0), "fff0da", 3.3f, 0, 0, "3f66b4", "a9c4e6", "ffe6c0", "fffdf8", 1, .95f, "a9c1e2", .00045f, .96f, 2.2f, .75f),
         // Evening: low and warm from behind one corner, long shadows, the floodlights just switched on.
-        new(new(-34, 58, 0), "ffc48a", 2.7f, .16f, .12f, "4c639c", "d9b9a6", "ffb878", "ffd9bc", 1.2f, .66f, "d6b8a8", .0006f, 1.05f, 4, .52f),
-        // Night: four floodlit corners, and stands lit by little more than what spills over.
-        new(new(-58, -34, 0), "ffffff", 0, .74f, .5f, "0d1424", "26324a", "000000", "1d2536", 0, .7f, "4a5870", .0014f, 1.12f, 7, .42f)
+        new(new(-21, 56, 0), "ffb273", 2.5f, .30f, .10f, "31508f", "d8a487", "ff9d5a", "ffc7a0", 1.2f, .55f, "8d97b8", .0009f, 1.04f, 7, .8f),
+        // Night: the pitch is a lit stage. The stands lie in the dark around it, with little more on them than what the grass and the boards throw back.
+        new(new(-58, -34, 0), "ffffff", 0, .92f, .09f, "04070f", "121b2e", "000000", "0c1220", 0, .42f, "33435f", .0022f, 1.0f, 15, .95f)
     ];
 
     public static readonly string[] HourNames = ["Afternoon", "Evening", "Night"];
@@ -200,6 +200,7 @@ internal sealed class Stadium
             environment.FogDensity = h.Density;
             environment.TonemapExposure = h.Exposure;
             lamps.EmissionEnergyMultiplier = h.Lamps;
+            crowd.SetShaderParameter("night", h.SunEnergy > 0 ? 0f : 1f);
             boards.SetShaderParameter("glare", h.Boards);
             ribbon.SetShaderParameter("glare", h.Boards);
             // A probe takes its picture again whenever it has moved.
@@ -285,15 +286,20 @@ internal sealed class Stadium
             AmbientLightSkyContribution = .75f,
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx,
-            TonemapAgxContrast = 1.4f,
+            TonemapAgxContrast = 1.32f,
+            // As a match is graded for television: a little more bite, and colours that are not pushed.
+            AdjustmentEnabled = true,
+            AdjustmentContrast = 1.06f,
+            AdjustmentSaturation = 1.04f,
             SsaoEnabled = true,
-            SsaoRadius = .7f,
-            SsaoIntensity = 1.8f,
+            SsaoRadius = .85f,
+            SsaoIntensity = 2.4f,
             SsaoPower = 1.4f,
             GlowEnabled = true,
-            GlowIntensity = .35f,
-            GlowBloom = .02f,
-            GlowHdrThreshold = 1.4f,
+            // Lamps, boards and the odd glint only. As soon as skin and white shorts glow too, everything looks as if seen through a stocking.
+            GlowIntensity = .30f,
+            GlowBloom = 0,
+            GlowHdrThreshold = 2.2f,
             FogEnabled = true,
             FogSkyAffect = 0
         };

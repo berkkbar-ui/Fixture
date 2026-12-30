@@ -2,6 +2,38 @@
 
 Up to version 0.4.4 the game was called Football Kick Off.
 
+## 0.6.0 (not released: a build to play and judge)
+
+### Movement and the ball
+- A new direction counts from the next hundredth of a second. With the ball at a sprint and the stick turned by a right angle he runs the new way after 108 ms; in 0.5.1 it took 417. He is carried 2.3 m on instead of 3.3.
+- He runs where he faces. His hips are at most 45 to 60 degrees off his way at a run, before 83.
+- A dribble is made of steps: a foot plays the ball while it swings, once, and only when the ball would otherwise not be where he needs it. Four touches in a turn that used to take ten.
+- Nobody plays a ball that no leg of his reaches. While he drew his leg back for a kick he could nudge one from up to 2.4 m away.
+- A ball pushed on past a man goes as far as your own legs can follow it.
+
+### Receiving and control
+- A pass reaches you wherever the stick points: it says what you do next and no longer takes your man off the ball. Sprint away from its line for a seventh of a second and he lets it go.
+- A man who waits for the ball stands still or comes to it. He does not sway.
+- Switching goes to whoever can be in the way first, and control goes over by itself when your man is out of it. A press that crosses with that keeps the man you have just got, and you are never handed a man in the middle of a kick of his own.
+- Moves can be cut short once the ball is on its way out of them.
+
+### Duels and keepers
+- What makes a tackle hard is how fast two men move against each other, and not how fast one of them runs. Nobody answers a sudden push within a fifth of a second, and nobody meets a ball that flies past to the hundredth.
+- The computer takes men on: some eight dribbles a match instead of two.
+- Keepers go across in side-steps and dive for what they cannot step behind. They stop as much as before.
+
+### Matches
+- A match of twice five minutes brings as many goals as a real one, about 2.8, and the other lengths as many a minute. Of the matches of twice three minutes 49 of 100 ended without a goal, now 23.
+- A drawn match ends as a draw. Extra time and penalties are a setting. Online there is still always a winner.
+
+### Picture
+- New turf, light for three hours of the day, crowd, skin and relaxed hands. The rest of the graphics is being worked on separately.
+- The boot goes to the ball with the step that the match has him in, and swinging legs have weight.
+- A rare crash while a match was loaded is mended: .NET could throw away a table that the engine was still reading.
+
+### Known
+- docs/movement.md lists what is open and every test that was changed, with reasons.
+- Results of matches change. Both players of an online match need this version (protocol 18).
 ## 0.5.1
 
 ### On a controller, from the first page to the last

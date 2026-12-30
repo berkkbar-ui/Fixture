@@ -99,6 +99,7 @@ public partial class Game : Node3D
     internal void Apply()
     {
         cast.Hidden = false;
+        fixture.Decided = settings.Decided.On;
         settings.Apply(GetViewport(), points ??= new(GetViewport()), stadium, cast.Line, director, hud, audio);
     }
 

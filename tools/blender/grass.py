@@ -14,10 +14,8 @@ SIZE, BLADES = 1024, 120000
 def blades(rng):
     """Bent three-part blades. Those near an edge are repeated beyond the opposite one."""
     root = rng.random((BLADES, 2))
-    # Tufts lean together.
-    k = np.arange(1, 4)
-    swirl = sum(np.sin(2 * np.pi * (root @ np.array([(i * 2 + 1), (3 - i)]) + i * .37)) for i in k)
-    heading = swirl * 1.4 + rng.normal(0, 1.1, BLADES)
+    # Every blade falls its own way. When tufts leaned together, partings opened between them that looked like gashes in the pitch, square metre after square metre.
+    heading = rng.uniform(-np.pi, np.pi, BLADES)
     length, lean, width = rng.uniform(.018, .036, BLADES), rng.uniform(.3, 1.2, BLADES), rng.uniform(.0020, .0036, BLADES)
     extra = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
     keep = [(root + e, np.all((root + e > -.05) & (root + e < 1.05), 1)) for e in extra]

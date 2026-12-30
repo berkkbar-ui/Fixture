@@ -3,7 +3,8 @@ using FootballSim;
 using System;
 
 // The next touch of the ball by one player: when, with which foot, where the ball lies then and which way it is sent, seen from his body.
-internal readonly record struct Meeting(int Tick, int Foot, int Kind, Vector3 Ball, Vector3 Way)
+// Stride: where in his step he is then, which only the match knows, because he shortens and hurries his steps.
+internal readonly record struct Meeting(int Tick, int Foot, int Kind, Vector3 Ball, Vector3 Way, float Stride)
 {
     public static Meeting Of(Player p, Match m)
     {
@@ -11,7 +12,7 @@ internal readonly record struct Meeting(int Tick, int Foot, int Kind, Vector3 Ba
         // Seen from somebody who runs along, a ball that he pushes ahead goes ahead and one that he stops comes back.
         var sent = m.Ball.Velocity - p.Velocity * .6f;
         Vector3 Seen(System.Numerics.Vector2 v, float h) => new(v.X * p.Face.Y - v.Y * p.Face.X, h, -(v.X * p.Face.X + v.Y * p.Face.Y));
-        return new(m.Tick, p.TouchFoot, p.TouchKind, Seen(to, m.Ball.H), sent.LengthSquared() < .09f ? default : Seen(sent / sent.Length(), 0));
+        return new(m.Tick, p.TouchFoot, p.TouchKind, Seen(to, m.Ball.H), sent.LengthSquared() < .09f ? default : Seen(sent / sent.Length(), 0), p.Stride);
     }
 }
 

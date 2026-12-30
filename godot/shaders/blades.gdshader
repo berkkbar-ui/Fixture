@@ -20,7 +20,7 @@ void vertex() {
 	float away = length(p - middle) / reach, wear;
 	vec3 plain = textureLod(blades, vec2(.5), 9.).rgb;
 	ink = lines(p, .02);
-	tone = lawn(p, .06, CAMERA_POSITION_WORLD.xz, plain, plain, wear);
+	tone = lawn(p, .06, CAMERA_POSITION_WORLD.xz, plain, plain, 0., wear);
 	// Towards the rim there are fewer and fewer of them, in no order, so that nobody sees where they end. They are shorter where the ground is worn, and lie the way the mower went.
 	stands = 1. - smoothstep(.2, 1., away);
 	float high = tall * (.65 + .7 * chance.x) * step(chance.y, stands * 1.05) * (.55 + .45 * stands) * (1. - 1.6 * wear);
@@ -42,7 +42,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = mix(tone, vec3(.80, .82, .78) * .92, ink * smoothstep(.1, .5, up)) * mix(1., mix(.75, 1.2, up), stands);
+	ALBEDO = mix(tone, vec3(.70, .72, .68) * .92, ink * smoothstep(.1, .5, up)) * mix(1., mix(.75, 1.2, up), stands);
 	ROUGHNESS = .82;
 	SPECULAR = .22;
 	BACKLIGHT = tone * .15 * (1. - ink);

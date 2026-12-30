@@ -202,13 +202,20 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     private void Everyone()
     {
         GD.Print("All players in two dozen matches");
-        var all = Enumerable.Range(1, 24).Select(seed => Watch((uint)seed * 7919, 1800)).ToArray();
+        // --matches=N: fewer, for a first look.
+        int matches = int.TryParse(Game.Option("--matches"), out int few) ? few : 24;
+        var all = Enumerable.Range(1, matches).Select(seed => Watch((uint)seed * 7919, 1800)).ToArray();
         double[] Of(Func<(double Slip, double Slides, double Jumps, double Snaps), double> what) => [.. all.Select(what)];
+        // Which joints, and what he was doing: without that nobody knows where to look.
+        GD.Print("  snaps by joint: " + string.Join(", ", snapped.Where(s => s.Key.StartsWith("joint ")).OrderByDescending(s => s.Value).Take(8).Select(s => $"{s.Key[6..]} {s.Value}")));
+        GD.Print("  and by what he did: " + string.Join(", ", snapped.Where(s => !s.Key.StartsWith("joint ")).OrderByDescending(s => s.Value).Take(10).Select(s => $"{s.Key} {s.Value}")));
         Below("slip under a running player in m/s", Of(a => a.Slip), .2, "running feet hold the ground");
         Below("slides of a boot over 8 cm, a player and minute", Of(a => a.Slides), 2, "no boot slides over the grass where it should stand");
         Below("jumps, a player and minute", Of(a => a.Jumps), 4, "bodies move without jumps");
         Below("snaps of a joint, a player and minute", Of(a => a.Snaps), 10, "joints turn no harder than a human's");
     }
+
+    private readonly System.Collections.Generic.Dictionary<string, int> snapped = [];
 
     private (double Slip, double Slides, double Jumps, double Snaps) Watch(uint seed, int most)
     {
@@ -263,7 +270,14 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                     var q = who.Joint(b);
                     var by = ticks == 0 ? Quaternion.Identity : (q * joint[i, b].Inverse()).Normalized();
                     var turn = new Vector3(by.X, by.Y, by.Z) * (by.W < 0 ? -240 : 240);
-                    if (live > 60 && turn.DistanceTo(turning[i, b]) > 17) snaps++;
+                    if (live > 60 && turn.DistanceTo(turning[i, b]) > 17)
+                    {
+                        snaps++;
+                        void Note(string what) => snapped[what] = snapped.GetValueOrDefault(what) + 1;
+                        Note($"joint {b}");
+                        Note(p.Slide > 0 || p.Grounded(m.Tick) ? "down" : p.Kicking(m.Tick) || m.Tick - p.LastAction < 30 ? "kicking" : m.Tick - p.TouchTick < 30 ? "touching the ball" : m.Tick - p.LungeTick < 40 ? "tackling"
+                            : p.Cut > 0 ? "planting a foot" : p.Velocity.Length() < 1 ? "standing" : p.Force.Length() > 6 ? "pushing hard" : p.Velocity.Length() > 5.5f ? "running" : "jogging");
+                    }
                     (joint[i, b], turning[i, b]) = (q, turn);
                 }
             }
@@ -568,7 +582,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             int late = half == 0 ? 0 : (Fixture.HalfMinutes[0] + 1) * 60 * 120;
             while (match.Clock < late) match.Step();
             (held, told) = (0, 0);
-            for (int i = 0; i < 7200 && held < 60; i++)
+            // Some ten kicks: in two of them, which is what 60 ticks are, one that goes wrong is already half of all.
+            for (int i = 0; i < 14400 && held < 300; i++)
             {
                 bool ours = match.State == Phase.Play && match.Carrier > 0 && match.Carrier == match.Selected[0];
                 Go(1, ours ? [Button.Right, Button.Pass] : []);
@@ -578,7 +593,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             }
         }
         Game.fixture.Half = usual;
-        Check(held >= 60 && told > held * .8f, $"the way of a kick is shown late in a longer half than the last match had, {told} times of {held}");
+        Check(held >= 300 && told > held * .8f, $"the way of a kick is shown late in a longer half than the last match had, {told} times of {held}");
 
         // The same power shot with and without the shake.
         var looks = new System.Collections.Generic.List<Vector3>[2];

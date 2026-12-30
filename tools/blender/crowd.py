@@ -186,9 +186,11 @@ def person(k):
     legs = material("legs", picture)
     cloth_v, cloth_w = game(suit.place(raw)), suit.carry(w)
     waist = p["Hips"][2] + .02
-    # Bare skin only where the clothes leave it: hands, forearms, neck and head.
+    # Bare skin only where the clothes leave it: hands, forearms, neck and head. The arms begin a hand's breadth inside the sleeve, wherever that ends: from a fixed distance on, as it
+    # was, a narrow woman in a short sleeve had no upper arm, and her hands flew beside her when she raised them.
     centre = np.array([v[list(base.faces[i])].mean(0) for i in body])
-    bare = (np.abs(centre[:, 0]) > .30) | (centre[:, 2] > p["Neck"][2] - .06) | (centre[:, 2] < p["Foot0"][2] + .10)
+    sleeve = np.abs(cloth_v[np.unique(np.concatenate([np.array(f) for f in suit.obj.faces]))][:, 0]).max()
+    bare = (np.abs(centre[:, 0]) > min(sleeve - .09, .30)) & (centre[:, 2] > p["Hips"][2]) | (centre[:, 2] > p["Neck"][2] - .06) | (centre[:, 2] < p["Foot0"][2] + .10)
     if spec.get("shorts"):
         bare |= centre[:, 2] < p["Hips"][2] - .16
     faces, uv = footballer.pick(base.faces, base.face_uv, base.uv, [i for i, b in zip(body, bare) if b])
@@ -222,7 +224,7 @@ def person(k):
                 mesh.polygons.foreach_set("material_index", np.array(low, int))
         if kind == 3 and k % 3 == 0:
             a, b = at["Hand0"] + shift, at["Hand1"] + shift
-            grid = np.array([a * (1 - t) + b * t + (0, .06, (.07 if q else -.10) - .05 * math.sin(math.pi * t)) for t in np.linspace(-.12, 1.12, 9) for q in (0, 1)])
+            grid = np.array([a * (1 - t) + b * t + (0, .06, (.17 if q else .01) - .05 * math.sin(math.pi * t)) for t in np.linspace(-.12, 1.12, 9) for q in (0, 1)])
             add(f"scarf{k}", grid, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(8)], None, material("scarf", colour=(.8, .8, .8), mask=.5))
 
 

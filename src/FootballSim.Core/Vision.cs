@@ -211,29 +211,6 @@ namespace FootballSim
             return best;
         }
 
-        // Chance of keeping the ball carrying it to a point: each opponent races the carrier to points on the way.
-        float DribbleKeep(Player p, V point)
-        {
-            float keep = 1;
-            V path = point - p.P;
-            float len = Max(.1f, Len(path));
-            // When he is at a quarter, a half and so on of the way: his run has to come round first, and with the ball he is a tenth slower.
-            Span<float> there = stackalloc float[4];
-            for (int i = 0; i < 4; i++) there[i] = 1.1f * p.RunTime(V.Dot(p.Velocity, path) / len, len * (i + 1) / 4);
-            for (int n = 0; n < 22; n++)
-            {
-                var o = Players[n];
-                if (o.SentOff || o.Team == p.Team || o.Keeper) continue;
-                float margin = 9;
-                for (int i = 1; i <= 4; i++)
-                    margin = Min(margin, Arrive(o, p.P + path * (i / 4f), .8f, .12f) - there[i - 1]);
-                // Whoever is there first has not won the ball yet: about every second such duel is.
-                keep *= 1 - .55f / (1 + Exp(margin * 6));
-            }
-            if (Abs(point.X) > End - 1 || Abs(point.Y) > Side - 1) keep *= .3f;
-            return keep * (.7f + .3f * p.Rate(Stat.Dribbling));
-        }
-
         // Receiver choice. For humans it is fully deterministic and led by the stick direction
         // (alignment, then lane safety, distance and offside); CPU keeps its seeded variation.
         int Choose(Player p, V aim, bool human, float hold = .34f, Act act = Act.Pass)
