@@ -180,8 +180,6 @@ namespace FootballSim
             return c;
         }
 
-        // What each level more asks of a chance to win the ball before a man goes in.
-        const float Picks = .035f;
         // Whether he puts his foot in at this tick, when the ball will be so far from him and so far from its carrier (exposed), who stands more or less (0 to 1).
         bool GoesIn(Player p, Player carrier, float far, float exposed, float standing)
         {
@@ -192,8 +190,7 @@ namespace FootballSim
             if (!reached) return false;
             // The better his chances the sooner, and the longer he has waited the less he asks for. Twice to eight times a second he makes up his mind.
             // Somebody who stands and hides the ball gives him no better chance by being waited for: he pokes at it round the body.
-            // Better sides pick their moment: a boot that goes in on a poor chance is a man who has been beaten.
-            float bored = Impatience(p.Team), ask = .73f + Picks * Grade(p.Team) - .4f * Max(standing, .4f * bored) - .15f * standing * (bored + carrier.Shield);
+            float bored = Impatience(p.Team), ask = .75f - .4f * Max(standing, .4f * bored) - .15f * standing * (bored + carrier.Shield);
             // Face to face with somebody who keeps the ball close he bides his time and gives ground, until a touch runs too far.
             ask += .30f * Math.Clamp(.3f + V.Dot(Unit(p.P - carrier.P), Unit(carrier.Velocity)), 0, 1) * (1 - standing) * Math.Clamp((.8f - exposed) / .3f, 0, 1);
             if (Duel(p, carrier) <= ask) return false;
