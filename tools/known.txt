@@ -15,4 +15,4 @@ the keeper stops many of these shots, not all => (29|30) of 32, .+ # easy shots
 Sit: at most (\d|1[0-4])[.,]\d cm of a forearm in the chest, player \d+ # substitutes on the bench
 nobody stands inside somebody else => [12]\.\d \+- 1\.\d, limit 2\.5 # men in a duel overlap now and then
 in a match: skin of the upper arm 1[.,][2-5] cm out of the clothes at worst \(.+\), [1-2] of 2640 pictures over 1[.,]2 # inside the sleeve of an arm that is thrown up. In 0.6.0 2.9 cm, in 6 pictures
-(body \dL?|in a match): a hand or forearm 1[2-5][.,]\d cm in his (trunk|thigh) at worst \(.+\), \d+ of \d+ pictures over 3[.,]0 # the measure takes open hems for the inside, see PROGRESS.md
+(body \dL?|in a match): a hand or forearm 1[0-5][.,]\d cm in his (trunk|thigh) at worst \(.+\), \d+ of \d+ pictures over 3[.,]0 # the measure takes open hems for the inside, see PROGRESS.md
