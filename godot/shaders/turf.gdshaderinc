@@ -1,4 +1,4 @@
-// What the pitch looks like at a point, for the ground (turf.gdshader) and for the blades that stand on it (blades.gdshader): bands, wear and painted lines in world metres.
+// What the pitch looks like at a point, for the ground (turf.gdshader) and for the blades that stand on it (blades.gdshader): bands and painted lines in world metres.
 // The photographs of tools/turf.py: how a place differs from the mean of the lawn, a fifth as large, and how it is turned.
 uniform sampler2D blades : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -13,7 +13,6 @@ const vec3 GREEN = vec3(.034, .094, .0155);
 uniform vec3 fill = vec3(0.);
 // Blades stand on end and mirror no sky. More than this lays a grey veil over the pitch, the flatter one looks and the less sun there is the thicker.
 const float SHEEN = .03;
-const vec3 EARTH = vec3(.115, .098, .052);
 const vec3 CHALK = vec3(.70, .72, .69);
 const vec2 HALF = vec2(52.5, 34.);
 const float PAINT = .06;       // half the width of a line
@@ -75,9 +74,8 @@ vec3 endless(vec2 uv, out vec2 slope) {
 	return colours[0] * weight.x + colours[1] * weight.y + colours[2] * weight.z;
 }
 
-// The colour of the grass at a point, for blades of an even colour. px: how much of the pitch a point of the picture covers, eye: where it is seen from. wear comes back as the
-// share of bare earth.
-vec3 lawn(vec2 p, float px, vec3 eye, out float wear) {
+// The colour of the grass at a point, for blades of an even colour. px: how much of the pitch a point of the picture covers, eye: where it is seen from.
+vec3 lawn(vec2 p, float px, vec3 eye) {
 	// The two never line up, as one of them is turned.
 	vec3 wide = texture(ground, p * .0137).rgb, broad = texture(ground, mat2(vec2(.8, .6), vec2(-.6, .8)) * p * .051 + .3).rgb;
 	vec3 near = texture(ground, mat2(vec2(.6, -.8), vec2(.8, .6)) * p * .23 + .6).rgb;
@@ -109,26 +107,16 @@ vec3 lawn(vec2 p, float px, vec3 eye, out float wear) {
 	float flat_ = pow(1. - abs(look.y), 5.);
 	grass = mix(grass, grass * vec3(1.08, 1.10, .86), flat_ * .8);
 
-	// Studs tear out divots, a hand wide, wherever play goes, and most where it goes often: dark earth on one side, the loose sod, dry and pale, on the other.
+	// Studs tear out divots, a hand wide, wherever play goes, and most where it goes often: deep shade on one side, the loose sod, a little paler, on the other. No
+	// earth shows: the ground staff look after this pitch, in front of the goals as well.
 	vec2 cell = floor(p / 1.9), dice = scatter(cell), hole = (fract(p / 1.9) - .25 - .5 * dice) * 1.9;
 	float torn_ = fract(dice.x * 57.3 + dice.y * 91.7), size = .035 + .05 * dice.y;
 	if (torn_ < .20 + .28 * exp(-pow(abs(p.x) / 30., 4.)) && abs(p.x) < HALF.x && abs(p.y) < HALF.y) {
 		vec2 way = vec2(cos(dice.x * 40.), sin(dice.x * 40.));
 		float soft = size * .5 + px, ragged = (near.g - .5) * .05, far = min(1., size / px);
 		float open_ = smoothstep(size + soft, size - soft * .5, length(hole * vec2(1., 1.35)) + ragged), sod = smoothstep(size + soft, size - soft * .5, length(hole - way * size * 1.7) + ragged);
-		grass = mix(grass, EARTH * .42, open_ * .70 * far);
-		grass = mix(grass, grass * vec3(1.55, 1.28, 1.1), sod * .6 * far);
+		grass *= 1. - .38 * open_ * far;
+		grass = mix(grass, grass * vec3(1.22, 1.16, 1.), sod * .6 * far);
 	}
-
-	// Studs wear the goalmouths, the spots, the middle and the touchline where the assistant runs.
-	vec2 q = abs(p);
-	vec2 mouth = (q - vec2(50.4, 0.)) * vec2(.50, .30), box = (q - vec2(46.5, 0.)) * vec2(.16, .12);
-	wear = .80 * exp(-dot(mouth, mouth)) + .26 * exp(-dot(box, box)) + .34 * exp(-dot(q - vec2(41.5, 0.), q - vec2(41.5, 0.)) * 1.1) + .30 * exp(-dot(q, q) * .22);
-	wear += .30 * exp(-pow((q.y - 35.2) * 1.5, 2.)) * step(1.5, q.x);
-	float torn = broad.g * .5 + near.g * .5 + near.r * .35;
-	wear = clamp((wear * (.45 + 1.25 * torn) - .30) * 1.3, 0., .62);
-	// Bruised before it is bare.
-	grass = mix(grass, grass * vec3(1.42, 1.16, 1.05), smoothstep(0., .28, wear) * .75);
-	grass = mix(grass, EARTH * (.75 + .5 * near.r), smoothstep(.16, .62, wear) * .75);
 	return grass;
 }

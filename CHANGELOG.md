@@ -32,7 +32,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 
 ### Picture
 - New bodies, heads, hands, boots and gloves. Shirts and shorts are cut and draped as cloth and move with the arms and legs. Standing, walking and running are new recordings.
-- The grass is green in the sun, in the shade and under the floodlights. It mirrored a colourless sky, which laid a grey film over it at a flat angle and in the shade of the stands.
+- The grass is green in the sun, in the shade and under the floodlights. It mirrored a colourless sky, which laid a grey film over it at a flat angle and in the shade of the stands. The bare earth in front of the goals and on the spots is gone.
 - Pitch and sky from photographs, new light for three hours of the day, a darker crowd with flags and people at work beside the pitch.
 - The boot goes to the ball with the step that the match has him in, and swinging legs have weight.
 - The High camera hangs inside the opening of the roof. In the new stadium it had looked at the roof from above.

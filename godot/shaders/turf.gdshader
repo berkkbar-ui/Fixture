@@ -1,5 +1,5 @@
 shader_type spatial;
-// The pitch: photographed lawn, mowing bands, wear and painted lines, all laid out in world metres.
+// The pitch: photographed lawn, mowing bands and painted lines, all laid out in world metres.
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "turf.gdshaderinc"
 varying vec3 world;
@@ -8,8 +8,8 @@ void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 
 void fragment() {
 	vec2 p = world.xz;
-	float px = max(length(fwidth(p)) * .72, .0008), wear;
-	vec3 grass = lawn(p, px, CAMERA_POSITION_WORLD, wear);
+	float px = max(length(fwidth(p)) * .72, .0008);
+	vec3 grass = lawn(p, px, CAMERA_POSITION_WORLD);
 	// From a few metres on the single blades are finer than a point of the picture.
 	float close = smoothstep(.055, .006, px);
 	vec3 fine = vec3(1.);

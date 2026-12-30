@@ -17,12 +17,12 @@ varying float up;
 void vertex() {
 	vec2 spot = MODEL_MATRIX[3].xz, p = middle + (fract((spot - middle) / side + .5) - .5) * side;
 	vec4 chance = INSTANCE_CUSTOM;
-	float away = length(p - middle) / reach, wear;
+	float away = length(p - middle) / reach;
 	ink = lines(p, .02);
-	tone = lawn(p, .02, CAMERA_POSITION_WORLD, wear);
-	// Towards the rim there are fewer and fewer of them, in no order, so that nobody sees where they end. They are shorter where the ground is worn, and lie the way the mower went.
+	tone = lawn(p, .02, CAMERA_POSITION_WORLD);
+	// Towards the rim there are fewer and fewer of them, in no order, so that nobody sees where they end. They lie the way the mower went.
 	stands = 1. - smoothstep(.2, 1., away);
-	float high = tall * (.65 + .7 * chance.x) * step(chance.y, stands * 1.05) * (.55 + .45 * stands) * (1. - 1.6 * wear);
+	float high = tall * (.65 + .7 * chance.x) * step(chance.y, stands * 1.05) * (.55 + .45 * stands);
 	// Paint weighs nothing on a blade, but green ones in front of a line would hide it from a low camera, which real grass is too thick for.
 	high *= 1. - .6 * step(ink, .1) * step(.01, lines(p + normalize(CAMERA_POSITION_WORLD.xz - p) * -.12, .12));
 	// A line is mown short before it is marked, which keeps its edges straight.
