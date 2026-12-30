@@ -23,7 +23,7 @@ Failed, see below: `Everyone`, `Posture`, `Arms`. Not run on the final state: th
    Tried without success: softer springs (27 to 29 snaps), no foot lock (21.6 and feet slide), no clearance (30.4), no sinking of the hips (33). Next: limit the angular jerk of knee and hip on the solved leg in `Weigh`, which leaves out feet that carry or land.
 2. **Walks** sometimes have both feet in the air (`Everyone` fails on that too), and players run a little too low (`Posture`).
 3. **Sitting players** on the bench have up to 10 cm of a forearm in the chest, and men who stand close sometimes overlap (`Arms`).
-4. **60 FPS** at 1920 x 1080 on High: 65 in the afternoon, 60 in the evening, 59 at night, measured before the new turf and light. Not measured since. The card ran at 86 to 87 degrees and slowed itself down.
+4. **60 FPS** at 1920 x 1080 on High: not reached. This build does 57 in the evening on an RTX 2060 (17.5 ms on average, the card needs 16.4). Before the new turf and light it was 65 in the afternoon, 60 in the evening and 59 at night. The card then ran at 86 to 87 degrees and slowed itself down.
 5. **Other pages** (kick-off, online, team, settings, pause, result) still have the old light style. The change strip of Torrenera gives the home page a grey side.
 6. **Crowd songs** still have no words for the new clubs. A voice model would have to be downloaded, which needs the owner's yes.
 7. `Icon.cs` draws Lucide icons: put its licence (ISC, with parts under MIT from Feather) into `CREDITS.txt` in place of Material Icons, and remove `fonts/Icons.ttf`. Do this before anything is published.
