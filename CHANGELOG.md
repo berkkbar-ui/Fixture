@@ -14,9 +14,13 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - The computer slides for a loose ball that it would lose on foot. It could not before, because of a mistake. The better the level, the sooner it sees the chance, and World Class now makes better chances than Professional.
 
 ### Bodies
-- Knees keep the pace at which they turn: 3 snaps a player and minute instead of 19.
+- Knees keep the pace at which they turn: 4 snaps a player and minute instead of 19.
 - Walking is new. Every foot has steps of its own, planned for where the body is about to be, and stands still until the other one is down. Both feet are in the air for 2 % of the time, before 19, boots slide a third less often, and he walks upright instead of with bent knees.
 - Feet and ankles. A shin could lean 59 degrees over a boot that stood flat, and a sole tilt by 55. Now ankles bend as far as a man's and no further, and the heel comes up over the toes when he pushes off.
+- Men stand up straight. After every cut they squatted for a moment, at a sprint their knees stayed bent, and in turns, skids and side steps they hung over to one side like posts. Now the weight is over the feet: a man at rest leans 8 degrees or less in 19 moments out of 20, before 12, and in a bend 9, before 15.
+- Arms hang by the side of whoever has nothing to do with them, hands are a tenth smaller with fuller fingers, and runners close them.
+- Fewer limbs go through each other. An arm is in its own trunk or thigh for 0.4 % of the time, before 6.7 %, and one leg in the other for 0.4 %, before 2.1 %. A foot comes down beside the other one and not on it.
+- Legs of footballers: kneecaps with hollows beside them, full calves, slim ankles, and socks that lie on the leg with a level edge.
 - Long sleeves are long sleeves. Goalkeepers and one in four of the others wear a shirt that is cut and falls that way, instead of a short one over painted arms.
 
 ### Over the match

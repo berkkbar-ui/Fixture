@@ -243,7 +243,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         Check(buried.Deep < .01 * buried.All, "no arm goes through his own body", $"{100.0 * buried.Deep / buried.All:F2} % of the time");
         GD.Print($"  men who tip over by more than 28 degrees: {100.0 * tipped.Deep / tipped.All:F2} % of the time, at most {tipped.Most:F0}");
         GD.Print($"  one leg more than 2 cm inside the other: {100.0 * crossed.Deep / crossed.All:F2} % of the time, at most {crossed.Most * 100:F0} cm");
-        Check(crossed.Deep < .015 * crossed.All, "no leg goes through the other", $"{100.0 * crossed.Deep / crossed.All:F2} % of the time");
+        Check(crossed.Deep < .008 * crossed.All, "no leg goes through the other", $"{100.0 * crossed.Deep / crossed.All:F2} % of the time");
         GD.Print($"  men who hang over to one side by more than 14 degrees: {100.0 * hangs.Deep / hangs.All:F2} % of the time, at most {hangs.Most:F0}");
         Check(hangs.Deep < .015 * hangs.All, "nobody hangs over to one side", $"{100.0 * hangs.Deep / hangs.All:F2} % of the time");
         Check(tipped.Deep < .01 * tipped.All, "nobody tips over", $"{100.0 * tipped.Deep / tipped.All:F2} % of the time");

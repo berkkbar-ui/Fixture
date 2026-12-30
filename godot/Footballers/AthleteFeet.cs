@@ -49,6 +49,17 @@ internal sealed partial class Athlete
 
     // Hold each standing foot at the spot where it landed. The lock sits at the ball of the foot, so the heel can lift.
     private Vector3 weight, weightRate;
+    // How far apart the middles of two boots are when he runs, as long as neither is that far ahead of the other, in metres.
+    private const float Abreast = .20f, Level = .28f, Clear = .45f;
+
+    // How far a foot in the air has to move to its own side for the place under it not to be on the other foot.
+    private Vector3 Aside(Vector3 place, int foot)
+    {
+        var past = (place - trod[1 - foot]) with { Y = 0 };
+        var side = body.Here.Basis.X with { Y = 0 } * (foot == 0 ? -1 : 1);
+        return side * Mathf.Max(Abreast * (1 - Ease(Level, Clear, Mathf.Abs(past.Dot(body.Here.Basis.Z)))) - past.Dot(side), 0);
+    }
+
     private void Plant(BodyFrame p, float dt, bool jump)
     {
         Span<Vector3> target = stackalloc Vector3[2];
@@ -95,6 +106,8 @@ internal sealed partial class Athlete
             // The foot that he plants for a sharp turn comes down nearer to its place and stays there until it has pushed him off, however far his body goes over it.
             bool plants = i == p.CutFoot && p.Cut < CutTime && !jump;
             var spot = plants ? ((p.CutAt - ground) with { Y = 0 }).LimitLength(.3f) : Vector3.Zero;
+            // It comes down beside the foot that stands, on its own side, and never on it.
+            if (!plants && !paced && !jump) spot += Aside(ground, i) * (1 - stance);
             loaded |= plants && locked[i];
             if (jump || footless > 0 || reaching[i] > 0) loaded = false;
             if (!loaded || drift[i].Length() < .05f) stepping[i] = false;

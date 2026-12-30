@@ -16,7 +16,7 @@ internal sealed partial class Athlete
     // It lifts before it goes, and is there before it comes down: from which part of a step to which one it moves over the grass.
     private const float Goes = .1f, Arrives = .85f;
     // How far apart the middles of two boots are that pass each other.
-    private const float Room = .15f;
+    private const float Room = .17f;
     // How far a foot may be out of its place at rest before he takes another step, and between which two distances of both feet to one side of him the steps get quicker, by how much, in metres.
     private const float StrayRest = .17f, StrayLeast = .08f, StrayMost = .25f, StrayHurry = 3.5f;
     private bool walks;
@@ -78,6 +78,8 @@ internal sealed partial class Athlete
             float along = off.Dot(way);
             astray = Mathf.Min(astray, Mathf.Lerp(off.Length(), (off - way * along).Length(), going));
             need[i] = Mathf.Max(along / lead * going, off.Length() / Mathf.Lerp(StrayRest, lead + .08f, going));
+            // Nor does he stay with one foot on the other.
+            if (Around(tread[i], i).Length() > .05f) need[i] = Mathf.Max(need[i], 1 + (i == 0 ? .01f : 0));
         }
         // On a steady way he steps with the recorded walk, whose hips and arms he has: with the foot that carries nothing in it now.
         bool steady = beside < .3f && new Vector2(push, sway).Length() < .1f;
