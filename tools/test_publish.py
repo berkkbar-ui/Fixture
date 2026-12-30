@@ -237,6 +237,7 @@ class Known(unittest.TestCase):
         self.assertEqual(len(known.mended('passed FootballSim.Tests.Passes.Arrive(kind: "loft") (3ms)\n')), 1)
         self.assertEqual(len(known.mended("Total: 9, Errors: 0, Failed: 0\n", ran="Passes")), 1)
         self.assertEqual(known.mended(self.ALONE.format("kept: 85 has to be above 90"), ran="Passes"), [])
+        self.assertEqual(known.mended(self.ALONE.format("kept: 61 has to be above 90"), ran="Passes"), [])
 
 
 if __name__ == "__main__":

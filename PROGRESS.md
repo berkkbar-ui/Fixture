@@ -20,7 +20,7 @@ Replace what is no longer true instead of adding to it, and keep this under two 
 3. **One foot too often** (the owner's impression). Follow a mirrored receive, carry and shot. Look whether slow central touches always go right in `Legs.FreeFoot`.
 4. **Advantage is waved on too quickly** (the owner's impression): 100 ticks for advantage, 170 for a stoppage. Reproduce a late challenge with control lost, a loose ball, an attack that goes on and a quick restart.
 5. **Speed on High** on an RTX 2060 at 1920x1080: 95 pictures a second in the afternoon, 80 in the evening, 73 at night, where 11.5 % of the pictures take longer than 16.7 ms. Not a steady 60.
-6. **Levels**: World Class makes no better chances than Professional. **Bookings**: 6.5 % of the fouls, real referees about 16. **Goals** at twice four minutes: .22 a minute instead of .28. `Realism` has the figures.
+6. **Matches between computers** (`Realism`, the last three of these were hidden until the tests named all that they find): World Class makes no better chances than Professional, and not clearly better ones than Amateur. 6.5 % of the fouls are booked, real referees book about 16. 37 % of the standing tackles are won, limit 40. .25 goals a minute over all lengths instead of .28, fewest at twice four and twice six minutes.
 7. **Kick preview** is missing in part of the moments in a longer half (`Markers`). **Bodies** in a duel overlap now and then (`Arms`). Substitutes on the bench have a forearm in the chest.
 8. `Assembly` counts hands 15 cm inside a trunk or thigh. That is the end of its search: it takes an open hem for the inside. The measure needs another method before its figures mean anything.
 9. **Ratings** without enough effect: Acceleration, Rush, Vision, and Parrying not proven.

@@ -68,7 +68,10 @@ def mended(text, ran=""):
     passed, found = [a or b for a, b in PASSED.findall(text)], list(failures(text))
     needed = lambda name, message: any(name.fullmatch(n) and (message is None or message.fullmatch(s)) for n, s in found)
     seen = lambda name: any(name.fullmatch(n) for n in [*passed, *(n for n, _ in found)]) or ran and name.pattern.startswith(ran + r"\.")
-    return [name.pattern + (f" => {message.pattern}" if message else "") for name, message, _ in excuses() if seen(name) and not needed(name, message)]
+    # Another figure than the one that is excused can be a worse one.
+    lines = excuses()
+    other = lambda name: any(name.fullmatch(n) and not any(w.fullmatch(n) and (m is None or m.fullmatch(s)) for w, m, _ in lines) for n, s in found)
+    return [name.pattern + (f" => {message.pattern}" if message else "") for name, message, _ in lines if seen(name) and not needed(name, message) and not other(name)]
 
 
 if __name__ == "__main__":
