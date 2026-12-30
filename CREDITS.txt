@@ -67,9 +67,12 @@ SIL Open Font License 1.1, in licences/Inter.txt
 Archivo, on shirts and boards. Copyright 2020 The Archivo Project Authors
 https://github.com/Omnibus-Type/Archivo
 SIL Open Font License 1.1, in licences/Archivo.txt
-Material Icons, a part of them. Copyright Google LLC
-https://github.com/google/material-design-icons
-Apache License 2.0, in licences/Material Icons.txt
+
+Signs in the menus
+Lucide, a part of them. Copyright (c) 2026 Lucide Icons and Contributors
+https://github.com/lucide-icons/lucide
+ISC License, with parts from Feather under the MIT License,
+Copyright (c) 2013-present Cole Bemis. Both in licences/Lucide.txt
 
 Game engine
 Godot Engine. Copyright 2014-present Godot Engine contributors

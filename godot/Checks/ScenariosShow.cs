@@ -134,7 +134,7 @@ internal sealed partial class Scenarios
         Check(waited, "a picture waits for the thread that mixes the sound");
     }
 
-    // Each camera, height and zoom: the ball stays in the picture during a match, and the stick goes where the picture points.
+    // Each camera, height and zoom: the ball stays in the picture during a match, no stand or roof hides it, and the stick goes where the picture points.
     private void Cameras()
     {
         GD.Print("Cameras");
@@ -149,7 +149,7 @@ internal sealed partial class Scenarios
                 Game.Prepare(3);
                 Game.Enter(Game.Stage.Live);
                 m = Game.match;
-                int lost = 0, frames = 0, wrong = 0;
+                int lost = 0, hidden = 0, frames = 0, wrong = 0;
                 float tall = 0;
                 while (frames < 900)
                 {
@@ -162,6 +162,7 @@ internal sealed partial class Scenarios
                     var ball = Game.cast.Ball;
                     var at = camera.UnprojectPosition(ball) / size;
                     if (camera.IsPositionBehind(ball) || at.X is < .02f or > .98f || at.Y is < .02f or > .98f) lost++;
+                    if (frames % 10 == 0 && !Game.stadium.Clear(camera.Position, ball)) hidden++;
                     // Up on the stick is away from the camera, and right is right.
                     var (up, right) = (director.Steer(new(0, 1)), director.Steer(new(1, 0)));
                     Vector2 Seen(float x, float height, float y) => camera.UnprojectPosition(new(ball.X + x, height, ball.Z - y)) / size;
@@ -169,8 +170,8 @@ internal sealed partial class Scenarios
                     if (Seen(right.X, 0, right.Y).X < foot.X + .005f || Seen(up.X, 0, up.Y).Y > foot.Y - .002f) wrong++;
                     tall += foot.Y - Seen(0, 1.8f, 0).Y;
                 }
-                GD.Print($"  {BroadcastCamera.Names[view]}, height {height}, zoom {zoom}: a man is {100 * tall / frames:F1} % of the picture, ball lost in {lost} of {frames} pictures, stick wrong in {wrong}");
-                Check(lost == 0 && wrong == 0, $"{BroadcastCamera.Names[view]}, height {height}, zoom {zoom}: follows the ball, and the stick matches the picture");
+                GD.Print($"  {BroadcastCamera.Names[view]}, height {height}, zoom {zoom}: a man is {100 * tall / frames:F1} % of the picture, ball lost in {lost} of {frames} pictures and behind the stadium in {hidden} of {frames / 10}, stick wrong in {wrong}");
+                Check(lost == 0 && hidden == 0 && wrong == 0, $"{BroadcastCamera.Names[view]}, height {height}, zoom {zoom}: sees the ball, and the stick matches the picture");
             }
         (settings.Camera.Value, settings.Height.Value, settings.Zoom.Value) = before;
         Game.Apply();

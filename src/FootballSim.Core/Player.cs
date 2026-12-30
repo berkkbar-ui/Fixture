@@ -1,5 +1,4 @@
 using V = System.Numerics.Vector2;
-using static FootballSim.MathGame;
 
 namespace FootballSim
 {

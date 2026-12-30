@@ -1,4 +1,4 @@
-# Fixture
+# Scores
 
 A free 11-a-side football game with the controls and the presentation of a television match. Play the computer, a friend on the same machine, or somebody online with a code of five letters and figures, whatever system either of you has. The clubs, players and brands are invented.
 
@@ -8,15 +8,15 @@ A free 11-a-side football game with the controls and the presentation of a telev
 
 | System | File |
 |---|---|
-| Windows 10 or 11 | Fixture-VERSION-windows.zip |
-| macOS 14 or later, Apple Silicon | Fixture-VERSION-macos.zip |
-| Linux on x86-64, glibc 2.34 or later | Fixture-VERSION-linux.tar.gz |
+| Windows 10 or 11 | Scores-VERSION-windows.zip |
+| macOS 14 or later, Apple Silicon | Scores-VERSION-macos.zip |
+| Linux on x86-64, glibc 2.34 or later | Scores-VERSION-linux.tar.gz |
 
 The game is a beta and has no paid signature, so Windows and macOS warn before the first start.
 
-- **Windows**: extract the whole ZIP and start Fixture.exe. In the blue window choose "More info", then "Run anyway".
+- **Windows**: extract the whole ZIP and start Scores.exe. In the blue window choose "More info", then "Run anyway".
 - **macOS**: open the app once and choose "Done". Then open System Settings, Privacy & Security, scroll down and choose "Open Anyway".
-- **Linux**: extract the archive with `tar xzf` and start Fixture.x86_64.
+- **Linux**: extract the archive with `tar xzf` and start Scores.x86_64.
 
 SHA256SUMS.txt beside each release has the SHA-256 of every file. The controls and everything about your data are in the README of the package: the game sends nothing unless you play online, and then only what Epic Online Services needs to connect the two of you.
 

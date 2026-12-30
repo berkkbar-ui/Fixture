@@ -1,4 +1,3 @@
-using FootballSim;
 using static FootballSim.Tests.Scenes;
 using V = System.Numerics.Vector2;
 

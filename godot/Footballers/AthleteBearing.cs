@@ -1,5 +1,4 @@
 using Godot;
-using System;
 
 // What the recordings do not have. They are of rested men, and of thinner ones.
 internal sealed partial class Athlete

@@ -1,8 +1,12 @@
-# Fixture changelog
+# Scores changelog
 
-Up to version 0.4.4 the game was called Football Kick Off.
+Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixture.
 
-## 0.6.0 (not released: a build to play and judge)
+## 0.6.0
+
+### Scores
+- The game is called Scores and has a new icon, a new start and calmer pages. Settings and teams from Fixture carry over.
+- Four new clubs, Montblau, Torrenera, Sturmhafen and Valdoro, with new crests, kits and names. The players keep their stats.
 
 ### Movement and the ball
 - A new direction counts from the next hundredth of a second. With the ball at a sprint and the stick turned by a right angle he runs the new way after 108 ms; in 0.5.1 it took 417. He is carried 2.3 m on instead of 3.3.
@@ -30,11 +34,13 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - New bodies, heads, hands, boots and gloves. Shirts and shorts are cut and draped as cloth and move with the arms and legs. Standing, walking and running are new recordings.
 - Pitch and sky from photographs, new light for three hours of the day, a darker crowd with flags and people at work beside the pitch.
 - The boot goes to the ball with the step that the match has him in, and swinging legs have weight.
+- The High camera hangs inside the opening of the roof. In the new stadium it had looked at the roof from above.
 - A rare crash while a match was loaded is mended: .NET could throw away a table that the engine was still reading.
 
 ### Known
 - docs/movement.md lists what is open and every test that was changed, with reasons.
 - Results of matches change. Both players of an online match need this version (protocol 18).
+
 ## 0.5.1
 
 ### On a controller, from the first page to the last

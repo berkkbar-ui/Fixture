@@ -1,6 +1,5 @@
 using Godot;
 using FootballSim;
-using System;
 
 // What the graphics tell: goals, cards and changes, whose moment a replay shows, the wipe before it, and the teams before the match.
 internal sealed partial class Hud

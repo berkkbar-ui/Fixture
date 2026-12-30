@@ -133,6 +133,14 @@ internal sealed class Stadium
         }
     }
 
+    // Whether nothing of the stands or the roof is between two points.
+    public bool Clear(Vector3 from, Vector3 to)
+    {
+        solid ??= [.. models["Stadium"].FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().Select(m => (m.GlobalTransform.AffineInverse(), m.Mesh.GenerateTriangleMesh()))];
+        return solid.All(s => s.Mesh.IntersectSegment(s.Into * from, s.Into * to).Count == 0);
+    }
+    private (Transform3D Into, TriangleMesh Mesh)[]? solid;
+
     // Once the camera is in its place.
     public void Look(Camera3D camera) => blades.Follow(camera);
 

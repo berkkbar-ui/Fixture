@@ -10,7 +10,8 @@ internal sealed class BroadcastCamera(Camera3D camera)
         // Match is made for playing: it travels with the ball, so that up on the stick is up in the picture everywhere on the pitch, and looks down a little more
         // steeply, so that the room between the men can be seen. Television stands as UEFA asks for its main camera (Regulations of the Champions League 2025/26, E.2.1): exactly on the halfway line, 12 to 15 degrees above
         // the centre spot. It only turns. Here that is on a gantry before the front of the upper tier.
-        [(19, 56, 18.5f, 24, .94f), (14.6f, 56, 18.5f, 24.5f, 0), (12.5f, 50, 13, 17.5f, .92f), (33, 56, 28, 33, .6f), (13.5f, 25, 15, 19, 1)];
+        // High hangs in the opening of the roof, whose inner edge is 42.5 m from the middle and 32 m up: from further back it would look at the roof.
+        [(19, 56, 18.5f, 24, .94f), (14.6f, 56, 18.5f, 24.5f, 0), (12.5f, 50, 13, 17.5f, .92f), (23.6f, 40, 28, 33, .6f), (13.5f, 25, 15, 19, 1)];
     // Which of them, and from 0 to 10 how high it stands and how near it shows the play.
     public int View, Height = 5, Zoom = 5;
     // The direction in which the camera behind the goal looks along the pitch.

@@ -4,9 +4,9 @@ set -euo pipefail
 mkdir -p build/packages build/try
 openssl enc -d -aes-256-cbc -pbkdf2 -pass env:EOS_SDK_TOKEN -in packages.sealed | tar x -C build/packages
 case "$(uname -s)" in
-  Linux) tar xzf build/packages/*-linux.tar.gz -C build/try; game="build/try/Fixture/Fixture.x86_64" ;;
+  Linux) tar xzf build/packages/*-linux.tar.gz -C build/try; game="build/try/Scores/Scores.x86_64" ;;
   # The runner has no unzip, but the tar of Windows itself opens zip files.
-  *) "$SYSTEMROOT/System32/tar.exe" -xf build/packages/*-windows.zip -C build/try; game="build/try/Fixture/Fixture.exe" ;;
+  *) "$SYSTEMROOT/System32/tar.exe" -xf build/packages/*-windows.zip -C build/try; game="build/try/Scores/Scores.exe" ;;
 esac
 test -x "$game"
 echo "$PWD/$game"
