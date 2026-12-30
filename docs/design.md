@@ -15,7 +15,7 @@ What every page and every sign over a match follows. Colours and measures are in
 
 - The first page is one view over the stadium: who plays whom, *Kick off* and both line-ups on rounded buttons, and a row of six tiles for the clubs and how the match is played. Both captains stand at the right.
 - Pressing a tile puts its choices in the place of the row. What the cursor stands on is seen at once in the picture, a press keeps it, and back leaves all as it was.
-- The settings are a list of parts, and each opens the list of its own settings in the same place, with a sign and a word at the left. A value opens as a list over the page.
+- The settings are one list with a heading for each part. It moves along with the cursor. The main button opens a value and confirms it, and back leaves it as it was, so scrolling never changes anything.
 - A direction only moves the cursor.
 - The pause, half time and the end of a match have the same page: the score where the names were, what can be done under it, the line of its time with goals and cards, and seven figures.
 - LB and RB lead along the capsule at the top, on the main pages and over a match.

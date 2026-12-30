@@ -15,7 +15,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 
 ### Bodies
 - Knees keep the pace at which they turn: 3 snaps a player and minute instead of 19.
-- Whoever walks has a foot on the grass more often: both are in the air for 13 % of the time, before 19.
+- Walking is new. Every foot has steps of its own, planned for where the body is about to be, and stands still until the other one is down. Both feet are in the air for 2 % of the time, before 19, boots slide a third less often, and he walks upright instead of with bent knees.
 
 ### Over the match
 - A new score: one flat strip with the clock, a block of each club's colour and the goals on white, about half the size of before. Advantage and added time come out beside it.
@@ -29,13 +29,13 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 ### Menus
 - All pages are new, and the old ones are gone. The first page has everything about a match in one view over the stadium: who plays whom, *Kick off*, where the cursor already stands, both line-ups, and a row of tiles.
 - Pressing a tile shows its choices in the same place. You see each one in the picture before you take it.
-- The settings and the controls are lists of a few parts, each with a list of its own.
+- The settings are one list. A opens a value and confirms it, B leaves it as it was. The mouse wheel goes through the list.
 - Pause, half time and full time show the match in the same way: the score, the line of its time with goals and cards, and the figures.
 - Colour belongs to the clubs, and everything else is black, white and grey.
 - Small crests are smooth.
 
 ### Under the hood
-- The graphics over a match take a fifth of the processor's time and leave a twelfth of the garbage. docs/design.md says how they are made.
+- The graphics over a match take a fifth of the processor's time and leave a thirtieth of the garbage. docs/design.md says how they are made.
 - Not compatible online with 0.6.0: both need the same version.
 
 ## 0.6.0

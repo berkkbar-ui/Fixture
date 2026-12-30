@@ -5,7 +5,7 @@ using System.Linq;
 using System.Collections.Generic;
 
 // --film=MOVE[:N],MOVE[:N]...: every picture of the Nth such move of a CPU match, saved to the user data folder as film-MOVE-N-0001.png and so on.
-// MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), throw (a throw-in), pickup (of its ball), run or a tick.
+// MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), throw (a throw-in), pickup (of its ball), walk, run or a tick.
 // Or else what somebody at the keyboard does: freekick, penalty, powershot or aim (a pass, a ball over the top and a shot, held for long) with everything on the screen, and dribble (a jog, turns, a sprint, a stop and a feint).
 // --fps=30, 60 or 120 (60)     --from=side, front, back, television, or pitchside, a long lens on the man with the ball (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
 internal sealed class Film : Checks
@@ -167,6 +167,8 @@ internal sealed class Film : Checks
             "stop" => b.Speed < 1 && just.Speed >= 1 && old.Speed > 4,
             "turn" => Turned(b) && !Turned(just),
             "cut" => b.Cut < .005f && just.Speed > 4,
+            // Between two paces of a walk, for four tenths of a second.
+            "walk" => !b.Keeper && b.Speed is > .9f and < 1.7f && old.Speed is > .9f and < 1.7f && !(just.Speed is > .9f and < 1.7f && tape.Read(tape.Now - 49).A.Bodies[i].Speed is > .9f and < 1.7f),
             "run" => b.Speed > 7 && just.Speed <= 7,
             "throw" => now && b.Kick == Kick.Throw && !b.Keeper,
             "pickup" => b.Stoop > .5f && just.Stoop <= .5f,
