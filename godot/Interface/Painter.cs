@@ -91,6 +91,9 @@ internal sealed partial class Painter
         (surface.ShadowSize, surface.ShadowColor) = ((int)(34 * shadow), new(0, 0, 0, .16f * shadow));
     }
 
+    // What is drawn on the board from now on stands so much lower.
+    public void Move(float by) => Board.DrawSetTransform(new(0, by));
+
     // How much there is of what is drawn from now on, 0 to 1: what comes and goes does so without moving.
     public float Fade = 1;
     private Color Faded(Color color) => Fade >= 1 ? color : color with { A = color.A * Fade };

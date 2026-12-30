@@ -195,13 +195,13 @@ internal sealed class Stills : Checks
             // The cursor on the other club, and so many clubs further.
             if (view == "menu")
             {
-                Game.menu.Point("Away");
-                for (int i = 0; i < tick; i++) Game.menu.Input(Key.None, JoyButton.DpadRight);
+                Game.menu.Point("Opponent");
+                for (int i = 0; i < tick; i++) Game.menu.Input(Key.None, JoyButton.DpadUp);
             }
             if (view == "settings")
             {
                 Game.menu.Open(Menu.Page.Settings);
-                if (tick >= 10) { Game.menu.Hover(tick / 10 - 1); Game.menu.Input(Key.None, JoyButton.A); Game.menu.Hover(Game.menu.Cursor + tick % 10); }
+                Game.menu.Hover(tick);
             }
             if (view == "code")
             {
@@ -212,13 +212,13 @@ internal sealed class Stills : Checks
             if (view == "keys")
             {
                 Game.menu.Open(Menu.Page.Keys);
-                if (tick >= 10) { Game.menu.Point("Keyboard"); Game.menu.Input(Key.None, JoyButton.A); }
+                for (int i = 0; i < tick; i++) Game.menu.Input(Key.None, JoyButton.DpadRight);
             }
             if (view == "credits") Game.menu.Open(Menu.Page.Credits);
             if (view == "online") Game.menu.Open(Menu.Page.Online);
             if (view == "ask") Game.menu.Leave();
             // The cursor on another row than the first.
-            if (tick is > 0 and < 10 && view is not ("squad" or "menu")) Game.menu.Hover(tick);
+            if (tick is > 0 and < 10 && view is not ("squad" or "menu" or "keys" or "settings")) Game.menu.Hover(tick);
             if (view == "squad")
             {
                 Game.menu.Open(Menu.Page.Squad);

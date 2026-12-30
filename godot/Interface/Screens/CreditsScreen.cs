@@ -13,7 +13,7 @@ internal sealed class CreditsScreen(Menu menu) : Screen(menu)
         return [.. reader.ReadToEnd().ReplaceLineEndings("\n").Trim().Split("\n\n").Select(work => work.Split('\n'))];
     }
 
-    public override void Build() => Rows.Add(new(new(Right - 130, Bottom - Menu.High, 130, Menu.High), "Back", Look.Button, Menu.Leave));
+    public override void Build() => Capsules(Right - 130, Bottom - Menu.High, ("Back", "", Menu.Leave));
 
     public override void Behind()
     {

@@ -1,20 +1,19 @@
 using System;
 
-// Over the match as it stands: how it stands with the figures of both sides, and under that a list of what can be done. The pause and the end of a match are the same page with other words.
+// Over the match as it stands, and made like the page on which it began: at the left who plays whom and how it stands, with what can be done under it, and the figures along the lower edge. The pause and the end of a match are the same page with other words.
 internal abstract class ScoreScreen(Menu menu) : Screen(menu)
 {
     public override bool Covers => false;
     protected abstract string Title { get; }
 
-    protected void Fill(params (string Name, Action Act)[] all)
-    {
-        for (int i = 0; i < all.Length; i++) Entry(MatchScreen.Lines + 24 + i * Step, all[i].Name, all[i].Act);
-    }
+    protected void List(params (string Name, Action Act)[] all) => Capsules(Left, MatchScreen.Deeds, [.. Array.ConvertAll(all, a => (a.Name, "", a.Act))]);
 
     public override void Behind()
     {
-        Paint.Dusk(Painter.All, .62f, .62f, .62f, .62f);
-        if (Menu.Match != null) Facts.Table(Paint, Menu.Playing!, Menu.Match, Title, MatchScreen.Clubs + 24);
+        Dusk(420);
+        if (Menu.Match == null) return;
+        Facts.Score(Paint, Menu.Playing!, Menu.Match, Title, MatchScreen.Names);
+        Facts.Figures(Paint, Menu.Match, Menu.Playing!, 762);
     }
 }
 
@@ -22,7 +21,7 @@ internal sealed class PauseScreen(Menu menu) : ScoreScreen(menu)
 {
     protected override string Title => Hud.Clock(Menu.Match!);
 
-    public override void Build() => Fill(
+    public override void Build() => List(
         ("Resume", () => Menu.Resume()),
         ("Team and tactics", () => Menu.Squad(Menu.Playing!.Seat)),
         ("Controls", () => Menu.Enter(Menu.Page.Keys)),

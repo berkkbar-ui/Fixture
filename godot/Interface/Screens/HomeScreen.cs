@@ -5,10 +5,8 @@ internal sealed class HomeScreen(Menu menu) : MatchScreen(menu)
 {
     // Where the name of the game stands on every page, and how high it is.
     public static readonly Vector3 Name = new(Left - 6, 50, 44);
-    protected override Fixture Shown => Fixture;
+    protected override (Club, Club) Clubs => (Fixture.Club(0), Fixture.Club(1));
     protected override string Beside(int side) => Painter.Number(Fixture.Teams[side].Rating);
-    // To begin, which most people want.
-    public override int First => Rows.Count - 1;
 
     // Online both may have the same club. Here there are two.
     public override void Opened()
@@ -18,22 +16,15 @@ internal sealed class HomeScreen(Menu menu) : MatchScreen(menu)
         Menu.Changed();
     }
 
-    public override void Build()
-    {
-        Side("Home", 0, true);
-        Side("Away", 1, true);
-        (string Name, Pick Pick)[] all =
-        [
-            ("Opponent", new(2, i => i > 0 ? "Player 2" : "Computer", () => Fixture.TwoPlayers ? 1 : 0, i => Fixture.TwoPlayers = i > 0)),
-            ("Difficulty", new(Fixture.Levels.Length, i => Fixture.Levels[i], () => Fixture.Level, i => Fixture.Level = i)),
-            ("Half length", Minutes),
-            ("Time of day", new(Stadium.HourNames.Length, i => Stadium.HourNames[i], () => Fixture.Hour, i => Fixture.Hour = i))
-        ];
-        for (int i = 0; i < all.Length; i++)
-        {
-            var pick = all[i].Pick;
-            Entry(Lines + i * Step, all[i].Name, null, pick with { Set = to => { pick.Set(to); Menu.Changed(); } });
-        }
-        Primary(Lines + all.Length * Step + 30, "Kick off", () => Menu.Start());
-    }
+    protected override (string, System.Action) Deed => ("Kick off", () => Menu.Start());
+
+    protected override Term[] Terms() =>
+    [
+        Whose("Your club", 0, true),
+        Whose("Opponent", 1, true),
+        new("Played by", new(2, i => i > 0 ? "Player 2" : "Computer", () => Fixture.TwoPlayers ? 1 : 0, i => Fixture.TwoPlayers = i > 0), i => i > 0 ? Icon.Pad : Icon.Picture),
+        new("Difficulty", new(Fixture.Levels.Length, i => Fixture.Levels[i], () => Fixture.Level, i => Fixture.Level = i), _ => Icon.Bars),
+        Minutes,
+        new("Time of day", new(Stadium.HourNames.Length, i => Stadium.HourNames[i], () => Fixture.Hour, i => Fixture.Hour = i), i => i == 0 ? Icon.Sun : i == 1 ? Icon.Dawn : Icon.Moon)
+    ];
 }

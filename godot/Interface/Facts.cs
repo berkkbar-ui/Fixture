@@ -5,7 +5,7 @@ using System;
 // The figures of a match side by side: at half time, beside the pause menu and behind the result, always in the same way.
 internal static class Facts
 {
-    private static readonly string[] Names = ["Possession", "Shots", "On target", "Passes", "Fouls"];
+    private static readonly string[] Names = ["Possession", "Shots", "On target", "Pass accuracy", "Fouls"];
     private static string Unit(int row) => row is 0 or 3 ? "%" : "";
 
     private static (int, int) Figures(Match match, int row)
@@ -38,39 +38,59 @@ internal static class Facts
         }
     }
 
-    // A club as it stands on a page and in the table of a match: its crest on a block of its colour, as in the score over a match, and its name. y: of the upper edge. Returns where the name ends.
-    public const float Block = 84, Pitch = 116;
-    public static float Side(Painter paint, Club club, float y, Color ink)
+    // Who plays whom, one club under the other, each with its crest on a block of its colour as in the score of a match. y: of the upper edge. Returns where the longer name ends.
+    public const float Block = 92, Pitch = 110;
+    public static float Clubs(Painter paint, Club home, Club away, float y)
     {
         const float x = Screen.Left;
-        paint.Surface(new(x, y, Block, Block), 16, club.Shirt);
-        paint.Crest(club, x + Block / 2, y + Block / 2, .66f);
-        paint.Text(club.Name, x + Block + 22, y + 62, 58, ink, 0, Painter.Title);
-        return x + Block + 22 + Painter.Width(club.Name, 58, Painter.Title);
-    }
-
-    // How a match stands, as a table: a line for either club with its goals and its figures, the better one of two bold. title: what the clock says. y: of the first line.
-    public static void Table(Painter paint, Fixture fixture, Match match, string title, float y)
-    {
-        const float goals = 540, first = 720, each = 178;
-        bool kicks = match.Teams[0].Kicks + match.Teams[1].Kicks > 0;
-        paint.Text(title, Screen.Left, y - 18, 23, Palette.White, 0, Painter.Name);
-        for (int i = 0; i < Names.Length; i++) paint.Text(Names[i], first + i * each, y - 18, 19, Palette.White with { A = .8f });
+        float end = 0;
         for (int side = 0; side < 2; side++)
         {
-            float top = y + side * (Block + 12), line = top + 58;
-            Side(paint, fixture.Club(side), top, Palette.White);
+            var club = side == 0 ? home : away;
+            float top = y + side * Pitch;
+            paint.Surface(new(x, top, Block, Block), 22, club.Shirt);
+            paint.Crest(club, x + Block / 2, top + Block / 2, .71f);
+            paint.Text(club.Name, x + Block + 26, top + 74, 80, Palette.White, 0, Painter.Title);
+            end = Mathf.Max(end, x + Block + 26 + Painter.Width(club.Name, 80, Painter.Title));
+        }
+        return end;
+    }
+
+    // How a match stands: both clubs with their goals, and under them what the clock says. y as above.
+    public static void Score(Painter paint, Fixture fixture, Match match, string title, float y)
+    {
+        float x = Clubs(paint, fixture.Club(0), fixture.Club(1), y) + 44;
+        for (int side = 0; side < 2; side++)
+        {
+            float line = y + side * Pitch + 76;
             var team = match.Teams[side];
-            paint.Text(Painter.Number(team.Goals), goals, line + 5, 66, Palette.White, 0, Painter.Score);
-            if (kicks) paint.Text($"({Painter.Number(team.Penalties)})", goals + 62, line, 34, Palette.White with { A = .8f }, 0, Painter.Figures);
-            for (int i = 0; i < Names.Length; i++)
+            paint.Text(Painter.Number(team.Goals), x, line, 88, Palette.White, 0, Painter.Score);
+            if (match.Teams[0].Kicks + match.Teams[1].Kicks > 0) paint.Text($"({Painter.Number(team.Penalties)})", x + 86, line - 4, 44, Palette.White with { A = .8f }, 0, Painter.Figures);
+        }
+        paint.Text(title, Screen.Left, y + 264, 25, Palette.White with { A = .85f }, 0, Painter.Name);
+    }
+
+    // Every figure in one row, each with the share of either club under it. The better one of two is bold.
+    public static void Figures(Painter paint, Match match, Fixture fixture, float y)
+    {
+        const float between = 40, each = (Screen.Right - Screen.Left + between) / 5, w = each - between;
+        for (int i = 0; i < Names.Length; i++)
+        {
+            var (home, away) = Figures(match, i);
+            float x = Screen.Left + i * each;
+            // Of fouls it is better to have few.
+            bool few = i == Names.Length - 1, first = few ? home < away : home > away, second = few ? away < home : away > home;
+            paint.Text(Names[i], x, y, 19, Palette.White with { A = .8f }, 0, Painter.Name);
+            paint.Text(Painter.Number(home) + Unit(i), x, y + 44, 34, first || !second ? Palette.White : Palette.Dim, 0, first ? Painter.Score : Painter.Figures);
+            paint.Text(Painter.Number(away) + Unit(i), x + w, y + 44, 34, second || !first ? Palette.White : Palette.Dim, -1, second ? Painter.Score : Painter.Figures);
+            if (home + away == 0)
             {
-                var (home, away) = Figures(match, i);
-                var (own, other) = side == 0 ? (home, away) : (away, home);
-                // Of fouls it is better to have few.
-                bool better = i == Names.Length - 1 ? own < other : own > other;
-                paint.Text(Painter.Number(own) + Unit(i), first + i * each, line, 34, Palette.White with { A = better ? 1 : .8f }, 0, better ? Painter.Score : Painter.Figures);
+                paint.Box(x, y + 60, w, 5, Palette.Track, 2);
+                continue;
             }
+            float share = (w - 4) * home / (home + away);
+            if (home > 0) paint.Box(x, y + 60, Mathf.Max(share, 5), 5, fixture.Club(0).Light, 2);
+            if (away > 0) paint.Box(x + share + 4, y + 60, w - share - 4, 5, fixture.Club(1).Light, 2);
         }
     }
 }

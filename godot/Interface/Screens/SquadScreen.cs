@@ -53,13 +53,13 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
         void Next(string name, int count, Func<int, string> names, Func<int> now, Action<int> set)
         {
             float w = Painter.Width(names(now()), 22, Painter.Name) + 74;
-            Rows.Add(new(new(x, Strip, w, 54), name, Look.Button, null, new(count, names, now, i => { picked = -1; set(i); Menu.Renew(name); })));
+            Rows.Add(new(new(x, Strip, w, 54), name, Look.Capsule, null, new(count, names, now, i => { picked = -1; set(i); Menu.Renew(name); })));
             x += w + 12;
         }
         void Deed(string name, Action act)
         {
             float w = Painter.Width(name, 22, Painter.Name) + 48;
-            Rows.Add(new(new(x, Strip, w, 54), name, Look.Button, act));
+            Rows.Add(new(new(x, Strip, w, 54), name, Look.Capsule, act));
             x += w + 12;
         }
         // Before a match against a friend there is only the player's own team.
@@ -158,8 +158,8 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
         // Mown grass under everything, darker towards the viewer, and the chalk of a pitch on it.
         Paint.Fall(Palette.Mown.Darkened(.12f), Palette.Turf.Darkened(.5f));
         Paint.Chalk(Pitch);
-        Paint.Surface(Person0, 20, Palette.Night with { A = .72f });
-        Paint.Surface(Dock, 20, Palette.Night with { A = .5f });
+        Paint.Surface(Person0, 30, Palette.Night with { A = .72f });
+        Paint.Surface(Dock, 30, Palette.Night with { A = .5f });
         string say = Menu.Online.Room is Room room ? room.TheyAreReady ? "Your friend is ready" : "Your friend is editing" : Live != null ? $"{Live.Left} changes left" : "";
         if (say != "") Paint.Text(say, Right, Seats - 24, 20, Palette.White, -1, Painter.Name);
     }

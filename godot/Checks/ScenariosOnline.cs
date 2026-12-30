@@ -100,7 +100,7 @@ internal sealed partial class Scenarios
         Press(Key.Tab);
         Check(Game.menu.Now == Menu.Page.Online && Game.menu.RowName == "Open a match", "the first page leads to online play");
         Press(Key.Enter);
-        Check(Wait(() => online.Waiting) && Game.menu.Now == Menu.Page.Room && online.Code.Length == Online.Length && Game.menu.RowName == "Copy the code", $"three presses open a match under a code: {online.Code}. {online.Status}");
+        Check(Wait(() => online.Waiting) && Game.menu.Now == Menu.Page.Room && online.Code.Length == Online.Length && Game.menu.RowName == "Copy code", $"three presses open a match under a code: {online.Code}. {online.Status}");
         Press(Key.Escape);
         Check(!online.Busy && Game.menu.Now == Menu.Page.Online, "it can be called off");
         // Several times in haste, while the service has not even answered.
@@ -159,7 +159,7 @@ internal sealed partial class Scenarios
         void Another(int club)
         {
             Point("Your club");
-            for (int i = 0; i < Club.All.Length && Game.fixture.Teams[0].Club != club; i++) Press(Key.Right);
+            for (int i = 0; i < Club.All.Length && Game.fixture.Teams[0].Club != club; i++) Press(Key.Up);
         }
         Another(3);
         Check(Wait(() => foe.Room!.Theirs!.Club == 3), "and the friend sees another club at once");

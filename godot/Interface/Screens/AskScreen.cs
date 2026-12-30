@@ -11,15 +11,13 @@ internal sealed class AskScreen(Menu menu) : Screen(menu)
     // First the answer that loses nothing.
     public override void Build()
     {
-        Entry(Middle, "Stay", Menu.Leave);
-        Entry(Middle + Step, yes, act);
+        float w = Painter.Width("Stay", Menu.Type, Painter.Name) + Painter.Width(yes, Menu.Type, Painter.Name) + 120 + Gap;
+        Capsules(800 - w / 2, 486, ("Stay", "", Menu.Leave), (yes, "", act));
     }
-
-    private const float Middle = 420;
 
     public override void Behind()
     {
-        Paint.Text(question, Left + 22, Middle - 90, 56, Palette.White, 0, Painter.Title);
-        Paint.Text(detail, Left + 24, Middle - 40, 25, Palette.Dim);
+        Paint.Text(question, 200, 380, 64, Palette.White, 1200, Painter.Title);
+        Paint.Text(detail, 200, 430, 25, Palette.Dim, 1200);
     }
 }

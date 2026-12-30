@@ -1,34 +1,52 @@
 using Godot;
-using System.Linq;
 
-// The parts of the settings at the left and the settings of one of them beside it, with a word about the one under the cursor.
-internal sealed class SettingsScreen(Menu menu) : ListScreen(menu)
+// Every setting in one list that moves along with the cursor, under a heading for each part: nothing has to be opened. Under the list stands a word about the one under the cursor.
+internal sealed class SettingsScreen(Menu menu) : Screen(menu)
 {
-    // What the parts are called that are not settings.
-    private const string Keys = "Controls", Restore = "Restore defaults", Credits = "Credits and licences", Log = "Show the log file";
-    protected override string[] Parts => [.. Menu.Settings.Groups.Select(g => g.Name), Keys, Restore, Credits, Log];
+    private const float Apart = 74;
+    private readonly System.Collections.Generic.List<(string Name, float Y)> heads = [];
+    private float end;
 
-    protected override void Fill()
+    public override void Build()
     {
-        if (Part >= Menu.Settings.Groups.Length) return;
-        var settings = Menu.Settings.Groups[Part].Settings;
-        for (int i = 0; i < settings.Length; i++)
+        heads.Clear();
+        end = Top - 26;
+        foreach (var (name, settings) in Menu.Settings.Groups)
         {
-            var setting = settings[i];
-            Rows.Add(new(Place(i), setting.Name, Look.Line, null, new(setting.Count, setting.Named, () => setting.Value, to => Change(() => setting.Value = to), setting.Level), Help: setting.Help));
+            Head(name);
+            foreach (var setting in settings) Add(setting.Name, null, new(setting.Count, setting.Named, () => setting.Value, to => Change(() => setting.Value = to), setting.Level), setting.Help);
+        }
+        Head("The game");
+        Add("Controls", () => Menu.Enter(Menu.Page.Keys));
+        Add("Restore defaults", () =>
+        {
+            Change(Menu.Settings.Restore);
+            Menu.Say("Every setting is as it was in the beginning");
+        });
+        Add("Credits and licences", () => Menu.Enter(Menu.Page.Credits));
+        Add("Show the log file", () => OS.ShellOpen(ProjectSettings.GlobalizePath("user://logs")));
+
+        void Head(string name)
+        {
+            heads.Add((name, end + 34));
+            end += Apart - 24;
+        }
+
+        void Add(string name, System.Action? act, Pick? pick = null, string help = "")
+        {
+            Rows.Add(new(new(Edge, end, Wide, High), name, Look.Line, act, pick, Help: help));
+            end += Step;
         }
     }
 
-    protected override void Do(int part)
+    public override float Scroll => Mathf.Clamp(Menu.Row!.Area.Position.Y - 420, 0, Mathf.Max(0, end - 800));
+
+    public override void Body()
     {
-        switch (Parts[part])
-        {
-            case Keys: Menu.Enter(Menu.Page.Keys); break;
-            case Restore: Change(Menu.Settings.Restore); Menu.Say("Every setting is as it was in the beginning"); break;
-            case Credits: Menu.Enter(Menu.Page.Credits); break;
-            default: OS.ShellOpen(ProjectSettings.GlobalizePath("user://logs")); break;
-        }
+        foreach (var (name, y) in heads) if (Menu.Seeing(y)) Paint.Text(name, Edge + 24, y, 21, Palette.Dim, 0, Painter.Name);
     }
+
+    public override void Behind() => Paint.Text(Menu.Row!.Help, 200, 874, 21, Palette.Dim, 1200);
 
     // Save a setting if it moved, and put it to work.
     private void Change(System.Action change)

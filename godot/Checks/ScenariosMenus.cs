@@ -28,12 +28,11 @@ internal sealed partial class Scenarios
         if (menu.RowName != row) throw new InvalidOperationException($"there is no row {row} on the page {menu.Now}");
     }
 
-    // Into one of the parts of a page.
-    private void Into(string part)
+    // On the page of the controls to the keys of the first player.
+    private void Keyboard()
     {
-        if (part == "") return;
-        Point(part);
-        Pad(JoyButton.A);
+        Point("Controls");
+        for (int i = 0; i < Guide.Sections.Length; i++) Pad(JoyButton.DpadRight);
     }
 
     private void Menus()
@@ -97,21 +96,21 @@ internal sealed partial class Scenarios
             if (pad) Pad(JoyButton.A); else Press(Key.Enter);
             Check(started, $"which is one press away with {(pad ? "a pad" : "the keyboard")}");
         }
-        // Everything about the match is in the same list: up from the beginning to the clubs, and left and right change each thing at once.
+        // Everything about the match lies in the same row, and up and down lead each thing on to its next value.
         menu.Open(Menu.Page.Home);
-        for (int i = menu.Rows - 2; i >= 0; i--)
+        for (int i = 1; i < menu.Rows; i++)
         {
-            Pad(JoyButton.DpadUp);
-            Check(menu.Cursor == i && menu.Row!.Pick != null, $"up leads to {menu.RowName}");
+            Pad(JoyButton.DpadRight);
+            Check(menu.Cursor == i && menu.Row is { Pick: not null, Look: Look.Tile }, $"right leads to {menu.RowName}");
         }
         // A club that the other side has is left out, and changing one never changes the other.
         foreach (int side in new[] { 0, 1 })
         {
-            Point(side == 0 ? "Home" : "Away");
+            Point(side == 0 ? "Your club" : "Opponent");
             int other = chosen.Teams[1 - side].Club;
             var seen = new HashSet<int>();
-            for (int i = 0; i < Club.All.Length - 1; i++) { Pad(JoyButton.DpadRight); seen.Add(chosen.Teams[side].Club); }
-            Check(seen.Count == Club.All.Length - 1 && !seen.Contains(other) && chosen.Teams[1 - side].Club == other, $"{menu.RowName}: right goes round {seen.Count} clubs, and nobody plays against himself");
+            for (int i = 0; i < Club.All.Length - 1; i++) { Pad(JoyButton.DpadUp); seen.Add(chosen.Teams[side].Club); }
+            Check(seen.Count == Club.All.Length - 1 && !seen.Contains(other) && chosen.Teams[1 - side].Club == other, $"{menu.RowName}: up goes round {seen.Count} clubs, and nobody plays against himself");
         }
         chosen.Send(0, Lineup.Of(0));
         chosen.Send(1, Lineup.Of(1));
@@ -139,48 +138,31 @@ internal sealed partial class Scenarios
         foreach (var page in new[] { Menu.Page.Home, Menu.Page.Online, Menu.Page.Squad, Menu.Page.Settings, Menu.Page.Keys, Menu.Page.Pause, Menu.Page.Result })
         {
             menu.Open(page);
-            // Of some pages the list at the left decides what is beside it. Each of its parts is looked at by itself.
-            string[] parts = page == Menu.Page.Keys ? [.. Guide.Sections.Select(g => g.Name), "Keyboard"] : page == Menu.Page.Settings ? [.. kept.Groups.Select(g => g.Name)] : [""];
+            // The keys of the keyboard are looked at by themselves.
+            string[] parts = page == Menu.Page.Keys ? ["", "Keys"] : [""];
             foreach (string part in parts)
             {
                 menu.Open(page);
-                if (part != "") Point(part);
+                if (part != "") Keyboard();
                 string values = menu.Values;
                 int rows = menu.Rows, tried = 0;
                 var seen = new HashSet<int> { menu.Cursor };
-                // Up and down everywhere, and to the sides where that changes no value.
                 while (tried < seen.Count)
                 {
                     int from = seen.ElementAt(tried++);
                     foreach (var key in new[] { Key.Up, Key.Down, Key.Left, Key.Right })
                     {
-                        if (part != "") { menu.Open(page); Point(part); }
                         menu.Hover(from);
-                        if (key is Key.Left or Key.Right && menu.Row!.Pick != null && menu.Row.Look != Look.Button) continue;
-                        // Another part of the list has something else beside it.
-                        if (part != "" && menu.RowName != part && menu.Screen.List(from) == 0) continue;
+                        // Left and right change the value of a line, and up and down that of a tile.
+                        if (key is Key.Up or Key.Down && menu.Row is { Pick: not null, Look: Look.Tile }) continue;
+                        if (key is Key.Left or Key.Right && menu.Row is { Pick: not null, Look: Look.Line }) continue;
                         Press(key);
-                        if (part == "" || menu.Screen.List(menu.Cursor) == 1) seen.Add(menu.Cursor);
+                        seen.Add(menu.Cursor);
                     }
                 }
-                int whole = part == "" ? rows : 1 + Enumerable.Range(0, rows).Count(i => menu.Screen.List(i) == 1);
-                Check(seen.Count == whole, $"{page} {part}: the arrows reach {seen.Count} of {whole} rows");
-                if (part == "") { Check(menu.Values == values, $"{page}: moving about changes nothing"); continue; }
-                menu.Open(page);
-                Into(part);
-                Check(rows == Here() || menu.Screen.List(menu.Cursor) == 1, $"{page} {part}: one press leads to what is beside it");
-                Pad(JoyButton.B);
-                Check(menu.Now == page && menu.RowName == part || page == Menu.Page.Keys, $"{page} {part}: and one back to the list");
-                int Here() => Enumerable.Range(0, menu.Rows).Count(i => menu.Screen.List(i) == 0);
+                Check(seen.Count == rows, $"{page} {part}: the arrows reach {seen.Count} of {rows} rows");
+                Check(menu.Values == values, $"{page} {part}: moving about changes nothing");
             }
-        }
-        // The list at the left from its first part to its last.
-        foreach (var page in new[] { Menu.Page.Settings, Menu.Page.Keys })
-        {
-            menu.Open(page);
-            int steps = 0;
-            for (int last = -1; last != menu.Cursor; steps++) { last = menu.Cursor; Press(Key.Down); }
-            Check(steps == (page == Menu.Page.Keys ? Guide.Sections.Length + 1 : kept.Groups.Length + 4), $"{page}: down goes through all {steps} parts");
         }
         Values();
         Forget();
@@ -189,22 +171,21 @@ internal sealed partial class Scenarios
     // Every value of every page goes one on and one back, with a pad alone, and at once.
     private void Values()
     {
-        foreach (var (page, part) in new[] { (Menu.Page.Home, ""), (Menu.Page.Squad, "") }.Concat(kept.Groups.Select(g => (Menu.Page.Settings, g.Name))))
+        foreach (var page in new[] { Menu.Page.Home, Menu.Page.Squad, Menu.Page.Keys, Menu.Page.Settings })
         {
             menu.Open(page);
-            Into(part);
             for (int row = 0; row < menu.Rows; row++)
             {
                 menu.Hover(row);
                 if (menu.Row!.Pick is not { } pick) continue;
                 string name = menu.RowName;
                 int value = pick.Now();
-                bool line = menu.Row.Look != Look.Button, last = pick.Level && value == pick.Count - 1;
-                Pad(line ? last ? JoyButton.DpadLeft : JoyButton.DpadRight : JoyButton.A);
+                bool line = menu.Row.Look != Look.Capsule, tile = menu.Row.Look == Look.Tile, last = pick.Level && value == pick.Count - 1;
+                Pad(!line ? JoyButton.A : tile ? JoyButton.DpadUp : last ? JoyButton.DpadLeft : JoyButton.DpadRight);
                 bool on = menu.RowName == name && menu.Row!.Pick!.Now() != value;
                 // Beside others a value only goes on, and round.
-                if (line) Pad(last ? JoyButton.DpadRight : JoyButton.DpadLeft);
-                else for (int i = 1; i < pick.Count; i++) Pad(JoyButton.A);
+                if (line) Pad(tile ? JoyButton.DpadDown : last ? JoyButton.DpadRight : JoyButton.DpadLeft);
+                else for (int i = 1; i < pick.Count && menu.Row!.Pick!.Now() != value; i++) Pad(JoyButton.A);
                 Check(on && menu.RowName == name && menu.Row!.Pick!.Now() == value, $"{page}, {name}: goes on and back");
             }
         }
@@ -264,7 +245,7 @@ internal sealed partial class Scenarios
         {
             void Choose() { if (pad) Pad(JoyButton.A); else Press(Key.Enter); }
             menu.Open(Menu.Page.Home);
-            Point(pad ? "Home" : "Away");
+            Point(pad ? "Your club" : "Opponent");
             int side = pad ? 0 : 1;
             var (before, by) = (chosen.Teams[side], pad ? "a pad" : "the keyboard");
             Choose();
@@ -373,15 +354,12 @@ internal sealed partial class Scenarios
     {
         menu.Open(Menu.Page.Settings);
         Check(kept.Groups.SelectMany(g => g.Settings).All(s => s.Help != ""), "every setting is explained");
-        Into("Camera and gamepad");
         Point("Camera shake");
         Pad(JoyButton.A);
         var fresh = new Settings(first, second) { Path = Kept };
         fresh.Load();
         Check(!kept.Shake.On && !fresh.Shake.On, "the shake of the camera can be turned off, and stays off");
         Forget();
-        Pad(JoyButton.B);
-        Into("Sound");
         Point("Crowd");
         kept.Crowd.Value = 10;
         Pad(JoyButton.A);
@@ -389,7 +367,6 @@ internal sealed partial class Scenarios
         Check(menu.RowName == "Crowd" && !Saved(), "a level at its limit saves nothing");
         Pad(JoyButton.DpadLeft);
         Check(Mathf.IsEqualApprox(kept.Crowd.Share, .9f) && Saved(), "a changed level is saved");
-        Pad(JoyButton.B);
         Point("Restore defaults");
         Pad(JoyButton.A);
         fresh.Load();
@@ -407,7 +384,7 @@ internal sealed partial class Scenarios
         Point("Controls");
         Pad(JoyButton.A);
         Check(menu.Now == Menu.Page.Keys, "the keys have a page of their own");
-        Into("Keyboard");
+        Keyboard();
         Point("Shoot / standing tackle");
         Pad(JoyButton.A);
         Press(Key.K);

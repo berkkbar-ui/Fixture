@@ -13,31 +13,25 @@ internal sealed class RoomScreen(Menu menu) : MatchScreen(menu)
     private (bool, string, Lineup?, bool, bool, bool, int, string) shown;
     private (bool, string, Lineup?, bool, bool, bool, int, string) Now => (Online.Waiting, Online.Status, Room?.Theirs, Room?.Ready == true, Room?.TheyAreReady == true, Quiet, Online.Meeting.Half, Online.Trouble);
 
-    protected override Fixture Shown => Online.Meeting;
+    protected override (Club, Club) Clubs => (Online.Meeting.Club(0), Online.Meeting.Club(1));
     protected override bool Told => Met;
+    protected override string Line => Quiet ? "Nothing is heard from your friend. Waiting for the line to come back."
+        : (Room!.Ready, Room.TheyAreReady) switch
+        {
+            (true, true) => "Here we go",
+            (true, false) => "Your team is locked. Your friend is still editing.",
+            (false, true) => "Your friend is ready and waits for you",
+            _ => "The match begins when both are ready"
+        } + (Online.Hosting ? "" : $"  ·  {Fixture.HalfMinutes[Online.Meeting.Half]} minute halves");
     protected override string Beside(int side) => side == Online.Meeting.Seat ? "You" : "Friend";
-    // To say that one is ready.
-    public override int First => Rows.Count - 1;
 
-    public override void Build()
+    protected override (string, System.Action) Deed => !Met ? Online.Waiting ? ("Copy code", Copy) : ("Cancel", Menu.GoBack) : Room!.Ready ? ("Edit again", () => Room?.Say(false)) : ("Ready", () => Room?.Say(true));
+
+    // How long it takes is for the host to say.
+    protected override Term[] Terms()
     {
         shown = Now;
-        const float deed = Lines + 2 * Step + 30;
-        if (!Met)
-        {
-            if (Online.Waiting) Primary(deed, "Copy the code", Copy);
-            else Primary(deed, "Cancel", Menu.GoBack);
-            return;
-        }
-        if (Room!.Ready)
-        {
-            Primary(deed, "Edit again", () => Room?.Say(false));
-            return;
-        }
-        Side("Your club", 0, false);
-        // How long it takes is for the host to say.
-        if (Online.Hosting) Entry(Lines, "Half length", null, Minutes);
-        Primary(deed, "Ready", () => Room?.Say(true));
+        return !Met || Room!.Ready ? [] : Online.Hosting ? [Whose("Your club", 0, false), Minutes] : [Whose("Your club", 0, false)];
     }
 
     private void Copy()
@@ -50,6 +44,7 @@ internal sealed class RoomScreen(Menu menu) : MatchScreen(menu)
     {
         if (shown == Now) return false;
         // Whoever is just choosing his team is not interrupted.
+        shown = Now;
         Menu.Renew(Menu.RowName is "Your club" or "Half length" ? Menu.RowName : "");
         return true;
     }
@@ -68,29 +63,23 @@ internal sealed class RoomScreen(Menu menu) : MatchScreen(menu)
         Menu.Open(Menu.Page.Online);
     }
 
-    public override void Over()
+    public override void Body()
     {
-        base.Over();
-        string say = Menu.Notice != "" ? Menu.Notice : Online.Trouble;
-        const float line = Lines + 2 * Step;
-        if (Met)
+        if (Met) { base.Body(); return; }
+        // The code to pass on, or how far the search has come.
+        if (Online.Waiting)
         {
-            if (!Online.Hosting || Room!.Ready) Paint.Text($"{Fixture.HalfMinutes[Online.Meeting.Half]} minute halves", Left + 24, Lines + 35, 25, Palette.Dim);
-            string state = Quiet ? "Nothing is heard from your friend. Waiting for the line to come back." : Room!.Ready ? Room.TheyAreReady ? "Here we go" : "Your team is locked. Your friend is still editing." : Room.TheyAreReady ? "Your friend is ready and waits for you" : "The match begins when both are ready";
-            Paint.Text(state, Left + 24, line - 21, 21, Palette.Dim);
-        }
-        // The code to pass on, large enough to be read out over the phone, or how far the search has come.
-        else if (Online.Waiting)
-        {
-            Paint.Text("Send this code to your friend", Left, 210, 30, Palette.White, 0, Painter.Name);
-            for (int i = 0; i < Online.Code.Length; i++) Paint.Text(Online.Code[i..(i + 1)], Left - 4 + i * 112, 356, 132, Palette.White, 0, Painter.Figures);
-            Paint.Text("It is entered under Online. Then you both choose your teams here.", Left, 420, 22, Palette.Dim);
+            // Large enough to be read out over the phone.
+            Paint.Text("Send this code to your friend", Left, 380, 30, Palette.White, 0, Painter.Name);
+            for (int i = 0; i < Online.Code.Length; i++) Paint.Text(Online.Code[i..(i + 1)], Left - 4 + i * 136, 540, 156, Palette.White, 0, Painter.Figures);
+            Paint.Text("It is entered under Online. Then you both choose your teams here.", Left, 606, 25, Palette.White with { A = .85f }, 0, Painter.Name);
         }
         else
         {
-            Paint.Text(Online.Hosting ? "One moment" : $"Code {Online.Code}", Left - 3, 356, 72, Palette.White, 0, Painter.Title);
-            Paint.Text(Online.Status, Left, 420, 22, Palette.Dim);
+            Paint.Text(Online.Hosting ? "One moment" : $"Code {Online.Code}", Left - 3, 540, 80, Palette.White, 0, Painter.Title);
+            Paint.Text(Online.Status, Left, 606, 25, Palette.White with { A = .85f }, 0, Painter.Name);
         }
-        if (say != "") Tell(say, Left, line + 124);
+        string say = Menu.Notice != "" ? Menu.Notice : Online.Trouble;
+        if (say != "") Tell(say, Left, 262);
     }
 }
