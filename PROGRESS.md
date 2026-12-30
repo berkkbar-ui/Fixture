@@ -10,6 +10,7 @@ What 0.6.1 taught: every check of bodies watched the computer, which never holds
 
 1. **High balls are harder to keep** than in 0.5.1: with an idle thumb his side has 78 of 100 lofted passes after a second (`Assistance`, limit 84), 61 in 0.6.0. The rest are mostly standing tackles within half a second, by men who arrive with the ball.
 2. **Bodies in motion** (`Everyone`, `Posture`): much better since 0.6.1 and close to several limits. Knees of a sprinter are both bent by up to 47 degrees at once (limit 48). Both feet of a walker are in the air for some 2 % of the time (limit 2). Boots slide 1.4 times a player and minute (limit 2), slip .17 m/s (limit .2). What pulls the feet under him (`StandUp`, `Aside`, `weight` in Plant) and what holds them to the grass work against each other: change one and look at all of these.
+   In close-ups a few heads have small dark dots along the hairline (`head:5`, `head:12`).
 3. **One foot too often** (the owner's impression). Follow a mirrored receive, carry and shot. Look whether slow central touches always go right in `Legs.FreeFoot`.
 4. **A practice pitch** for one man and a ball does not exist. Movement has to be enjoyable there, and today it can only be tried in a match.
 5. **Advantage is waved on too quickly** (the owner's impression): 100 ticks for advantage, 170 for a stoppage. Reproduce a late challenge with control lost, a loose ball, an attack that goes on and a quick restart.
