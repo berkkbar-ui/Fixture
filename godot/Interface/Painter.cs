@@ -17,7 +17,7 @@ internal sealed partial class Painter
     private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), word = GD.Load<Texture2D>("res://textures/word.png");
     private static readonly string[] Numbers = [.. Enumerable.Range(0, 200).Select(i => i.ToString())];
     private readonly Dictionary<(Color, float), StyleBoxFlat> boxes = [];
-    private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3];
+    private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3], star = new Vector2[10];
     public readonly Control Board = new() { Size = new(1600, 900), MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps };
 
     // What darkens the picture lies behind everything else that is drawn here.
@@ -91,9 +91,6 @@ internal sealed partial class Painter
         (surface.ShadowSize, surface.ShadowColor) = ((int)(34 * shadow), new(0, 0, 0, .16f * shadow));
     }
 
-    // What is drawn on the board from now on stands so much lower.
-    public void Move(float by) => Board.DrawSetTransform(new(0, by));
-
     // How much there is of what is drawn from now on, 0 to 1: what comes and goes does so without moving.
     public float Fade = 1;
     private Color Faded(Color color) => Fade >= 1 ? color : color with { A = color.A * Fade };
@@ -137,6 +134,9 @@ internal sealed partial class Painter
         // A little more than the card, for its soft edge. Of the picture behind it there is as much as there is of everything now.
         RenderingServer.CanvasItemAddRect(item, area.Grow(1), new(1, 1, 1, frosted ? Fade : 1));
     }
+
+    // The line around what the cursor stands on, where the page draws it itself.
+    public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.White, 3);
 
     // The mark of the game, so high from its upper left corner, and with the name beside it. tools/icon.py draws both.
     public void Mark(float x, float y, float h, Color color) => Board.DrawTextureRect(mark, new(x, y, h, h), false, Faded(color));
@@ -194,6 +194,9 @@ internal sealed partial class Painter
         Board.DrawString(font, new(x, baseline), text, width > 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left, width > 0 ? width : -1, size, Faded(color));
     }
 
+    // A small heading over what it belongs to.
+    public void Label(string text, float x, float baseline, int size, Color color, float width = 0) => Text(text, x, baseline, size, color, width, Name);
+    public static float LabelWidth(string text, int size) => Width(text, size, Name);
 
     // As large as it can be up to a size without being wider than that.
     public void Fit(string text, float x, float baseline, int size, Color color, float widest, Font font)
@@ -202,6 +205,19 @@ internal sealed partial class Painter
         Text(text, x, baseline, size, color, 0, font);
     }
 
+    // Text in as many lines as it takes to stay within a width.
+    public void Prose(string text, float x, float baseline, int size, Color color, float width) =>
+        Board.DrawMultilineString(Body, new(x, baseline), text, HorizontalAlignment.Left, width, size, -1, color);
+
+    // The same words in lines that are no wider than that.
+    public static List<string> Lines(string text, int size, float widest)
+    {
+        List<string> lines = [""];
+        foreach (string word in text.Split(' '))
+            if (lines[^1] != "" && Width(lines[^1] + " " + word, size) > widest) lines.Add(word);
+            else lines[^1] += lines[^1] == "" ? word : " " + word;
+        return lines;
+    }
 
     public static float Width(string text, int size, Font? font = null) => (font ?? Body).GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 
@@ -245,6 +261,29 @@ internal sealed partial class Painter
         Board.DrawColoredPolygon(corners, color);
     }
 
+    // How good a team is, in five stars and halves of them. The middle of the first is at x. 60 has one star and 85 all five.
+    public void Stars(int rating, float x, float y, float size, Color? empty = null)
+    {
+        int halves = Math.Clamp((int)MathF.Round((rating - 60) / 25f * 8) + 2, 1, 10);
+        for (int i = 0; i < 5; i++)
+        {
+            float at = x + i * size * 2.35f;
+            Star(at, y, size, empty ?? Palette.Track, 10);
+            if (halves > 2 * i) Star(at, y, size, Palette.Yellow, halves == 2 * i + 1 ? 6 : 10);
+        }
+    }
+
+    // points: all ten, or the six of its left half.
+    private void Star(float x, float y, float size, Color color, int points)
+    {
+        for (int k = 0; k < 10; k++)
+        {
+            float angle = -MathF.PI / 2 - k * MathF.PI / 5, far = k % 2 == 0 ? size : size * .42f;
+            star[k] = new(x + MathF.Cos(angle) * far, y + MathF.Sin(angle) * far);
+        }
+        Board.DrawColoredPolygon(points == 10 ? star : star[..points], color);
+    }
+
     // An arrow head that points left (-1) or right (1), or down (0).
     public void Arrow(float x, float y, int way, float size, Color color)
     {
@@ -260,6 +299,16 @@ internal sealed partial class Painter
         var side = way.Orthogonal();
         (triangle[0], triangle[1], triangle[2]) = (at + way * size, at + (side * .8f - way * .6f) * size, at - (side * .8f + way * .6f) * size);
         Board.DrawColoredPolygon(triangle, color);
+    }
+
+    // The sign beside a value that can be opened: one way up, one way down.
+    public void Choices(float x, float y, float size, Color color)
+    {
+        for (int way = -1; way < 2; way += 2)
+        {
+            Line(x - size * .7f, y + way * size * .45f, x, y + way * size * 1.15f, color, size * .34f);
+            Line(x + size * .7f, y + way * size * .45f, x, y + way * size * 1.15f, color, size * .34f);
+        }
     }
 
     // A check mark: the option that is chosen, a team that is ready.

@@ -8,7 +8,7 @@ using System.Text;
 // change places, and one of the bench comes on for one of the eleven. During a match the same page gives the orders for what is left of it.
 internal sealed class SquadScreen(Menu menu) : Screen(menu)
 {
-    // The grass is the page. The man under the cursor stands on a card at its left, the bench on one at its lower edge, and how they play stands at the upper one.
+    // The grass is the page. The man under the cursor stands on glass at its left, the bench on glass at its lower edge, and how they play on capsules at the upper one.
     private const float Man = 340, Pane = Left - 14, From = Pane + Man + 80, Inner = Pane + 26, Strip = 120, Seats = 706;
     private static readonly Rect2 Pitch = new(From - 40, 186, Right - From + 80, 500), Seen = new(From - 10, 200, Right - From + 20, 470), Person0 = new(Pane, Strip, Man + 52, 734), Dock = new(From, Seats - 8, Right - From + 14, 152);
     // Whose team it is.
@@ -48,7 +48,7 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
             int man = i;
             Rows.Add(new(new(From + 8 + i * (Right - From - 2) / bench, Seats, (Right - From - 2) / bench, 136), $"Bench {man + 1}", Look.Bare, () => Pick(11 + man)));
         }
-        // How they play, on one line. The main button goes on to the next one. What is there depends on whether a match goes on.
+        // How they play, on one line. What is there depends on whether a match goes on.
         float x = From;
         void Next(string name, int count, Func<int, string> names, Func<int> now, Action<int> set)
         {

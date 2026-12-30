@@ -22,17 +22,23 @@ internal sealed class RoomScreen(Menu menu) : MatchScreen(menu)
             (true, false) => "Your team is locked. Your friend is still editing.",
             (false, true) => "Your friend is ready and waits for you",
             _ => "The match begins when both are ready"
-        } + (Online.Hosting ? "" : $"  ·  {Fixture.HalfMinutes[Online.Meeting.Half]} minute halves");
+        } + $"  ·  {Fixture.HalfMinutes[Online.Meeting.Half]} minute halves";
     protected override string Beside(int side) => side == Online.Meeting.Seat ? "You" : "Friend";
 
-    protected override (string, System.Action) Deed => !Met ? Online.Waiting ? ("Copy code", Copy) : ("Cancel", Menu.GoBack) : Room!.Ready ? ("Edit again", () => Room?.Say(false)) : ("Ready", () => Room?.Say(true));
-
-    // How long it takes is for the host to say.
-    protected override Term[] Terms()
+    protected override void Fill()
     {
         shown = Now;
-        return !Met || Room!.Ready ? [] : Online.Hosting ? [Whose("Your club", 0, false), Minutes] : [Whose("Your club", 0, false)];
+        if (!Met)
+        {
+            if (Online.Waiting) Capsules(Left, Deeds, ("Copy the code", "", Copy), ("Cancel", "", Menu.GoBack));
+            else Capsules(Left, Deeds, ("Cancel", "", Menu.GoBack));
+        }
+        else if (Room!.Ready) Capsules(Left, Deeds, ("Edit again", "", () => Room?.Say(false)), ("Leave", "", Menu.GoBack));
+        else Capsules(Left, Deeds, ("Ready", "", () => Room?.Say(true)), ("Team", "Your line-up", () => Menu.Squad(0)), ("Leave", "", Menu.GoBack));
     }
+
+    // How long it takes is for the host to say.
+    protected override Term[] Terms() => !Met || Room!.Ready ? [] : Online.Hosting ? [Whose("Your club", 0, false), Minutes] : [Whose("Your club", 0, false)];
 
     private void Copy()
     {
@@ -45,13 +51,14 @@ internal sealed class RoomScreen(Menu menu) : MatchScreen(menu)
         if (shown == Now) return false;
         // Whoever is just choosing his team is not interrupted.
         shown = Now;
-        Menu.Renew(Menu.RowName is "Your club" or "Half length" ? Menu.RowName : "");
+        Menu.Renew(Choosing || Menu.RowName is "Team" or "Your club" or "Half length" or "Leave" ? Menu.RowName : "");
         return true;
     }
 
     // Nobody is left alone without a question.
     public override bool Back()
     {
+        if (base.Back()) return true;
         if (Met) Menu.Ask("Leave your friend?", "The match does not begin, and your friend is told.", "Leave", Off);
         else Off();
         return true;
@@ -70,16 +77,16 @@ internal sealed class RoomScreen(Menu menu) : MatchScreen(menu)
         if (Online.Waiting)
         {
             // Large enough to be read out over the phone.
-            Paint.Text("Send this code to your friend", Left, 380, 30, Palette.White, 0, Painter.Name);
-            for (int i = 0; i < Online.Code.Length; i++) Paint.Text(Online.Code[i..(i + 1)], Left - 4 + i * 136, 540, 156, Palette.White, 0, Painter.Figures);
-            Paint.Text("It is entered under Online. Then you both choose your teams here.", Left, 606, 25, Palette.White with { A = .85f }, 0, Painter.Name);
+            Paint.Text("Send this code to your friend", Left, 210, 30, Palette.White, 0, Painter.Name);
+            for (int i = 0; i < Online.Code.Length; i++) Paint.Text(Online.Code[i..(i + 1)], Left - 4 + i * 136, 372, 156, Palette.White, 0, Painter.Figures);
+            Paint.Text("It is entered under Online. Then you both choose your teams here.", Left, 440, 25, Palette.White with { A = .85f }, 0, Painter.Name);
         }
         else
         {
-            Paint.Text(Online.Hosting ? "One moment" : $"Code {Online.Code}", Left - 3, 540, 80, Palette.White, 0, Painter.Title);
-            Paint.Text(Online.Status, Left, 606, 25, Palette.White with { A = .85f }, 0, Painter.Name);
+            Paint.Text(Online.Hosting ? "One moment" : $"Code {Online.Code}", Left - 3, 372, 80, Palette.White, 0, Painter.Title);
+            Paint.Text(Online.Status, Left, 440, 25, Palette.White with { A = .85f }, 0, Painter.Name);
         }
         string say = Menu.Notice != "" ? Menu.Notice : Online.Trouble;
-        if (say != "") Tell(say, Left, 262);
+        if (say != "") Tell(say, Left, 596);
     }
 }

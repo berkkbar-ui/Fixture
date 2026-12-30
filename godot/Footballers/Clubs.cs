@@ -71,6 +71,8 @@ internal sealed record Club(string Short, Color Shirt, Color Shorts, Color Secon
 // What the two sides agree on before a match.
 internal sealed class Fixture
 {
+    // What has happened in the match that is played: when, to which side, and what (see Hud.Hear).
+    public readonly System.Collections.Generic.List<(float Minute, int Team, Moment Kind)> Story = [];
     public static readonly int[] HalfMinutes = [3, 4, 5, 6];
     public static readonly string[] Shapes = ["4-3-3", "4-4-2", "3-5-2", "4-2-3-1", "5-3-2", "3-4-3"], Levels = ["Beginner", "Amateur", "Professional", "World Class"];
     public readonly Lineup[] Teams = [Lineup.Of(0), Lineup.Of(1)];

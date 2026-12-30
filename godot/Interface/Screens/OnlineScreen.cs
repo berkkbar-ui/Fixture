@@ -5,7 +5,7 @@ using System.Linq;
 internal sealed class OnlineScreen(Menu menu) : Screen(menu)
 {
     // One line of large letters in the middle, and under it what to do.
-    private const float Line = 356, Deeds = 590, Letter = 176, Apart = 200, From = 800 - (4 * Apart + Letter) / 2, Tall = 190;
+    private const float Line = 356, Deeds = 590, Letter = 176, Step = 200, From = 800 - (4 * Step + Letter) / 2, Tall = 190;
     // The letters for a gamepad, in rows of so many, and the one its cursor stands on.
     public const int Across = 12;
     private const float Cell = 58;
@@ -23,7 +23,7 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
 
     public override void Build()
     {
-        Rows.Add(new(new(From, Line, 4 * Apart + Letter, Tall), "Code", Look.Bare, () => Type(System.Math.Max(code.IndexOf(' '), 0))));
+        Rows.Add(new(new(From, Line, 4 * Step + Letter, Tall), "Code", Look.Bare, () => Type(System.Math.Max(code.IndexOf(' '), 0))));
         (string Name, string Label, System.Action Act)[] deeds = [("Join", "", Join), ("Paste", "Paste a code", () => { if (!Menu.Paste(DisplayServer.ClipboardGet())) Menu.Say("There is no code to paste. Copy it first, then come back here."); }), ("Open a match", "Open a match of your own", () => Go(() => Online.Open()))];
         float w = -Gap;
         foreach (var (name, label, _) in deeds) w += Painter.Width(label != "" ? label : name, Menu.Type, Painter.Name) + 60 + Gap;
@@ -144,7 +144,7 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         bool on = Menu.On(Rows[0]);
         for (int i = 0; i < Online.Length; i++)
         {
-            float x = From + i * Apart;
+            float x = From + i * Step;
             bool here = Typing ? i == place : on;
             var area = new Rect2(x, Line, Letter, Tall);
             if (here) Paint.Surface(area.Grow(4), 26, Palette.White, 1.4f);
