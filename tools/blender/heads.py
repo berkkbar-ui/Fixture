@@ -70,7 +70,7 @@ FOLDS, REACH = ((944, 706), (908, 748), (878, 800), (868, 856), (884, 916)), 34
 BEARDS, SHAVED = {20, 22, 23, 32}, .45
 # Nobody has dreadlocks, an afro or curls down to his neck, and hats leave nothing under them. Whose skull, ears and neck he has instead, and how light his hair is
 # next to that man's, or None where his own hair stays on the picture.
-HAIR = {0: (23, 1.3), 4: (2, 1), 5: (9, 1), 6: (34, 1.6), 8: (3, 1), 10: (34, 1), 12: (7, .7), 13: (35, 1), 14: (24, 1.7), 15: (21, 1), 16: (11, 1), 17: (36, .6), 18: (26, 1), 20: (36, .65), 25: (26, 1.5), 27: (22, 1), 28: (36, .7), 29: (9, 1), 30: (7, 1),
+HAIR = {0: (23, 1.3), 4: (2, 1), 5: (9, 1), 6: (34, 1.6), 8: (3, 1), 10: (34, 1), 12: (7, .7), 13: (35, 1), 14: (24, 1.7), 15: (21, 1), 16: (11, 1), 17: (36, .6), 18: (26, 1), 20: (3, .8), 25: (26, 1.5), 27: (22, 1), 28: (36, .7), 29: (9, 1), 30: (7, 1),
         31: (1, 1), 32: (35, 1)}
 # Whose own hair or hat left its mark on his forehead, which then is that of the other man too, but for the lowest two fingers' breadth.
 FRINGE = set(HAIR)
@@ -849,6 +849,57 @@ def seen(ball_, tree):
     return dict(inner=q[q[:, 0].argmin(), 2:], outer=q[q[:, 0].argmax(), 2:], upper=q[q[:, 1].argmax(), 2:], lower=q[q[:, 1].argmin(), 2:])
 
 
+def eared(fine, fine_faces, quads, sets, used):
+    """Puts the sculpt's ears on whole. An ear that is bent point by point to where the library has one ends as a wedge, so each is only turned, moved and sized to fit the skull
+    around it. Returns the points, and how much each belongs to an ear."""
+    import faces, sculpt
+    from garment import subdivide
+    # The faces of the sculpt's next level go around the corners of the base face as those of subdivide do, but all start on the same side instead of at their own corner.
+    whole, base = sculpt.body(1), sculpt.body(0)
+    index = {tuple(f): i for i, f in enumerate(base.faces)}
+    first = np.r_[0, np.cumsum([len(f) for f in base.faces])]
+    template = subdivide(faces.template()[0], quads, [np.zeros((len(f), 2)) for f in quads])[0]
+    model, k = np.zeros_like(fine), 0
+    for f in quads:
+        start = first[index[tuple(int(used[i]) for i in f)]]
+        for i in range(len(f)):
+            own = list(fine_faces[k])
+            theirs = whole.v[list(whole.faces[start + i])]
+            model[own] = min((np.roll(theirs, -r, 0) for r in ((i,) if len(f) == 4 else range(4))), key=lambda q: ((q - template[own]) ** 2).sum())
+            k += 1
+    apart = np.linalg.norm(model - template, axis=1)
+    print(f"  ears: the sculpt's levels are {apart.mean() * 1000:.2f} mm apart, {apart.max() * 1000:.1f} at most", flush=True)
+    assert apart.mean() < .001, "the sculpt's levels are not in the same order"
+    out, much = fine.copy(), np.zeros(len(fine))
+    for ear in faces.EARS:
+        inside = np.zeros(len(fine))
+        inside[np.unique([i for q, s in zip(fine_faces, np.repeat(sets, [len(f) for f in quads])) if s == ear for i in q])] = 1
+        near = smooth(inside[:, None], fine_faces, 8, np.ones(len(fine)))[:, 0]
+        belt = np.where((inside == 0) & (near > .01))[0]
+        a, c = model[belt], fine[belt]
+        a0, c0 = a.mean(0), c.mean(0)
+        u, s, vt = np.linalg.svd((c - c0).T @ (a - a0))
+        turn = u @ np.diag((1, 1, np.sign(np.linalg.det(u @ vt)))) @ vt
+        size = np.clip(np.sqrt(((c - c0) ** 2).sum() / ((a - a0) ** 2).sum()), .94, 1.08)
+        share = np.maximum(inside, ramp(0, .5, near))
+        out += ((model - a0) @ turn.T * size + c0 - fine) * share[:, None]
+        much = np.maximum(much, share)
+    return out, much
+
+
+def hollows(v, quads, much):
+    """How open each point of the ears lies, 0 to 1: the game has no shadows as small as those in an ear."""
+    tree, n = BVHTree.FromPolygons(v.tolist(), quads), normals(v, quads)
+    random = np.random.default_rng(1)
+    ways = random.standard_normal((48, 3))
+    ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+    out = np.ones(len(v))
+    for i in np.where(much > .02)[0]:
+        own = np.where((ways @ n[i])[:, None] < 0, -ways, ways)
+        free = sum(q @ n[i] for q in own if tree.ray_cast((v[i] + n[i] * .0004).tolist(), q.tolist(), .035)[0] is None)
+        out[i] = 1 - much[i] * (1 - free / (own @ n[i]).sum())
+    return smooth(out[:, None], quads, 1, np.ones(len(v)) * .5)[:, 0]
+
 def sculpted(number, face, balls, nose, chin, collar):
     """The sculpt's head in the shape of this man, with his place on the sheet for every point, his weights and his expressions. The inside of the mouth stays the library's."""
     import faces
@@ -902,6 +953,9 @@ def sculpted(number, face, balls, nose, chin, collar):
             uv[k] = plain + np.clip(at * .35, -.45 * PATCH / WIDE, .45 * PATCH / WIDE)
     fine, fine_faces, fine_uv = subdivide(v, quads, uv)
     moves = {k: subdivide(v + d, quads, uv)[0] - fine for k, d in moves.items()}
+    fine, much = eared(fine, fine_faces, quads, sets, used)
+    moves = {k: d * (1 - much[:, None]) for k, d in moves.items()}
+    hollow = hollows(fine, fine_faces, much)
     w = nearest(fine, face.v, face.w, 6)
     ring, up = collar
     close = np.argmin(((fine[:, None] - ring[None]) ** 2).sum(2), 1)
@@ -912,7 +966,7 @@ def sculpted(number, face, balls, nose, chin, collar):
     back = pick_(mouth)
     count = len(fine)
     joined = Part("Head", np.concatenate((fine, face.v)), [fine_faces[i] for i in shown] + [tuple(i + count for i in f) for f in back.faces], [fine_uv[i] for i in shown] + back.uv,
-                  [fine_uv[i] for i in shown] + back.uv, np.concatenate((w, face.w)), moves={k: np.concatenate((moves[k], face.moves[k])) for k in moves})
+                  [fine_uv[i] for i in shown] + back.uv, np.concatenate((w, face.w)), np.concatenate((np.repeat(hollow[:, None], 3, 1), np.ones((len(face.v), 3)))), moves={k: np.concatenate((moves[k], face.moves[k])) for k in moves})
     return compact(joined)
 
 

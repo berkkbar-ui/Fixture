@@ -91,7 +91,7 @@ class Body:
 
 # The sculpt is a man who lifts weights: 112 cm around the chest, 36 around the upper arm, shoulders a third of his height across. A footballer of 1.80 m and 75 kg has 97, 30 and
 # 27 %. So the sculpt is made leaner before anything else is done with it, by these shares: see PLAIN.
-ATHLETE = dict(shoulders=-.140, chest=-.155, waist=-.065, arms=-.21, thighs=-.09, calves=-.02, neck=-.11, hands=-.055)
+ATHLETE = dict(shoulders=-.140, chest=-.155, waist=-.065, arms=-.21, thighs=-.09, calves=-.02, neck=-.11, hands=-.080)
 
 
 @cache

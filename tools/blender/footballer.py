@@ -187,93 +187,160 @@ def socks(number):
     return part
 
 
-# Along a boot, from the back of the heel to the tip: how many rings of points, and how many points in half a ring.
-RINGS_, HALF = 26, 14
+# Along a boot, from the back of the heel to the tip: how many sections, and how many points in the half of one: over the plate, and from there to the laces.
+SECTIONS, PLATE, UPPER_ = 38, 5, 15
+# Where the plate ends in the first sheet, from 0 in the middle of the sole to 1 at the laces: boots.gdshader knows it as well.
+RIM = .30
 
 
 def boots(number):
-    """Football boots, shaped over the foot: sections across it from heel to toe, each drawn tight around the foot, with an opening for the ankle. The first sheet holds how far
-    along the boot a place lies and how far around it, from the laces over the outside and the sole to the inside."""
-    from scipy.spatial import ConvexHull
-    b, p, w = sculpt.body(1), sculpt.joints(), None
+    """Football boots. Not drawn tight around a bare foot, but built as on a last: sections across it from heel to toe, each with a plate that has an edge of its own, a wall and an
+    instep, wide enough for the foot everywhere. The first sheet holds how far along the boot a place lies and how far around it, from the laces over the outside and the sole to
+    the inside. Laces lie at 2 and more along it."""
+    b, p = sculpt.body(1), sculpt.joints()
     v, faces, uv, weight = [], [], [], []
     for j, side in enumerate((-1, 1)):
-        foot = b.v[b.points(sculpt.FOOT[j], sculpt.BALL[j], sculpt.SHIN[j])]
         toes = [n for n in range(27, 46)] if j else [n for n in range(46, 64)]
-        foot = np.concatenate((foot, b.v[b.points(*toes)]))
-        foot = foot[foot[:, 2] < .135]
+        foot = b.v[b.points(sculpt.FOOT[j], sculpt.BALL[j], sculpt.SHIN[j], *toes)]
+        foot = foot[foot[:, 2] < .150]
         root = p[f"Foot{j}"]
         ahead = (p[f"ToeTip{j}"] - root) * (1, 1, 0)
         ahead /= np.linalg.norm(ahead)
         aside = np.array([ahead[1], -ahead[0], 0]) * side
         s, t, h = (foot - root) @ ahead, (foot - root) @ aside, foot[:, 2]
-        back, tip = s[h < .06].min() - .004, s.max() + .009
-        u = (1 - np.cos(np.linspace(0, np.pi, RINGS_))) / 2 * .55 + np.linspace(0, 1, RINGS_) * .45
-        at = back + (tip - back) * u
-        turns = np.linspace(-1, 1, 2 * HALF + 1)
-        start = len(v)
-        # The opening ends where the laces begin, in front of the ankle.
-        tongue = .050
-        for i, x in enumerate(at):
-            inner = np.clip(x, back + .012, tip - .020)
-            some = np.abs(s - inner) < .009
-            q = np.stack((t[some], h[some]), 1)
-            centre = np.array([(q[q[:, 1] < .05][:, 0].min() + q[q[:, 1] < .05][:, 0].max()) / 2, min(.030, (q[:, 1].min() + q[:, 1].max()) / 2)])
-            hull = ConvexHull(q)
-            # Both ends are round.
-            end = np.sqrt(max(0., 1 - max((back + .012 - x) / .012, (x - tip + .020) / .020, 0) ** 2))
-            angles = np.linspace(-np.pi, np.pi, 145)
-            way = np.stack((np.sin(angles), -np.cos(angles)))
-            far = hull.equations[:, :2] @ way
-            r = np.where(far > 1e-3, (-(hull.equations[:, :2] @ centre) - hull.equations[:, 2])[:, None] / np.maximum(far, 1e-3), 9).min(0) + .0035
-            ring = centre + (r * way).T * end
-            low = -SOLE + .012 * ramp(.70, 1.0, u[i]) ** 2 + .003 * ramp(.12, 0, u[i])
-            ring[:, 1] = np.where(ring[:, 1] < low + .010, low + np.maximum(ring[:, 1] - low, 0) * .25, ring[:, 1])
-            collar = np.interp(x, (back, back + .02, -.01, .03, tongue), (.092, .086, .068, .074, .098))
-            if x < back + .013:
-                # The back of the heel is closed as high as the opening begins.
-                ring[:, 1] = np.minimum(ring[:, 1], centre[1] + (collar - centre[1]) * end)
-            if back + .013 <= x < tongue:
-                front = np.where((np.abs(angles) > .9) & (ring[:, 1] >= collar))[0]
-                right, left = front[front > 72], front[front <= 72]
-                high = angles[right.min()] if len(right) else np.pi
-                deep = angles[left.max()] if len(left) else -np.pi
-            else:
-                high, deep = np.pi, -np.pi
-            want = np.where(turns > 0, turns * high, -turns * deep)
-            spot = np.stack((np.interp(want, angles, ring[:, 0]), np.interp(want, angles, ring[:, 1])), 1)
-            for k, (a, z) in enumerate(spot):
-                v.append(root * (1, 1, 0) + ahead * x + aside * a + (0, 0, z))
-                toe = ramp(-.018, .018, x - (p[f"Toe{j}"] - root) @ ahead)
+        back, tip = s[h < .06].min() - .005, s.max() + .010
+        ball = (p[f"Toe{j}"] - root) @ ahead
+        # What the foot needs, on even steps: its middle, half its width and its height.
+        x = np.linspace(back + .016, tip - .026, 28)
+        rows = [(np.abs(s - a) < .010) for a in x]
+        lows = [(t[r & (h < .050)].min(), t[r & (h < .050)].max()) for r in rows]
+        middle, half = np.array([(a + c) / 2 for a, c in lows]), np.array([(c - a) / 2 for a, c in lows]) + .0045
+        high = np.array([h[r & (np.abs(t - m) < .016)].max() for r, m in zip(rows, middle)]) + .0055
+        even = lambda q, n: np.polynomial.Polynomial.fit(x, q, n)
+        middle, half, high = even(middle, 4), even(half, 6), even(high, 6)
+        tongue, opened = .046, back + .004
+        inside = lambda a: np.clip(a, x[0], x[-1])
+        # The instep of the boot runs straighter down to the toes than that of the foot, and ends lower at the ankle.
+        top_ = lambda a: min(high(inside(a)), .086 - .42 * max(a - .046, 0) + .012 * ramp(.09, .20, a))
+        # The edge of the opening: up at the heel, low at the ankle, and up to the tongue.
+        rim_ = lambda a: np.interp(a, (back, back + .018, back + .045, .012, .034, tongue), (.084, .080, .066, .066, .076, top_(tongue)))
+
+        def ankle(a):
+            """Half the width of the leg in the opening, and where its middle is."""
+            near = (np.abs(s - np.clip(a, back + .016, tongue - .006)) < .010) & (np.abs(h - rim_(a)) < .012)
+            lo, hi = (t[near].min(), t[near].max()) if near.sum() > 3 else (middle(a) - .02, middle(a) + .02)
+            return (hi - lo) / 2 + .0030, (hi + lo) / 2
+        share = np.linspace(0, 1, SECTIONS)
+        at = back + (tip - back) * ((1 - np.cos(share * np.pi)) / 2 * .62 + share * .38)
+        start, wide = len(v), 2 * (PLATE + UPPER_) + 1
+        spots = []
+        for a in at:
+            u = (a - back) / (tip - back)
+            # Seen from above both ends are round: the heel a half circle, the toe longer and lower.
+            heel, toe = np.clip((back + .030 - a) / .030, 0, 1), np.clip((a - tip + .062) / .062, 0, 1)
+            plan = np.sqrt(max(0, 1 - heel ** 2.2)) * max(0, 1 - toe ** 2.4) ** .5
+            w, m = half(inside(a)) * plan, middle(inside(a))
+            low = -SOLE + .011 * ramp(.70, 1.0, u) ** 2 + .003 * ramp(.10, 0, u)
+            edge = low + .0072 + .0035 * ramp(.10, 0, u) + .0030 * ramp(.86, 1, u)
+            top = top_(a)
+            top = edge + (max(top, .038) - edge) * max(0, 1 - np.clip((a - tip + .040) / .040, 0, 1) ** 2.2) ** .5
+            half_ring = [(q * w, z) for q, z in ((0, low), (.45, low), (.80, low + .0006), (.965, low + .0026), (1.0, edge - .0006))]
+            free = a < tongue
+            if free:
+                leg, shift = ankle(a)
+                leg *= np.sqrt(max(0, 1 - np.clip((a - tongue + .020) / .020, 0, 1) ** 3)) * np.sqrt(max(0, 1 - np.clip((opened + .026 - a) / .026, 0, 1) ** 2))
+                leg = min(leg, w) if a < back + .030 else leg
+                # Open all the way, so that no two points of its edge become one.
+                leg = max(leg, .003) if a > back + 1e-6 else 0
+            for k in range(UPPER_ + 1):
+                q = k / UPPER_
+                angle = q * np.pi / 2
+                # Closed: over the instep in a curve that is a little squarer than a circle.
+                over, up = np.cos(angle) ** .86, np.sin(angle) ** .92
+                closed = np.array([w * .985 * over, edge + (top - edge) * up])
+                if free:
+                    z = edge + (rim_(a) - edge) * q
+                    bend = q * q * (3 - 2 * q)
+                    wall = np.array([w * .985 * (1 - bend) + leg * bend + .0025 * plan * np.sin(q * np.pi), z])
+                    turn = ramp(tongue - .012, tongue, a)
+                    closed = wall * (1 - turn) + closed * turn if a > tongue - .012 else wall
+                if free and a > back + 1e-6:
+                    closed[0] = max(closed[0], .0012)
+                half_ring.append(tuple(closed))
+            half_ring = np.array(half_ring)
+            lean = lambda z: (shift - m) * np.clip((z - edge) / max(rim_(a) - edge, 1e-6), 0, 1) if free else 0 * z
+            # The back of the heel is round from the side as well: full above the plate, drawn in below the edge.
+            push = lambda z: heel * (.0045 * ramp(.034, .075, z) + .0050 * ramp(.055, .088, z) + .003 * ramp(.012, -.004, z))
+            ring = np.concatenate((half_ring[::-1] * (-1, 1), half_ring[1:]))
+            for q, z in ring:
+                spots.append((a, q, z))
+                v.append(root * (1, 1, 0) + ahead * (a + push(z)) + aside * (m + q + lean(z)) + (0, 0, z))
+                bend = ramp(-.018, .018, a - ball)
                 row = np.zeros(len(rig.BONES))
-                row[rig.BONES.index(f"Toe{j}")], row[rig.BONES.index(f"Foot{j}")] = toe, 1 - toe
+                row[rig.BONES.index(f"Toe{j}")], row[rig.BONES.index(f"Foot{j}")] = bend, 1 - bend
                 weight.append(row)
-        wide = 2 * HALF + 1
-        for i in range(RINGS_ - 1):
+        # Around it: 0 at the laces of the inside, a half in the middle of the sole, 1 at the laces of the outside, as the shader has it the other way round.
+        r = np.r_[np.linspace(0, RIM - .005, PLATE), np.linspace(RIM + .005, 1, UPPER_ + 1)]
+        around = np.r_[.5 + r[::-1] / 2, .5 - r[1:] / 2]
+        turn = lambda f, c: (f, c) if side > 0 else (f[::-1], c[::-1])
+        for i in range(SECTIONS - 1):
             for k in range(wide - 1):
-                f = (start + i * wide + k, start + i * wide + k + 1, start + (i + 1) * wide + k + 1, start + (i + 1) * wide + k)
-                c = [(u[i], (turns[k] + 1) / 2), (u[i], (turns[k + 1] + 1) / 2), (u[i + 1], (turns[k + 1] + 1) / 2), (u[i + 1], (turns[k] + 1) / 2)]
-                faces.append(f if side > 0 else f[::-1]), uv.append(c if side > 0 else c[::-1])
-    part = Part("Boots", np.array(v), faces, uv, list(uv), np.array(weight))
-    part.v = smooth(part.v, part.faces, 2, np.where(np.isin(np.arange(len(part.v)), [i for loop in rims(part.faces) for i in loop]), 0, .5))
+                f = (start + i * wide + k, start + (i + 1) * wide + k, start + (i + 1) * wide + k + 1, start + i * wide + k + 1)
+                along = [(at[n] - back) / (tip - back) for n in (i, i + 1, i + 1, i)]
+                f, c = turn(f, [(a, around[n]) for a, n in zip(along, (k, k, k + 1, k + 1))])
+                faces.append(tuple(f)), uv.append(c)
+        # Laces: flat bands across the tongue, each from one side to the other and a little ahead.
+        points = np.array(v[start:start + SECTIONS * wide]).reshape(SECTIONS, wide, 3)
+        away = normals(np.array(v), faces)[start:start + SECTIONS * wide].reshape(SECTIONS, wide, 3)
+        rows = np.array(weight[start:start + SECTIONS * wide]).reshape(SECTIONS, wide, -1)
+
+        def surface(a, q, field):
+            """A value at a place of the instep: how far along, and how far from its middle to the outside or the inside, -1 to 1 over a quarter of the ring."""
+            i = np.clip(np.searchsorted(at, a) - 1, 0, SECTIONS - 2)
+            g = (a - at[i]) / (at[i + 1] - at[i])
+            k = abs(q) * 7
+            n = int(min(k, 6))
+            pick_ = lambda i: field[i, n if q < 0 else wide - 1 - n] * (1 - k + n) + field[i, n + 1 if q < 0 else wide - 2 - n] * (k - n)
+            return pick_(i) * (1 - g) + pick_(i + 1) * g
+        first, last = tongue + .004, tongue + .068
+        for n in range(6):
+            a0 = first + (last - first) * n / 5
+            for way in (-1, 1):
+                count, steps = len(v), np.linspace(-1, 1, 9)
+                reach_ = .62 - .10 * n / 5
+                for q in steps:
+                    a = a0 + way * q * .0050
+                    for d, lift in ((-.0024, .0008), (0, .0024), (.0024, .0008)):
+                        v.append(surface(a + d, q * reach_, points) + surface(a, q * reach_, away) * (lift + (.0009 if way > 0 else 0))), weight.append(surface(a, q * reach_, rows))
+                for i in range(8):
+                    for k in range(2):
+                        f = (count + i * 3 + k, count + i * 3 + 3 + k, count + i * 3 + 4 + k, count + i * 3 + 1 + k)
+                        f = np.array(f)
+                        q = np.array([v[z] for z in f])
+                        if np.cross(q[2] - q[0], q[3] - q[1]) @ surface(a0, 0, away) < 0:
+                            f = f[::-1]
+                        faces.append(tuple(int(z) for z in f)), uv.append([(2 + (z - count) // 3 / 8, (z - count) % 3 / 2) for z in f])
+    v = np.array(v)
+    part = Part("Boots", v, faces, uv, list(uv), np.array(weight))
     weld(part)
     # The edge of the opening has a thickness and goes down inside.
     for loop in rims(part.faces):
         q = part.v[loop]
-        if q[:, 2].mean() > .05:
+        if q[:, 2].mean() > .055 and len(loop) > 20:
             away = (q.mean(0) - q) * (1, 1, 0)
-            hem(part, loop, away / np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-6) * .7, np.array([0, 0, -1.]))
+            hem(part, loop, away / np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-6) * .9, np.array([0, 0, -1.]))
     studs(part, p, -SOLE - STUD)
     part.v = fitted(number, part.v, part.w)
     return part
 
-
 def weld(part, near=5e-4):
     """Points in the same place become one."""
     from scipy.spatial import cKDTree
-    index = np.arange(len(part.v))
-    for a, b in sorted(cKDTree(part.v).query_pairs(near)):
-        index[b] = index[a]
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    pairs, count = cKDTree(part.v).query_pairs(near, output_type="ndarray"), len(part.v)
+    group = connected_components(coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), (count, count)), False)[1]
+    index = np.unique(group, return_index=True)[1][group]
     rows = [(f, u, s) for f, u, s in zip(part.faces, part.uv, part.sheet)]
     part.faces, part.uv, part.sheet = [], [], []
     for f, u, s in rows:

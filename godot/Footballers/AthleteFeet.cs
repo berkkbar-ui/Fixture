@@ -53,7 +53,7 @@ internal sealed partial class Athlete
         // come to rest straightens his all but 8. A leg near its full length snaps when its foot moves, so the faster he goes, the more is left.
         bool rests = p.Speed < .2f;
         relaxed = jump ? rests ? 1 : 0 : Mathf.MoveToward(relaxed, rests ? 1 : 0, dt * (rests ? 1.2f : 5));
-        float give = Mathf.Lerp(Mathf.Lerp(.03f, .065f, Ease(1.2f, 2.2f, p.Speed)), .006f, Ease(0, 1, relaxed));
+        float give = Mathf.Lerp(Mathf.Lerp(.014f, .065f, Ease(1.2f, 2.6f, p.Speed)), .0035f, Ease(0, 1, relaxed));
         // Whoever sets off, brakes, cuts or steps aside swings his legs less evenly than in a steady run: they stay a little shorter and are lifted more gently.
         float uneven = Mathf.Max(Mathf.Max(cutting, braking), Ease(.1f, .4f, new Vector2(push, sway).Length()));
         for (int i = 0; i < 2; i++)

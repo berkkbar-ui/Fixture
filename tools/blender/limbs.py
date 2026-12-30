@@ -203,8 +203,8 @@ def main():
     palm = ramp(-.05, -.55, dorsal) * hand
     top = ramp(.1, .6, dorsal) * hand
     light = 1 - .10 * np.clip(cavity, 0, 1) + .05 * np.clip(-cavity, 0, 1) + .020 * cloud(5) + .025 * cloud(22) + .03 * cloud(80)
-    light *= 1 + .10 * palm - .10 * joint * top - .05 * knee - .10 * elbow + .10 * nail
-    red = 1 + .22 * joint * top + .16 * tip + .10 * palm + .12 * knee + .14 * elbow + .10 * nail + .10 * np.clip(cavity, 0, 1) + .03 * cloud(9) + .045 * cloud(34)
+    light *= 1 + .08 * palm - .04 * joint * top - .04 * knee - .06 * elbow + .10 * nail
+    red = 1 + .08 * joint * top + .06 * tip + .06 * palm + .07 * knee + .08 * elbow + .06 * nail + .06 * np.clip(cavity, 0, 1) + .03 * cloud(9) + .045 * cloud(34)
     out = np.stack((light * .5, red * .5, np.maximum(palm, .6 * nail), nail), 2)
     out[empty] = (.5, .5, 0, 0)
     save(out, "limbs.png")

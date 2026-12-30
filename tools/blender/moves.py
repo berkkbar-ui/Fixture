@@ -68,9 +68,75 @@ def standing(name, ref, a, b):
     c = c.cut(int(a * c.rate), int(b * c.rate))
     c = facing(c, range(len(c)))
     c.hips[:, :2] -= c.joints(ref)[:, [INDEX["Foot0"], INDEX["Foot1"]], :2].mean((0, 1))
-    c = level(loop(c, int(.7 * c.rate)))
+    c = poised(level(loop(c, int(.7 * c.rate))), ref)
     return Clip("", np.concatenate((c.rotation, c.rotation[:1])), np.concatenate((c.hips, c.hips[:1])), c.rate, loop=True)
 
+
+# How a footballer stands at rest: his ankles this far from the middle in metres, his toes turned out and his knees bent by this many degrees, and his arms this much further from
+# his sides than the men of the recordings, who wore tight suits and no shorts.
+APART, TURNED, BENT, ARMS_OUT = .128, 13, 7, 5
+
+
+def poised(clip, ref):
+    """The men of the recordings waited between two takes, with their feet side by side, a knee given way and the weight hung on one hip. A footballer stands on both legs. His
+    feet go to where they belong, his knees over his toes, and the straighter leg carries him. What moves in the recording, breath, sway and glances, stays."""
+    clip = clip.copy()
+    g, o = clip.rotation, ref["offset"]
+    q = clip.joints(ref)
+    # The pelvis level and square: most of what it hangs to one side goes, and the spine above it, which made up for that, goes back by half.
+    side_ = np.degrees(np.arctan2(-g[:, 0, 2, 0], g[:, 0, 0, 0])).mean()
+    round_ = np.degrees(np.arctan2(g[:, 0, 1, 0], g[:, 0, 0, 0])).mean()
+    for bone, share in (("Hips", .85), ("Spine", .4)):
+        g[:, INDEX[bone]] = euler(0, -side_ * share, -round_ * share) @ g[:, INDEX[bone]]
+    feet = [q[:, INDEX["Foot" + j]].copy() for j in "01"]
+    ahead = (feet[1][:, 1].mean() - feet[0][:, 1].mean()) / 2
+    for j, side in ((0, -1), (1, 1)):
+        foot, toe = INDEX[f"Foot{j}"], INDEX[f"Toe{j}"]
+        feet[j][:, 0] += side * APART - feet[j][:, 0].mean()
+        # One foot a little ahead of the other is how people stand, half a step is not.
+        feet[j][:, 1] += side * (np.clip(ahead, -.035, .035) - ahead)
+        # Flat on the grass, both of them: a raised heel is what bent the other knee.
+        feet[j][:] = feet[j].mean(0) * (1, 1, 0) + (0, 0, ref["ankle"])
+        g[:, foot] = g[:, toe] = yaw(np.radians(-side * TURNED))
+    middle = (feet[0] + feet[1]) / 2
+    hips = clip.hips.copy()
+    # Over his feet: the joints of the hips four centimetres ahead of the ankles, and a third of the sway from side to side.
+    thighs = (q[:, INDEX["Thigh0"]] + q[:, INDEX["Thigh1"]]) / 2 - hips
+    hips[:, 0] = middle[:, 0].mean() + (hips[:, 0] - hips[:, 0].mean()) * .35
+    hips[:, 1] += middle[:, 1].mean() + .040 - (hips + thighs)[:, 1].mean()
+    a, b = np.linalg.norm(o[INDEX["Leg0"]]), np.linalg.norm(o[INDEX["Foot0"]])
+    reach = np.sqrt(a * a + b * b + 2 * a * b * np.cos(np.radians(BENT)))
+    high = []
+    for j in (0, 1):
+        root = hips + g[:, 0] @ o[INDEX[f"Thigh{j}"]]
+        flat = np.linalg.norm((root - feet[j])[:, :2], axis=1)
+        high.append(feet[j][:, 2] + np.sqrt(reach ** 2 - flat ** 2) - (root - hips)[:, 2])
+    hips[:, 2] = np.min(high, 0).mean() + (np.min(high, 0) - np.min(high, 0).mean()) * .5
+    clip.hips = hips
+    for j, side in ((0, -1), (1, 1)):
+        upper, lower = INDEX[f"Thigh{j}"], INDEX[f"Leg{j}"]
+        root = hips + g[:, 0] @ o[upper]
+        over = np.array([side * np.sin(np.radians(TURNED * .7)), np.cos(np.radians(TURNED * .7)), 0])
+        for f in range(len(clip)):
+            knee, ankle = limb_ik(root[f], feet[j][f], a, b, over)
+            hinge = np.cross(ankle - root[f], over)
+            g[f, upper], g[f, lower] = basis(knee - root[f], hinge, (0, 0, -1), (1, 0, 0)), basis(ankle - knee, hinge, (0, 0, -1), (1, 0, 0))
+        out = euler(0, -side * ARMS_OUT, 0)
+        # The hand turns back by as much, so that it hangs.
+        for bone, turn in (("Arm", out), ("Fore", out), ("Hand", euler(0, -side * ARMS_OUT * .5, 0))):
+            g[:, INDEX[f"{bone}{j}"]] = turn @ g[:, INDEX[f"{bone}{j}"]]
+    return clip
+
+
+def upright(clip, ref, less, ahead=3.):
+    """A walk on straighter legs: less is by how many degrees both knees are bent too much, and ahead how far the trunk comes over the hips."""
+    clip = unbent(clip, ref, (less, less))
+    for b in ("Spine", "Ribs", "Chest"):
+        share = dict(Spine=.4, Ribs=.7, Chest=1)[b]
+        clip.rotation[:, INDEX[b]] = euler(-ahead * share) @ clip.rotation[:, INDEX[b]]
+    for b in ("Clav0", "Clav1", "Arm0", "Arm1", "Fore0", "Fore1", "Hand0", "Hand1"):
+        clip.rotation[:, INDEX[b]] = euler(-ahead) @ clip.rotation[:, INDEX[b]]
+    return clip
 
 def mend_ankles(clip, limit=50):
     """Where a foot marker was lost, the recorded foot flips over. No ankle turns further than limit degrees from rest:
@@ -501,13 +567,13 @@ def library(ref):
     easy, fast = cycle(recording("104_37", ref), ref), cycle(recording("78_12", ref), ref)
     put("WalkBack", level(backwards(walk, ""))), put("JogBack", level(backwards(jog, "")))
     put("Sprint", level(sprint(easy, fast)))
-    put("Walk", level(walk)), put("Jog", level(jog))
+    put("Walk", upright(level(walk), ref, 9)), put("Jog", level(jog))
     put("Run", level(easy)), put("Fast", level(fast))
     # Four other runners: one upright with his arms close, one low and driving, one who throws his arms and shoulders about and one who takes it easy.
     # Every footballer runs a little like one of them. And a walk of somebody who has all the time in the world.
     put("Upright", level(cycle(recording("35_22", ref), ref))), put("Driving", level(cycle(recording("127_07", ref), ref)))
     put("Loose", level(cycle(recording("104_48", ref), ref))), put("Easy", level(cycle(recording("09_01", ref), ref)))
-    put("Stroll", level(cycle(recording("35_01", ref), ref)))
+    put("Stroll", upright(level(cycle(recording("35_01", ref), ref)), ref, 14))
     # Sideways steps to the right.
     c = recording("141_33", ref)
     put("StepRight", level(closed(facing(c, range(57, 95)), 57, 94, "", 1.35)))

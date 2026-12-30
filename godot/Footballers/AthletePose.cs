@@ -115,7 +115,7 @@ internal sealed partial class Athlete
         Drape(jump ? 0 : dt, jump);
         Face(p, time, dt, jump);
         bool gloves = p.Keeper && p.Grip > 0;
-        rig.Write(raised > .5f && sign is Gesture.Fists or Gesture.Heart ? 1 : gloves ? .18f + .35f * p.Grip * (p.Holding ? 1 : 0) : Mathf.Lerp(.36f, .74f, Ease(3, 8, p.Speed)), gloves ? 1 : .02f,
+        rig.Write(raised > .5f && sign is Gesture.Fists or Gesture.Heart ? 1 : gloves ? .18f + .35f * p.Grip * (p.Holding ? 1 : 0) : Mathf.Lerp(.46f + .03f * (self % 5), .74f, Ease(3, 8, p.Speed)), gloves ? 1 : .02f,
             p.Cheer >= 0 ? .08f : p.Contact == Touch.Header ? .1f * Window(-.1f, 0, .1f, .3f, p.Age) : .02f + .05f * Ease(5, 8, p.Speed));
     }
 

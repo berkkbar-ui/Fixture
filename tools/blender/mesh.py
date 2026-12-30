@@ -24,6 +24,7 @@ def compact(part):
     index = np.full(len(part.v), -1)
     index[used] = np.arange(len(used))
     part.v, part.w, part.moves = part.v[used], part.w[used], {k: d[used] for k, d in part.moves.items()}
+    part.shade = None if part.shade is None else part.shade[used]
     part.faces = [tuple(int(index[i]) for i in f) for f in part.faces]
     return part
 

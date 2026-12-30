@@ -38,7 +38,8 @@ void fragment() {
 	bool cloth = suited && UV2.x > .25 || sleeved && UV2.x > .25 && UV2.x < .75;
 	ALBEDO = cloth ? suit : skin;
 	NORMAL_MAP = vec3(cloth ? vec2(.5) : shape.rg, 1.);
-	NORMAL_MAP_DEPTH = 1.;
+	// The sculptor's hands are those of an older man: veins and tendons at two thirds.
+	NORMAL_MAP_DEPTH = UV2.x < .25 ? .62 : .85;
 	ROUGHNESS = cloth ? .85 : mix(.50 - .14 * dirt - .10 * (fine.g - .5), .30, sheet.a);
 	SPECULAR = cloth ? .2 : .42;
 	AO = cloth ? 1. : clamp(shape.b / .72, 0., 1.);
