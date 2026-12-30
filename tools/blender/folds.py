@@ -287,6 +287,19 @@ def undone(which, name):
     return sculpt.bent(p, **garment.POSES[name])
 
 
+def sleeved(long, v, faces):
+    """Which points of a shirt, as cut or finer, belong to a sleeve. Finer faces follow the order of those they come from."""
+    _, first, _, kind, _ = garment.shirt(long)
+    size = np.array([len(f) for f in first])
+    if len(faces) != len(first):
+        each = len(faces) / size.sum()
+        assert each == round(each), (len(faces), size.sum())
+        kind = np.repeat(np.repeat(kind, size), int(each))
+    out = np.zeros(len(v), bool)
+    out[np.unique(np.concatenate([np.array(f) for f, k in zip(faces, kind) if k]))] = True
+    return out
+
+
 def carried(which, v, faces, w, p, pose=None):
     """The weights of the cloth: those of the skin below it, evened out so that nothing tears where a limb leaves the trunk."""
     skin, own = sculpt.body(1), sculpt.finer(sculpt.weights(), 1)
@@ -299,6 +312,11 @@ def carried(which, v, faces, w, p, pose=None):
         parts = (sculpt.TORSO, sculpt.WAIST, sculpt.PELVIS, *sculpt.THIGH, *sculpt.UPPER) + (tuple(sculpt.LOWER) if which == "long" else ())
     pool = skin.points(*parts)
     out = nearest(v, under[pool], own[pool], 10)
+    if which != "shorts":
+        # A wide shirt hangs as near to the arm as to the ribs. What is sewn to the trunk goes with the trunk.
+        loose = ~sleeved(which == "long", v, faces)
+        ribs = skin.points(sculpt.TORSO, sculpt.WAIST, sculpt.PELVIS, *sculpt.THIGH)
+        out[loose] = nearest(v[loose], under[ribs], own[ribs], 10)
     for j in (0, 1):
         # Cloth hangs from the thigh and does not know about the knee.
         thigh = at(f"Thigh{j}")

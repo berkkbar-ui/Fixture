@@ -209,6 +209,9 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         // Which joints, and what he was doing: without that nobody knows where to look.
         GD.Print("  snaps by joint: " + string.Join(", ", snapped.Where(s => s.Key.StartsWith("joint ")).OrderByDescending(s => s.Value).Take(8).Select(s => $"{s.Key[6..]} {s.Value}")));
         GD.Print("  and by what he did: " + string.Join(", ", snapped.Where(s => !s.Key.StartsWith("joint ")).OrderByDescending(s => s.Value).Take(10).Select(s => $"{s.Key} {s.Value}")));
+        // Whoever walks always has a foot on the grass.
+        GD.Print("  walkers with both feet in the air: " + string.Join(", ", afloat.OrderBy(a => a.Key).Select(a => $"{a.Key} {100.0 * a.Value.High / a.Value.All:F1}% of {a.Value.All / 120} s, at most {a.Value.Most * 100:F0} cm")));
+        Check(afloat.Values.Sum(a => a.High) < .02 * afloat.Values.Sum(a => a.All), "whoever walks keeps a foot on the grass");
         Below("slip under a running player in m/s", Of(a => a.Slip), .2, "running feet hold the ground");
         Below("slides of a boot over 8 cm, a player and minute", Of(a => a.Slides), 2, "no boot slides over the grass where it should stand");
         Below("jumps, a player and minute", Of(a => a.Jumps), 4, "bodies move without jumps");
@@ -216,6 +219,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     }
 
     private readonly System.Collections.Generic.Dictionary<string, int> snapped = [];
+
+    private readonly System.Collections.Generic.SortedDictionary<string, (int High, int All, float Most)> afloat = [];
 
     private (double Slip, double Slides, double Jumps, double Snaps) Watch(uint seed, int most)
     {
@@ -253,6 +258,14 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                         slid[i, f] = 0;
                     }
                     sole[i, f] = at;
+                }
+                float walks = p.Velocity.Length(), high = Mathf.Min(who.SoleHeight(0), who.SoleHeight(1));
+                if (live > 60 && walks < 1.9f && !p.Kicking(m.Tick) && m.Tick - p.LastAction > 90 && m.Tick - p.TouchTick > 60 && p.Slide <= 0 && !p.Grounded(m.Tick))
+                {
+                    float ahead = System.Numerics.Vector2.Dot(p.Velocity, p.Face) / Mathf.Max(walks, .01f);
+                    string way = walks < .25f ? "standing" : (p.Keeper ? "keeper " : "") + (ahead > .7f ? "forward" : ahead < -.7f ? "backward" : "sideways");
+                    var a = afloat.GetValueOrDefault(way);
+                    afloat[way] = (a.High + (high > .025f ? 1 : 0), a.All + 1, Mathf.Max(a.Most, high));
                 }
                 var now = (who.ChestAt - chest[i]) * 120;
                 if (live > 60)

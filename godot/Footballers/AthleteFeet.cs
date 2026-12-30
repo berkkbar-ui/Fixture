@@ -56,6 +56,8 @@ internal sealed partial class Athlete
         float give = Mathf.Lerp(Mathf.Lerp(.014f, .065f, Ease(1.2f, 2.6f, p.Speed)), .0035f, Ease(0, 1, relaxed));
         // Whoever sets off, brakes, cuts or steps aside swings his legs less evenly than in a steady run: they stay a little shorter and are lifted more gently.
         float uneven = Mathf.Max(Mathf.Max(cutting, braking), Ease(.1f, .4f, new Vector2(push, sway).Length()));
+        // At a walk the foot that stands is on the grass, whatever that takes: 0. A runner's may leave it a moment early: 1.
+        float brisk = Ease(1.7f, 2.8f, p.Speed);
         for (int i = 0; i < 2; i++)
         {
             // The standing foot of a kick stays behind on the grass while the body goes on over it.
@@ -77,7 +79,8 @@ internal sealed partial class Athlete
             if (loaded && !locked[i] && !stepping[i]) foothold[i] = ground + drift[i];
             var off = (foothold[i] - ground) with { Y = 0 };
             // Too far off, or behind him at the full stretch of his leg: time for a step.
-            stepping[i] |= loaded && (off.Length() > (plants ? .5f : LockReach) || locked[i] && OutOfReach(i, ground, foothold[i]));
+            // At a walk he does not give up one foot while the other is in the air.
+            stepping[i] |= loaded && (locked[1 - i] || p.Speed > 2.2f || off.Length() > .45f) && (off.Length() > (plants ? .5f : LockReach) || locked[i] && OutOfReach(i, ground, foothold[i]));
             bool fresh = !locked[i];
             locked[i] = loaded && !stepping[i];
             // A standing foot touches the grass, a moving one clears it, and boots never cut into the pitch. All of this eases in and out:
@@ -105,19 +108,19 @@ internal sealed partial class Athlete
             {
                 // Sink the hips when a planted foot would be out of reach.
                 var hip = rig.At[Bone.Thigh(i)];
-                float flat = new Vector2(target[i].X - hip.X, target[i].Z - hip.Z).Length(), leg = (rig.Thigh + rig.Shin) * (1 - give / 2);
+                float flat = new Vector2(target[i].X - hip.X, target[i].Z - hip.Z).Length(), leg = (rig.Thigh + rig.Shin) * (1 - Mathf.Lerp(spare[i], give / 2, brisk));
                 if (locked[i] && flat < leg) drop = Mathf.Max(drop, hip.Y - target[i].Y - Mathf.Sqrt(leg * leg - flat * flat));
             }
         }
         if (jump) sink = sinkRate = 0;
-        else Spring(ref sink, ref sinkRate, Mathf.Clamp(drop, 0, .09f + .08f * cutting), 30, dt);
+        else Spring(ref sink, ref sinkRate, Mathf.Clamp(drop, 0, .09f + .08f * cutting + .03f * (1 - brisk)), Mathf.Lerp(50, 30, brisk), dt);
         rig.Move(Vector3.Down * sink);
         for (int i = 0; i < 2; i++)
         {
             // In a run the heel begins to rise before the leg has run out, because it takes that long.
             if (jump) (spare[i], spareRate[i]) = (give, 0);
             else Spring(ref spare[i], ref spareRate[i], Mathf.Max(give, (locked[i] ? StandingLeg * cutting : FreeLeg * uneven * (1 - reaching[i])) * Ease(.3f, 2, p.Speed)), 22, dt);
-            float rise = locked[i] ? rig.HeelFor(i, target[i], body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course)) * (p.Speed * HeelLead * Ease(5, 8, p.Speed))) : 0;
+            float rise = locked[i] ? rig.HeelFor(i, target[i], body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course)) * (p.Speed * HeelLead * Ease(5, 8, p.Speed)), spare[i] * (1 - brisk)) : 0;
             if (jump) (heel[i], heelRate[i]) = (0, 0);
             else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
             rig.ReachFoot(i, heel[i] > .001f ? rig.RaiseHeel(i, target[i], heel[i]) : target[i], spare[i]);

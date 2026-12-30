@@ -167,9 +167,9 @@ internal sealed class Stadium
     private static readonly Hour[] Hours =
     [
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
-        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.25f, .31f, .43f), "a9bdd3", .00025f, .95f, 1.2f, .50f),
+        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.44f, .52f, .67f), "a9bdd3", .00025f, .91f, 1.2f, .50f),
         // Evening: low and warm from behind one corner, long shadows, the floodlights already on.
-        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.17f, .21f, .32f), "b39c8c", .00045f, 1.12f, 7, .50f),
+        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.25f, .29f, .41f), "b39c8c", .00045f, 1.12f, 7, .50f),
         // Night: four floodlit corners, and stands lit by little more than what spills over.
         new(new(-58, -34, 0), "ffffff", 0, .94f, .34f, "sky_evening.hdr", -1, new(.012f, .018f, .034f), "26344c", .0008f, .98f, 14, .42f)
     ];

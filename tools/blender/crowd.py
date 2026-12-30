@@ -1,7 +1,7 @@
 """Renders the spectators: godot/textures/crowd.png (colour, alpha) and crowd_masks.png (R clothing to tint, G scarf).
 
 blender --background --factory-startup --python tools/blender/crowd.py
-Sixteen people in columns and four poses in rows: sitting, sitting forward, clapping, arms up. A cell is 1.05 by 2.1 metres
+Sixteen people in columns and six poses in rows: sitting, sitting forward, clapping, arms up, standing at ease, sitting turned to a neighbour or behind a phone. A cell is 1.05 by 2.1 metres
 with the floor at its lower edge. Run sources.py first.
 """
 import math
@@ -17,7 +17,7 @@ import human
 import rig
 
 OUT = Path(__file__).resolve().parents[2] / "godot" / "textures"
-WIDTH, HEIGHT, CELL = 1.05, 2.1, (256, 512)
+WIDTH, HEIGHT, CELL, POSES = 1.05, 2.1, (256, 512), 6
 CLOTHES = human.PACK / "clothes"
 SAMPLES = 48
 # Sixteen people: men and women from 18 to 70, as they sit in a stand. build: muscles, weight, height and proportions, each from 0 to 1.
@@ -58,12 +58,15 @@ def along(p, a, b, direction):
 def stance(p, kind, k):
     """Global rotations of the bones from the modelled pose. Bones without an entry follow their parent."""
     r, sway = {}, (k * 37 % 11 - 5) / 5
-    sitting = kind < 2
-    lean = (-4, -24, -5, 6)[kind] + 4 * sway
+    sitting = kind in (0, 1, 5)
+    lean = (-4, -24, -5, 6, -2, -8)[kind] + 4 * sway
     r["Hips"] = turn(lean * .4, 0, 0)
     r["Spine"] = r["Ribs"] = turn(lean * .7, 3 * sway, 0)
     r["Chest"] = turn(lean, 4 * sway, 0)
     r["Head"] = turn(lean * .2 - 4, 3 * sway, 14 * sway)
+    aside = (-1, 1)[k % 2]
+    if kind == 5 and k % 3:                                        # a word with the neighbour
+        r["Chest"], r["Head"] = turn(lean, 4 * aside, 16 * aside), turn(-4, 6 * aside, 48 * aside)
     for j, s in ((0, -1), (1, 1)):
         if sitting:
             r[f"Thigh{j}"] = along(p, f"Thigh{j}", f"Leg{j}", (s * (.12 + .06 * sway), 1, -.06))
@@ -79,6 +82,12 @@ def stance(p, kind, k):
             1: ((s * .30, .95, -.62), (-s * .42, .80, .12)),       # elbows on the knees
             2: ((s * .42, .62, -.75), (-s * .62, .62, .40)),       # clapping
             3: ((s * (.86 + .12 * sway), .14, .34), (s * (.18 - .3 * sway), .12, 1)),
+            4: (((s * .40, .34, -1), (-s, .36, .08 + .10 * s)),    # arms folded, hands in the pockets, or hands at the mouth to shout
+                ((s * .42, -.16, -1), (-s * .10, .42, -1)),
+                ((s * .62, .62, -.42), (-s * .52, .30, .86)))[k % 3],
+            5: (((s * .30, .72, -.72), (-s * .34, .62, .62)),      # a phone in both hands, or an arm on the knee
+                ((s * .40, .46, -1), (-s * .36, 1, -.22)),
+                ((s * .44, .62, -.9), (-s * .10, 1, .30 if s > 0 else -.34)))[k % 3],
         }[kind]
         if kind == 3 and k % 3 == 0:                               # a scarf held up between the hands
             upper, fore = (s * .9, .2, .56), (s * .02, .12, 1)
@@ -92,8 +101,13 @@ def stance(p, kind, k):
 
 def place_bones(p, r):
     at = {}
+    # These people have no helper bones at their elbows, knees and wrists: footballers do.
     for b in rig.BONES:
         up = rig.PARENT.get(b)
+        while up is not None and up not in p:
+            up = rig.PARENT.get(up)
+        if b not in p:
+            p = p | {b: p[up]}
         at[b] = p[b] if up is None else at[up] + r[up] @ (p[b] - p[up])
     return at
 
@@ -102,7 +116,8 @@ def skin(v, w, p, r, at):
     out = np.zeros_like(v)
     for i, b in enumerate(rig.BONES):
         used = w[:, i] > 0
-        out[used] += w[used, i:i + 1] * ((v[used] - p[b]) @ r[b].T + at[b])
+        if used.any():
+            out[used] += w[used, i:i + 1] * ((v[used] - p[b]) @ r[b].T + at[b])
     return out
 
 
@@ -211,12 +226,12 @@ def person(k):
         cap &= centre[:, 1] < p["Head"][1] + .10
         n = footballer.normals(v, [base.faces[i] for i in body])
         pieces.append(("hair", v + n * .004, w, [base.faces[i] for i, c in zip(body, cap) if c], None, material("crop", colour=spec["tint"])))
-    for kind in range(4):
+    for kind in range(POSES):
         r = stance(p, kind, k)
         at = place_bones(p, r)
         # Feet on the floor; a sitter's hips end up over the seat.
         floor = min(at[f"Foot{j}"][2] for j in (0, 1)) - p["Foot0"][2]
-        shift = np.array([(k + .5) * WIDTH, kind * 6 - (0 if kind > 1 else .15), (3 - kind) * HEIGHT + .02]) - (at["Hips"][0], at["Hips"][1], floor)
+        shift = np.array([(k + .5) * WIDTH, kind * 6 - (.15 if kind in (0, 1, 5) else 0), (POSES - 1 - kind) * HEIGHT + .02]) - (at["Hips"][0], at["Hips"][1], floor)
         for name, pv, pw, f, u, m in pieces:
             mesh = add(f"{name}{k}{kind}", skin(pv, pw, p, r, at) + shift, f, u, m)
             if name == "clothes":
@@ -241,9 +256,9 @@ def main():
     for k in range(len(PEOPLE)):
         person(k)
     camera = bpy.data.cameras.new("Camera")
-    camera.type, camera.ortho_scale = "ORTHO", max(len(PEOPLE) * WIDTH, 4 * HEIGHT)
+    camera.type, camera.ortho_scale = "ORTHO", max(len(PEOPLE) * WIDTH, POSES * HEIGHT)
     view = bpy.data.objects.new("Camera", camera)
-    view.location, view.rotation_euler = (len(PEOPLE) / 2 * WIDTH, 60, 2 * HEIGHT), (math.pi / 2, 0, math.pi)
+    view.location, view.rotation_euler = (len(PEOPLE) / 2 * WIDTH, 60, POSES / 2 * HEIGHT), (math.pi / 2, 0, math.pi)
     camera.clip_end = 200
     scene.collection.objects.link(view)
     scene.camera = view
@@ -260,7 +275,7 @@ def main():
     scene.cycles.use_denoising = False
     scene.cycles.transparent_max_bounces = 24
     scene.render.film_transparent = True
-    scene.render.resolution_x, scene.render.resolution_y = CELL[0] * len(PEOPLE), CELL[1] * 4
+    scene.render.resolution_x, scene.render.resolution_y = CELL[0] * len(PEOPLE), CELL[1] * POSES
     scene.render.image_settings.color_mode = "RGBA"
     scene.view_settings.view_transform = "Standard"
     render(OUT / "crowd.png", SAMPLES)

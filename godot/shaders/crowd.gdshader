@@ -1,5 +1,5 @@
 shader_type spatial;
-// Supporters: one card each, turned to the camera about the vertical. The atlas has sixteen people by four poses (crowd.py).
+// Supporters: one card each, turned to the camera about the vertical. The atlas has sixteen people by six poses (crowd.py).
 // Custom data: random, sky, visitors, random.
 render_mode cull_disabled, diffuse_lambert, specular_disabled, alpha_to_coverage;
 uniform sampler2D people : source_color, filter_linear_mipmap;
@@ -13,7 +13,7 @@ uniform vec3 scorer = vec3(0.);
 // Somebody at work instead of a supporter: custom data then holds a random number, the light, his pose and another random number.
 uniform bool works = false;
 uniform vec3 bib : source_color = vec3(1., .4, .1);
-const vec2 PEOPLE = vec2(16., 4.);
+const vec2 PEOPLE = vec2(16., 6.);
 varying flat vec3 shirt;
 varying flat vec3 scarf;
 varying flat float sky_share;
@@ -33,7 +33,10 @@ void vertex() {
 	heat += close * 1.1;
 	bool up = heat > .10 + .75 * c;
 	float beat = fract(TIME * (1.4 + .8 * b) + a);
-	float row = up ? (b > .55 || heat > .75 ? 3. : 2.) : (c > .62 ? 1. : 0.);
+	float row = up ? (b > .55 || heat > .75 ? 3. : 2.) : (c > .74 ? 1. : c > .46 ? 5. : 0.);
+	// Visitors stand for the whole match, and so does one or the other at home.
+	bool stands = !up && !works && hash(d * 5.1 + b) < (seat.z > .5 ? .82 : .05);
+	if (stands) row = 4.;
 	float hop = up ? abs(sin((TIME * (1.6 + .5 * b) + a) * 3.1416)) * (row > 2.5 ? .16 : .04) * min(heat * 1.4, 1.) : 0.;
 	if (works) { up = false; hop = 0.; taken = 1.; row = seat.z; close = 0.; }
 	float person = floor(a * PEOPLE.x * .9999);
@@ -48,7 +51,7 @@ void vertex() {
 	shirt = c < (seat.z > .5 ? .58 : .30) ? mix(club, vec3(grey), .38) * .62 * shade : plain * shade;
 	scarf = mix(mix(club, vec3(grey), .25), vec3(.42), .8 * step(.62, b)) * (.32 + .35 * a);	if (works) shirt = bib * .8;
 	sky_share = seat.y;
-	vec3 root = MODEL_MATRIX[3].xyz + vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z) * (up ? .28 : .02);
+	vec3 root = MODEL_MATRIX[3].xyz + vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z) * (up || stands ? .28 : .02);
 	root.xz += normalize(there + vec2(.001)) * close * (.15 + .3 * c);
 	vec3 view = CAMERA_POSITION_WORLD - root;
 	vec2 to = normalize(view.xz);

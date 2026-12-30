@@ -308,8 +308,8 @@ def tiers(m):
 
 
 def tunnel(m):
-    """The way from the dressing rooms: a portal in the stand with a lit board over it, a passage with lamps in its ceiling and doors at its
-    end, and a clear canopy out to the pitch."""
+    """The way from the dressing rooms: a portal in the stand with a lit board over it, and a passage with lamps in its ceiling and doors at its
+    end. The canopy that is pulled out for the walk to the pitch is in during play: on the halfway line its white hoops looked like a third goal."""
     front, inner = FRONT_Y - .3, FRONT_Y + 5.4
     middle, depth = (front + inner) / 2, inner - front
     for s in (-1, 1):
@@ -332,14 +332,6 @@ def tunnel(m):
     m.face([(-WAY, front, .01), (WAY, front, .01), (WAY, FRONT_Y + DEEP, .01), (-WAY, FRONT_Y + DEEP, .01)], "Track")
     m.face([(-PORTAL, front - .03, HEAD + .3), (PORTAL, front - .03, HEAD + .3), (PORTAL, front - .03, LINTEL - .06), (-PORTAL, front - .03, LINTEL - .06)], "Boards",
            [(0, 0), (PORTAL * 2, 0), (PORTAL * 2, 1), (0, 1)])
-    # The canopy: hoops and a clear skin.
-    bend = [math.pi * k / 12 for k in range(13)]
-    arch = [(-2.3, 0)] + [(-2.3 * abs(math.cos(a)) ** .6 * math.copysign(1, math.cos(a)), 1.55 + .95 * math.sin(a) ** .8) for a in bend] + [(2.3, 0)]
-    hoops = np.linspace(front - .1, front - 3.0, 4)
-    for (x0, z0), (x1, z1) in zip(arch, arch[1:]):
-        m.face([(x0, hoops[0], z0), (x0, hoops[-1], z0), (x1, hoops[-1], z1), (x1, hoops[0], z1)], "Shelter")
-        for y in hoops:
-            m.tube((x0, y, z0), (x1, y, z1), .024, "Truss", 6)
 
 
 def bowl(m):

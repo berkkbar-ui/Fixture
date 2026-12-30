@@ -19,9 +19,9 @@ from sculpt import BUILD, HAND, HEAD, LOWER, NAPE, PELVIS, SHIN, THIGH, TORSO, U
 
 # Heights on the sculpt, which is 1.80 m tall: the hem of the shirt at the front, how much longer its back is, the hem of the shorts, and where the shirt stops lying
 # on the body and hangs.
-HEM, TAIL, SHORT, HANG = .868, .022, .618, 1.330
+HEM, TAIL, SHORT, HANG = .872, .022, .640, 1.330
 # From the shoulder joint to the end of a sleeve, and how wide shirt, sleeves and the legs of the shorts are there, once around: size M of today's match kits.
-SLEEVE, CHEST, CUFF, LEG = .232, 1.170, .450, .800
+SLEEVE, CHEST, CUFF, LEG = .212, 1.150, .425, .700
 LONG = .52
 # How far his arms are raised in the cut, in degrees from how the sculpt holds them.
 RAISED = 24
@@ -251,7 +251,8 @@ def clear(v, faces, body, body_faces, room, rounds=4):
                 continue
             at, n = np.array(at), np.array(n)
             height = (x - at) @ n
-            if height < room:
+            # Beyond the rim of an open surface nothing lies under the cloth: the nearest place is the rim, and not below it.
+            if height < room and np.linalg.norm(x - at - height * n) < .005:
                 out[i], moved[i] = at + n * room, 1
         v = smooth(out, faces, 1, np.where(edge, 0, .5)) if k < rounds - 1 else out
     return v

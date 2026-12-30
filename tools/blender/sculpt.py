@@ -91,7 +91,8 @@ class Body:
 
 # The sculpt is a man who lifts weights: 112 cm around the chest, 36 around the upper arm, shoulders a third of his height across. A footballer of 1.80 m and 75 kg has 97, 30 and
 # 27 %. So the sculpt is made leaner before anything else is done with it, by these shares: see PLAIN.
-ATHLETE = dict(shoulders=-.140, chest=-.155, waist=-.065, arms=-.21, thighs=-.09, calves=-.02, neck=-.11, hands=-.080)
+# His fingers are a tenth too short for his palms, and straight to the tip.
+ATHLETE = dict(shoulders=-.060, chest=-.120, waist=-.105, arms=-.19, thighs=-.055, calves=.020, neck=-.09, hands=-.080, reach=.11, slim=-.07, droop=14.)
 
 
 @cache
@@ -294,7 +295,7 @@ def finer(values, level):
 
 # How a build differs from the sculpt: the whole height in metres, the share by which the legs are longer, and how much wider shoulders, chest and waist, arms, thighs
 # and calves are.
-PLAIN = dict(tall=TALL, legs=0., shoulders=0., chest=0., waist=0., arms=0., thighs=0., calves=0., neck=0., hands=0.)
+PLAIN = dict(tall=TALL, legs=0., shoulders=0., chest=0., waist=0., arms=0., thighs=0., calves=0., neck=0., hands=0., reach=0., slim=0., droop=0.)
 
 
 def built(spec, v, w, p):
@@ -323,6 +324,10 @@ def built(spec, v, w, p):
         for k in p:
             if k[:3] in ("Fin", "Ben", "Las") and k[-2] == str(j) or k == f"tip{j}":
                 q[k] = q[f"Hand{j}"] + (p[k] - p[f"Hand{j}"]) * (1 + spec["hands"])
+        # Fingers grow from their knuckles.
+        for f in range(1, 5):
+            for k, up in ((f"Bend{j}{f}", f"Finger{j}{f}"), (f"Last{j}{f}", f"Bend{j}{f}")):
+                q[k] = q[up] + (p[k] - p[up]) * (1 + spec["hands"]) * (1 + spec["reach"])
     girth = dict(Arm="arms", Biceps="arms", Elbow="arms", Fore="arms", Twist="arms", Thigh="thighs", Quad="thighs", Knee="thighs", Leg="calves", Calf="calves", Spine="waist", Ribs="chest", Chest="chest", Hips="waist")
     share = dict(Elbow=.62, Knee=.45, Twist=.29, Hips=.85, Fore=.52)
     ends = dict(Arm="Fore", Biceps="Fore", Elbow="Hand", Fore="Hand", Twist="Hand", Thigh="Leg", Quad="Leg", Knee="Foot", Leg="Foot", Calf="Foot")
@@ -344,6 +349,8 @@ def built(spec, v, w, p):
             # The hand as a whole, about the wrist.
             wrist = "Hand" + bone.lstrip("HandFigerB")[0]
             y = q[wrist] + (x - p[wrist]) * (1 + spec["hands"])
+            if name.startswith(("Finger", "Bend")) and name[-1] != "0" and (spec["reach"] or spec["slim"] or spec["droop"]):
+                y = finger(spec, x, p, q, name)
         elif bone.startswith(("Foot", "Toe")):
             y = x + q[bone] - p[bone]
         else:
@@ -358,6 +365,28 @@ def built(spec, v, w, p):
                 y[:, :2] = q[bone][:2] + (0, .012) + (y[:, :2] - q[bone][:2] - (0, .012)) * (1 + spec["neck"])
         out[some] += y * w[some, i][:, None]
     return out * size, {k: x * size for k, x in q.items()}
+
+
+def finger(spec, x, p, q, bone):
+    """Points of a finger, or of its two outer links, longer and slimmer from the knuckle on, and with the last joint a little bent, as in every hand at rest."""
+    end, size = ("Bend" if bone.startswith("Finger") else "Last") + bone[-2:], 1 + spec["hands"]
+    way = (p[end] - p[bone]) / np.linalg.norm(p[end] - p[bone])
+    t = (x - p[bone]) @ way
+    aside = x - p[bone] - t[:, None] * way
+    # The web and the knuckle keep their width.
+    slim = spec["slim"] * (ramp(.012, .032, t) if bone.startswith("Finger") else np.ones(len(t)))
+    y = q[bone] + (t * size * (1 + spec["reach"]))[:, None] * way + (aside * size) * (1 + slim)[:, None]
+    if end.startswith("Last") and spec["droop"]:
+        j = int(bone[-2])
+        back = np.cross(p[f"Finger{j}2"] - p[f"Hand{j}"], p[f"Finger{j}1"] - p[f"Finger{j}4"])
+        back = back * np.sign(back[0]) * (-1, 1)[j]
+        hinge = np.cross(back, way)
+        hinge /= np.linalg.norm(hinge)
+        turn = np.radians(spec["droop"]) * ramp(-.006, .006, (y - q[end]) @ way)
+        r = y - q[end]
+        c, s = np.cos(turn)[:, None], np.sin(turn)[:, None]
+        y = q[end] + r * c + np.cross(hinge, r) * s + hinge * (r @ hinge)[:, None] * (1 - c)
+    return y
 
 
 def tpose(p):

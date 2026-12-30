@@ -128,15 +128,23 @@ def poised(clip, ref):
     return clip
 
 
-def upright(clip, ref, less, ahead=3.):
-    """A walk on straighter legs: less is by how many degrees both knees are bent too much, and ahead how far the trunk comes over the hips."""
-    clip = unbent(clip, ref, (less, less))
-    for b in ("Spine", "Ribs", "Chest"):
-        share = dict(Spine=.4, Ribs=.7, Chest=1)[b]
-        clip.rotation[:, INDEX[b]] = euler(-ahead * share) @ clip.rotation[:, INDEX[b]]
-    for b in ("Clav0", "Clav1", "Arm0", "Arm1", "Fore0", "Fore1", "Hand0", "Hand1"):
-        clip.rotation[:, INDEX[b]] = euler(-ahead) @ clip.rotation[:, INDEX[b]]
-    return clip
+def upright(clip, ref, lean, less=0., neck=17.):
+    """A walk or a run with the trunk this many degrees ahead of upright on average and the neck this many, and on legs whose knees lose so many degrees of bend. The men of the
+    recordings ran over a few metres of floor in a room, bent and with their heads down. The rhythm of the strides, of the shoulders and of the arms stays theirs."""
+    if less:
+        clip = unbent(clip, ref, (less, less))
+    clip = clip.copy()
+    g, feet = clip.rotation, clip.joints(ref)
+    tilt = lambda q, a, b: np.degrees(np.arctan2(*(q[:, INDEX[b]] - q[:, INDEX[a]])[:, 1:].mean(0)))
+    for _ in range(4):
+        more = tilt(clip.joints(ref), "Hips", "Neck") - lean
+        for bones, share in (("Hips", .35), ("Spine", .7), ("Ribs", 1), ("Chest Clav0 Clav1 Arm0 Arm1 Fore0 Fore1 Hand0 Hand1", 1)):
+            for b in bones.split():
+                g[:, INDEX[b]] = euler(more * share) @ g[:, INDEX[b]]
+    for _ in range(2):
+        g[:, INDEX["Neck"]] = euler(tilt(clip.joints(ref), "Neck", "Head") - neck) @ g[:, INDEX["Neck"]]
+    # The hips stay over the feet they were over.
+    return onto(clip, ref, feet)
 
 def mend_ankles(clip, limit=50):
     """Where a foot marker was lost, the recorded foot flips over. No ankle turns further than limit degrees from rest:
@@ -566,14 +574,14 @@ def library(ref):
     walk, jog = cycle(recording("82_12", ref), ref), cycle(recording("02_03", ref), ref)
     easy, fast = cycle(recording("104_37", ref), ref), cycle(recording("78_12", ref), ref)
     put("WalkBack", level(backwards(walk, ""))), put("JogBack", level(backwards(jog, "")))
-    put("Sprint", level(sprint(easy, fast)))
-    put("Walk", upright(level(walk), ref, 9)), put("Jog", level(jog))
-    put("Run", level(easy)), put("Fast", level(fast))
+    put("Sprint", upright(level(sprint(easy, fast)), ref, 11, 0, 19))
+    put("Walk", upright(level(walk), ref, 3, 9)), put("Jog", upright(level(jog), ref, 6, 17))
+    put("Run", upright(level(easy), ref, 8, 6)), put("Fast", upright(level(fast), ref, 9, 4, 18))
     # Four other runners: one upright with his arms close, one low and driving, one who throws his arms and shoulders about and one who takes it easy.
     # Every footballer runs a little like one of them. And a walk of somebody who has all the time in the world.
-    put("Upright", level(cycle(recording("35_22", ref), ref))), put("Driving", level(cycle(recording("127_07", ref), ref)))
-    put("Loose", level(cycle(recording("104_48", ref), ref))), put("Easy", level(cycle(recording("09_01", ref), ref)))
-    put("Stroll", upright(level(cycle(recording("35_01", ref), ref)), ref, 14))
+    put("Upright", upright(level(cycle(recording("35_22", ref), ref)), ref, 5, 8)), put("Driving", upright(level(cycle(recording("127_07", ref), ref)), ref, 10, 25))
+    put("Loose", upright(level(cycle(recording("104_48", ref), ref)), ref, 8, 7)), put("Easy", upright(level(cycle(recording("09_01", ref), ref)), ref, 7, 8))
+    put("Stroll", upright(level(cycle(recording("35_01", ref), ref)), ref, 2, 14))
     # Sideways steps to the right.
     c = recording("141_33", ref)
     put("StepRight", level(closed(facing(c, range(57, 95)), 57, 94, "", 1.35)))

@@ -120,6 +120,10 @@ internal sealed class Rig
                 var pace = (at[(f + 1) % clip.Frames, i] - at[(f + clip.Frames - 1) % clip.Frames, i]) * (second / 2) + way * clip.Speed;
                 if (height[f, i] < lowest[i] + .03f && new Vector2(pace.X, pace.Z).Length() < .4f + .3f * clip.Speed) weight[f][i] = 1;
             }
+        // Whoever walks always has a foot on the ground: where neither seems to be, it is the lower one.
+        if (clip.Loop && clip.Speed < 1.6f)
+            for (int f = 0; f < clip.Frames; f++)
+                if (weight[f] == Vector2.Zero) weight[f][height[f, 0] - lowest[0] <= height[f, 1] - lowest[1] ? 0 : 1] = 1;
         clip.Weight = weight;
     }
 
@@ -207,11 +211,12 @@ internal sealed class Rig
 
     // A leg that is left behind on the grass does not get longer: the heel comes up over the toes, which stay where they are, and brings the ankle within reach.
     // By how much, in radians, once the hip is further on by a way.
-    public float HeelFor(int side, Vector3 ankle, Vector3 on)
+    public float HeelFor(int side, Vector3 ankle, Vector3 on, float ease)
     {
         int foot = Bone.Foot(side);
         Vector3 hip = At[Bone.Thigh(side)] + on, sole = G[foot] * offset[foot + 1], ball = ankle + sole;
-        float most = Thigh + Shin, least = 0, whole = .8f;
+        // As far as Reach goes without falling short.
+        float most = (Thigh + Shin) * (1 - ease), least = 0, whole = .8f;
         if (ankle.DistanceTo(hip) <= most) return 0;
         // By halves to where the leg is just long enough.
         for (int i = 0; i < 9; i++)
@@ -371,8 +376,8 @@ internal sealed class Rig
                 case 'F' or 'B':
                 {
                     int finger = fingers[b];
-                    float sign = side == 0 ? 1 : -1, bend = kinds[b] == 'B' ? 1.9f : 1;
-                    // The little finger curls more than the index, and the middle joint nearly as much again as the knuckle.
+                    float sign = side == 0 ? 1 : -1, bend = kinds[b] == 'B' ? Mathf.Lerp(1.3f, 1.9f, Mathf.Clamp((curl - .5f) / .3f, 0, 1)) : 1;
+                    // The little finger curls more than the index. A hand at rest bends about as much in the middle joints as in the knuckles, a fist nearly twice.
                     turn *= finger == 0 ? new Quaternion(Vector3.Up, sign * (.46f - Mathf.Max(spread, 0) * .72f)) * new Quaternion(Vector3.Back, sign * curl * .4f * bend)
                         : new Quaternion(Vector3.Back, sign * curl * (.6f + .12f * finger) * bend) * new Quaternion(Vector3.Up, sign * (2.5f - finger) * spread * .22f);
                     break;
