@@ -11,6 +11,7 @@ using System.Collections.Generic;
 // --look=-30,20,0 turns their eyes and head so many degrees to the right and up, and a 1 at the end shuts the lids.
 // --hour=0, 1 or 2 plays it in the afternoon, evening or at night. --camera=0 to 4 chooses the camera that follows play, --height and --zoom=0 to 10 how it stands, --quality=0 to 3 how much is drawn.
 // --each=0-3-2,1-4-0 takes every view once more for each hour, camera and quality, in one go, as still-VIEW-TICK-0-3-2.png.
+// --display=0 to 2 is how much of the match graphics is there.
 //   home, menu, settings, keys, credits, online, pause, ask, choose (an open value), code (the letters for a gamepad): the menus     room: the break before an online match, TICK is a step from 0 to 7
 //      squad: the home squad with player TICK chosen     intro: TICK is hundredths of a second into the opening scenes
 //   live: the television picture         cam: the same without graphics
@@ -61,6 +62,7 @@ internal sealed class Stills : Checks
         }
         if (int.TryParse(Game.Option("--height"), out int height)) game.settings.Height.Value = height;
         if (int.TryParse(Game.Option("--zoom"), out int zoom)) game.settings.Zoom.Value = zoom;
+        if (int.TryParse(Game.Option("--display"), out int display)) game.settings.Display.Value = display;
         game.Apply();
         if (int.TryParse(Game.Option("--quality"), out int quality))
         {

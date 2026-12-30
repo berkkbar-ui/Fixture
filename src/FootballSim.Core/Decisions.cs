@@ -229,7 +229,7 @@ namespace FootballSim
             return V.Dot(aim, p.Face) > .3f && Abs(Len(to) - .92f - v0 * (1 - Exp(-1.1f * t)) / 1.1f) < .4f;
         }
 
-        // Two men run for a loose ball. Whoever sees that he comes second on foot, and first with an outstretched leg, throws himself at it.
+        // Two men run for a loose ball. Whoever cannot be sure of being first on foot, and is with an outstretched leg, throws himself at it.
         Command ChaseDown(Player p, Command c)
         {
             if (Len(p.Velocity) <= 4.5f || Ball.H >= .4f || Dist(p.P, Ball.P) is < 1.6f or > 6 || sides[1 - p.Team].Chaser < 0 || !Slide(p, out V aim, out float when)) return c;
@@ -237,7 +237,7 @@ namespace FootballSim
             var rival = Players[sides[1 - p.Team].Chaser];
             float his = Arrive(rival, there, .5f, 0);
             // As with every other choice good sides see it sooner.
-            return his < Arrive(p, there, .5f, 0) && his > when + .08f && his < when + .6f && Rand() < .04f * Grade(p.Team) ? Lunging(p, c, aim) : c;
+            return his < Arrive(p, there, .5f, 0) + .05f && his > when + .08f && his < when + .6f && Rand() < .10f * Grade(p.Team) ? Lunging(p, c, aim) : c;
         }
 
         static Command Lunging(Player p, Command c, V aim)

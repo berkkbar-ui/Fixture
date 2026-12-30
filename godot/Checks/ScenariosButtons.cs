@@ -431,10 +431,12 @@ internal sealed partial class Scenarios
                     Hold(Game.home, i is > 2 and < Controls.FullCharge ? [Button.Right, button] : [Button.Right]);
                     Game.Step(Game.home.Read(false, match, Game.director.Steer), null);
                     Game.Picture(1 / 120f, 0);
+                    // He may still be stretching for the ball that he has just been played: a tenth of a second for him to come out of it.
+                    if (i < 15) continue;
                     var man = Game.cast.People[id];
                     var up = man.Head - man.Position;
                     float off = new Vector2(up.X, up.Z).Length();
-                    if (up.Y < low || up.Y > high || off > bent) worst = $"seed {seed}, tick {match.Tick}, {button}";
+                    if (up.Y < low || up.Y > high || off > bent) worst = $"seed {seed}, tick {match.Tick}, {button}, {match.Players[id].KickKind} in {match.Players[id].KickStrike - match.Tick}, ball {match.Ball.H:F2} m up, {match.Players[id].Velocity.Length():F1} m/s, knocked {match.Tick - match.Players[id].StumbleTick} ticks ago, slides {match.Players[id].Slide}";
                     (low, high, bent) = (Mathf.Min(low, up.Y), Mathf.Max(high, up.Y), Mathf.Max(bent, off));
                 }
                 Hold(Game.home);
