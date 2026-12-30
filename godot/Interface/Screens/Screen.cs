@@ -40,6 +40,8 @@ internal abstract class Screen(Menu menu)
     public virtual bool Covers => true;
     // What other buttons do on this page.
     public virtual IEnumerable<(string Button, string What)> More => [];
+    // How far a long page has to be moved up for the row under the cursor. What Behind draws stays where it is.
+    public virtual float Scroll => 0;
     // What is behind the page, and what lies under its rows and over them.
     public virtual void Behind() { }
     public virtual void Body() { }

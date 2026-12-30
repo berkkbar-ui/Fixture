@@ -1,7 +1,7 @@
 using Godot;
 using System;
 
-// Changing a value. Choosing its row opens it: a list of everything it can be, or a bar to move along. Only then do directions change anything, and the cursor stays
+// Changing a value. Choosing its row opens it: a list of everything it can be. Only then do directions change anything, and the cursor stays
 // where it is until the player has chosen or gone back. What has just two values is simply switched over.
 internal sealed partial class Menu
 {
@@ -13,7 +13,7 @@ internal sealed partial class Menu
 
     private void Open(Pick pick)
     {
-        if (pick.Count == 2 && !pick.Level)
+        if (pick.Count == 2)
         {
             Set(pick, 1 - pick.Now());
             return;
@@ -45,8 +45,6 @@ internal sealed partial class Menu
         else
         {
             int way = key is Key.Down or Key.Right || pad is JoyButton.DpadDown or JoyButton.DpadRight ? 1 : key is Key.Up or Key.Left || pad is JoyButton.DpadUp or JoyButton.DpadLeft ? -1 : 0;
-            // On a bar up is more.
-            if (pick.Level && (key is Key.Up or Key.Down || pad is JoyButton.DpadUp or JoyButton.DpadDown)) way = -way;
             Stand(Math.Clamp(Picked + way, 0, pick.Count - 1));
         }
         return true;
@@ -58,11 +56,10 @@ internal sealed partial class Menu
         var pick = Row!.Pick!;
         var area = Pane(pick);
         bool inside = area.HasPoint(at);
-        if (inside && pick.Level) { if (pressed) Stand(Mathf.RoundToInt(Mathf.Clamp((at.X - area.Position.X - 24) / (area.Size.X - 48), 0, 1) * (pick.Count - 1))); }
-        else if (inside) Stand(Math.Clamp((int)((at.Y - area.Position.Y - Inside) / Option), 0, pick.Count - 1));
-        if (!pressed || inside && pick.Level) return;
+        if (inside) Stand(Math.Clamp((int)((at.Y - area.Position.Y - Inside) / Option), 0, pick.Count - 1));
+        if (!pressed) return;
         Sound(true);
-        Set(pick, inside || pick.Level ? Picked : before);
+        Set(pick, inside ? Picked : before);
     }
 
     private void Stand(int option)
@@ -70,8 +67,6 @@ internal sealed partial class Menu
         if (option == Picked) return;
         Picked = option;
         Sound(false);
-        // What can be heard or seen at once changes at once.
-        if (Row!.Pick!.Level) Row.Pick.Set(option);
         Paint.Board.QueueRedraw();
     }
 
@@ -79,7 +74,6 @@ internal sealed partial class Menu
     private Rect2 Pane(Pick pick)
     {
         var row = Row!.Area;
-        if (pick.Level) return new(row.Position.X, row.Position.Y - 6, row.Size.X, row.Size.Y + 12);
         float w = 0;
         for (int i = 0; i < pick.Count; i++) w = Mathf.Max(w, Painter.Width(pick.Name(i), 24, Painter.Name) + 104);
         float h = pick.Count * Option + 2 * Inside, right = row.End.X;
@@ -97,15 +91,6 @@ internal sealed partial class Menu
         Paint.Dusk(all, .42f, .42f, .42f, .42f);
         var area = Pane(pick);
         Paint.Surface(area, 26, Palette.Raised, 1.6f);
-        if (pick.Level)
-        {
-            float middle = area.GetCenter().Y, from = area.Position.X + 24, wide = area.Size.X - 48;
-            Paint.Text(Row.Name, from, middle + 7, 19, Palette.White, 0, Painter.Name);
-            Paint.Text(pick.Name(Picked), from + wide, middle + 7, 21, Palette.White, -1, Painter.Figures);
-            Paint.Bar(from + wide - 330, middle - 4, 240, 8, Picked / (pick.Count - 1f), Palette.White);
-            Paint.Dot(from + wide - 330 + 240 * Picked / (pick.Count - 1f), middle, 11, Palette.White);
-            return;
-        }
         for (int i = 0; i < pick.Count; i++)
         {
             float x = area.Position.X + Inside, y = area.Position.Y + Inside + i * Option, w = area.Size.X - 2 * Inside;
