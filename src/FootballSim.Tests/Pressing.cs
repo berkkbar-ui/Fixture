@@ -42,7 +42,7 @@ public class Pressing(ITestOutputHelper log)
     {
         (int Seen, double Usual, double Relayed) Watch(int level)
         {
-            var times = Enumerable.Range(0, 16).AsParallel().Select(i =>
+            var times = Enumerable.Range(0, 64).AsParallel().Select(i =>
             {
                 var m = new Match((uint)(i * 13 + 3), knockout: false) { Level = { [0] = level, [1] = level } };
                 List<double> usual = [], relayed = [];
@@ -61,9 +61,11 @@ public class Pressing(ITestOutputHelper log)
             return (times.Sum(t => t.seen), Middle(times.SelectMany(t => t.usual)), Middle(times.SelectMany(t => t.relayed)));
         }
         var best = Watch(3);
-        log.WriteLine($"World Class: {best.Seen / 16.0:F1} a match, the ball is played on after {best.Relayed:F2} s, otherwise after {best.Usual:F2} s");
+        log.WriteLine($"World Class: {best.Seen / 64.0:F1} a match, the ball is played on after {best.Relayed:F2} s, otherwise after {best.Usual:F2} s");
         Assert.Equal(0, Watch(0).Seen);
-        Assert.InRange(best.Seen / 16.0, 4, 40);
+        // That it happens at all, about once a half and side. This asked for 4 in 16 matches, which 0.6.0 passed by luck: over 64 matches it had 4.2 +- .3, and the median time jumped between
+        // .2 and .8 s from one set of 16 to the next.
+        Assert.InRange(best.Seen / 64.0, 2, 40);
         Assert.True(best.Relayed < .7 * best.Usual, "he settles the ball although he knew what comes next");
     }
 }
