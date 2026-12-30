@@ -4,21 +4,21 @@ What every page and every sign over a match follows. Colours and measures are in
 
 ## Principles
 
-1. **It is a game, not a television.** The score, the replays and the lower titles may look like a broadcast. A menu is a list that answers at once.
-2. **The football comes first.** On a page the clubs, the men and the figures are what is large. Over a match everything is as small as it can still be read from a sofa.
-3. **Colour belongs to the clubs.** The rest is black, white and grey. A club is its crest on a plain block of its colour, everywhere: before a match, in the score, in the pause, on a man's card. No glow, no colours that run into each other. Yellow and red are for cards and warnings.
-4. **White is where you are.** The row under the cursor is white with dark type. It is there at once; where it was fades within a tenth of a second. Nothing grows or floats. Under a mouse a row only gets lighter, because the pointer shows it already.
-5. **What says nothing is not there.** No boxes around rows, no signs beside names, no hint for what everybody knows. A thing is said once: what is in a list is not in a bar as well.
-6. **Never by colour alone.** Home men are dots and away men diamonds, two players have numbers over their heads, a shot that misses is crossed out.
-7. **One way to show a thing.** The table of a match is the same in the pause, at half time and at the end.
+1. **The football comes first.** On a page the clubs, the men and the figures are what is large. Over a match everything is as small as it can still be read from a sofa.
+2. **Colour belongs to the clubs.** The rest is black, white and grey. A club is its crest on a plain block of its colour, everywhere: before a match, in the score, in the pause, on a man's card. No glow, no colours that run into each other. Yellow and red are for cards and warnings.
+3. **White is where you are.** What stands under the cursor is white with dark type and a little larger; a club keeps its colour and gets a white line. It is there at once, and where it was fades within a tenth of a second. Under a mouse it only gets lighter, because the pointer shows it already.
+4. **What says nothing is not there.** No hint for what everybody knows, and nothing said twice on a page.
+5. **Never by colour alone.** Home men are dots and away men diamonds, two players have numbers over their heads, a shot that misses is crossed out.
+6. **One way to show a thing.** The score and the figures of a match are the same in the pause, at half time and at the end.
 
 ## The menus
 
-- **Up and down go through a list. Left and right change what the cursor stands on**, at once, and the picture shows it. The main button does what the row says, or goes on to the next value. There are no lists that open over a page.
-- A value in a list has an arrow on either side while it can be changed. Values that stand beside each other (above the pitch on the team page) go on with the main button, because left and right lead from one to the next.
-- A page with parts has them in a list at the left and what belongs to one beside it. Right or the main button leads in, back leads out.
-- LB and RB turn over the four main pages. Over a match there is only the list of the pause.
-- Back is written only where it is not plain, and always with a keyboard and mouse, because it can be clicked.
+- The first page is one view over the stadium: who plays whom, *Kick off* and both line-ups on rounded buttons, and a row of six tiles for the clubs and how the match is played. Both captains stand at the right.
+- Pressing a tile puts its choices in the place of the row. What the cursor stands on is seen at once in the picture, a press keeps it, and back leaves all as it was.
+- The settings are a list of parts, and each opens the list of its own settings in the same place, with a sign and a word at the left. A value opens as a list over the page.
+- A direction only moves the cursor.
+- The pause, half time and the end of a match have the same page: the score where the names were, what can be done under it, the line of its time with goals and cards, and seven figures.
+- LB and RB lead along the capsule at the top, on the main pages and over a match.
 - The grid: 68 units from the sides, 50 from above and below, on a page of 1600 by 900. Nothing that has to be read is smaller than 19 units, main type is 24.
 
 ## Over the match
@@ -45,4 +45,4 @@ What moves with the men (`Hud.quick`) is drawn for every picture. The rest lies 
 
 ## Preference and source
 
-These are choices for how Scores should look (*preference*, see [research](research.md)), made from rendered pictures. Football on Apple TV stands for the score strip, the plain club colours and titles without boxes. Its menus were tried here too, with shelves, glass and rows that grow, and thrown out: they made the game feel like something to watch. PES 2021 stands for a game that is not covered by its own graphics. None of their marks, layouts or pictures are used.
+These are choices for how Scores should look (*preference*, see [research](research.md)), made from rendered pictures. Football on Apple TV stands for the score strip, the plain club colours and titles without boxes. The owner chose the menus on 30 December 2026 from three versions: these, those of 0.6.0, and plain lists without tiles. PES 2021 stands for a game that is not covered by its own graphics. None of their marks, layouts or pictures are used.

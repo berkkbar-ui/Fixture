@@ -27,11 +27,10 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - New settings: *Match display* with Everything, Balanced and Minimal, and *Player marker* in three colours. Two players at one screen have numbers over their heads.
 
 ### Menus
-- All pages are new, and the old ones are gone. The first page has everything about a match in one list: both clubs, how it is played, and *Kick off*, where the cursor already stands.
-- Left and right change what the cursor stands on, at once, and you see it in the picture. No more lists that open over a page to be closed again.
-- A on a club leads to its line-up.
-- The settings show their parts at the left and what is in them beside it.
-- Pause, half time and full time have the same table of both sides.
+- All pages are new, and the old ones are gone. The first page has everything about a match in one view over the stadium: who plays whom, *Kick off*, where the cursor already stands, both line-ups, and a row of tiles.
+- Pressing a tile shows its choices in the same place. You see each one in the picture before you take it.
+- The settings and the controls are lists of a few parts, each with a list of its own.
+- Pause, half time and full time show the match in the same way: the score, the line of its time with goals and cards, and the figures.
 - Colour belongs to the clubs, and everything else is black, white and grey.
 - Small crests are smooth.
 
