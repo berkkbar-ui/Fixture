@@ -420,6 +420,52 @@ def tpose(p):
     return r
 
 
+def kneed(v, n, fine=False):
+    """What one sees of a knee and the sculptor left out: a kneecap with an edge, a hollow on either side of it, the tendon that leads down from it, and the muscles above it, the inner one
+    lower. v: points of the sculpt, n: which way each faces. fine: with what is too small for the points of the game's mesh and goes into the relief of the skin."""
+    p, out = joints(), np.zeros(len(v))
+    for j, side in ((0, -1), (1, 1)):
+        # Outwards, and up from the joint, in centimetres.
+        x, z = (v[:, 0] - p[f"Leg{j}"][0]) * side * 100, (v[:, 2] - p[f"Leg{j}"][2]) * 100
+        bump = lambda a, b, wide, high: np.exp(-((x - a) / wide) ** 2 - ((z - b) / high) ** 2)
+        # A kneecap is a rounded triangle with its tip down.
+        half = 2.5 * (1 - .32 * ramp(.5, -2.6, z))
+        cap = np.hypot(x / half, (z - .9) / 2.9)
+        much = (7.0 * ramp(1.45, .70, cap) - 7.0 * bump(-3.8, -.4, 1.3, 2.0) - 6.0 * bump(3.8, -.4, 1.3, 2.0) + 5.0 * bump(0, -3.6, 1.0, 1.8) - 4.0 * bump(-2.6, -3.8, 1.1, 1.4) - 4.0 * bump(2.6, -3.8, 1.1, 1.4)
+                - 5.0 * bump(0, 5.2, 2.8, 1.1) + 7.5 * bump(-3.3, 7.4, 1.9, 2.5) + 5.0 * bump(3.4, 9.6, 1.9, 3.0))
+        if fine:
+            # The edge of the cap, sharper, and the folds of skin above it that never go away.
+            much += 1.1 * ramp(1.20, .88, cap) - .7 * ramp(.16, 0, np.abs(cap - 1.18)) * ramp(-3.5, -1.5, z)
+            for k, (up, bow) in enumerate(((3.6, .10), (4.5, .07), (2.7, .12), (-2.9, -.09))):
+                much -= (.9 - .15 * k) * np.exp(-((z - up + bow * x * x) / .16) ** 2) * ramp(3.0, 1.2, np.abs(x + .3 * (k - 1)))
+        out += much / 1000 * ramp(.1, .6, n[:, 1]) * (np.abs(v[:, 0]) < .3) * (v[:, 0] * side > 0) * (np.abs(z) < 16)
+    return v + np.array([0, 1., 0]) * out[:, None]
+
+
+def legs(v, n, fine=False):
+    """The legs of somebody who runs for a living, on those of the sculptor, which are as even as a tube: full calves whose inner half reaches lower than the outer one, a waist under the knee and
+    a slim tendon above the heel, thighs that narrow towards the knee, and the knees themselves."""
+    p, out = joints(), np.zeros_like(v)
+    for j, side in ((0, -1), (1, 1)):
+        knee, ankle = p[f"Leg{j}"], p[f"Foot{j}"]
+        mine = (v[:, 0] * side > 0) & (np.abs(v[:, 0]) < .3) & (v[:, 2] < .80)
+        shin = along(v, knee, ankle) / np.linalg.norm(ankle - knee)
+        middle = knee + (ankle - knee) * np.clip(shin, 0, 1)[:, None]
+        # Behind the shin lies more of the leg than before it. Above the knee the axis is that of the thigh.
+        middle = np.where((shin < 0)[:, None], knee + (p[f"Thigh{j}"] - knee) * (-shin * np.linalg.norm(ankle - knee) / np.linalg.norm(p[f"Thigh{j}"] - knee))[:, None], middle) - (0, .015, 0)
+        way = (v - middle) * (1, 1, 0)
+        way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-6)
+        # From the back of the leg, in degrees: outwards above 0.
+        angle = np.degrees(np.arctan2(way[:, 0] * side, -way[:, 1]))
+        at = lambda a, wide, t, long: np.exp(-((angle - a) / wide) ** 2 - ((shin - t) / long) ** 2)
+        band = lambda t, long: np.exp(-((shin - t) / long) ** 2)
+        behind = ramp(150, 70, np.abs(angle))
+        much = (19 * at(-36, 44, .34, .115) + 15 * at(34, 40, .27, .105) - 6 * at(0, 13, .40, .10) - 7 * band(.055, .055) - 13 * band(.72, .16) * behind - 3 * band(.70, .14) + 3 * at(75, 30, .46, .10)
+                + 8 * at(95, 40, -.34, .13) + 6 * at(-95, 40, -.27, .09) - 8 * at(85, 40, -.085, .07) - 6 * at(-90, 35, -.07, .055) - 7 * at(0, 28, -.03, .07) + 4 * at(55, 16, -.07, .10) + 4 * at(-55, 16, -.07, .10))
+        out += way * (much / 1000 * mine * ramp(.95, .84, shin))[:, None]
+    return kneed(v + out, n, fine)
+
+
 def halfway(r, axis=None):
     """Half of a rotation, or of its part about an axis."""
     from scipy.spatial.transform import Rotation

@@ -99,6 +99,7 @@ internal sealed partial class Athlete
         Hang(p, dt, jump);
         LeanBody(p);
         Carry(p, jump ? 0 : dt, jump);
+        Straighten(p);
         Shoulder(p);
         Reel(p);
         rig.Move(shift);

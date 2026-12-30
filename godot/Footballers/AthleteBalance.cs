@@ -5,12 +5,13 @@ using System;
 // Where the weight goes: into a turn, against an opponent, away from a knock, onto a seat.
 internal sealed partial class Athlete
 {
-    // Lean into turns, out of the feet: the angle whose tangent is the sideways acceleration over gravity, softened.
+    // Lean into turns, out of the feet. The angle whose tangent is the sideways acceleration over gravity would be the right one, and looks as if he fell over: he shows a third of it.
+    private const float Leans = .35f;
     private void LeanBody(BodyFrame p)
     {
         float free = 1 - given;
         // The clips of a bend and of the first steps lean by themselves.
-        float roll = Mathf.Clamp(p.Lean, -.42f, .42f) * free * (1 - .5f * bend * (1 - cutting)), pitch = Mathf.Clamp(p.Pitch, -.30f, .22f) * free * (1 - off);
+        float roll = Mathf.Clamp(p.Lean, -.42f, .42f) * Leans * free * (1 - .5f * bend * (1 - cutting)), pitch = Mathf.Clamp(p.Pitch, -.30f, .22f) * Leans * free * (1 - off);
         if (Mathf.Abs(roll) + Mathf.Abs(pitch) < .002f) return;
         TiltHips(new Quaternion(Vector3.Back, -roll) * new Quaternion(Vector3.Right, -pitch));
         // The trunk returns half of the way upright and the head stays level.

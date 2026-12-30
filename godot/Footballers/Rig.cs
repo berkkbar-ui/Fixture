@@ -284,9 +284,16 @@ internal sealed class Rig
         At[foot + 1] = At[foot] + G[foot] * offset[foot + 1];
     }
 
+    // A calf meets the thigh when the knee is bent by some 130 degrees: no heel comes nearer to its hip than this, as a share of the leg.
+    private const float Folded = .45f;
+
     public void ReachFoot(int side, Vector3 ankle, float ease)
     {
         int foot = Bone.Foot(side);
+        Vector3 hip = At[Bone.Thigh(side)], away = ankle - hip;
+        float least = Folded * (Thigh + Shin), far = away.Length();
+        // From a little further on it closes in on that softly.
+        if (far < least * 1.15f && far > .01f) ankle = hip + away / far * (least + least * .15f * Mathf.Exp((far - least * 1.15f) / (least * .15f)));
         Reach(Bone.Thigh(side), Bone.Leg(side), foot, ankle, Thigh, Shin, Vector3.Forward, ease);
         At[foot + 1] = At[foot] + G[foot] * offset[foot + 1];
     }

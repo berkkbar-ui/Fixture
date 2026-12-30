@@ -1,4 +1,5 @@
 using Godot;
+using System;
 
 // What the recordings do not have. They are of rested men, and of thinner ones.
 internal sealed partial class Athlete
@@ -16,6 +17,20 @@ internal sealed partial class Athlete
 
         // Turned in the frame of the bone that it hangs from, by an angle about each axis: x backwards, y to the left, z to the left side.
         void Add(int bone, Vector3 by) => pose.Q[bone] = (Turned(by) * pose.Q[bone]).Normalized();
+    }
+
+    // His trunk stands upright over his hips: what a recording or a bend leans it further than this, in radians, is taken back, to the side and forwards, at rest and at a sprint.
+    private const float SideRest = .02f, SideRun = .10f, AheadRest = .07f, AheadRun = .24f;
+    private void Straighten(BodyFrame p)
+    {
+        float free = (1 - busy) * (1 - given), run = Ease(1, 6.5f, p.Speed);
+        if (free < .01f || p.Keeper && p.Dive != 0) return;
+        var up = rig.At[Bone.Neck] - rig.At[Bone.Hips];
+        if (up.Y < .2f) return;
+        float side = Mathf.Atan2(up.X, up.Y), ahead = Mathf.Atan2(-up.Z, up.Y), most = Mathf.Lerp(SideRest, SideRun, run), far = Mathf.Lerp(AheadRest, AheadRun, run);
+        // Softly, so that no edge shows where it begins.
+        float roll = side - most * MathF.Tanh(side / most), pitch = Mathf.Max(ahead, 0) is var on ? on - far * MathF.Tanh(on / far) : 0;
+        rig.Turn(Bone.Spine, new Quaternion(Vector3.Back, roll * free) * new Quaternion(Vector3.Right, pitch * free));
     }
 
     // How far out an upper arm hangs at rest, in radians, and how close an elbow and a wrist come to the middle of the body, in metres for a man of 1.80 m: beside the thigh and the shorts over it.

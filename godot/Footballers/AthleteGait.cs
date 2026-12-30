@@ -142,7 +142,7 @@ internal sealed partial class Athlete
                 layer.Blend(sideways, side);
             }
             // The first two steps from a standstill: low, on the balls of the feet, with the trunk well ahead of them. With the ball at his feet he comes up sooner, to see it.
-            off = Ease(.15f, .5f, push) * (1 - Ease(.62f, 1.1f, launch)) * Ease(.3f, .8f, along) * (1 - .5f * settled);
+            off = .45f * Ease(.15f, .5f, push) * (1 - Ease(.62f, 1.1f, launch)) * Ease(.3f, .8f, along) * (1 - .5f * settled);
             if (off > 0)
             {
                 Launch.Sample(launch, other, launchLeft);

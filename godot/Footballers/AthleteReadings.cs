@@ -81,6 +81,20 @@ internal sealed partial class Athlete
     // Where a keeper has the ball, if it is in his hands.
     public Vector3? Held { get; private set; }
     public bool Planted(int leg) => locked[leg];
+    // How far he is tipped over, in degrees: from the middle between his feet, or from the only one on the grass, to his neck, when he is not on the run.
+    public float Tipped()
+    {
+        Vector3 feet = locked[0] && !locked[1] ? rig.At[Bone.Foot(0)] : locked[1] && !locked[0] ? rig.At[Bone.Foot(1)] : (rig.At[Bone.Foot(0)] + rig.At[Bone.Foot(1)]) / 2, up = rig.At[Bone.Neck] - feet;
+        return up.Y < .8f ? 0 : Mathf.RadToDeg(new Vector2(up.X, up.Z).Length() / up.Y is var t ? Mathf.Atan(t) : 0);
+    }
+    // How deep one shin or boot is inside the other, in metres.
+    public float Crossed()
+    {
+        var shins = Geometry3D.GetClosestPointsBetweenSegments(rig.At[Bone.Leg(0)], rig.At[Bone.Foot(0)], rig.At[Bone.Leg(1)], rig.At[Bone.Foot(1)]);
+        Vector3 a = rig.At[Bone.Foot(0)] + Vector3.Down * .04f, b = rig.At[Bone.Foot(1)] + Vector3.Down * .04f;
+        var boots = Geometry3D.GetClosestPointsBetweenSegments(a, a + (rig.Toe(0) - a) * .85f, b, b + (rig.Toe(1) - b) * .85f);
+        return Mathf.Max(.085f - shins[0].DistanceTo(shins[1]), .080f - boots[0].DistanceTo(boots[1]));
+    }
     // How deep a forearm or a hand is inside his own trunk or thighs, in metres.
     public float Buried(int arm) { Inside(arm, out float deep); return deep; }
     // How an ankle stands, in degrees: the toes up towards the shin, turned out, and the sole turned in.

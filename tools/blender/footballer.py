@@ -74,6 +74,10 @@ def stand(number):
     if number:
         first = stand(0)[1]
         p.update({b: p["Neck"] + (first[b] - first["Neck"]) * crowned(number) for b in ("Head", "Jaw", "HeadTop")})
+    # A knee turns about the round ends of the thigh bone, nearer to the kneecap than the middle of the leg that sculpt.py takes: from further back its front swings out like a ball.
+    for j in (0, 1):
+        for b in ("Leg", "Knee"):
+            p[f"{b}{j}"] = p[f"{b}{j}"] + (0, .012, 0)
     return fitted(number, sculpt.body().v, sculpt.weights()), p
 
 
@@ -106,16 +110,17 @@ def skin(number, keeper):
     # What lies under the sleeve and the shorts gives way.
     down = np.where(v[:, 0] < 0, sculpt.along(v, p["Arm0"], p["Fore0"]), sculpt.along(v, p["Arm1"], p["Fore1"]))
     arm, n = np.abs(v[:, 0]) > .17, normals(v, b.faces)
+    v = sculpt.legs(v, n)
     under = np.where(arm & (v[:, 2] > 1.0), ramp(.195, .165, down), ramp(.615, .650, v[:, 2]) * (np.abs(v[:, 0]) < .25))
     v = v - n * (.005 * under)[:, None]
     w = w.copy()
     for j in (0, 1):
         # Under the top of the sock the skin moves with it.
         shin, *above = [rig.BONES.index(f"{n}{j}") for n in ("Leg", "Knee", "Quad", "Thigh")]
-        share = ramp(SOCK + .030, SOCK + .004, v[:, 2])
+        share = ramp(SOCK + .030, SOCK + .010, v[:, 2])
         w[:, shin] += w[:, above].sum(1) * share
         w[:, above] *= (1 - share)[:, None]
-    v = v - n * (.0080 * ramp(SOCK + .014, SOCK - .002, v[:, 2]) * (np.abs(v[:, 0]) < .3))[:, None]
+    v = v - n * ((.0012 * ramp(SOCK + .010, SOCK - .004, v[:, 2]) + .0068 * ramp(SOCK - .006, SOCK - .026, v[:, 2])) * (np.abs(v[:, 0]) < .3))[:, None]
     out = []
     for slot, mask in (("Skin", ~hand), ("Hand", hand)):
         faces = [b.faces[i] for i in chosen[mask]]
@@ -160,7 +165,7 @@ def socks(number):
     guard = ramp(.22, .38, height) * ramp(.84, .70, height) * np.clip(n[:, 1], 0, 1) ** 1.5
     band = ramp(.88, .905, height)
     # Thin inside the boot, so that it never comes through.
-    v = b.v + n * (-.0085 * ramp(.124, .098, b.v[:, 2]) + .0030 * ramp(.085, .125, b.v[:, 2]) + .0055 * guard + .0022 * band)[:, None]
+    v = sculpt.legs(b.v, n) + n * (-.0085 * ramp(.124, .098, b.v[:, 2]) + .0030 * ramp(.085, .125, b.v[:, 2]) + .0055 * guard + .0022 * band)[:, None]
     from garment import trim
     v, faces, w = trim(v, faces, w, SOCK - v[:, 2])
     # At the top it holds on to the shin alone, so that its edge stays level when the knee bends, and in the boot to the foot alone.
@@ -190,12 +195,22 @@ def socks(number):
         angle = np.where(angle - angle[0] > np.pi, angle - 2 * np.pi, np.where(angle - angle[0] < -np.pi, angle + 2 * np.pi, angle))
         part.uv.append([(.5 + a / (2 * np.pi), h) for a, h in zip(angle, (q[:, 2] - p[f"Foot{j}"][2]) / (SOCK - p[f"Foot{j}"][2]))])
     part.sheet = list(part.uv)
+    tops = []
     for loop in rims(part.faces):
         q = part.v[loop]
         if q[:, 2].mean() > .3:
+            tops.append(loop)
             away = (q.mean(0) - q) * (1, 1, 0)
             hem(part, loop, away / np.linalg.norm(away, axis=1, keepdims=True) * .8, np.array([0, 0, -1.]))
     part.v = fitted(number, part.v, part.w)
+    # The top edge is knitted round and lies level, whatever the leg under it is like: it keeps its tilt and loses its waves, and what is close below it comes along.
+    from scipy.spatial import cKDTree
+    for loop in tops:
+        q = part.v[loop]
+        flat = np.c_[q[:, :2], np.ones(len(q))]
+        off = flat @ np.linalg.lstsq(flat, q[:, 2], rcond=None)[0] - q[:, 2]
+        far, near = cKDTree(q).query(part.v)
+        part.v[:, 2] += off[near] * ramp(.030, .006, far)
     return part
 
 

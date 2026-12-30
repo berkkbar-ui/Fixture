@@ -15,6 +15,8 @@ internal sealed partial class Athlete
     private const float Swinging = 1.6f, Quickest = .24f, Slowest = .42f;
     // It lifts before it goes, and is there before it comes down: from which part of a step to which one it moves over the grass.
     private const float Goes = .1f, Arrives = .85f;
+    // How far apart the middles of two boots are that pass each other.
+    private const float Room = .15f;
     private bool walks;
     // How long it is since he began to walk or to run.
     private float changed = 9;
@@ -24,6 +26,14 @@ internal sealed partial class Athlete
     private readonly Vector3[] rest = new Vector3[2], restRate = new Vector3[2];
     // How much of its step each foot has done, 1 while it stands, and how long the step takes. How high the sole is and was when the step began, and how flat the foot is laid.
     private readonly float[] step = [1, 1], span = new float[2], raise = new float[2], raised0 = new float[2], flat = new float[2];
+
+    // How far a foot has to move aside for a place not to be on the other one, always to its own side.
+    private Vector3 Around(Vector3 place, int foot)
+    {
+        var past = place - tread[1 - foot] with { Y = 0 };
+        var aside = body.Here.Basis.X with { Y = 0 } * (foot == 0 ? -1 : 1);
+        return aside * Mathf.Max(Room * (1 - Ease(.20f, .34f, Mathf.Abs(past.Dot(body.Here.Basis.Z)))) - past.Dot(aside), 0);
+    }
 
     // Whether he walks, and where his feet are then.
     private bool Pace(BodyFrame p, float dt, bool jump)
@@ -77,12 +87,15 @@ internal sealed partial class Athlete
             var was = tread[i];
             if (step[i] < 1)
             {
-                // Up to twice as quick if the other foot has to leave.
-                step[i] = Mathf.Min(step[i] + dt / span[i] * (1 + (step[1 - i] < 1 ? 0 : Mathf.Clamp(5 * (need[1 - i] - 1), 0, 1))), 1);
+                // Up to two and a half times as quick if the other foot has to leave.
+                step[i] = Mathf.Min(step[i] + dt / span[i] * (1 + (step[1 - i] < 1 ? 0 : Mathf.Clamp(5 * (need[1 - i] - 1), 0, 1.5f))), 1);
                 float t = step[i], over = Ease(Goes, Arrives, t);
                 if (t < Arrives) goal[i] = home[i] + way * (soon * (1 - t) * span[i] + .9f * lead * going);
+                if (t < Arrives) goal[i] += Around(goal[i], i);
                 Spring(ref rest[i], ref restRate[i], Vector3.Zero, 20, dt);
                 tread[i] = leaves[i].Lerp(goal[i], over) + rest[i];
+                // Around the foot that stands and not through it, while it is off the ground.
+                tread[i] += Around(tread[i], i) * Mathf.Sin(Mathf.Pi * t);
                 raise[i] = raised0[i] * (1 - t) * (1 - t) + (.04f + .025f * p.Speed) * span[i] / .36f * Mathf.Sin(Mathf.Pi * t);
             }
             else raise[i] = Mathf.MoveToward(raise[i], 0, 5 * dt);

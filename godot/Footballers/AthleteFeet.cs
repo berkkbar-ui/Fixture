@@ -147,6 +147,7 @@ internal sealed partial class Athlete
             else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
             var wanted = heel[i] > .001f ? rig.RaiseHeel(i, target[i], heel[i]) : target[i];
             rig.ReachFoot(i, wanted, spare[i]);
+            var tip = rig.Toe(i);
             // No ankle bends as far as a shin can lean over a flat foot. The heel comes up instead, which lets the shin stand up a little: a few times to and fro finds the place where both fit.
             if (jump) (loads[i], loadRate[i]) = (locked[i] ? 1 : 0, 0);
             else Spring(ref loads[i], ref loadRate[i], locked[i] ? 1 : 0, 25, dt);
@@ -156,6 +157,8 @@ internal sealed partial class Athlete
                 // Always from where the foot is wanted, and not from where it came to: near its full stretch a leg would bend a little more each time.
                 wanted += rig.Relax(i, stands);
                 rig.ReachFoot(i, wanted + Vector3.Up * Floor(-rig.Sole(i), .004f) * (1 - stands), spare[i]);
+                // Toes that are on their way to the ball stay on it, and the ankle goes where it has to for that.
+                wanted += (tip - rig.Toe(i)) * reaching[i];
             }
             var at = body.ToGlobal(rig.Ball(i));
             skim[i] = jump || dt <= 0 ? 0 : new Vector2(at.X - trod[i].X, at.Z - trod[i].Z).Length() / dt;

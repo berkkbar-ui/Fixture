@@ -147,13 +147,15 @@ def main():
     left, uv_left = mirrored(b1, mine1, uv1)
     np.savez_compressed(FILE, faces=np.r_[mine1, left], uv=np.concatenate((uv1, np.array(uv_left))), hand=np.r_[kind1 == 1, kind1 == 1])
     # The plain surface of the game's mesh and the sculptor's finest, both as pictures.
-    n1 = normals(b1.v, b1.faces)
+    v1 = sculpt.legs(b1.v, normals(b1.v, b1.faces))
+    n1 = normals(v1, b1.faces)
     quads = lambda b, mine: b.flat[(b.start[mine][:, None] + np.arange(4)).ravel()].reshape(-1, 4)
-    t1 = tangents(b1.v, quads(b1, mine1), uv1)
+    t1 = tangents(v1, quads(b1, mine1), uv1)
     layers = lambda b, mine, uv, columns: raster([uv.reshape(-1, 2)], [columns[quads(b, mine).ravel()]], SIZE, np.zeros(columns.shape[1]))
     plain = layers(b1, mine1, uv1, np.c_[n1, t1])
     b3, mine3, uv3, _ = placed(3, where)
     faces3 = quads(b3, mine3)
+    b3.v = sculpt.legs(b3.v, normals(b3.v, faces3), fine=True)
     n3 = normals(b3.v, faces3)
     # How deep a place lies: how far the smooth surface is above it, in two sizes.
     used, f = np.unique(faces3, return_inverse=True)
@@ -192,7 +194,8 @@ def main():
     own = fine[..., :3] / np.maximum(np.linalg.norm(fine[..., :3], axis=2, keepdims=True), 1e-6)
     x, y = (own * t).sum(2), (own * bi).sum(2)
     small, large = fine[..., 3], fine[..., 4]
-    cavity = np.clip(small * 1.6 + large * .25, -1, 1)
+    # On a leg the hollows beside the kneecap are wide and would look like dirt.
+    cavity = np.clip(small * 1.6 + large * .25, -1, 1) * (1 - .6 * np.clip(fine[..., 10], 0, 1))
     relief = np.stack((x * .5 + .5, y * .5 + .5, np.clip(.72 - .28 * cavity, 0, 1)), 2)
     empty = np.abs(fine[..., :3]).sum(2) < 1e-6
     relief[empty] = (.5, .5, .72)
@@ -203,8 +206,8 @@ def main():
     palm = ramp(-.05, -.55, dorsal) * hand
     top = ramp(.1, .6, dorsal) * hand
     light = 1 - .10 * np.clip(cavity, 0, 1) + .05 * np.clip(-cavity, 0, 1) + .020 * cloud(5) + .025 * cloud(22) + .03 * cloud(80)
-    light *= 1 + .08 * palm - .04 * joint * top - .04 * knee - .06 * elbow + .10 * nail
-    red = 1 + .08 * joint * top + .06 * tip + .06 * palm + .07 * knee + .08 * elbow + .06 * nail + .06 * np.clip(cavity, 0, 1) + .03 * cloud(9) + .045 * cloud(34)
+    light *= 1 + .08 * palm - .04 * joint * top - .03 * knee - .06 * elbow + .10 * nail
+    red = 1 + .08 * joint * top + .06 * tip + .06 * palm + .06 * knee + .08 * elbow + .06 * nail + .06 * np.clip(cavity, 0, 1) + .03 * cloud(9) + .045 * cloud(34)
     out = np.stack((light * .5, red * .5, np.maximum(palm, .6 * nail), nail), 2)
     out[empty] = (.5, .5, 0, 0)
     save(out, "limbs.png")

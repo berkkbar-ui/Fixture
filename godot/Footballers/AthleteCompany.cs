@@ -173,9 +173,10 @@ internal sealed partial class Athlete
     }
     private readonly Joined[] arms = [.. Enumerable.Range(0, 14).Select(_ => new Joined())];
 
-    // How far a hand has to move for it and the forearm to stay out of his own trunk, hips and thighs with the clothes over them, and how deep they are inside.
     // How far his hands are closed, 0 to 1, as they are in a run.
     private float fist;
+
+    // How far a hand has to move for it and the forearm to stay out of his own trunk, hips and thighs with the clothes over them, and how deep they are inside.
     private Vector3 Inside(int j, out float deepest)
     {
         // Half widths and depths of a man of 1.80 m in his shirt and shorts, and half of a forearm or a hand.
