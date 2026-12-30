@@ -20,8 +20,7 @@ internal sealed class Smoke : Checks
     public Smoke(Game game) : base(game)
     {
         game.audio.Stop();
-        // From the first page to a match in two presses.
-        game.menu.Input(Key.Enter, JoyButton.Invalid);
+        // From the first page to a match in one press.
         game.menu.Input(Key.Enter, JoyButton.Invalid);
         if (game.stage != Game.Stage.Intro) throw new InvalidOperationException("Kick off does not start the match");
         game.Enter(Game.Stage.Live);

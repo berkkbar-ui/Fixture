@@ -192,20 +192,28 @@ internal sealed class Stills : Checks
         if (view is "home" or "menu" or "settings" or "keys" or "credits" or "squad" or "online" or "ask" or "choose" or "code")
         {
             Game.Enter(Game.Stage.Menu);
-            if (view == "menu") Game.menu.Enter(Menu.Page.Setup);
-            if (view == "settings") Game.menu.Open(Menu.Page.Settings);
+            if (view == "menu") Game.menu.Point($"Away {Club.All[Math.Min(tick, 3)].Name}");
+            if (view == "settings")
+            {
+                Game.menu.Open(Menu.Page.Settings);
+                if (tick >= 10) { Game.menu.Hover(tick / 10 - 1); Game.menu.Input(Key.None, JoyButton.A); Game.menu.Hover(tick % 10); }
+            }
             if (view is "choose" or "code")
             {
-                Game.menu.Open(view == "code" ? Menu.Page.Online : Menu.Page.Setup);
+                Game.menu.Open(view == "code" ? Menu.Page.Online : Menu.Page.Home);
                 Game.menu.Point(view == "code" ? "Code" : "Difficulty");
                 Game.menu.Input(Key.None, JoyButton.A);
             }
-            if (view == "keys") Game.menu.Open(Menu.Page.Keys);
+            if (view == "keys")
+            {
+                Game.menu.Open(Menu.Page.Keys);
+                if (tick >= 10) { Game.menu.Point("Keyboard"); Game.menu.Input(Key.None, JoyButton.A); }
+            }
             if (view == "credits") Game.menu.Open(Menu.Page.Credits);
             if (view == "online") Game.menu.Open(Menu.Page.Online);
             if (view == "ask") Game.menu.Leave();
             // The cursor on another row than the first.
-            if (tick > 0 && view != "squad") Game.menu.Hover(tick);
+            if (tick is > 0 and < 10 && view is not ("squad" or "menu")) Game.menu.Hover(tick);
             if (view == "squad")
             {
                 Game.menu.Open(Menu.Page.Squad);

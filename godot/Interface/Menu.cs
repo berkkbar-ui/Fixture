@@ -8,12 +8,14 @@ using System.Linq;
 // Here the cursor moves between their rows, and one page leads to another and back. A direction only ever moves the cursor. A value is opened first (see MenuPick).
 internal sealed partial class Menu
 {
-    public enum Page { None, Home, Setup, Online, Room, Squad, Settings, Keys, Credits, Pause, Result, Ask }
+    public enum Page { None, Home, Online, Room, Squad, Settings, Keys, Credits, Pause, Result, Ask }
 
-    // The lines on which the name of the page and the names of the buttons stand.
-    public const float Title = 104, Foot = 855;
+    // The line on which the pages at the top stand. How large the name of something to do is, and how high its capsule.
+    public const float Title = 80;
+    public const int Type = 26;
+    public const float High = 68;
     // The pages that lie side by side, from one to the next with LB and RB: those of the menu, and those over a match.
-    private static readonly Page[] Main = [Page.Home, Page.Setup, Page.Online, Page.Squad, Page.Settings], Over = [Page.Pause, Page.Squad, Page.Keys, Page.Settings];
+    private static readonly Page[] Main = [Page.Home, Page.Squad, Page.Online, Page.Settings], Over = [Page.Pause, Page.Squad, Page.Keys, Page.Settings];
     private readonly List<(Rect2 Area, Page Page)> tabs = [];
 
     public readonly Painter Paint;
@@ -39,20 +41,19 @@ internal sealed partial class Menu
     public int Cursor { get; private set; }
     // Something the player should know at once.
     public string Notice { get; private set; } = "";
-    // The light behind the row under the cursor, which glides from one to the next, and how far a page has come in, from 0 to 1.
-    public Rect2 Light { get; private set; }
+    // How far a page has come in, from 0 to 1.
     private float open = 1;
-    // Whether the mouse was used last, and the row on which its button is held down.
+    // Whether the mouse was used last.
     public bool Pointing { get; private set; }
-    public Row? Pressed { get; private set; }
     // What is behind a page, on a board of its own: it stays while one page follows another. How much of it there is, and whether a match lies under it.
     private readonly Painter ground;
     private float iced;
-    // How bright the light of the clubs is: strong on the first page, where little is written, and faint enough on the others to read small type in it.
-    public const float Lit = .045f;
-    private const float Bright = .1f;
-    private float lit = Bright;
     private bool over;
+    // How far each row has come out towards the viewer, 0 to 1, and how far the page has been moved up, in units and as a share of what makes it another view.
+    private float[] lift = [];
+    private float moved;
+    public float Lift(int row) => row < lift.Length ? Mathf.SmoothStep(0, 1, lift[row]) : 0;
+    private float Depth => Mathf.Clamp(moved / 400, 0, 1);
 
     public Menu(CanvasLayer layer, Fixture fixture, Settings settings, Online online)
     {
@@ -65,7 +66,6 @@ internal sealed partial class Menu
         screens = new()
         {
             [Page.Home] = new HomeScreen(this),
-            [Page.Setup] = new MatchScreen(this),
             [Page.Online] = new OnlineScreen(this),
             [Page.Room] = new RoomScreen(this),
             [Page.Squad] = new SquadScreen(this),
@@ -91,7 +91,7 @@ internal sealed partial class Menu
     // The page that is looked at, also while a question stands in front of it.
     public Page Seen => Now == Page.Ask && back.Count > 0 ? back.Peek() : Now;
     // Whether two teams stand behind the page, and whether a match does.
-    public bool Staged => Seen is Page.Setup or Page.Room;
+    public bool Staged => Seen is Page.Home or Page.Room;
     private Page[] Pages => Within ? Over : Main;
     private bool Beside => (Within || !Online.Busy) && back.All(p => p == Pages[0]) && Pages.Contains(Now);
     public bool Within => (back.Count == 0 ? Now : back.Last()) is Page.Pause or Page.Result;
@@ -168,11 +168,10 @@ internal sealed partial class Menu
             return;
         }
         over = Within;
-        Paint.Outside = !Screen.Frosted;
         ground.Board.QueueRedraw();
         Screen.Opened();
         Renew();
-        Light = Row!.Area;
+        (lift, moved) = ([], 0);
         open = 0;
     }
 
@@ -192,13 +191,13 @@ internal sealed partial class Menu
 
     public void Hover(int row)
     {
-        if (Cursor == row || row < 0) return;
+        if (Cursor == row || row < 0 || row >= Screen.Rows.Count) return;
         Cursor = row;
         Screen.Moved();
         Paint.Board.QueueRedraw();
     }
 
-    // Every picture. What happens elsewhere may change the page, and the light glides to the row under the cursor.
+    // Every picture. What happens elsewhere may change the page, and the focus goes over to the row under the cursor.
     public void Refresh(float dt = 0)
     {
         if (Now == Page.None) return;
@@ -208,21 +207,28 @@ internal sealed partial class Menu
             while (Now != Page.Room && Online.Room?.Theirs == null) Show(back.Pop());
             if (!Online.Busy) Open(Page.Online);
         }
-        var to = Row!.Area;
-        if (Screen.Stale() || Light != to) Paint.Board.QueueRedraw();
-        float way = Settings.Tested ? 1 : 1 - Mathf.Exp(-dt * 26);
-        Light = new(Light.Position.Lerp(to.Position, way), Light.Size.Lerp(to.Size, way));
-        if (Light.Position.DistanceTo(to.Position) + Light.Size.DistanceTo(to.Size) < .5f) Light = to;
+        if (Screen.Stale()) Paint.Board.QueueRedraw();
+        if (lift.Length != Screen.Rows.Count) Array.Resize(ref lift, Screen.Rows.Count);
+        // What has the focus comes forward at once and what had it goes back a little slower.
+        bool moving = false;
+        for (int i = 0; i < lift.Length; i++)
+        {
+            float to = i == Cursor ? 1 : 0;
+            if (lift[i] == to) continue;
+            lift[i] = Settings.Tested ? to : Mathf.MoveToward(lift[i], to, dt * (to > 0 ? 8 : 5));
+            moving = true;
+        }
+        float scroll = Screen.Scroll;
+        if (moved != scroll)
+        {
+            moved = Settings.Tested || Mathf.Abs(moved - scroll) < .5f ? scroll : Mathf.Lerp(moved, scroll, 1 - Mathf.Exp(-dt * 11));
+            moving = true;
+        }
+        if (moving) Paint.Board.QueueRedraw();
         // A page comes in within a fifth of a second, without moving.
         open = Settings.Tested ? 1 : Mathf.Min(open + dt * 5, 1);
         float there = Mathf.SmoothStep(0, 1, open);
-        float wanted = Seen == Page.Home ? Bright : Lit;
-        if (lit != wanted)
-        {
-            lit = Mathf.MoveToward(lit, wanted, Settings.Tested ? 1 : dt * .3f);
-            ground.Board.QueueRedraw();
-        }
-        iced = Mathf.MoveToward(iced, Screen.Frosted ? 1 : 0, Settings.Tested ? 1 : dt * 6);
+        iced = Mathf.MoveToward(iced, Screen.Covers ? 1 : 0, Settings.Tested ? 1 : dt * 6);
         (ground.Board.Modulate, ground.Board.Visible) = (new(1, 1, 1, iced), iced > 0);
         Paint.Board.Modulate = new(1, 1, 1, there);
     }
@@ -256,7 +262,7 @@ internal sealed partial class Menu
     {
         if (Now == Page.None) return false;
         if (key != Key.None || pad != JoyButton.Invalid) Prompts.Pad = pad != JoyButton.Invalid;
-        (Pointing, Pressed) = (false, null);
+        Pointing = false;
         Refresh();
         Paint.Board.QueueRedraw();
         if (Picking) return Choosing(key, pad);
@@ -269,7 +275,7 @@ internal sealed partial class Menu
         else if (key == Key.Enter || pad == JoyButton.A) Choose();
         else if (key == Key.Escape || pad == JoyButton.B) GoBack();
         // What most people want here: go on, kick off, ready, once more.
-        else if (pad == JoyButton.Start && Now is Page.Pause or Page.Setup or Page.Room or Page.Result) Screen.Rows[Screen.First].Act!();
+        else if (pad == JoyButton.Start && Now is Page.Pause or Page.Home or Page.Room or Page.Result) Screen.Rows[Screen.First].Act!();
         else return false;
         return true;
     }
@@ -337,16 +343,8 @@ internal sealed partial class Menu
             if (tab.Page != Now) Turn(tab.Page);
             return;
         }
-        int at = Screen.Rows.FindIndex(r => r.Area.HasPoint(mouse.Position));
-        if (Screen.Calm && button is { ButtonIndex: MouseButton.Left })
-        {
-            // It is pressed for as long as the button is held, and chosen when that is let go over it.
-            var held = Pressed;
-            Pressed = pressed && at >= 0 ? Screen.Rows[at] : null;
-            Paint.Board.QueueRedraw();
-            if (!pressed && at >= 0 && held == Screen.Rows[at]) Choose();
-            return;
-        }
+        var spot = mouse.Position + new Vector2(0, moved);
+        int at = Screen.Rows.FindIndex(r => r.Area.HasPoint(spot));
         if (at < 0) return;
         Hover(at);
         if (!pressed) return;
@@ -355,198 +353,152 @@ internal sealed partial class Menu
         Paint.Board.QueueRedraw();
     }
 
-    // The night with the light of the two clubs from above. A match that waits behind the page shows through it, out of focus.
+    // A dark room that is a little lighter above. A match that waits behind the page shows through it, out of focus.
     private void Ground()
     {
-        var match = over ? Playing! : Fixture;
-        var (left, right) = (Palette.Glow(match.Club(0).Light, lit), Palette.Glow(match.Club(1).Light, lit));
-        if (over) ground.Card(ground.Seen, Palette.Night with { A = Palette.Page }, left with { A = .7f }, right with { A = .7f }, true, page: true);
-        else ground.Card(ground.Seen, Palette.Night, left, right, page: true);
+        if (over) ground.Card(ground.Seen, Palette.Night with { A = Palette.Page }, true, 0);
+        else ground.Fall(Palette.High, Palette.Low);
     }
-
-    // Whether the type on what is chosen is dark: with a mouse the row only lightens, with keys or a gamepad it turns white, so that it is seen from further away. The main button is lime.
-    private bool Dark(Row row) => row.Look == Look.Main || !Pointing;
-    private Color Chosen(Row row) => row.Look == Look.Main ? Palette.Lime : Pointing ? Palette.Over : Palette.White;
 
     private void Draw()
     {
         if (Now == Page.None) return;
         tabs.Clear();
-        if (!Screen.Frosted) Screen.Dim();
-        Screen.Behind();
-        if (!Screen.Whole && Now != Page.Ask) Top();
-        if (Notice != "" && Now is not (Page.Online or Page.Room or Page.Keys)) Tell();
-        if (Screen.Calm)
-        {
-            Screen.Over();
-            Footer();
-            return;
-        }
-        Grounds();
-        // What is chosen stands on white, which glides from one row to the next. A row that the page draws itself gets a line around it instead.
-        if (Row!.Look != Look.Bare)
-        {
-            bool listed = Listed(Cursor);
-            // On a bar of glass there is some of it left around what is chosen.
-            int inset = Row!.Look == Look.Item || Row!.Look == Look.Tile && Screen.Carded(Row!) ? 8 : listed ? Inset : 0;
-            Paint.Surface(Light.Grow(-inset), Radius(Cursor) - inset, Chosen(Row!));
-        }
-        for (int i = 0; i < Screen.Rows.Count; i++) if (Screen.Rows[i].Look != Look.Bare) Draw(Screen.Rows[i], i == Cursor);
+        Screen.Behind(Depth);
+        // The page itself moves, and the bar at the top does not.
+        Paint.Move(-moved);
+        Screen.Body();
+        for (int i = 0; i < Screen.Rows.Count; i++) if (i != Cursor) Draw(Screen.Rows[i], i);
+        Draw(Row!, Cursor);
         Screen.Over();
-        if (Row!.Look == Look.Bare) Paint.Ring(Light, Screen.Rounding(Row!));
+        Paint.Move(0);
+        if (Now != Page.Ask) Top();
+        if (Notice != "" && Now is not (Page.Online or Page.Room or Page.Keys)) Tell();
         if (Picking) Offer();
-        Footer();
     }
 
-    // Whether a row belongs to a list: one of its neighbours touches it.
-    private const int Inset = 4;
-    private bool Listed(int row) => Follows(row) || Follows(row + 1);
-    private bool Follows(int row)
+    // Glass for controls over the picture of a stadium: it lets that through out of focus, darker so that white type can be read on it. Never for what is only looked at.
+    public void Glass(Rect2 area)
     {
-        if (row < 1 || row >= Screen.Rows.Count) return false;
-        var (last, next) = (Screen.Rows[row - 1], Screen.Rows[row]);
-        return last.Look is Look.Line or Look.Button && next.Look is Look.Line or Look.Button && last.Area.Size.X == next.Area.Size.X && last.Area.Position.X == next.Area.Position.X && Mathf.Abs(last.Area.End.Y - next.Area.Position.Y) < 1;
+        Paint.Card(area, Palette.Night with { A = .5f }, true, area.Size.Y / 2);
+        Paint.Surface(area, (int)(area.Size.Y / 2), default, 0, new(1, 1, 1, .16f), 1);
     }
 
-    // How round a row is: a button is a capsule, and what holds more than one line of type a card.
-    private int Radius(int row) => Listed(row) ? Painter.Corner : Screen.Rows[row].Look == Look.Tile ? Painter.Round : Screen.Rows[row].Area.Size.Y > 100 ? Painter.Corner : Painter.Pill;
-
-    // What the rows stand on. Those of a list share one surface, with a fine line between two of them, except beside the one that is chosen.
-    private void Grounds()
-    {
-        for (int i = 0; i < Screen.Rows.Count; i++)
-        {
-            var row = Screen.Rows[i];
-            if (row.Look is Look.Bare or Look.Item) continue;
-            if (Follows(i))
-            {
-                if (Cursor != i && Cursor != i - 1) Paint.Box(row.Area.Position.X + 20, row.Area.Position.Y - .75f, row.Area.Size.X - 40, 1.5f, Palette.Hair);
-                continue;
-            }
-            int last = i;
-            while (Follows(last + 1)) last++;
-            var whole = row.Area.Merge(Screen.Rows[last].Area);
-            if (!Screen.Carded(row)) Paint.Glass(whole, Radius(i));
-            else if (row.Look != Look.Tile) Paint.Surface(whole, Radius(i), Palette.Fill);
-        }
-    }
-
-    // The name of the page, and the pages beside it with a line under this one.
+    // The same bar on every page: the name of the game at the left, the pages that lie side by side on one capsule in the middle with the buttons that lead along them, and what leads back
+    // at the right.
     private void Top()
     {
-        Paint.Text(Name(Now), 62, Title, 46, Palette.White, 0, Painter.Title);
-        if (!Beside || Notice != "") return;
-        const float high = 48, around = 18, y = Title - 40;
-        const int size = 19;
-        float x = Screen.Right + around;
-        foreach (var page in Pages) x -= Painter.Width(Tab(page), size, Painter.Name) + 2 * around;
-        foreach (var page in Pages)
+        const int size = 23;
+        const float around = 28, high = 56;
+        var name = HomeScreen.Name;
+        if (!Entrance.Running && !Within) Paint.Logo(name.X, name.Y, name.Z, Palette.White);
+        float upper = Title - high / 2 - 8;
+        if (!Beside) Paint.Text(Name(Now), 400, Title, size + 3, Palette.White, 800, Painter.Name);
+        else
         {
-            float wide = Painter.Width(Tab(page), size, Painter.Name) + 2 * around;
-            tabs.Add((new(x, y, wide, high), page));
-            Paint.Text(Tab(page), x, y + high / 2 + 7, size, page == Now ? Palette.White : Palette.Dim, wide, Painter.Name);
-            if (page == Now) Paint.Box(x + around, y + high - 5, wide - 2 * around, 3, Palette.White, 1);
-            x += wide;
+            float whole = 0;
+            foreach (var page in Pages) whole += Painter.Width(Tab(page), size, Painter.Name) + 2 * around;
+            float x = 800 - whole / 2;
+            var bar = new Rect2(x, upper, whole, high);
+            if (Screen.Covers) Paint.Surface(bar, (int)(high / 2), Palette.Rest);
+            else Glass(bar);
+            if (Prompts.Pad)
+            {
+                Paint.Key("LB", x - 18 - Painter.KeyWidth("LB"), upper + high / 2);
+                Paint.Key("RB", x + whole + 18, upper + high / 2);
+            }
+            foreach (var page in Pages)
+            {
+                float wide = Painter.Width(Tab(page), size, Painter.Name) + 2 * around;
+                tabs.Add((new(x, upper, wide, high), page));
+                if (page == Now) Paint.Surface(new Rect2(x, upper, wide, high).Grow(-5), 23, Palette.Over);
+                Paint.Text(Tab(page), x, Title, size, page == Now ? Palette.White : Palette.White with { A = .75f }, wide, Painter.Name);
+                x += wide;
+            }
+        }
+        // From the right edge inwards.
+        float end = Screen.Right;
+        string back = Now == Page.Home ? "Quit" : Now == Page.Pause ? "Resume" : "Back";
+        leave = Add(Prompts.Menu("B"), back);
+        foreach (var (button, what) in Screen.More) Add(Prompts.Menu(button), what);
+
+        Rect2 Add(string button, string what)
+        {
+            float w = Painter.HintWidth(button, what);
+            Paint.Hint(button, what, end - w, upper + high / 2, Palette.White with { A = .8f });
+            end -= w + 26;
+            return new(end + 18, upper, w + 16, high);
         }
     }
+    private Rect2 leave;
 
     private string Tab(Page page) => page switch
     {
-        Page.Setup => "Kick off",
-        Page.Online => "Play online",
-        Page.Squad => Within ? "Team" : "My team",
+        Page.Home or Page.Pause => "Match",
+        Page.Squad => "Team",
         Page.Keys => "Controls",
-        Page.Pause => "Match",
         _ => page.ToString()
     };
 
     private static string Name(Page page) => page switch
     {
-        Page.Setup => "Kick off",
-        Page.Online => "Play online",
+        Page.Online => "Online",
         Page.Room => "Match with a friend",
-        Page.Squad => "Team",
+        Page.Squad => "Line-up",
         Page.Keys => "Controls",
         Page.Credits => "Credits and licences",
-        Page.Pause => "Paused",
         _ => page.ToString()
     };
 
-    // What the player should know, at the upper right.
+    // What the player should know, under the bar.
     private void Tell()
     {
-        float w = Painter.Width(Notice, 19) + 72, x = 1536 - w;
-        Paint.Box(x, Title - 40, w, 48, Palette.Alert, Painter.Pill);
-        Paint.Icon(Icon.Warning, x + 30, Title - 16, 24, Palette.Night);
-        Paint.Text(Notice, x + 52, Title - 9, 19, Palette.Night);
+        float w = Painter.Width(Notice, 21, Painter.Name) + 84, x = 800 - w / 2;
+        Paint.Surface(new(x, Title + 44, w, 52), 26, Palette.Alert, 1);
+        Paint.Icon(Icon.Warning, x + 34, Title + 69, 25, Palette.Night);
+        Paint.Text(Notice, x + 58, Title + 77, 21, Palette.Night, 0, Painter.Name);
     }
 
-    // What the buttons do here, the same ones on every page and in the same order.
-    private Rect2 leave;
-    private void Footer()
+    // A row as it is at rest, and as it comes forward under the cursor: white, a little larger, and with a shadow under it, as whatever has the focus does on a television. Under a mouse it only
+    // gets lighter, because the pointer shows already where one is.
+    private void Draw(Row row, int at)
     {
-        Paint.Text(Version, Screen.Right, Foot + 6, 16, Palette.Dim, -1);
-        var row = Row!;
-        float x = 64;
-        if (Picking)
+        if (row.Look is Look.Bare or Look.Tile) return;
+        float up = Lift(at);
+        bool on = at == Cursor, dark = on && !Pointing && up > .4f;
+        var a = Pointing ? row.Area : row.Area.Grow(5 * up);
+        float middle = a.GetCenter().Y;
+        int round = row.Look == Look.Capsule ? (int)(a.Size.Y / 2) : 18;
+        var rest = row.Look == Look.Capsule ? Palette.Rest : Palette.Fill;
+        Paint.Surface(a, round, rest.Lerp(Pointing ? Palette.White with { A = .3f } : Palette.White, up), Pointing ? 0 : 1.5f * up);
+        var (ink, quiet) = dark ? (Palette.Night, new Color(Palette.Night, .7f)) : (Palette.White, Palette.White with { A = .75f });
+        if (row.Look == Look.Capsule)
         {
-            if (row.Pick!.Level) Add(Prompts.Pad ? "D-pad" : "< / >", "Adjust");
-            Add(Prompts.Menu("A"), row.Pick.Level ? "Done" : "Choose");
-            Add(Prompts.Menu("B"), "Cancel");
-            leave = default;
+            // A value says what it is now, and how to change it.
+            int type = a.Size.Y >= 60 ? Type : 22;
+            if (row.Pick != null)
+            {
+                Paint.Text(row.Says, a.Position.X + 24, middle + type * .35f, type, ink, 0, Painter.Name);
+                Paint.Choices(a.End.X - 26, middle, 6, quiet);
+            }
+            else Paint.Text(row.Reads, a.Position.X, middle + type * .35f, type, ink, a.Size.X, Painter.Name);
             return;
         }
-        Add(Prompts.Menu("A"), row.Act != null ? "Select" : "Change");
-        float from = x;
-        Add(Prompts.Menu("B"), Now == Page.Home ? "Quit" : Now == Page.Pause ? "Resume" : "Back");
-        leave = new(from - 8, Foot - 24, x - from - 12, 48);
-        if (Beside) Add(Prompts.Pad ? "LB / RB" : "Tab", "Next page");
-        foreach (var (button, what) in Screen.More) Add(Prompts.Menu(button), what);
-
-        void Add(string button, string what) => x = Paint.Hint(button, what, x, Foot, Palette.Dim) + 28;
-    }
-
-    // What is written on a row.
-    private void Draw(Row row, bool on)
-    {
-        var a = row.Area;
-        var (x, y, w, h) = (a.Position.X, a.Position.Y, a.Size.X, a.Size.Y);
-        float middle = y + h / 2, inner = Mathf.Min(24, h * .42f);
-        var (ink, quiet) = on && Dark(row) ? (Palette.Night, new Color(Palette.Night, .7f)) : row.Look == Look.Main ? (Palette.Lime, Palette.Lime) : (Palette.White, Palette.Dim);
-        int size = h >= 60 ? 22 : 19;
-        switch (row.Look)
+        const float inner = 24;
+        int size = a.Size.Y > 58 ? 25 : 21;
+        Paint.Text(row.Reads, a.Position.X + inner, middle + size * .35f, size, ink, 0, Painter.Name);
+        float right = a.End.X - inner;
+        if (row.Says == "")
         {
-            case Look.Main:
-                size = h > 90 ? 36 : 25;
-                Paint.Text(row.Name, x, middle + size * .35f, size, ink, w, Painter.Title);
-                break;
-            case Look.Item:
-                size = 27;
-                Paint.Text(row.Name, x, middle + size * .35f, size, ink, w, Painter.Name);
-                break;
-            case Look.Button:
-                Paint.Text(row.Name, x + inner, middle + size * .35f, size, ink, 0, Painter.Name);
-                Paint.Arrow(x + w - inner, middle, 1, 6, quiet);
-                break;
-            case Look.Tile:
-                Paint.Text(row.Name, x + 22, y + 38, 18, quiet);
-                Paint.Fit(row.Says, x + 21, y + h - 26, 29, ink, w - 44, Painter.Name);
-                Paint.Choices(x + w - 26, y + 32, 7, quiet);
-                break;
-            default:
-                Paint.Text(row.Name, x + inner, middle + size * .35f, size, ink);
-                Value(row, x + w - inner + 6, middle, size, on, on ? ink : quiet);
-                break;
+            if (row.Act != null) Paint.Arrow(right - 6, middle, 1, 7, quiet);
+            return;
         }
-    }
-
-    // The value at the end of a line, with the sign of a list beside it if there is one to choose from, and for a level how far it is up.
-    private void Value(Row row, float right, float middle, int size, bool on, Color ink)
-    {
-        string text = row.Says;
-        if (row.Pick is { Level: false }) Paint.Choices(right - 8, middle, 6, ink);
-        right -= 24;
-        Paint.Text(text, right, middle + size * .35f, size, ink, -1);
-        if (row.Pick is { Level: true } pick) Paint.Bar(right - 262, middle - 3, 200, 6, pick.Share, on && Dark(row) ? Palette.Night : Palette.White, on && Dark(row) ? new(Palette.Night, .2f) : Palette.Track);
+        if (row.Pick is { Level: false })
+        {
+            Paint.Choices(right - 6, middle, 6.5f, quiet);
+            right -= 24;
+        }
+        Paint.Text(row.Says, right, middle + size * .35f, size, quiet, -1);
+        if (row.Pick is { Level: true } pick) Paint.Bar(right - 258, middle - 3, 180, 6, pick.Share, dark ? Palette.Night : Palette.White, dark ? new(Palette.Night, .2f) : Palette.Track);
     }
 }

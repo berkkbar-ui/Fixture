@@ -4,7 +4,7 @@ using System.Linq;
 // CREDITS.txt in three columns: each work with its first line as a heading.
 internal sealed class CreditsScreen(Menu menu) : Screen(menu)
 {
-    private const float High = 19;
+    private const float High = 19, Column = 496;
     private static readonly string[][] works = Read();
 
     private static string[][] Read()
@@ -13,16 +13,15 @@ internal sealed class CreditsScreen(Menu menu) : Screen(menu)
         return [.. reader.ReadToEnd().ReplaceLineEndings("\n").Trim().Split("\n\n").Select(work => work.Split('\n'))];
     }
 
-    public override void Build() => Button(Right - 256, Bottom - 72, 240, 56, "Back", Menu.Leave);
+    public override void Build() => Capsules(Right - 130, Bottom - Menu.High, ("Back", "", Menu.Leave));
 
-    public override void Behind()
+    public override void Behind(float depth)
     {
-        Card(Left, Top, Right - Left, Bottom - Top);
-        float x = Left + 28, y = Top + 40;
+        float x = Left, y = Top;
         foreach (var work in works)
         {
-            if (y + High * work.Length > Bottom - 14) (x, y) = (x + 486, Top + 40);
-            for (int i = 0; i < work.Length; i++, y += High) Paint.Fit(work[i], x, y, i == 0 ? 17 : 14, i == 0 ? Palette.White : Palette.Dim, 462, i == 0 ? Painter.Name : Painter.Body);
+            if (y + High * work.Length > Bottom) (x, y) = (x + Column, Top);
+            for (int i = 0; i < work.Length; i++, y += High) Paint.Fit(work[i], x, y, i == 0 ? 17 : 14, i == 0 ? Palette.White : Palette.Dim, Column - 24, i == 0 ? Painter.Name : Painter.Body);
             y += 11;
         }
     }

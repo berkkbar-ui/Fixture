@@ -4,11 +4,11 @@ using System.Linq;
 // The way to a match against a friend: open one, or enter the code of his. What comes after either is the page Room.
 internal sealed class OnlineScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = (Right - Left - Gap) / 2, Second = Right - Wide, High = 392, Inner = 32, Line = Top + 136, Below = Top + High - 88 - Inner;
-    private const float Letter = 84, Step = 92;
+    // One line of large letters in the middle, and under it what to do.
+    private const float Line = 356, Deeds = 590, Letter = 176, Step = 200, From = 800 - (4 * Step + Letter) / 2, Tall = 190;
     // The letters for a gamepad, in rows of so many, and the one its cursor stands on.
-    private const int Across = 8;
-    private const float Cell = 62;
+    public const int Across = 12;
+    private const float Cell = 58;
     private int cell;
     // The code of a match to join, letter by letter, and the letter that is being typed.
     private string code = new(' ', Online.Length);
@@ -18,14 +18,16 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
     private bool Complete => !code.Contains(' ');
 
     public override void Opened() => Typing = false;
-    public override bool Carded(Row row) => true;
+    // To open a match, which asks for nothing.
+    public override int First => 3;
 
     public override void Build()
     {
-        Button(Left + Inner, Below, Wide - 2 * Inner, 88, "Open a match", () => Go(() => Online.Open()), true);
-        Rows.Add(new(new(Second + Inner, Line, 4 * Step + Letter, 104), "Code", Look.Bare, () => Type(System.Math.Max(code.IndexOf(' '), 0))));
-        Rows.Add(new(new(Second + Inner + 5 * Step + 8, Line, Wide - 2 * Inner - 5 * Step - 8, 104), "Paste", Look.Button, () => { if (!Menu.Paste(DisplayServer.ClipboardGet())) Menu.Say("There is no code to paste. Copy it first, then come back here."); }));
-        Button(Second + Inner, Below, Wide - 2 * Inner, 88, "Join", Join, true);
+        Rows.Add(new(new(From, Line, 4 * Step + Letter, Tall), "Code", Look.Bare, () => Type(System.Math.Max(code.IndexOf(' '), 0))));
+        (string Name, string Label, System.Action Act)[] deeds = [("Join", "", Join), ("Paste", "Paste a code", () => { if (!Menu.Paste(DisplayServer.ClipboardGet())) Menu.Say("There is no code to paste. Copy it first, then come back here."); }), ("Open a match", "Open a match of your own", () => Go(() => Online.Open()))];
+        float w = -Gap;
+        foreach (var (name, label, _) in deeds) w += Painter.Width(label != "" ? label : name, Menu.Type, Painter.Name) + 60 + Gap;
+        Capsules(800 - w / 2, Deeds, deeds);
     }
 
     private void Join()
@@ -109,22 +111,15 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         void Put(char c) => code = code[..place] + c + code[(place + 1)..];
     }
 
-    public override void Behind()
+    public override void Behind(float depth)
     {
-        Part(Left, "Open a match", "You get a code. Send it to your friend, who enters it here.");
-        Part(Second, "Join your friend", "Enter the code you were sent.");
+        Paint.Text("Play a friend", 200, 226, 64, Palette.White, 1200, Painter.Title);
+        Paint.Text("Enter the code that you were sent, or open a match and send yours.", 200, 280, 25, Palette.Dim, 1200);
         string say = Menu.Notice != "" ? Menu.Notice : Online.Trouble;
-        if (say != "") Tell(say, Top + High + Gap);
-        Paint.Text("Then you see each other's teams, and the match begins when both are ready. It works between Windows, Mac and Linux.", Left + 4, 652, 20, Palette.White);
-        Paint.Text("Online play runs over Epic Online Services. Epic sees your internet address and a made-up number for this device.", Left + 4, 690, 18, Palette.Dim);
-        Paint.Text("Your friend does not see your address.", Left + 4, 716, 18, Palette.Dim);
-    }
-
-    private void Part(float x, string name, string help)
-    {
-        Card(x, Top, Wide, High);
-        Paint.Text(name, x + Inner, Top + 62, 34, Palette.White, 0, Painter.Name);
-        Paint.Text(help, x + Inner, Top + 98, 20, Palette.Dim);
+        if (say != "") Tell(say, 800 - Painter.Width(say, 22, Painter.Name) / 2 - 28, 690);
+        if (Typing && Prompts.Pad) return;
+        Paint.Text("Online play runs over Epic Online Services. Epic sees your internet address and a made-up number for this device. Your friend does not see your address.", 100, 806, 19, Palette.Dim, 1400);
+        Paint.Text("It works between Windows, Mac and Linux.", 100, 834, 19, Palette.Dim, 1400);
     }
 
     public override System.Collections.Generic.IEnumerable<(string, string)> More => Typing && Prompts.Pad ? [("X", "Delete")] : [];
@@ -132,28 +127,29 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
     // The letters to choose from with a gamepad, under the code.
     private void Keypad()
     {
-        const float w = Across * Cell + 32, x = Second + Inner, y = Line + 116;
+        const float w = Across * Cell + 32, x = 800 - w / 2, y = Line + Tall + 22;
         int rows = (Online.Letters.Length + Across - 1) / Across;
-        Paint.Surface(new(x, y, w, rows * Cell + 32), Painter.Corner, Palette.Raised, .5f);
+        Paint.Surface(new(x, y, w, rows * Cell + 32), 28, Palette.Raised, 1.4f);
         for (int i = 0; i < Online.Letters.Length; i++)
         {
             float cx = x + 16 + i % Across * Cell, cy = y + 16 + i / Across * Cell;
-            if (i == cell) Paint.Surface(new(cx, cy, Cell, Cell), Painter.Corner - 6, Palette.White);
-            Paint.Text(Online.Letters[i].ToString(), cx, cy + 41, 27, i == cell ? Palette.Night : Palette.White, Cell, Painter.Figures);
+            if (i == cell) Paint.Surface(new Rect2(cx, cy, Cell, Cell).Grow(3), Painter.Corner, Palette.White, 1);
+            Paint.Text(Online.Letters[i].ToString(), cx, cy + Cell / 2 + 10, 28, i == cell ? Palette.Night : Palette.White, Cell, Painter.Figures);
         }
     }
 
     public override void Over()
     {
         // The five places of the code.
-        var row = Rows[1];
+        bool on = Menu.On(Rows[0]);
         for (int i = 0; i < Online.Length; i++)
         {
-            float x = row.Area.Position.X + i * Step, y = row.Area.Position.Y, h = row.Area.Size.Y;
-            bool here = Typing ? i == place : Menu.On(row);
-            Paint.Surface(new(x, y, Letter, h), Painter.Corner, here ? Palette.Over : Palette.Fill, 0, Palette.White, Typing && here ? 3 : 0);
-            Paint.Text(code[i].ToString(), x, y + 74, 60, Palette.White, Letter, Painter.Figures);
-            if (code[i] == ' ') Paint.Box(x + 26, y + 74, Letter - 52, 4, here ? Palette.White : Palette.Dim);
+            float x = From + i * Step;
+            bool here = Typing ? i == place : on;
+            var area = new Rect2(x, Line, Letter, Tall);
+            if (here) Paint.Surface(area.Grow(4), 26, Palette.White, 1.4f);
+            else Paint.Surface(area, 22, Palette.Fill);
+            Paint.Text(code[i].ToString(), x, Line + 146, 130, here ? Palette.Night : Palette.White, Letter, Painter.Figures);
         }
         if (Typing && Prompts.Pad) Keypad();
     }

@@ -2,8 +2,8 @@ using Godot;
 using FootballSim;
 using System;
 
-// Where the ball would go if the kick were let go of now: its way as a strip of light, a ring where it comes down or meets nobody yet, and at a shot an ellipse on the goal
-// line, as wide as it may stray. The same for a dead ball and for one in play.
+// Where the ball would go if the kick were let go of now: the first metres of its way as a row of short strokes that fade, a small ring where it comes down, and at
+// a shot four corners on the goal line, as far apart as it may stray. The same for a dead ball and for one in play.
 internal sealed class Sight
 {
     // How fast it comes and goes, a second.
@@ -24,9 +24,11 @@ internal sealed class Sight
         marker = new MeshInstance3D { Mesh = new QuadMesh(), MaterialOverride = paint, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         parent.AddChild(marker);
         way = new Ribbon(parent);
-        landing = new Marker(parent, Colors.White, .7f, .05f, .22f, .9f);
+        landing = new Marker(parent, Colors.White, .32f, .05f, .5f, .9f);
     }
 
+    // Whether somebody wants to see it. What a held kick will do is worked out all the same, for whom it finds.
+    public bool On;
     public bool Shown => marker.Visible && wanted;
     // Half the width of the marker in metres.
     public float Wide { get; private set; }
@@ -62,10 +64,10 @@ internal sealed class Sight
     // A kick in play. end: the goal line it goes for.
     public void Play(float end, Vector3 camera)
     {
-        if (Held is not Match.Kicked kick) { wanted = false; return; }
+        if (!On || Held is not Match.Kicked kick) { wanted = false; return; }
         wanted = true;
         way.Visible = true;
-        way.Lay(flown.AsSpan(0, count), kick.Shot ? .92f : 1, camera);
+        way.Lay(flown.AsSpan(0, count), camera);
         landing.Visible = !kick.Shot && kick.For < 0 || kick.Air && !kick.Shot;
         if (landing.Visible) landing.Place(Place(kick.End));
         marker.Visible = kick.Shot;
@@ -89,7 +91,7 @@ internal sealed class Sight
         (wanted, strength) = (true, 1);
         way.Visible = !penalty;
         way.Strength = 1;
-        if (way.Visible) way.Lay(flown.AsSpan(0, count), match.Shooting ? .8f : 1, camera);
+        if (way.Visible) way.Lay(flown.AsSpan(0, count), camera);
         landing.Visible = false;
         marker.Visible = shot;
         if (shot) Mark(ball.Carried(end), end, new(spread.X, spread.Y));
@@ -119,7 +121,7 @@ internal sealed class Sight
         paint.SetShaderParameter("half_size", half);
         paint.SetShaderParameter("spread", spread);
         // Another colour, and crossed out, once the middle of it misses the goal.
-        paint.SetShaderParameter("tint", ball.InMouth ? Palette.Yellow : Palette.Amber);
+        paint.SetShaderParameter("tint", ball.InMouth ? Colors.White : Palette.Alert);
         paint.SetShaderParameter("missed", ball.InMouth ? 0 : 1);
     }
 }

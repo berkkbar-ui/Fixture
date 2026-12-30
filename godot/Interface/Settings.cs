@@ -55,6 +55,7 @@ internal sealed class Settings
         Shake = Setting.Switch("Camera shake", "A jolt of the camera at a power shot. Turn it off if it makes you feel unwell.", "shake", true),
         Display = Setting.Choice("Match display", "Balanced shows what helps at the moment. Minimal leaves the score and what stands on the grass.", "display", 1, ["Everything", "Balanced", "Minimal"]),
         Mark = Setting.Choice("Player marker", "The colour of your ring and arrow. A second player gets one that is easy to tell from it.", "mark", 0, Palette.Marks),
+        Guide = Setting.Switch("Aiming guide", "Shows where a kick goes while you hold it, and where a set piece is aimed. Without it you go by the strength and your eye.", "guide", false),
         Signs = Setting.Choice("Button symbols", "How the buttons of your gamepad are shown. Automatic goes by the one that is plugged in.", "signs", 0, ["Automatic", "Xbox", "PlayStation"]),
         Rumble = Setting.Switch("Vibration", "The gamepad shakes at shots, tackles, the post and goals.", "rumble", true),
         Crowd = Setting.Volume("Crowd", "How loud the supporters are.", "crowd", 8),
@@ -78,7 +79,7 @@ internal sealed class Settings
     {
         (this.home, this.away) = (home, away);
         Quality.Usual = Suited();
-        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble, Signs]), ("Match", [Display, Mark, Assist, Decided])];
+        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble, Signs]), ("Match", [Display, Mark, Guide, Assist, Decided])];
         all = [.. Groups.SelectMany(g => g.Settings)];
     }
 

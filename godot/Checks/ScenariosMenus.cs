@@ -24,7 +24,19 @@ internal sealed partial class Scenarios
         if (pad) { Pad(JoyButton.A); Pad(last ? JoyButton.DpadUp : JoyButton.DpadDown); Pad(JoyButton.A); }
         else { Press(Key.Enter); Press(last ? Key.Up : Key.Down); Press(Key.Enter); }
     }
-    private void Point(string row) { for (int i = 0; i == 0 || menu.RowName != row; i++) menu.Hover(i); }
+    private void Point(string row)
+    {
+        menu.Point(row);
+        if (menu.RowName != row) throw new InvalidOperationException($"there is no row {row} on the page {menu.Now}");
+    }
+
+    // Opens one of the lists of a page.
+    private void Into(string part)
+    {
+        if (part == "") return;
+        Point(part);
+        Pad(JoyButton.A);
+    }
 
     private void Menus()
     {
@@ -52,10 +64,8 @@ internal sealed partial class Scenarios
         (var little, window.Size) = (window.Size, new(1920, 1080));
         Game.Enter(Game.Stage.Menu);
         Game.Picture(0, 0);
-        Check(Game.cast.People[Game.fixture.Captain(0)].Shown && !Game.cast.People[20].Shown && !Game.cast.People[1].Shown, "the captain of the player's club has the first page to himself");
+        Check(Game.cast.People[Game.fixture.Captain(0)].Shown && Game.cast.People[Game.fixture.Captain(1)].Shown && !Game.cast.People[1].Shown, "both captains stand on the first page, and nobody else");
         bool whole = !Game.cast.People[Game.fixture.Captain(0)].Far;
-        Game.menu.Enter(Menu.Page.Setup);
-        Game.Picture(0, 0);
         bool stands = Game.camera.Position.Y > 1 && Game.cast.People[Game.fixture.Captain(0)].Shown && !Game.cast.People[1].Shown;
         Game.Enter(Game.Stage.Intro);
         for (Game.StageTime = 0; Game.StageTime < Parade.Length - .1; Game.StageTime += .5)
@@ -82,30 +92,32 @@ internal sealed partial class Scenarios
         bool started = false;
         menu.Start = () => started = true;
         menu.Open(Menu.Page.Home);
+        Check(menu.RowName == "Kick off", "the first page is the match, with the cursor on its beginning");
+        foreach (bool pad in new[] { true, false })
+        {
+            started = false;
+            if (pad) Pad(JoyButton.A); else Press(Key.Enter);
+            Check(started, $"which is one press away with {(pad ? "a pad" : "the keyboard")}");
+        }
+        // What belongs to the match lies below it, one shelf after the other.
+        menu.Open(Menu.Page.Home);
+        foreach (string prefix in new[] { "Home ", "Away ", "" })
+        {
+            float before = menu.Row!.Area.Position.Y;
+            Pad(JoyButton.DpadDown);
+            Check(menu.Row!.Area.Position.Y > before && (prefix == "" ? menu.Row.Pick != null : menu.RowName.StartsWith(prefix) && menu.RowName != "Home team"), $"down leads to the next shelf: {menu.RowName}");
+        }
+        Point($"Home {Club.All[2].Name}");
         Pad(JoyButton.A);
-        Check(menu.Now == Menu.Page.Setup && menu.RowName == "Kick off" && !started, "the first page leads to the match");
+        Check(chosen.Teams[0].Club == 2 && menu.RowName == $"Home {Club.All[2].Name}", "a club is chosen with one press");
+        Point($"Away {Club.All[2].Name}");
         Pad(JoyButton.A);
-        Check(started, "which begins with the second press");
-        Press(Key.Up);
-        Check(menu.RowName is "Home team" or "Away team", $"up from kick off lead the teams: {menu.RowName}");
-        // Each choice with either of the two, and back again.
-        (string Row, Menu.Page Page, string Way)[] tiles = [("Kick off", Menu.Page.Setup, ""), ("Play online", Menu.Page.Online, "R"), ("My team", Menu.Page.Squad, "RR"), ("Settings", Menu.Page.Settings, "RRR")];
-        foreach (var (row, page, way) in tiles)
-            foreach (bool pad in new[] { true, false })
-            {
-                menu.Open(Menu.Page.Home);
-                // To the right from the first word, and no press more than that.
-                foreach (char to in way) if (pad) Pad(to == 'D' ? JoyButton.DpadDown : to == 'L' ? JoyButton.DpadLeft : JoyButton.DpadRight); else Press(to == 'D' ? Key.Down : to == 'L' ? Key.Left : Key.Right);
-                Check(menu.RowName == row, $"{way.Length} presses lead to {row}: {menu.RowName}");
-                if (pad) Pad(JoyButton.A); else Press(Key.Enter);
-                bool there = menu.Now == page;
-                if (pad) Pad(JoyButton.B); else Press(Key.Escape);
-                Check(there && menu.Now == Menu.Page.Home, $"{row} opens and closes with {(pad ? "a pad" : "the keyboard")}");
-            }
-        Check(menu.Rows == 4, "the first page offers a match, one online, the team and the settings");
+        Check(chosen.Teams[1].Club == 2 && chosen.Teams[0].Club != 2, "and nobody plays against himself");
+        chosen.Send(0, Lineup.Of(0));
+        chosen.Send(1, Lineup.Of(1));
         // The main pages lie side by side: once round with a pad, and back with the keyboard. A page further in is none of them.
         menu.Open(Menu.Page.Home);
-        Menu.Page[] beside = [Menu.Page.Setup, Menu.Page.Online, Menu.Page.Squad, Menu.Page.Settings, Menu.Page.Home];
+        Menu.Page[] beside = [Menu.Page.Squad, Menu.Page.Online, Menu.Page.Settings, Menu.Page.Home];
         bool round = true;
         foreach (var page in beside) { Pad(JoyButton.RightShoulder); round &= menu.Now == page; }
         Pad(JoyButton.LeftShoulder);
@@ -125,29 +137,34 @@ internal sealed partial class Scenarios
         Check(round, "and over a match from the pause to the team, the keys, the settings and back");
         Sticks();
         // Whatever can be reached with a mouse can be reached with the arrows.
-        foreach (var page in new[] { Menu.Page.Home, Menu.Page.Setup, Menu.Page.Online, Menu.Page.Squad, Menu.Page.Settings, Menu.Page.Keys, Menu.Page.Pause, Menu.Page.Result })
+        foreach (var page in new[] { Menu.Page.Home, Menu.Page.Online, Menu.Page.Squad, Menu.Page.Settings, Menu.Page.Keys, Menu.Page.Pause, Menu.Page.Result })
         {
             menu.Open(page);
-            // The rows with the keys are there once the list beside them stands on the keyboard.
-            void Whole() { if (page == Menu.Page.Keys) Point("Keyboard"); }
-            Whole();
-            string values = menu.Values;
-            int rows = menu.Rows, tried = 0;
-            var seen = new System.Collections.Generic.HashSet<int> { menu.Cursor };
-            while (tried < seen.Count)
+            // Some pages open a list of their own in the place of the first one. Each is looked at by itself.
+            string[] parts = page == Menu.Page.Keys ? ["", "Keyboard"] : page == Menu.Page.Settings ? ["", .. kept.Groups.Select(g => g.Name)] : [""];
+            foreach (string part in parts)
             {
-                int from = seen.ElementAt(tried++);
-                foreach (var key in new[] { Key.Up, Key.Down, Key.Left, Key.Right })
+                menu.Open(page);
+                Into(part);
+                string values = menu.Values;
+                int rows = menu.Rows, tried = 0;
+                var seen = new HashSet<int> { menu.Cursor };
+                while (tried < seen.Count)
                 {
-                    Whole();
-                    menu.Hover(from);
-                    Press(key);
-                    seen.Add(menu.Cursor);
+                    int from = seen.ElementAt(tried++);
+                    foreach (var key in new[] { Key.Up, Key.Down, Key.Left, Key.Right })
+                    {
+                        menu.Hover(from);
+                        Press(key);
+                        seen.Add(menu.Cursor);
+                    }
                 }
+                Check(seen.Count == rows, $"{page} {part}: the arrows reach {seen.Count} of {rows} rows");
+                Check(menu.Values == values && !menu.Picking, $"{page} {part}: moving about changes nothing");
+                if (part == "") continue;
+                Pad(JoyButton.B);
+                Check(menu.Now == page && menu.RowName == part, $"{page} {part}: and one step leads back to the list");
             }
-            Check(seen.Count == rows, $"{page}: the arrows reach {seen.Count} of {rows} rows");
-            Whole();
-            Check(menu.Values == values && !menu.Picking, $"{page}: moving about changes nothing");
         }
         Values();
         Forget();
@@ -156,9 +173,10 @@ internal sealed partial class Scenarios
     // Every value of every page is opened, moved, left as it was, and changed, with a pad alone.
     private void Values()
     {
-        foreach (var page in new[] { Menu.Page.Setup, Menu.Page.Squad, Menu.Page.Settings })
+        foreach (var (page, part) in new[] { (Menu.Page.Home, ""), (Menu.Page.Squad, "") }.Concat(kept.Groups.Select(g => (Menu.Page.Settings, g.Name))))
         {
             menu.Open(page);
+            Into(part);
             for (int row = 0; row < menu.Rows; row++)
             {
                 menu.Hover(row);
@@ -236,7 +254,7 @@ internal sealed partial class Scenarios
         foreach (bool pad in new[] { true, false })
         {
             void Choose() { if (pad) Pad(JoyButton.A); else Press(Key.Enter); }
-            menu.Open(Menu.Page.Setup);
+            menu.Open(Menu.Page.Home);
             Point(pad ? "Home team" : "Away team");
             int side = pad ? 0 : 1;
             var (before, by) = (chosen.Teams[side], pad ? "a pad" : "the keyboard");
@@ -277,7 +295,7 @@ internal sealed partial class Scenarios
             Choose();
             Check(chosen.Teams[side].Equals(Lineup.Of(chosen.Teams[side].Club)), "and the usual one comes back");
             if (pad) Pad(JoyButton.B); else Press(Key.Escape);
-            Check(menu.Now == Menu.Page.Setup, $"and back with {by}");
+            Check(menu.Now == Menu.Page.Home, $"and back with {by}");
         }
     }
 
@@ -346,12 +364,15 @@ internal sealed partial class Scenarios
     {
         menu.Open(Menu.Page.Settings);
         Check(kept.Groups.SelectMany(g => g.Settings).All(s => s.Help != ""), "every setting is explained");
+        Into("Camera and gamepad");
         Point("Camera shake");
         Pad(JoyButton.A);
         var fresh = new Settings(first, second) { Path = Kept };
         fresh.Load();
         Check(!kept.Shake.On && !fresh.Shake.On, "the shake of the camera can be turned off, and stays off");
         Forget();
+        Pad(JoyButton.B);
+        Into("Sound");
         Point("Crowd");
         kept.Crowd.Value = 10;
         Pad(JoyButton.A);
@@ -360,6 +381,7 @@ internal sealed partial class Scenarios
         Pad(JoyButton.DpadLeft);
         Pad(JoyButton.A);
         Check(Mathf.IsEqualApprox(kept.Crowd.Share, .9f) && Saved(), "a changed level is saved");
+        Pad(JoyButton.B);
         Point("Restore defaults");
         Pad(JoyButton.A);
         fresh.Load();
@@ -377,6 +399,7 @@ internal sealed partial class Scenarios
         Point("Controls");
         Pad(JoyButton.A);
         Check(menu.Now == Menu.Page.Keys, "the keys have a page of their own");
+        Into("Keyboard");
         Point("Shoot / standing tackle");
         Pad(JoyButton.A);
         Press(Key.K);
@@ -482,33 +505,21 @@ internal sealed partial class Scenarios
         static Color Over(Color over, Color on) => on.Lerp(over with { A = 1 }, over.A);
         void Reads(string name, Color ink, Color on) => Check(Palette.Contrast(Over(ink, on), on) >= 4.5f, $"{name}: contrast {Palette.Contrast(Over(ink, on), on):F1}");
         // Every surface with everything that is written on it, in the light of every club where it is strongest, and over a match that is as bright as it can be behind it.
-        List<(string Name, Color On)> grounds = [("the night", Palette.Night), ("a pitch", Palette.Turf), ("mown grass", Palette.Mown), ("an open list", Palette.Raised), ("a card before a white stand", Over(Palette.Shade, Colors.White)),
-            ("a sign over white", Over(Palette.Veil, Colors.White)), ("a page over a white match", Over(Palette.Night with { A = Palette.Page }, Colors.White))];
-        foreach (var club in Club.All)
-        {
-            var page = Palette.Glow(club.Light, Menu.Lit);
-            grounds.Add(($"a page in the light of {club.Name}", page));
-            grounds.Add(($"a surface in the light of {club.Name}", Over(Palette.Fill, page)));
-        }
+        List<(string Name, Color On)> grounds = [("the night", Palette.Night), ("a pitch", Palette.Turf), ("mown grass", Palette.Mown), ("an open list", Palette.Raised), ("a sign over white", Over(Palette.Veil, Colors.White)), ("a page over a white match", Over(Palette.Night with { A = Palette.Page }, Colors.White))];
+        grounds.Add(("the top of a page", Palette.High));
+        grounds.Add(("a surface at the top of a page", Over(Palette.Fill, Palette.High)));
         foreach (var (name, on) in grounds)
         {
             Reads($"text on {name}", Colors.White, on);
             if (on != Palette.Turf && on != Palette.Mown) Reads($"quiet text on {name}", Palette.Dim, on);
         }
-        foreach (var (name, ink, on) in new[] { ("the main button", Palette.Night, Palette.Lime), ("the main button when pressed", Palette.Night, Palette.Pressed), ("a chosen row", Palette.Night, Palette.White), ("a quiet word on it", new Color(Palette.Night, .7f), Palette.White),
-            ("a notice", Palette.Night, Palette.Alert), ("a warning", Palette.Alert, Palette.Night), ("what is good", Palette.Plus, Palette.Night), ("the best figures", Palette.Lime, Palette.Night) }) Reads(name, ink, on);
-        Check(Palette.Apart(Palette.White, Palette.Night) >= .2f && Palette.Apart(Palette.Lime, Palette.Night) >= .2f, "what is chosen stands out from its page");
+        foreach (var (name, ink, on) in new[] { ("the main button at rest", Palette.White, Over(Palette.Rest, Palette.High)), ("what is chosen", Palette.Night, Palette.White), ("a quiet word on it", new Color(Palette.Night, .7f), Palette.White), ("the score", Palette.Night, Palette.Strip),
+            ("a notice", Palette.Night, Palette.Alert), ("a warning", Palette.Alert, Palette.Night), ("what is good", Palette.Plus, Palette.Night) }) Reads(name, ink, on);
         Check(Palette.Apart(Palette.Yellow, Palette.Red) >= .2f, $"the two cards are {Palette.Apart(Palette.Yellow, Palette.Red):F2} apart");
         for (int i = 0; i < Palette.Marks.Length; i++)
         {
             float two = Palette.Apart(Palette.Choice[i], Palette.Second[i]), grass = Mathf.Min(Palette.Apart(Palette.Choice[i], Palette.Mown), Palette.Apart(Palette.Second[i], Palette.Mown));
             Check(two >= Club.Alike && grass >= .25f, $"{Palette.Marks[i]} marks are {two:F2} from those of the second player, and the nearer of them {grass:F2} from the grass");
-        }
-        Color Dimmed(Color on) => on.Lerp(Colors.White, Palette.Dim.A);
-        foreach (var club in Club.All)
-        {
-            var (page, card) = (Palette.Glow(club.Light, .1f), Palette.Glow(club.Light));
-            Check(Palette.Contrast(Colors.White, page) >= 4.5f && Palette.Contrast(Dimmed(card), card) >= 4.5f, $"in the light of {club.Name}: white {Palette.Contrast(Colors.White, page):F1} on a page, dim type {Palette.Contrast(Dimmed(card), card):F1} on a card");
         }
         Check(Palette.Apart(Palette.Plus, Palette.Alert) >= .15f, $"good and bad on the night are {Palette.Apart(Palette.Plus, Palette.Alert):F2} apart");
         foreach (var club in Club.All) Check(Palette.Contrast(club.Print, club.Shirt) >= 4.5f, $"the name of {club.Name} on its shirt: contrast {Palette.Contrast(club.Print, club.Shirt):F1}");

@@ -32,26 +32,25 @@ internal sealed partial class Hud
             _ => "Offside"
         };
         Color? card = news.Kind switch { FootballSim.Moment.Yellow => Palette.Yellow, FootballSim.Moment.Red => Palette.Red, _ => null };
-        // As low as it can be, above the names when those are shown.
-        bool low = director.Now != Director.View.Play || match.State == Phase.Goal;
-        Third(club, newsName, title, goal ? scoreline : minute, goal ? minute : "", card, goal ? 116 : 84, (low ? 868 : Foot - 60) - (goal ? 116 : 84), open);
+        Third(club, newsName, title, goal ? scoreline : minute, goal ? minute : "", card, goal, open);
     }
 
-    // The lower third: the club, a name and what there is to say about it, and at the end the score or the minute.
-    private void Third(Club club, string name, string title, string figure, string under, Color? card, float h, float y, float open)
+    // The lower third: the crest, from which a rule in the colour of the club runs on, the name over it and what there is to say about it below, and at the end the score or the minute.
+    private void Third(Club club, string name, string title, string figure, string under, Color? card, bool large, float open)
     {
-        bool large = h > 100;
-        int size = large ? 34 : 25, small = large ? 19 : 16;
-        float text = Mathf.Max(Painter.Width(name, size, Painter.Name), Painter.Width(title, small) + 24) + 44, end = large ? 150 : figure == "" ? 0 : 88, w = h + Mathf.Max(text, large ? 330 : 230) + end;
         paint.Fade = open;
-        Plate(Rim, y, w, h, club);
-        paint.Crest(club, Rim + h / 2 + 4, y + h / 2, h * .0064f);
-        float left = Rim + h + 14, line = y + (large ? 46 : 34);
-        if (card is Color color) paint.Box(left, line - 13, 10, 14, color, 2);
-        paint.Text(title, left + (card == null ? 0 : 19), line, small, Palette.Dim);
-        paint.Text(name, left - 1, y + (large ? 86 : 63), size, Palette.White, 0, Painter.Name);
-        if (end > 0) paint.Text(figure, Rim + w - 24, y + (under != "" ? 60 : h / 2 + 9), large ? 38 : 25, Palette.White, -1, Painter.Figures);
-        if (under != "") paint.Text(under, Rim + w - 24, y + 88, 18, Palette.Dim, -1, Painter.Figures);
+        Below();
+        int size = large ? 62 : 44;
+        float left = Rim + 24, crest = large ? 1.02f : .74f, wide = 57 * crest, rule = large ? 796 : 804, text = left + 2 * wide + 22;
+        float w = Mathf.Max(Painter.Width(name, size, Painter.Title), Painter.Width(title, 22) + 60) + 40, end = figure == "" ? 0 : Painter.Width(figure, size, Painter.Score) + 30;
+        paint.Crest(club, left + wide, rule - (large ? 14 : 8), crest);
+        paint.Text(name, text, rule - 16, size, Palette.White, 0, Painter.Title);
+        if (figure != "") paint.Text(figure, text + w + end, rule - 16, size, Palette.White, -1, Painter.Score);
+        // It runs out from the crest as the name comes.
+        Accent(club, text, rule, (w + end) * open);
+        if (card is Color color) paint.Box(text, rule + 14, 13, 18, color, 2);
+        paint.Text(title, text + (card == null ? 0 : 24), rule + 31, 22, Palette.White with { A = .8f }, 0, Painter.Name);
+        if (under != "") paint.Text(under, text + w + end, rule + 31, 22, Palette.White with { A = .8f }, -1, Painter.Name);
         paint.Fade = 1;
     }
 
@@ -60,48 +59,50 @@ internal sealed partial class Hud
     {
         double age = (tape.Now - changedAt + ahead) / 120.0;
         if (age > ChangeShown || changes.Count == 0) return;
-        const float w = 360, row = 72;
-        float h = row * changes.Count + (changes.Count - 1) * 8, y = Foot - 60 - h;
+        const float row = 62;
         paint.Fade = Ease(age * 5) * Ease((ChangeShown - age) * 5);
+        Below();
         for (int i = 0; i < changes.Count; i++)
         {
             var (team, on, off) = changes[i];
-            float top = y + i * (row + 8);
-            Plate(Rim, top, w, row, fixture.Club(team));
-            paint.Crest(fixture.Club(team), Rim + row / 2 + 4, top + row / 2, .44f);
-            paint.Icon(Icon.Up, Rim + row + 24, top + 24, 18, Palette.Plus);
-            paint.Text(on, Rim + row + 42, top + 31, 20, Palette.White, 0, Painter.Name);
-            paint.Icon(Icon.Down, Rim + row + 24, top + 49, 18, Palette.Alert);
-            paint.Text(off, Rim + row + 42, top + 55, 17, Palette.Dim);
+            var club = fixture.Club(team);
+            float line = 826 - (changes.Count - 1 - i) * row, x = Rim + 24;
+            paint.Crest(club, x + 24, line - 12, .42f);
+            paint.Icon(Icon.Up, x + 74, line - 9, 22, Palette.Plus);
+            paint.Text(on, x + 94, line, 30, Palette.White, 0, Painter.Title);
+            float next = x + 94 + Painter.Width(on, 30, Painter.Title) + 34;
+            paint.Icon(Icon.Down, next, line - 9, 20, Palette.Alert);
+            paint.Text(off, next + 20, line, 22, Palette.White with { A = .8f }, 0, Painter.Name);
+            Accent(club, x + 62, line + 13, next + 20 + Painter.Width(off, 22, Painter.Name) - x - 62);
         }
         paint.Fade = 1;
     }
 
     private void ReplayTag()
     {
-        float w = Painter.LabelWidth("Replay", 19) + 74;
-        Plate(Edge - w, Upper, w, 48);
-        paint.Icon(Icon.Again, Edge - w + 32, Upper + 24, 20, Palette.White);
-        paint.Label("Replay", Edge - w + 52, Upper + 31, 19, Palette.White);
+        paint.Dusk(new(Painter.All.Position.X, 0, Painter.All.Size.X, 150), .5f, .5f, 0, 0);
+        paint.Dusk(new(Painter.All.Position, new(Painter.All.Size.X, -Painter.All.Position.Y)), .5f, .5f, .5f, .5f);
+        paint.Text("Replay", Edge, Upper + 28, 22, Palette.White, -1, Painter.Name);
+        paint.Icon(Icon.Again, Edge - Painter.Width("Replay", 22, Painter.Name) - 22, Upper + 20, 21, Palette.White);
         corner = Upper + 56;
         if (director.Scene is not Reel.Scene scene) return;
         // Whose moment it was: of a save the keeper's.
         int who = scene.What.Player, side = who / 11;
-        Third(fixture.Club(side), fixture.Named(side, scene.Men[who]), fixture.Club(side).Name, scene.Minute, "", null, 84, 776, 1);
+        Third(fixture.Club(side), fixture.Named(side, scene.Men[who]), fixture.Club(side).Name, scene.Minute, "", null, false, 1);
     }
 
-    // The picture sinks into the night, lit by the two teams, and comes up again, and the cut is hidden while it is gone. After a goal the light is that of the club
-    // that scored, with its crest in the middle, and otherwise the mark of the game stands there.
+    // The picture sinks into one colour and comes up again, and the cut is hidden while it is gone. After a goal that is the colour of the club that scored, with its crest in the middle, and
+    // otherwise the night with the mark of the game.
     private void Wipe()
     {
         float p = director.Wipe(ahead);
         if (p < 0) return;
         const float shut = .36f;
         bool goal = match.State == Phase.Goal;
-        var (left, right) = goal ? (match.ScoringTeam, match.ScoringTeam) : (0, 1);
         paint.Fade = Ease(Mathf.Min(p, 1 - p) / shut);
-        paint.Dawn(Palette.Glow(fixture.Club(left).Light, .1f), Palette.Glow(fixture.Club(right).Light, .1f));
-        if (goal) paint.Crest(fixture.Club(match.ScoringTeam), 800, 450, 1.9f);
+        var ground = goal ? fixture.Club(match.ScoringTeam).Shirt : Palette.Night;
+        paint.Fall(ground, ground);
+        if (goal) paint.Crest(fixture.Club(match.ScoringTeam), 800, 450, 2.4f);
         else paint.Mark(800 - 60, 450 - 60, 120, Palette.White);
         paint.Fade = 1;
     }
@@ -127,19 +128,20 @@ internal sealed partial class Hud
     private void Versus(float open)
     {
         if (open <= 0) return;
-        const float half = 540, y = 640, h = 148;
+        const float y = 726;
         paint.Fade = open;
-        Plate(800 - half, y, 2 * half, h, fixture.Club(0), fixture.Club(1));
+        Below(430);
         for (int side = 0; side < 2; side++)
         {
             var club = fixture.Club(side);
-            float middle = side == 0 ? 800 - half + 88 : 800 + half - 88;
-            paint.Crest(club, middle, y + h / 2, .92f);
-            paint.Text(club.Full, side == 0 ? middle + 74 : middle - 74, y + 72, 32, Palette.White, side == 0 ? 0 : -1, Painter.Name);
-            paint.Text($"Since {club.Founded}", side == 0 ? middle + 75 : middle - 75, y + 102, 19, Palette.Dim, side == 0 ? 0 : -1);
+            float way = side == 0 ? -1 : 1, near = 800 + way * 150;
+            paint.Crest(club, 800 + way * 470, y - 100, 1.3f);
+            paint.Text(club.Name, near, y - 14, 58, Palette.White, side == 0 ? -1 : 0, Painter.Title);
+            Accent(club, side == 0 ? near - 470 : near, y + 8, 470);
+            paint.Text($"Since {club.Founded}", near, y + 42, 20, Palette.White with { A = .8f }, side == 0 ? -1 : 0, Painter.Name);
         }
-        paint.Text(Stadium.HourNames[fixture.Hour], 700, y + 72, 25, Palette.White, 200, Painter.Name);
-        paint.Text(fixture.Club(0).Ground, 700, y + 102, 17, Palette.Dim, 200);
+        paint.Text(Stadium.HourNames[fixture.Hour], 660, y - 16, 26, Palette.White, 280, Painter.Name);
+        paint.Text(fixture.Club(0).Ground, 640, y + 42, 20, Palette.White with { A = .8f }, 320, Painter.Name);
         paint.Fade = 1;
     }
 
@@ -148,24 +150,25 @@ internal sealed partial class Hud
         if (open <= 0) return;
         var club = fixture.Club(team);
         var side = fixture.Teams[team];
-        const float x = 120, y = 552, h = 252, head = 300, w = 1360, field = 380;
+        const float x = Rim + 24, y = 560, field = 380, w = Edge - 24 - x;
         paint.Fade = open;
-        Plate(x, y, w, h, club);
-        paint.Crest(club, x + 74, y + 76, .84f);
-        paint.Text(club.Name, x + 30, y + 170, 36, Palette.White, 0, Painter.Name);
-        paint.Text($"{Fixture.Shapes[(int)side.Shape]}, overall {side.Rating}", x + 31, y + 202, 19, Palette.Dim);
+        Below(330);
+        paint.Crest(club, x + 58, y - 20, 1.02f);
+        paint.Text(club.Name, x + 138, y - 4, 58, Palette.White, 0, Painter.Title);
+        paint.Text($"{Fixture.Shapes[(int)side.Shape]},  overall {side.Rating}", x + w - field - 40, y - 6, 22, Palette.White with { A = .8f }, -1, Painter.Name);
+        Accent(club, x + 138, y + 16, w - field - 40 - 138);
         int captain = fixture.Captain(team);
         for (int i = 0; i < 11; i++)
         {
-            float left = x + head + 16 + i / 4 * 218, top = y + 52 + i % 4 * 52;
-            paint.Text(Painter.Number(side.Players[i].Number), left, top + 6, 23, Palette.Dim, 36, Painter.Figures);
+            float left = x + 138 + i / 4 * 278, top = y + 66 + i % 4 * 56;
+            paint.Text(Painter.Number(side.Players[i].Number), left, top + 6, 27, Palette.White with { A = .8f }, 40, Painter.Figures);
             string name = fixture.Player(team * 11 + i);
-            paint.Text(name, left + 48, top, 19, Palette.White);
-            if (team * 11 + i == captain) paint.Text("C", left + 56 + Painter.Width(name, 19), top, 16, Palette.Dim, 0, Painter.Name);
-            paint.Text(side.Position(i).ToString(), left + 48, top + 18, 14, Palette.Dim);
+            paint.Text(name, left + 54, top, 23, Palette.White, 0, Painter.Name);
+            if (team * 11 + i == captain) paint.Text("C", left + 64 + Painter.Width(name, 23, Painter.Name), top, 17, Palette.White with { A = .8f }, 0, Painter.Name);
+            paint.Text(side.Position(i).ToString(), left + 54, top + 21, 15, Palette.White with { A = .8f });
         }
         // The formation, attacking to the right.
-        paint.Formation(fixture, team, x + w - field - 14, y + 16, field - 20, h - 32);
+        paint.Formation(fixture, team, x + w - field, y - 60, field, 262);
         paint.Fade = 1;
     }
 }

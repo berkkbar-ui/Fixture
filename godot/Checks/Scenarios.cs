@@ -549,6 +549,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     {
         GD.Print("Markers and power shots");
         var (match, sight) = (Game.match, Game.cast.Sight);
+        Check(!Game.settings.Guide.On, "nobody gets help with aiming who has not asked for it");
         void Begin(bool two)
         {
             Game.fixture.TwoPlayers = two;
@@ -567,6 +568,13 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             }
         }
 
+        Begin(false);
+        match.Stage(Phase.FreeKick, 0, new V(30, 5));
+        for (int i = 0; i < 1500 && !match.Placed; i++) Go(1);
+        Go(60);
+        Go(30, Button.Shoot);
+        Check(!sight.Shown, "and none is there while a free kick is held");
+        Game.settings.Guide.On = true;
         foreach (bool two in new[] { false, true })
         {
             Begin(two);
@@ -633,6 +641,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             }
         }
         Game.fixture.Half = usual;
+        Game.settings.Guide.On = false;
         Check(held >= 300 && told > held * .8f, $"the way of a kick is shown late in a longer half than the last match had, {told} times of {held}");
 
         // The same power shot with and without the shake.

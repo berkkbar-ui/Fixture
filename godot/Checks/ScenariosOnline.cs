@@ -76,7 +76,11 @@ internal sealed partial class Scenarios
         var online = Game.online;
         online.Reach = () => new Lobby(foe.Service.Player("we", foe.Wan.End(0)));
         void Press(Key k) => Game.menu.Input(k, JoyButton.Invalid);
-        void Point(string row) { for (int i = 0; i == 0 || Game.menu.RowName != row; i++) Game.menu.Hover(i); }
+        void Point(string row)
+        {
+            Game.menu.Point(row);
+            if (Game.menu.RowName != row) throw new InvalidOperationException($"there is no row {row} on the page {Game.menu.Now}");
+        }
         // Real time outside a match, until something has happened.
         bool Wait(Func<bool> done, int ticks = 600)
         {
@@ -88,12 +92,12 @@ internal sealed partial class Scenarios
             return done();
         }
 
-        // From the first page to a code in three presses.
+        // From the first page to a code in three presses: twice to the side, and one to open.
         Game.fixture.Send(0, Lineup.Of(2));
         var before = Game.fixture.Teams[0];
         Game.Enter(Game.Stage.Menu);
-        Press(Key.Right);
-        Press(Key.Enter);
+        Press(Key.Tab);
+        Press(Key.Tab);
         Check(Game.menu.Now == Menu.Page.Online && Game.menu.RowName == "Open a match", "the first page leads to online play");
         Press(Key.Enter);
         Check(Wait(() => online.Waiting) && Game.menu.Now == Menu.Page.Room && online.Code.Length == Online.Length && Game.menu.RowName == "Copy the code", $"three presses open a match under a code: {online.Code}. {online.Status}");
@@ -118,7 +122,7 @@ internal sealed partial class Scenarios
         int Standing(int side) => Enumerable.Range(side * 11, 11).Count(i => Game.cast.People[i].Shown);
         for (int visit = 0; visit < 2; visit++)
         {
-            Check(!Has("Club") && !Has("Formation") && !Has("Team"), "before he is there nothing about the team can be changed");
+            Check(!Has($"Club {Club.All[1].Name}") && !Has("Team"), "before he is there nothing about the team can be changed");
             Game.Picture(0, 0);
             Check(Standing(0) == 1 && Standing(1) == 0, "his place is empty");
             foe.Lobby.Join(code);
@@ -148,20 +152,18 @@ internal sealed partial class Scenarios
         // Ready locks the squad. It can be taken back until the other one is ready too.
         Point("Ready");
         Press(Key.Enter);
-        Check(Wait(() => foe.Room!.TheyAreReady && Game.menu.RowName == "Edit again") && !Has("Club") && !Has("Team"), "ready locks the squad, and the friend sees it");
+        Check(Wait(() => foe.Room!.TheyAreReady && Game.menu.RowName == "Edit again") && !Has($"Club {Club.All[1].Name}") && !Has("Team"), "ready locks the squad, and the friend sees it");
         Point("Edit again");
         Press(Key.Enter);
-        Check(Wait(() => !foe.Room!.TheyAreReady) && Has("Club"), "it can be taken back");
-        void Another(Key way)
+        Check(Wait(() => !foe.Room!.TheyAreReady) && Has($"Club {Club.All[1].Name}"), "it can be taken back");
+        void Another(int club)
         {
-            Point("Club");
-            Press(Key.Enter);
-            Press(way);
+            Point($"Club {Club.All[club].Name}");
             Press(Key.Enter);
         }
-        Another(Key.Down);
+        Another(3);
         Check(Wait(() => foe.Room!.Theirs!.Club == 3), "and the friend sees another club at once");
-        Another(Key.Up);
+        Another(before.Club);
         Check(Game.fixture.Teams[0] == before, "the first club comes back as it was changed");
         foe.Ready = true;
         Check(Wait(() => online.Room!.TheyAreReady) && !Wait(() => Game.stage != Game.Stage.Menu, 300), "the match waits until both are ready");
@@ -227,8 +229,8 @@ internal sealed partial class Scenarios
         foreach (char c in Known)
         {
             int to = Online.Letters.IndexOf(c);
-            for (; at / 8 < to / 8; at += 8) Pad(JoyButton.DpadDown);
-            for (; at / 8 > to / 8; at -= 8) Pad(JoyButton.DpadUp);
+            for (; at / OnlineScreen.Across < to / OnlineScreen.Across; at += OnlineScreen.Across) Pad(JoyButton.DpadDown);
+            for (; at / OnlineScreen.Across > to / OnlineScreen.Across; at -= OnlineScreen.Across) Pad(JoyButton.DpadUp);
             for (; at < to; at++) Pad(JoyButton.DpadRight);
             for (; at > to; at--) Pad(JoyButton.DpadLeft);
             Pad(JoyButton.A);

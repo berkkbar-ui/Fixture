@@ -6,7 +6,9 @@ internal sealed class Ribbon
 {
     // Pieces it is made of, and half its width in metres close to the camera and far away from it.
     private const int Pieces = 40;
-    private const float Near = .04f, Far = .19f;
+    private const float Near = .025f, Far = .11f;
+    // Metres of it that are shown: which way it sets off, and not where it ends.
+    private const float Long = 16;
     private readonly ImmediateMesh strip = new();
     private readonly MeshInstance3D shown;
     private readonly ShaderMaterial paint = Shaders.Material("way");
@@ -21,11 +23,11 @@ internal sealed class Ribbon
 
     public float Strength { set => paint.SetShaderParameter("strength", value); }
 
-    // share: how much of the way it covers.
-    public void Lay(ReadOnlySpan<Vector3> way, float share, Vector3 camera)
+    public void Lay(ReadOnlySpan<Vector3> way, Vector3 camera)
     {
         strip.ClearSurfaces();
-        float last = (way.Length - 1) * share;
+        int last = 0;
+        for (float gone = 0; last < way.Length - 1 && gone < Long; last++) gone += way[last].DistanceTo(way[last + 1]);
         if (last < 2) return;
         strip.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip);
         for (int i = 0; i <= Pieces; i++)

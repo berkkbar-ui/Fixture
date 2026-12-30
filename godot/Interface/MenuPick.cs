@@ -5,7 +5,7 @@ using System;
 // where it is until the player has chosen or gone back. What has just two values is simply switched over.
 internal sealed partial class Menu
 {
-    private const float Option = 50, Inside = 8;
+    private const float Option = 56, Inside = 10;
     // Whether the value of the row under the cursor is open, which option the list stands on, and the first one that is seen.
     public bool Picking { get; private set; }
     public int Picked { get; private set; }
@@ -79,9 +79,10 @@ internal sealed partial class Menu
     private Rect2 Pane(Pick pick)
     {
         var row = Row!.Area;
+        row.Position -= new Vector2(0, moved);
         if (pick.Level) return new(row.Position.X, row.Position.Y - 6, row.Size.X, row.Size.Y + 12);
         float w = 0;
-        for (int i = 0; i < pick.Count; i++) w = Mathf.Max(w, Painter.Width(pick.Name(i), 21, Painter.Name) + 104);
+        for (int i = 0; i < pick.Count; i++) w = Mathf.Max(w, Painter.Width(pick.Name(i), 24, Painter.Name) + 104);
         float h = pick.Count * Option + 2 * Inside, right = row.End.X;
         w = Mathf.Clamp(w, Mathf.Min(row.Size.X, 300), 460);
         float x = row.Size.X > w * 1.5f ? right - w : row.GetCenter().X - w / 2;
@@ -96,23 +97,23 @@ internal sealed partial class Menu
         var all = Painter.All;
         Paint.Dusk(all, .42f, .42f, .42f, .42f);
         var area = Pane(pick);
-        Paint.Surface(area, Painter.Corner, Palette.Raised, 1);
+        Paint.Surface(area, 26, Palette.Raised, 1.6f);
         if (pick.Level)
         {
             float middle = area.GetCenter().Y, from = area.Position.X + 24, wide = area.Size.X - 48;
             Paint.Text(Row.Name, from, middle + 7, 19, Palette.White, 0, Painter.Name);
             Paint.Text(pick.Name(Picked), from + wide, middle + 7, 21, Palette.White, -1, Painter.Figures);
-            Paint.Bar(from + wide - 330, middle - 4, 240, 8, Picked / (pick.Count - 1f), Palette.Lime);
-            Paint.Dot(from + wide - 330 + 240 * Picked / (pick.Count - 1f), middle, 11, Palette.Lime);
+            Paint.Bar(from + wide - 330, middle - 4, 240, 8, Picked / (pick.Count - 1f), Palette.White);
+            Paint.Dot(from + wide - 330 + 240 * Picked / (pick.Count - 1f), middle, 11, Palette.White);
             return;
         }
         for (int i = 0; i < pick.Count; i++)
         {
             float x = area.Position.X + Inside, y = area.Position.Y + Inside + i * Option, w = area.Size.X - 2 * Inside;
             bool on = i == Picked;
-            if (on) Paint.Surface(new(x, y, w, Option), Painter.Corner - 6, Palette.White);
-            if (i == before) Paint.Tick(x + 24, y + Option / 2, 8, on ? Palette.Night : Palette.Lime);
-            Paint.Fit(pick.Name(i), x + 48, y + Option / 2 + 7, 21, on ? Palette.Night : Palette.White, w - 64, on || i == before ? Painter.Name : Painter.Body);
+            if (on) Paint.Surface(new(x, y, w, Option), 17, Palette.White);
+            if (i == before) Paint.Tick(x + 24, y + Option / 2, 8, on ? Palette.Night : Palette.White);
+            Paint.Fit(pick.Name(i), x + 48, y + Option / 2 + 8, 24, on ? Palette.Night : Palette.White, w - 64, on || i == before ? Painter.Name : Painter.Body);
         }
     }
 }

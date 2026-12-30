@@ -12,7 +12,7 @@ internal sealed partial class Athlete
     private readonly Dictionary<(MotionClip, bool), Vector3> strikes = new();
     private float sink, dirt = -1;
     private Vector3 trail, trailRate;
-    private readonly Marker ring, nextRing;
+    private readonly Marker ring;
     private readonly MeshInstance3D chevron;
     private readonly ShaderMaterial arrow = Shaders.Material("pointer");
     // Where the stick of whoever steers him points, as a heading. Without one the ring shows where he looks.
@@ -28,8 +28,7 @@ internal sealed partial class Athlete
         parent.AddChild(node);
         Become(-1, id);
         var color = Palette.Markers[id / 11 % 2];
-        ring = new(parent, color, Wide, .05f, .14f, 1, true);
-        nextRing = new(parent, color, .44f, .028f, 0, .7f, false, 8);
+        ring = new(parent, color, Wide, .075f, 0, 1, true);
         arrow.SetShaderParameter("tint", color);
         chevron = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * 2 }, MaterialOverride = arrow, ExtraCullMargin = 2, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         parent.AddChild(chevron);
@@ -56,7 +55,7 @@ internal sealed partial class Athlete
     // The colour of the marks of his side has been changed.
     public void Tint(Color color)
     {
-        ring.Tint = nextRing.Tint = color;
+        ring.Tint = color;
         arrow.SetShaderParameter("tint", color);
     }
 
@@ -78,7 +77,6 @@ internal sealed partial class Athlete
         ring.Visible = mark == 1;
         chevron.Visible = mark > 0;
         arrow.SetShaderParameter("hollow", mark == 2 ? 1 : 0);
-        nextRing.Visible = mark == 2;
     }
     private int marked = -1;
 

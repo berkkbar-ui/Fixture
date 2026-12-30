@@ -5,9 +5,6 @@ using System;
 // The figures of a match side by side: at half time, beside the pause menu and behind the result, always in the same way.
 internal static class Facts
 {
-    private const float Head = 178, Row = 50;
-    public static float Height => Head + Row * Names.Length + 22;
-
     private static readonly string[] Names = ["Possession", "Shots", "On target", "Pass accuracy", "Tackles won", "Saves", "Fouls"];
     private static string Unit(int row) => row is 0 or 3 ? "%" : "";
 
@@ -27,59 +24,79 @@ internal static class Facts
         };
     }
 
-    // The first few of them one at a time, on a strip under the score while the ball is out of play. open: how far it has come out, from 0 to 1.
+    // The first few of them one at a time, at the lower right while the ball is out of play: white type on the picture, and a rule in the colour of each club.
     public const int Strips = 5;
-    public static void Strip(Painter paint, Fixture fixture, Match match, int row, float x, float y, float w, float open)
+    public static void Line(Painter paint, Fixture fixture, Match match, int row, float right)
     {
-        const float h = 38;
-        paint.Fade = open;
-        paint.Card(new(x, y, w, h), Palette.Veil, Palette.Glow(fixture.Club(0).Light), Palette.Glow(fixture.Club(1).Light));
-        var (left, right) = Figures(match, row);
-        paint.Text(Painter.Number(left) + Unit(row), x + 18, y + 26, 18, Palette.White, 0, Painter.Figures);
-        paint.Text(Painter.Number(right) + Unit(row), x + w - 18, y + 26, 18, Palette.White, -1, Painter.Figures);
-        paint.Text(Names[row], x, y + 25, 15, Palette.Dim, w);
-        paint.Fade = 1;
+        const float each = 124, y = 828;
+        var (home, away) = Figures(match, row);
+        paint.Text(Names[row], right, y - 76, 20, Palette.Dim, -1, Painter.Name);
+        for (int t = 0; t < 2; t++)
+        {
+            float x = right - (2 - t) * each + (t == 0 ? -16 : 0);
+            paint.Box(x, y - 58, each, 3, fixture.Club(t).Light, 1);
+            paint.Text(Painter.Number(t == 0 ? home : away) + Unit(row), x, y - 12, 40, Palette.White, 0, Painter.Score);
+            paint.Text(fixture.Club(t).Short, x, y + 14, 19, Palette.Dim, 0, Painter.Name);
+        }
     }
 
-    // The same over the match itself: the score as large as it can be, and under it each figure on its own line. The better one of two stands in the light of its club.
-    public static void Panel(Painter paint, Fixture fixture, Match match, float x, float y, float w, string title, bool page = false)
+    // What has happened in a match: who plays whom and how it stands, and the line of its time with goals and cards on it, as a film has one. y: of the names.
+    public static void Story(Painter paint, Fixture fixture, Match match, string title, float y)
     {
-        const float head = Head, row = Row, side = 36;
-        float middle = x + w / 2;
-        // On a page the light of the two clubs is behind it already.
-        if (page) paint.Glass(new(x, y, w, Height), Painter.Round);
-        else paint.Card(new(x, y, w, Height), Palette.Veil with { A = .93f }, Palette.Glow(fixture.Club(0).Light), Palette.Glow(fixture.Club(1).Light));
+        const float left = Screen.Left, right = Screen.Right, high = 8;
+        float x = left - 3, line = y + 62;
         for (int t = 0; t < 2; t++)
         {
             var club = fixture.Club(t);
-            float at = t == 0 ? x + 112 : x + w - 112;
-            paint.Crest(club, at, y + 72, .92f);
-            paint.Text(club.Name, at - 100, y + 156, 21, Palette.White, 200, Painter.Name);
-            paint.Text(Painter.Number(match.Teams[t].Goals), t == 0 ? middle - 206 : middle + 86, y + 112, 88, Palette.White, 120, Painter.Score);
+            string goals = Painter.Number(match.Teams[t].Goals);
+            if (t == 1)
+            {
+                paint.Text(goals, x, y, 72, Palette.White, 0, Painter.Score);
+                x += Painter.Width(goals, 72, Painter.Score) + 34;
+            }
+            float w = Painter.Width(club.Name, 60, Painter.Title);
+            paint.Text(club.Name, x, y - 2, 60, Palette.White, 0, Painter.Title);
+            paint.Box(x + 3, y + 14, w - 4, 5, club.Light, 2);
+            x += w + 34;
+            if (t == 1) continue;
+            paint.Text(goals, x, y, 72, Palette.White, 0, Painter.Score);
+            x += Painter.Width(goals, 72, Painter.Score) + 20;
+            paint.Box(x, y - 26, 22, 6, Palette.White, 3);
+            x += 42;
         }
-        paint.Text(title, middle - 90, y + 78, 21, Palette.White, 180, Painter.Name);
-        if (match.Teams[0].Kicks + match.Teams[1].Kicks > 0) paint.Text($"{match.Teams[0].Penalties} - {match.Teams[1].Penalties} on penalties", middle - 100, y + 106, 16, Palette.Dim, 200);
+        if (match.Teams[0].Kicks + match.Teams[1].Kicks > 0) title += $", {match.Teams[0].Penalties} - {match.Teams[1].Penalties} on penalties";
+        paint.Text(title, right, y - 2, 27, Palette.White, -1, Painter.Name);
+        // The whole match, and extra time if it is played.
+        float whole = match.Period > 1 ? 120 : 90;
+        float At(float minute) => left + (right - left) * Mathf.Clamp(minute / whole, 0, 1);
+        paint.Box(left, line, right - left, high, Palette.Track, high / 2);
+        paint.Box(left, line, Mathf.Max(At(match.Minute) - left, high), high, Palette.White, high / 2);
+        paint.Box(At(45) - 1, line - 4, 2, high + 8, Palette.Dim);
+        foreach (var (minute, team, kind) in fixture.Story)
+        {
+            float at = At(minute);
+            if (kind == FootballSim.Moment.Goal) paint.Crest(fixture.Club(team), at, line + high / 2, .3f);
+            else paint.Box(at - 5, line + high / 2 - 8, 10, 16, kind == FootballSim.Moment.Red ? Palette.Red : Palette.Yellow, 2);
+        }
+    }
+
+    // Every figure on one line. The better one of two is bold.
+    public static void Figures(Painter paint, Match match, float y)
+    {
+        const float each = (Screen.Right - Screen.Left) / 7;
         for (int i = 0; i < Names.Length; i++)
         {
-            var (left, right) = Figures(match, i);
-            float top = y + head + i * row, wide = (w - 2 * side) / 2 - 3;
+            var (home, away) = Figures(match, i);
+            float x = Screen.Left + i * each;
             // Of fouls it is better to have few.
-            bool few = i == Names.Length - 1;
-            paint.Text(Names[i], x, top + 22, 17, Palette.Dim, w);
-            for (int t = 0; t < 2; t++)
-            {
-                var (mine, other) = t == 0 ? (left, right) : (right, left);
-                string text = Painter.Number(mine) + Unit(i);
-                float room = Painter.Width(text, 19, Painter.Figures) + 24, from = t == 0 ? x + side : x + w - side - room;
-                bool better = few ? mine < other : mine > other;
-                var light = fixture.Club(t).Light;
-                if (better) paint.Box(from, top + 1, room, 28, light, 14);
-                paint.Text(text, from, top + 22, 19, better ? Palette.On(light) : Palette.White, room, Painter.Figures);
-                // From the middle outwards, as long as his share of the two.
-                float share = left + right == 0 ? 0 : (float)mine / (left + right) * wide, start = t == 0 ? middle - 3 - wide : middle + 3;
-                paint.Box(start, top + 36, wide, 5, Palette.Track with { A = .1f }, 2);
-                if (share >= 5) paint.Box(t == 0 ? middle - 3 - share : middle + 3, top + 36, share, 5, light.Lerp(Colors.White, .12f), 2);
-            }
+            bool few = i == Names.Length - 1, first = few ? home < away : home > away, second = few ? away < home : away > home;
+            string one = Painter.Number(home), two = Painter.Number(away) + Unit(i);
+            var (bold, plain) = (Painter.Score, Painter.Figures);
+            paint.Text(one, x, y, 30, first || !second ? Palette.White : Palette.Dim, 0, first ? bold : plain);
+            float w = Painter.Width(one, 30, first ? bold : plain);
+            paint.Text(":", x + w + 7, y - 2, 28, Palette.Dim);
+            paint.Text(two, x + w + 22, y, 30, second || !first ? Palette.White : Palette.Dim, 0, second ? bold : plain);
+            paint.Text(Names[i], x, y + 28, 19, Palette.Dim);
         }
     }
 }

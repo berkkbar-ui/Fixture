@@ -1,6 +1,6 @@
 shader_type spatial;
-// A mark on the grass under a player or where a ball comes down: a fine ring with a dark rim, so that it can be seen on sunlit and on shaded grass alike, and with a point in the
-// direction in which he looks.
+// A mark on the grass under a player or where a ball comes down: a fine ring with a dark rim, so that it can be seen on sunlit and on shaded grass alike. Under a man
+// it is a crescent that opens behind him.
 render_mode unshaded, shadows_disabled, depth_draw_never;
 
 uniform vec3 tint : source_color = vec3(1.);
@@ -18,15 +18,12 @@ void fragment() {
 	vec2 at = (UV * 2. - 1.) * reach;
 	float r = length(at), soft = max(fwidth(at.x), fwidth(at.y)) + .004;
 	float off = abs(r - radius);
-	float gaps = dashes > 0. ? smoothstep(-.15, .15, sin(atan(at.y, at.x) * dashes) + .35) : 1.;
-	float ring = (1. - smoothstep(width * .5, width * .5 + soft, off)) * gaps;
-	float rim = .5 * (1. - smoothstep(width * .5, width * .5 + .05 + soft, off)) * gaps;
-	float inside = step(r, radius) * fill * pow(r / radius, 3.);
-	// The point: a small arrow head outside the ring, towards the top of the square.
-	vec2 q = vec2(abs(at.x), -at.y - radius - .09);
-	float edge = max(-q.y, q.y + q.x * 1.25 - .2);
-	float head = point * smoothstep(soft, -soft, edge), shade = point * .5 * smoothstep(soft + .05, -soft, edge);
-	float light = clamp(max(max(ring, head), inside), 0., 1.), dark = max(rim, shade);
+	float around = atan(at.x, -at.y);
+	// Whoever looks somewhere has no whole ring but a crescent: strong and broad where he points, and gone behind his back.
+	float ahead = mix(1., smoothstep(2.35, .5, abs(around)), point), thick = width * mix(1., .55 + 1.1 * ahead, point);
+	float gaps = dashes > 0. ? smoothstep(-.15, .15, sin(around * dashes) + .35) : 1.;
+	float light = max((1. - smoothstep(thick * .5, thick * .5 + soft, off)) * gaps * ahead, step(r, radius) * fill * pow(r / radius, 3.) * ahead);
+	float dark = .45 * (1. - smoothstep(thick * .5, thick * .5 + .05 + soft, off)) * gaps * ahead;
 	// The light lies over its own rim.
 	float whole = light + dark * (1. - light);
 	// Brighter than white cloth in the sun, or the camera turns yellow into khaki.

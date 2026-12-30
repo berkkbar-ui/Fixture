@@ -182,7 +182,6 @@ internal sealed partial class Athlete
         body.Stand(p.Position, heading);
         Point(mark, dt);
         if (mark == 1) ring.Place(body.Position, Steered ?? heading);
-        else if (mark == 2) nextRing.Place(body.Position);
         if (mark > 0) chevron.Position = body.Position + Vector3.Up * 2.2f;
     }
 

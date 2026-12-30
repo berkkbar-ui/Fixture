@@ -7,9 +7,9 @@ using System.Collections.Generic;
 // small as it can be read, and what says nothing at the moment is not there.
 internal sealed partial class Hud
 {
-    // One line at the upper left, as low as type can be and still be read from a sofa: the two clubs with the score between them, and the clock. What is not always true, as an
-    // advantage or how much is added, comes out beside it for as long as it is.
-    private const float Bug = 334, BugHigh = 44, Score = 254;
+    // A strip at the upper left, built as Apple builds it for its football: the clock on black, the colour of a club, and the two clubs with the score between them in dark type on white,
+    // because nothing else in a stadium is as bright and as still. What is not always true, as an advantage or how much is added, comes out beside it for as long as it is.
+    private const float BugHigh = 42, Time = 88, Block = 42, Half = 112, Bug = Time + 2 * Block + 2 * Half;
     private void ScoreBug()
     {
         int seconds = (int)(match.Minute * 60);
@@ -19,34 +19,45 @@ internal sealed partial class Hud
             clock = $"{seconds / 60:00}:{seconds % 60:00}";
         }
         bool kicks = match.State == Phase.Shootout || match.Teams[0].Kicks + match.Teams[1].Kicks > 0, added = !kicks && match.Added > 0 && match.Remaining <= match.Added;
-        const float middle = Rim + Score / 2, line = Upper + BugHigh / 2;
-        Plate(Rim, Upper, Bug, BugHigh, fixture.Club(0), fixture.Club(1));
+        const float middle = Rim + Time + Block + Half, line = Upper + BugHigh / 2;
+        // Its ends are round, and so the last block lies under all of it.
+        paint.Surface(new(Rim, Upper, Bug, BugHigh), Painter.Small, fixture.Club(1).Shirt, .8f);
+        paint.Surface(new(Rim, Upper, Time + Painter.Small, BugHigh), Painter.Small, Palette.Night);
+        paint.Box(Rim + Time, Upper, Block, BugHigh, fixture.Club(0).Shirt);
+        paint.Box(middle - Half, Upper, 2 * Half, BugHigh, Palette.Strip);
+        paint.Text(kicks ? "Pens" : clock, Rim, line + 7.5f, 21, Palette.White, Time, Painter.Figures);
         for (int t = 0; t < 2; t++)
         {
             var club = fixture.Club(t);
             float way = t == 0 ? -1 : 1;
-            paint.Crest(club, middle + way * 107, line, .28f);
-            paint.Text(club.Short, middle + way * 67 - 30, line + 6, 17, Palette.White, 60, Painter.Name);
-            for (int i = 0; i < reds[t]; i++) paint.Box(middle + way * 67 - 14 + i * 10, line + 12, 8, 4, Palette.Red, 1);
-            paint.Text(Painter.Number(known.Teams[t].Goals), middle + way * 20 - 20, line + 10, 27, Palette.White, 40, Painter.Score);
+            paint.Crest(club, middle + way * (Half + Block / 2), line, .29f);
+            paint.Text(club.Short, middle + way * 72 - 34, line + 7.5f, 21, Palette.Night, 68, Painter.Name);
+            for (int i = 0; i < reds[t]; i++) paint.Box(middle + way * 72 - 20 + i * 12, line + 13, 9, 4, Palette.Red, 1);
+            paint.Text(Painter.Number(known.Teams[t].Goals), middle + way * 20 - 18, line + 9, 25, Palette.Night, 36, Painter.Score);
         }
-        paint.Box(middle - .75f, line - 9, 1.5f, 18, Palette.Track);
-        paint.Box(Rim + Score, line - 9, 1.5f, 18, Palette.Track);
-        paint.Text(kicks ? "Pens" : clock, Rim + Score + 2, line + 6, 17, Palette.White, Bug - Score - 6, Painter.Figures);
+        paint.Box(middle - 1, Upper + 8, 2, BugHigh - 16, Palette.Night);
         string note = match.State == Phase.Penalty ? "Penalty" : match.State == Phase.Play && match.Advantage ? "Advantage"
             : added ? $"+{(int)Math.Ceiling(match.Added * 45.0 / (Fixture.HalfMinutes[fixture.Half] * 60 * 120))}" : "";
         if (note != "")
         {
-            float w = Painter.Width(note, 16, Painter.Name) + 24;
-            paint.Box(Rim + Bug + 8, line - 15, w, 30, Palette.Lime, 15);
-            paint.Text(note, Rim + Bug + 8, line + 6, 16, Palette.Night, w, Painter.Name);
+            float w = Painter.Width(note, 20, Painter.Name) + 26;
+            paint.Surface(new(Rim + Bug + 8, Upper, w, BugHigh), Painter.Small, Palette.Night with { A = .9f });
+            paint.Text(note, Rim + Bug + 8, line + 7, 20, Palette.White, w, Painter.Name);
         }
         if (kicks) Shootout();
     }
 
-    // What everything over the picture stands on: a dark card, lit from the left and from the right by the colour of a team, if it is about one.
-    private void Plate(float x, float y, float w, float h, Club? left = null, Club? right = null) =>
-        paint.Card(new(x, y, w, h), Palette.Veil, left == null ? default : Palette.Glow(left.Light), right == null ? default : Palette.Glow(right.Light));
+    // What has to be read at any moment, over whatever is behind it, stands on night. It has no colours of its own: those of a club are a rule beside its name, as in the menus.
+    private void Plate(float x, float y, float w, float h) => paint.Card(new(x, y, w, h), Palette.Veil, radius: Painter.Corner);
+    private void Accent(Club club, float x, float y, float w) => paint.Box(x, y, w, 3, club.Light, 1);
+
+    // What comes for a few seconds has no ground at all. The picture gets darker towards its edge, and white type stands in that.
+    private void Below(float from = 560)
+    {
+        var all = Painter.All;
+        paint.Dusk(new(all.Position.X, from, all.Size.X, 900 - from), 0, 0, .78f, .78f);
+        paint.Dusk(new(all.Position.X, 900, all.Size.X, all.End.Y - 900), .78f, .78f, .78f, .78f);
+    }
 
     // Below the score.
     private const float Under = Upper + BugHigh + 8;
@@ -73,7 +84,7 @@ internal sealed partial class Hud
         }
     }
 
-    // Every ten minutes or so, when the ball is out of play, one figure of the match under the score.
+    // Every ten minutes or so, when the ball is out of play, one figure of the match at the lower right.
     private int fact, factAt;
     private float factMinute;
     private void Fact()
@@ -84,12 +95,16 @@ internal sealed partial class Hud
         {
             (factAt, factMinute, fact, age) = (tape.Now, (float)known.Minute, (fact + 1) % Facts.Strips, 0);
         }
-        if (age < 4.5) Facts.Strip(paint, fixture, known, fact, Rim, Under, Bug, Ease(age * 4) * Ease((4.5 - age) * 4));
+        if (age >= 4.5) return;
+        paint.Fade = Ease(age * 4) * Ease((4.5 - age) * 4);
+        Below(640);
+        Facts.Line(paint, fixture, known, fact, Edge);
+        paint.Fade = 1;
     }
 
     // How much of the radar shows. It steps back while the ball is under it, as at a throw-in on the near side.
     private float radar = 1;
-    private const float RadarWide = 210, RadarHigh = 136, RadarX = 800 - RadarWide / 2, RadarY = 742;
+    private const float RadarWide = 210, RadarHigh = 136, RadarX = 800 - RadarWide / 2, RadarY = 706;
 
     // Its ground, which never changes, and who moves on it.
     private void RadarGround()
@@ -130,7 +145,7 @@ internal sealed partial class Hud
 
     // Who is under control: his number, his name and how fresh he is, on one line. It is there when it says something: he has just been taken over, he runs flat out, he is tired or
     // booked. Then it goes. An opponent's name nobody needs to play, so it is only there for whoever wants everything.
-    private const float Foot = 830;
+    private const float Foot = 808;
     private readonly int[] who = [-1, -1];
     private readonly float[] named = new float[2], since = new float[2];
 
@@ -152,23 +167,24 @@ internal sealed partial class Hud
         int id = match.Selected[t];
         var player = match.Players[id];
         var club = fixture.Club(t);
-        const float h = 38, breath = 58, high = 4, pad = 8, dot = 13;
+        // Built like the score: his number on the colour of his club, and his name on black.
+        const float h = 42, block = 46, breath = 62, high = 4;
         string name = fixture.Player(id);
-        float text = Painter.Width(name, 18, Painter.Name), card = player.Bookings > 0 ? 18 : 0, w = pad + 2 * dot + 10 + text + card + 14 + breath + 16;
+        float text = Painter.Width(name, 21, Painter.Name), card = player.Bookings > 0 ? 20 : 0, w = block + 14 + text + card + 16 + breath + 16;
         bool left = t == 0;
         // From the outer edge inwards, whichever side it stands on.
         float At(float from, float wide) => left ? Rim + from : Edge - from - wide;
         paint.Fade = Ease(named[t]);
-        Plate(At(0, w), Foot, w, h, left ? club : null, left ? null : club);
         var shirt = player.Keeper ? fixture.Keeper(t) : club.Shirt;
-        float line = Foot + h / 2, from = pad;
-        paint.Dot(At(from + dot, 0), line, dot, shirt);
-        paint.Text(Painter.Number(fixture.Number(id)), At(from, 2 * dot), line + 5.5f, 15, player.Keeper ? Palette.On(shirt) : club.Print, 2 * dot, Painter.Figures);
-        from += 2 * dot + 10;
-        paint.Text(name, At(from, text), line + 6.5f, 18, Palette.White, 0, Painter.Name);
+        float line = Foot + h / 2, from = block + 14;
+        paint.Surface(new(At(0, w), Foot, w, h), Painter.Small, Palette.Night with { A = .9f });
+        paint.Surface(new(At(0, block), Foot, block, h), Painter.Small, shirt);
+        paint.Box(At(block - Painter.Small, Painter.Small), Foot, Painter.Small, h, shirt);
+        paint.Text(Painter.Number(fixture.Number(id)), At(0, block), line + 7.5f, 21, player.Keeper ? Palette.On(shirt) : club.Print, block, Painter.Figures);
+        paint.Text(name, At(from, text), line + 7.5f, 21, Palette.White, 0, Painter.Name);
         from += text;
-        if (card > 0) paint.Box(At(from + 9, 9), line - 7, 9, 13, Palette.Yellow, 2);
-        from += card + 14;
+        if (card > 0) paint.Box(At(from + 10, 10), line - 7, 10, 14, Palette.Yellow, 2);
+        from += card + 16;
         // His breath, and behind it what is left of it for the match.
         paint.Box(At(from, breath), line - high / 2, breath, high, Palette.Track, 2);
         Length(player.Fresh, Palette.Dim);
@@ -225,7 +241,7 @@ internal sealed partial class Hud
         if (given[t] <= 0 || gone[t] >= Lingers) return;
         quick.Fade = Ease((Lingers - gone[t]) / Lingers * 2);
         // Behind a dead ball he stands in the middle of the picture, and it lies below him.
-        float w = dead ? 2 * wide : wide, x = dead ? 800 - wide : Mathf.Clamp(feet.X, w / 2 + 12, size.X - w / 2 - 12) - corner.X - w / 2, y = dead ? Foot + 14 : Mathf.Min(feet.Y - corner.Y + 20, 880);
+        float w = dead ? 2 * wide : wide, x = dead ? 800 - wide : Mathf.Clamp(feet.X, w / 2 + 12, size.X - w / 2 - 12) - corner.X - w / 2, y = dead ? Foot + 14 : Mathf.Min(feet.Y - corner.Y + 20, 862);
         quick.Box(x - 1.5f, y - 1.5f, w + 3, high + 3, new(Palette.Night, .7f), (high + 3) / 2);
         quick.Box(x, y, Mathf.Max(w * given[t], high), high, given[t] > .82f ? Palette.Hot : given[t] > .6f ? Palette.Yellow : Palette.White, high / 2);
         foreach (float mark in Marks) quick.Box(x + w * mark - .75f, y, 1.5f, high, given[t] > mark ? new(Palette.Night, .55f) : new(Palette.White, .6f));
@@ -242,19 +258,19 @@ internal sealed partial class Hud
         float x = t == 0 ? Rim : Edge - wide;
         if (controls[t].Offer is Call[] offer)
         {
-            const float y = 650, h = 164;
+            const float y = 624, h = 164;
             if (offer.Length == 0) { Bench(t); return; }
             Plate(x, y, wide, h);
             for (int i = 0; i < 4; i++)
             {
-                // Up, left, down, right, each with its key. What is in force stands dark on lime.
+                // Up, left, down, right, each with its key. What is in force stands dark on white.
                 float left = i switch { 1 => x, 3 => x + 160, _ => x + 80 }, line = y + (i switch { 0 => 28, 2 => 128, _ => 78 });
                 bool on = match.InForce(t, offer[i]);
-                float word = Painter.Width(Name(offer[i]), 15) + 16;
+                float word = Painter.Width(Name(offer[i]), 19) + 16;
                 string way = Prompts.Of(Ways[i], controls[t]);
                 paint.Key(way, left + 80 - Painter.KeyWidth(way) / 2, line - 6);
-                if (on) paint.Box(left + 80 - word / 2, line + 12, word, 24, Palette.Lime, 12);
-                paint.Text(Name(offer[i]), left, line + 29, 15, on ? Palette.Night : Palette.White, 160);
+                if (on) paint.Box(left + 80 - word / 2, line + 12, word, 24, Palette.White, 12);
+                paint.Text(Name(offer[i]), left, line + 30, 19, on ? Palette.Night : Palette.White, 160);
             }
             return;
         }
@@ -263,7 +279,7 @@ internal sealed partial class Hud
         const float top = Foot - 52;
         paint.Fade = Ease(age * 5) * Ease((Said - age) * 5);
         Plate(x, top, wide, 44);
-        paint.Text(told[t].Text, x + 20, top + 28, 18, Palette.White);
+        paint.Text(told[t].Text, x + 20, top + 29, 20, Palette.White);
         for (int i = 0; i < Mentalities.Length; i++)
             paint.Box(x + wide - 104 + i * 17, top + 19, 13, 6, i <= told[t].Mentality + Match.Boldest ? Palette.White : Palette.Track, 3);
         paint.Fade = 1;
@@ -322,7 +338,7 @@ internal sealed partial class Hud
         if (Display == Shows.Least || Display == Shows.Balanced && seenKeys[keys] > Enough) return;
         // As they are called on what this side has in its hands: one below the other at the upper right, the buttons under each other.
         var who = controls[ours ? side : 1 - side];
-        const float line = 34, y = Upper;
+        const float line = 36, y = Upper;
         float w = 0;
         for (int i = 0; i < keys.Length; i++) w = Mathf.Max(w, Painter.HintWidth(Prompts.Of(keys[i].Key, who), keys[i].What));
         Plate(Edge - w - 36, y, w + 36, keys.Length * line + 20);
@@ -335,7 +351,7 @@ internal sealed partial class Hud
     {
         string button = controls[fixture.Seat].Gamepad ? "A" : Prompts.Typed + "Enter";
         float w = Painter.HintWidth(button, "Skip") + 40;
-        Plate(Edge - w, 820, w, 48);
-        paint.Hint(button, "Skip", Edge - w + 18, 844, Palette.White);
+        Plate(Edge - w, 802, w, 48);
+        paint.Hint(button, "Skip", Edge - w + 18, 826, Palette.White);
     }
 }

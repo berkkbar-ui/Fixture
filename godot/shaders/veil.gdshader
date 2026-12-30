@@ -16,5 +16,5 @@ void fragment() {
 			seen += exp(-.4 * float(x * x + y * y)) * textureLod(picture, SCREEN_UV + vec2(float(x), float(y)) * patch, level).rgb;
 	// The sum of the weights above.
 	seen /= 7.5319;
-	COLOR = vec4(dithered(lit(mix(seen, ground.rgb, ground.a)), FRAGCOORD.xy), covered() * COLOR.a);
+	COLOR = vec4(mix(seen, ground.rgb, ground.a), covered() * COLOR.a);
 }

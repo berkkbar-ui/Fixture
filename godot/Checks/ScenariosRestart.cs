@@ -42,7 +42,11 @@ internal sealed partial class Scenarios
     }
 
     private void Hit(Key key, int times = 1) { for (int i = 0; i < times; i++) Game.menu.Input(key, JoyButton.Invalid); }
-    private void Go(string row) { for (int i = 0; i == 0 || Game.menu.RowName != row; i++) Game.menu.Hover(i); }
+    private void Go(string row)
+    {
+        Game.menu.Point(row);
+        Check(Game.menu.RowName == row, $"there is a row {row}");
+    }
 
     // The same with the keys, on the squad page, and back from it.
     private void Edit(string row, int first, int second)
@@ -59,12 +63,9 @@ internal sealed partial class Scenarios
 
     private void Choose(string row, int club, int side = 0)
     {
-        Go(row);
+        Go($"{row} {Club.All[club].Name}");
         Hit(Key.Enter);
-        Hit(Key.Up, Club.All.Length);
-        Hit(Key.Down, club);
-        Hit(Key.Enter);
-        Check(Game.fixture.Teams[side].Club == club, $"{row} is chosen from the list");
+        Check(Game.fixture.Teams[side].Club == club, $"{row} {club} is chosen from its shelf");
     }
 
     // Opens a match, waits for the friend and leaves both in the room.
@@ -72,8 +73,8 @@ internal sealed partial class Scenarios
     {
         Game.online.Reach = () => new Lobby(foe.Service.Player("we", foe.Wan.End(0)));
         Game.menu.Open(Menu.Page.Home);
-        Go("Play online");
-        Hit(Key.Enter, 2);
+        Game.menu.Enter(Menu.Page.Online);
+        Hit(Key.Enter);
         Pass(() => Game.online.Waiting);
         foe.Lobby.Join(Game.online.Code);
         Pass(() => foe.Room?.Theirs != null && Game.online.Room?.Theirs != null);
@@ -121,14 +122,12 @@ internal sealed partial class Scenarios
     // The second time: they are there at Kick Off. Another club takes their place and is changed too, and that match is played.
     private void EditOffline()
     {
-        Hit(Key.Enter);
-        Check(Game.menu.Now == Menu.Page.Setup && Game.fixture.Teams[0].Equals(Edited(3, 8, 9)), "at Kick Off Rovers are as they were left online");
+        Check(Game.menu.Now == Menu.Page.Home && Game.fixture.Teams[0].Equals(Edited(3, 8, 9)), "at Kick Off Rovers are as they were left online");
         Hit(Key.Enter);
         Check(Game.stage == Game.Stage.Intro && Game.playing.Teams[0].Equals(Edited(3, 8, 9)), "and play like that");
         Game.Enter(Game.Stage.Live);
         GoHome();
-        Hit(Key.Enter);
-        Choose("Home club", 2);
+        Choose("Home", 2);
         Edit("Home team", 2, 5);
         Check(Game.fixture.Teams[0].Equals(Edited(2, 2, 5)), "Union are changed at Kick Off");
         Go("Kick off");

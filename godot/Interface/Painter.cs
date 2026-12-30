@@ -12,8 +12,6 @@ internal sealed partial class Painter
     public static readonly Rect2 All = new(-1000, -250, 3600, 1400);
     // Name, a little bolder, for the score.
     public static readonly Font Score = new FontVariation { BaseFont = Figures, VariationEmbolden = .55f };
-    // How round a card of the first page and of the match is.
-    public const int Soft = 20;
     // How round the corners of a large tile, a row and a small sign are. Pill: as round as they can be.
     public const int Round = 20, Corner = 14, Small = 8, Pill = 44;
     private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), word = GD.Load<Texture2D>("res://textures/word.png");
@@ -22,8 +20,8 @@ internal sealed partial class Painter
     private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3], star = new Vector2[10];
     public readonly Control Board = new() { Size = new(1600, 900), MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps };
 
-    // What rows and figures stand on lies behind everything else that is drawn here.
-    private readonly Rid glass = RenderingServer.CanvasItemCreate();
+    // What darkens the picture lies behind everything else that is drawn here.
+    private readonly Rid under = RenderingServer.CanvasItemCreate();
 
     // For whoever wants to know what it costs: how often it has been drawn, how many milliseconds that took, and how many bytes it has left to be collected.
     public int Drawings { get; private set; }
@@ -33,11 +31,11 @@ internal sealed partial class Painter
     public Painter(Node layer, Action draw)
     {
         layer.AddChild(Board);
-        RenderingServer.CanvasItemSetParent(glass, Board.GetCanvasItem());
-        RenderingServer.CanvasItemSetDrawBehindParent(glass, true);
+        RenderingServer.CanvasItemSetParent(under, Board.GetCanvasItem());
+        RenderingServer.CanvasItemSetDrawBehindParent(under, true);
         Board.Draw += () =>
         {
-            RenderingServer.CanvasItemClear(glass);
+            RenderingServer.CanvasItemClear(under);
             foreach (var card in cards) RenderingServer.CanvasItemClear(card.Item);
             laid = 0;
             long start = System.Diagnostics.Stopwatch.GetTimestamp(), had = GC.GetAllocatedBytesForCurrentThread();
@@ -46,7 +44,7 @@ internal sealed partial class Painter
         };
         Board.TreeExiting += () =>
         {
-            RenderingServer.FreeRid(glass);
+            RenderingServer.FreeRid(under);
             foreach (var card in cards) RenderingServer.FreeRid(card.Item);
         };
     }
@@ -93,6 +91,9 @@ internal sealed partial class Painter
         (surface.ShadowSize, surface.ShadowColor) = ((int)(34 * shadow), new(0, 0, 0, .16f * shadow));
     }
 
+    // What is drawn on the board from now on stands so much lower.
+    public void Move(float by) => Board.DrawSetTransform(new(0, by));
+
     // How much there is of what is drawn from now on, 0 to 1: what comes and goes does so without moving.
     public float Fade = 1;
     private Color Faded(Color color) => Fade >= 1 ? color : color with { A = color.A * Fade };
@@ -100,19 +101,18 @@ internal sealed partial class Painter
     // The whole picture on this screen, whatever its shape.
     public Rect2 Seen => new(-Board.GetGlobalTransformWithCanvas().Origin, Board.GetViewportRect().Size);
 
-    // A card of the night, in which the colours of two teams glow from the left and from the right, if there are any. frosted: what is behind it shows out of focus. page: the light falls
-    // from above over the whole of it. Each is an item of its own, because each has colours of its own, and lies behind everything that is drawn on the board.
+    // A card of the night. frosted: what is behind it shows out of focus. Each is an item of its own, and lies behind everything that is drawn on the board.
     private sealed class Laid(Rid item)
     {
         public readonly Rid Item = item;
         public readonly ShaderMaterial Card = Shaders.Material("card"), Veil = Shaders.Material("veil");
         // What it was given last. To tell the engine costs more than to draw it, and most cards stay as they are for minutes.
-        public (Rect2, Color, Color, Color, bool, float, bool) Look;
+        public (Rect2, Color, bool, float) Look;
     }
-    private static readonly StringName area_ = "area", radius_ = "radius", left_ = "left", right_ = "right", ground_ = "ground", page_ = "page";
+    private static readonly StringName area_ = "area", radius_ = "radius", ground_ = "ground";
     private readonly List<Laid> cards = [];
     private int laid;
-    public void Card(Rect2 area, Color ground, Color left = default, Color right = default, bool frosted = false, float radius = Soft, bool page = false)
+    public void Card(Rect2 area, Color ground, bool frosted = false, float radius = Corner)
     {
         if (laid == cards.Count)
         {
@@ -124,54 +124,22 @@ internal sealed partial class Painter
         var laying = cards[laid++];
         var item = laying.Item;
         if (!frosted) ground = Faded(ground);
-        var wanted = (area, ground, left, right, frosted, radius, page);
+        var wanted = (area, ground, frosted, radius);
         if (laying.Look != wanted)
         {
             laying.Look = wanted;
             var look = frosted ? laying.Veil : laying.Card;
             RenderingServer.CanvasItemSetMaterial(item, look.GetRid());
             look.SetShaderParameter(area_, new Vector4(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y));
-            look.SetShaderParameter(radius_, page ? 0 : Mathf.Min(radius, Mathf.Min(area.Size.X, area.Size.Y) / 2));
-            look.SetShaderParameter(left_, left);
-            look.SetShaderParameter(right_, right);
+            look.SetShaderParameter(radius_, Mathf.Min(radius, Mathf.Min(area.Size.X, area.Size.Y) / 2));
             look.SetShaderParameter(ground_, ground);
-            look.SetShaderParameter(page_, page ? 1f : 0f);
         }
-        // A little more than the card, for its soft edge.
-        RenderingServer.CanvasItemAddRect(item, page ? area : area.Grow(1), Colors.White);
-    }
-
-    // The quiet surface on which rows or figures stand: a little lighter than the night of a page, and night itself where a stadium is behind it.
-    public bool Outside;
-    public void Glass(Rect2 area, int radius)
-    {
-        Dress(radius, Outside ? Palette.Shade : Palette.Fill, 0);
-        surface.Draw(glass, area);
+        // A little more than the card, for its soft edge. Of the picture behind it there is as much as there is of everything now.
+        RenderingServer.CanvasItemAddRect(item, area.Grow(1), new(1, 1, 1, frosted ? Fade : 1));
     }
 
     // The line around what the cursor stands on, where the page draws it itself.
     public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.White, 3);
-
-    // The night over everything that has been drawn, with the light of two teams from the upper corners.
-    public void Dawn(Color left, Color right)
-    {
-        const int Wide = 24, High = 14;
-        var a = Seen;
-        var (points, colours, order) = (new Vector2[(Wide + 1) * (High + 1)], new Color[(Wide + 1) * (High + 1)], new int[Wide * High * 6]);
-        for (int i = 0, n = 0; i < points.Length; i++)
-        {
-            var at = new Vector2(i % (Wide + 1) / (float)Wide, i / (Wide + 1) / (float)High);
-            // As a page of card.gdshaderinc is lit.
-            float Lit(float corner) => 1 - Mathf.SmoothStep(0, 1, ((at - new Vector2(corner, -.08f)) * new Vector2(1.05f, .92f)).Length());
-            float l = Lit(.02f) * left.A, r = Lit(.98f) * right.A, both = l + r;
-            var light = both > 0 ? (left * l + right * r) / both : Palette.Night;
-            points[i] = a.Position + at * a.Size;
-            colours[i] = Faded(Palette.Night.Lerp(light with { A = 1 }, Mathf.Min(both, 1)));
-            if (at.X >= 1 || at.Y >= 1) continue;
-            foreach (int corner in (ReadOnlySpan<int>)[0, 1, Wide + 1, 1, Wide + 2, Wide + 1]) order[n++] = i + corner;
-        }
-        RenderingServer.CanvasItemAddTriangleArray(Board.GetCanvasItem(), order, points, colours);
-    }
 
     // The mark of the game, so high from its upper left corner, and with the name beside it. tools/icon.py draws both.
     public void Mark(float x, float y, float h, Color color) => Board.DrawTextureRect(mark, new(x, y, h, h), false, Faded(color));
@@ -182,9 +150,20 @@ internal sealed partial class Painter
         Board.DrawTextureRect(word, new(x + h, y, h * word.GetWidth() / word.GetHeight(), h), false, color);
     }
 
-    // Darkness from one corner to the next, 0 to 1, from the upper left one round with the clock. It lies under the glass.
+    // Darkness from one corner to the next, 0 to 1, from the upper left one round with the clock. It lies under everything else.
     public void Dusk(Rect2 area, float a, float b, float c, float d) =>
-        RenderingServer.CanvasItemAddPolygon(glass, [area.Position, new(area.End.X, area.Position.Y), area.End, new(area.Position.X, area.End.Y)], [new(0, 0, 0, a), new(0, 0, 0, b), new(0, 0, 0, c), new(0, 0, 0, d)]);
+        RenderingServer.CanvasItemAddPolygon(under, [area.Position, new(area.End.X, area.Position.Y), area.End, new(area.Position.X, area.End.Y)], [new(0, 0, 0, a * Fade), new(0, 0, 0, b * Fade), new(0, 0, 0, c * Fade), new(0, 0, 0, d * Fade)]);
+
+    // A colour that goes over into another from one upright line to the next, under everything else.
+    public void Shade(float x, float to, float top, float bottom, Color from, Color into) =>
+        RenderingServer.CanvasItemAddPolygon(under, [new(x, top), new(to, top), new(to, bottom), new(x, bottom)], [Faded(from), Faded(into), Faded(into), Faded(from)]);
+
+    // The same from the upper edge of the screen to the lower one, all over it.
+    public void Fall(Color top, Color low)
+    {
+        var a = Seen;
+        RenderingServer.CanvasItemAddPolygon(under, [a.Position, new(a.End.X, a.Position.Y), a.End, new(a.Position.X, a.End.Y)], [Faded(top), Faded(top), Faded(low), Faded(low)]);
+    }
 
     // A sign with its middle at a point: lines with round ends, on a square of 24 units.
     public void Icon(Sign sign, float x, float y, float size, Color color)
@@ -232,6 +211,16 @@ internal sealed partial class Painter
     // Text in as many lines as it takes to stay within a width.
     public void Prose(string text, float x, float baseline, int size, Color color, float width) =>
         Board.DrawMultilineString(Body, new(x, baseline), text, HorizontalAlignment.Left, width, size, -1, color);
+
+    // The same words in lines that are no wider than that.
+    public static List<string> Lines(string text, int size, float widest)
+    {
+        List<string> lines = [""];
+        foreach (string word in text.Split(' '))
+            if (lines[^1] != "" && Width(lines[^1] + " " + word, size) > widest) lines.Add(word);
+            else lines[^1] += lines[^1] == "" ? word : " " + word;
+        return lines;
+    }
 
     public static float Width(string text, int size, Font? font = null) => (font ?? Body).GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 
@@ -338,7 +327,7 @@ internal sealed partial class Painter
         Board.DrawArc(new(x, y), radius, from, to, Math.Max(32, (int)(radius / 2)), color, width, true);
 
     // A button as it looks on what the player holds, or the sign between two of them. Returns how wide it is.
-    private const int Said = 18;
+    private const int Said = 20;
     private static readonly Color Cap = new("2c2c30");
     public float Key(string part, float x, float y)
     {

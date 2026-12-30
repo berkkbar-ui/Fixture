@@ -16,6 +16,9 @@ internal sealed class Director
     // The three angles of a goal, in ticks of the picture. Each runs slower around its moment: the first two around the strike, the last around the line.
     // From far out the ball is on its way for longer, and the second hurries to see it go in.
     private static readonly Slow High = new(430, 190, 60, .95f, .40f), Shot = new(400, 150, 90, .75f, .22f), Far = new(400, 110, 90, .90f, .22f), Low = new(430, 210, 100, .70f, .20f);
+    // Where the camera of the last angle is: low beside the goal, small and in the net itself, or on a rail along the byline behind it. Apple's football has all three, and each goal here has one.
+    private enum Last { Low, Net, Rail }
+    private Last last;
     private const float BestRate = .9f;
     // How long a scene of the reel lasts, and the parts of the intervals before the reel begins.
     private const int BestTicks = (int)((Reel.Before + Reel.After) / BestRate), Pause = 160, Winners = 620;
@@ -234,6 +237,8 @@ internal sealed class Director
             : (View.Scorer, View.Party, (match.Teams[0].Goals + match.Teams[1].Goals) % 2 == 1 ? View.Bench : View.Party);
         if (tape.Vain) coach = 1 - side;
         if (match.OwnGoal) subject = match.Last;
+        // In the net first, because nothing shows a goal as well, and then in turn.
+        last = ((match.Teams[0].Goals + match.Teams[1].Goals) % 3) switch { 1 => Last.Net, 2 => Last.Rail, _ => Last.Low };
     }
 
     private int ToReplay => match.Break - (Match.GoalBreak - Match.Celebration);
@@ -432,6 +437,30 @@ internal sealed class Director
             case View.LowReplay:
             {
                 float side = Math.Sign(impact.X == 0 ? ball.X : impact.X), near = ball.Z > 0 ? -1 : 1;
+                if (last == Last.Net)
+                {
+                    // At the back of the goal, on the side that the ball does not come to, and high enough to look over a keeper on the grass.
+                    if (fresh) look = new(side * (MathGame.End + 1.35f), 1.75f, (impact.Z > 0 ? -1 : 1) * 2.4f);
+                    Track(ball, dt, .09f);
+                    camera.Position = look;
+                    camera.See(68);
+                    // It turns after the ball, but never so far that it only sees the net beside it.
+                    var to = anchor;
+                    to.X = side * Mathf.Min(side * to.X, MathGame.End - 1.5f);
+                    camera.LookAt(to with { Y = Mathf.Clamp(to.Y, .5f, 1.6f) });
+                    break;
+                }
+                if (last == Last.Rail)
+                {
+                    // Along the byline at the height of the grass, slowly past the post while the ball comes.
+                    float along = Mathf.Lerp(near * 13.5f, near * 6.2f, Mathf.SmoothStep(0, 1, Shown / (float)Low.Length));
+                    Track(ball, dt, .12f);
+                    camera.Position = new(side * (MathGame.End + 3.4f), .55f, along);
+                    camera.See(36);
+                    camera.LookAt(anchor with { Y = Mathf.Max(anchor.Y, .9f) });
+                    focus = camera.Position.DistanceTo(anchor);
+                    break;
+                }
                 if (fresh) look = new(side * 38, 1.25f, near * 21);
                 Track(ball, dt, .14f);
                 camera.Position = look;

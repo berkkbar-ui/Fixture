@@ -23,8 +23,8 @@ internal sealed class Cast
         leather.MaterialOverride = Shaders.Material("ball");
         parent.AddChild(ball);
         spares = new Spares(parent, leather.Mesh, leather.MaterialOverride);
-        // The team-mate a pass would go to.
-        target = new(parent, Colors.White, .5f, .045f, .16f, .8f);
+        // The team-mate who gets the pass that is being held.
+        target = new(parent, Colors.White, .5f, .045f, 0, 1);
         // Where a cross from a set piece comes down.
         mark = new(parent, Palette.Yellow, 1.1f, .09f, .34f);
         shade = new Shade(parent);
@@ -109,8 +109,6 @@ internal sealed class Cast
         target.Visible = receiver >= 0;
         if (receiver < 0) return;
         target.Place(People[receiver].Position);
-        // Faint for whoever would get it, and bright once a pass to him is being held.
-        target.Strength = Sight.Held != null ? 1 : .42f;
     }
 
     // How large each of them is in the picture, once the camera is in its place.

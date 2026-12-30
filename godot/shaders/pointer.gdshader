@@ -5,7 +5,7 @@ render_mode unshaded, shadows_disabled, depth_draw_never, cull_disabled;
 
 uniform vec3 tint : source_color = vec3(1.);
 // Its share of the height of the picture.
-uniform float size = .03;
+uniform float size = .024;
 // 1 for the one who is next: only its edge.
 uniform float hollow = 0.;
 

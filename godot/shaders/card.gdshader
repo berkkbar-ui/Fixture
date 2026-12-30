@@ -3,5 +3,5 @@ render_mode unshaded;
 #include "card.gdshaderinc"
 
 void fragment() {
-	COLOR = vec4(dithered(lit(ground.rgb), FRAGCOORD.xy), ground.a * covered() * COLOR.a);
+	COLOR = vec4(ground.rgb, ground.a * covered() * COLOR.a);
 }

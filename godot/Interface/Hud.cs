@@ -29,7 +29,7 @@ internal sealed partial class Hud
     private readonly (int Mentality, Call Plan, string Text, int At)[] told = new (int, Call, string, int)[2];
 
     // The edges of everything that is always there.
-    private const float Rim = 40, Edge = 1560, Upper = 32;
+    private const float Rim = Screen.Left, Edge = Screen.Right, Upper = 50;
 
     // What is on screen besides the match itself.
     public bool Shown { get => paint.Board.Visible; set => paint.Board.Visible = quick.Board.Visible = value; }
@@ -58,6 +58,7 @@ internal sealed partial class Hud
         seenKeys.Clear();
         shownKeys = null;
         for (int side = 0; side < 2; side++) told[side] = (0, m.Strategy(side), "", -10000);
+        f.Story.Clear();
         known.Happened += Hear;
     }
 
@@ -80,6 +81,7 @@ internal sealed partial class Hud
         // He may be replaced while his name is still shown.
         newsName = fixture.Player(e.Player);
         newsAt = tape.Now;
+        if (e.Kind is FootballSim.Moment.Goal or FootballSim.Moment.Yellow or FootballSim.Moment.Red) fixture.Story.Add(((float)known.Minute, e.Kind == FootballSim.Moment.Goal ? known.ScoringTeam : e.Player / 11, e.Kind));
         if (e.Kind == FootballSim.Moment.Goal) headline = Headline(e);
         minute = $"{(int)known.Minute + 1}'";
         scoreline = $"{known.Teams[0].Goals} - {known.Teams[1].Goals}";
@@ -90,7 +92,8 @@ internal sealed partial class Hud
     {
         newsAge = (tape.Now + fraction - newsAt) / 120;
         ahead = fraction;
-        bool panel = match.State is Phase.Interval or Phase.Finished && director.Now == Director.View.Ground;
+        // After the match the page of the result has them.
+        bool panel = match.State == Phase.Interval && director.Now == Director.View.Ground;
         reveal = panel ? Mathf.Clamp((director.Shown + fraction) / 60, 0, 1) : 0;
         for (int t = 0; t < 2; t++) if (fixture.Ours(t)) Listen(t);
         float dt = (float)paint.Board.GetProcessDeltaTime();
@@ -201,8 +204,11 @@ internal sealed partial class Hud
         }
         if (reveal > 0) 
         {
+            // The same as in the pause, without anything to do.
             paint.Fade = Ease(reveal * 2.5f);
-            Facts.Panel(paint, fixture, known, 400, 150, 800, match.State == Phase.Finished ? "Full time" : match.IntervalTitle);
+            Below(260);
+            Facts.Story(paint, fixture, known, match.IntervalTitle, 640);
+            Facts.Figures(paint, known, 790);
             paint.Fade = 1;
         }
         else if (!director.Replaying)

@@ -510,7 +510,7 @@ public partial class Game : Node3D
             cast.Show(a, b, t, moment, dt / steps, director.Rate, marks, receiver, live ? tape.Slips : inPlace);
         }
         drawn = director.Moment;
-        cast.Mark((match.Crossing || match.Long) && director.Now == Director.View.Box && playing.Ours(match.Last / 11) ? match.Routine.Mark : null);
+        cast.Mark(settings.Guide.On && (match.Crossing || match.Long) && director.Now == Director.View.Box && playing.Ours(match.Last / 11) ? match.Routine.Mark : null);
         Aim(live, dt);
         cast.Line.Show(dt, camera, cast.Ball);
         director.Film(dt, cast, a.Ball, a.Impact);
@@ -547,7 +547,8 @@ public partial class Game : Node3D
     {
         int team = match.Last / 11;
         if (live && match.State == Phase.Play) cast.Sight.Play(match.Direction(holder) * MathGame.End, camera.Position);
-        bool shown = live && playing.Ours(team) && (match.Lining && director.Now == Director.View.Taker && (match.Shooting || !playing.TwoPlayers) || (match.Crossing || match.Long) && director.Now == Director.View.Box);
+        cast.Sight.On = settings.Guide.On;
+        bool shown = live && settings.Guide.On && playing.Ours(team) && (match.Lining && director.Now == Director.View.Taker && (match.Shooting || !playing.TwoPlayers) || (match.Crossing || match.Long) && director.Now == Director.View.Box);
         if (!shown)
         {
             if (match.State != Phase.Play || !live) cast.Sight.Hide();
@@ -601,8 +602,9 @@ public partial class Game : Node3D
             if (cast.Sight.Held is Match.Kicked kick) return kick.For;
         }
         cast.Sight.Rest();
+        // Nobody is lit up before somebody holds a pass.
         int team = match.Last / 11;
-        return playing.Ours(team) && match.Carrier == match.Selected[team] ? Target(team) : -1;
+        return playing.Ours(team) && match.Carrier == match.Selected[team] && pads[team].Power > 0 ? Target(team) : -1;
     }
 
     // The side whose kick is shown.

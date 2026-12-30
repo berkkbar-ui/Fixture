@@ -1,38 +1,46 @@
 using Godot;
 
-// Every setting in its group, with a word about the one under the cursor.
-internal sealed class SettingsScreen(Menu menu) : Screen(menu)
+// The parts of the settings in a list, and each opens the list of its own settings, with a word about the one under the cursor.
+internal sealed class SettingsScreen(Menu menu) : ListScreen(menu)
 {
-    private const float Wide = (Right - Left - Gap) / 2, High = 45, Head = 36;
+    private static readonly Sign[] signs = [Icon.Picture, Icon.Sound, Icon.Camera, Icon.Ball];
+    private static readonly string[] words = ["How much is drawn, and how sharp.", "How loud everything is.", "Where the match is seen from, and what the gamepad does.", "What is shown during a match, and how much help you get."];
 
     public override void Build()
     {
-        var settings = Menu.Settings;
-        for (int g = 0; g < settings.Groups.Length; g++)
+        var groups = Menu.Settings.Groups;
+        if (Part >= 0)
         {
-            float x = Column(g), y = Line(g) + Head;
-            foreach (var setting in settings.Groups[g].Settings)
+            var settings = groups[Part].Settings;
+            for (int i = 0; i < settings.Length; i++)
             {
-                Choice(x, y, Wide, High, setting.Name, new(setting.Count, setting.Named, () => setting.Value, i => Change(() => setting.Value = i), setting.Level), Look.Line, setting.Help);
-                y += High;
+                var setting = settings[i];
+                Rows.Add(new(Place(i), setting.Name, Look.Line, null, new(setting.Count, setting.Named, () => setting.Value, to => Change(() => setting.Value = to), setting.Level), Help: setting.Help));
             }
-            if (g < settings.Groups.Length - 1) continue;
-            Add("Controls", "Which key does what, and which button on a gamepad.", () => Menu.Enter(Menu.Page.Keys));
-            Add("Restore defaults", "Everything on this page as it was in the beginning. Your keys stay as they are.", () => Change(settings.Restore));
-            Add("Credits and licences", "Whose work is in the game.", () => Menu.Enter(Menu.Page.Credits));
-            Add("Show the log file", "What the game writes down as it runs. It helps if something went wrong.", () => OS.ShellOpen(ProjectSettings.GlobalizePath("user://logs")));
-
-            void Add(string name, string help, System.Action act)
-            {
-                Rows.Add(new(new(x, y, Wide, High), name, Look.Button, act, Help: help));
-                y += High;
-            }
+            return;
         }
+        int at = 0;
+        for (int g = 0; g < groups.Length; g++)
+        {
+            int to = g;
+            Add(groups[g].Name, words[g], () => Enter(to));
+        }
+        Add("Controls", "What every button does, and which keys do it.", () => Menu.Enter(Menu.Page.Keys));
+        Add("Restore defaults", "Every setting as it was in the beginning. Your keys stay as they are.", () => Change(Menu.Settings.Restore));
+        Add("Credits and licences", "Whose work is in the game.", () => Menu.Enter(Menu.Page.Credits));
+        Add("Show the log file", "What the game writes down as it runs. It helps if something went wrong.", () => OS.ShellOpen(ProjectSettings.GlobalizePath("user://logs")));
+
+        void Add(string name, string help, System.Action act) => Rows.Add(new(Place(at++), name, Look.Line, act, Help: help));
     }
 
-    private static float Column(int group) => group % 2 == 0 ? Left : Right - Wide;
-    // The two in a column follow each other at the same distance, however long the upper one is.
-    private float Line(int group) => group < 2 ? Top : Top + Head + Menu.Settings.Groups[group - 2].Settings.Length * High + 26;
+    public override bool Back()
+    {
+        if (Part < 0) return false;
+        string from = Menu.Settings.Groups[Part].Name;
+        Part = -1;
+        Menu.Renew(from);
+        return true;
+    }
 
     // Save a setting if it moved, and put it to work.
     private void Change(System.Action change)
@@ -52,9 +60,10 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
         }
     }
 
-    public override void Behind()
+    public override void Behind(float depth)
     {
-        for (int g = 0; g < Menu.Settings.Groups.Length; g++) Heading(Menu.Settings.Groups[g].Name, Column(g), Line(g));
-        if (Menu.Row is { Help: not "" } row) Paint.Text(row.Help, Left + 4, Bottom - 16, 19, Palette.Dim);
+        if (Menu.Row is not Row row) return;
+        int sign = Part >= 0 ? Part : Menu.Cursor;
+        Portrait(sign < signs.Length ? signs[sign] : row.Name switch { "Controls" => Icon.Pad, "Restore defaults" => Icon.Again, _ => Icon.Page }, Part >= 0 ? Menu.Settings.Groups[Part].Name : row.Name, row.Help);
     }
 }
