@@ -239,6 +239,15 @@ internal sealed class Rig
         return ankle + sole - up * sole;
     }
 
+    // Lays a foot flat by a share of the way, 0 to 1. Where it points stays as it is.
+    public void Flatten(int side, float share)
+    {
+        int foot = Bone.Foot(side);
+        G[foot] = G[foot].Slerp(Twist(G[foot], Vector3.Up), share);
+        G[foot + 1] = G[foot + 1].Slerp(Twist(G[foot + 1], Vector3.Up), share);
+        At[foot + 1] = At[foot] + G[foot] * offset[foot + 1];
+    }
+
     public void ReachFoot(int side, Vector3 ankle, float ease)
     {
         int foot = Bone.Foot(side);

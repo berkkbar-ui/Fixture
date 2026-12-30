@@ -12,7 +12,6 @@ Realism\.HigherDifficultyBeatsLower => level 3 against 1: .+ over 1\.25 times th
 Realism\.AttacksUseTheWholeGame => of fouls are booked: (6\.[5-9]|7\.\d)\d? \+- .+ above 8\. .+ # real referees book about 16
 Realism\.AttacksUseTheWholeGame => of standing tackles are won: (3[4-9])\.?\d* \+- .+ above 40\. .+ # 37 in 0.6.0, where twice as many went at a ball that had got away from its carrier. At his feet 33 to 34 % are won in both
 the keeper stops many of these shots, not all => (29|30) of 32, .+ # easy shots
-whoever walks keeps a foot on the grass => 1[0-3]\.\d % in the air, limit 2 # the feet of the new walks are not on the grass when they should be
 8[.,]0 m/s: he does not squat as he goes => both knees (4[89]|5[0-2]) degrees at worst # the new recordings bend the knees more, limit 48
 Sit: at most (\d|1[0-4])[.,]\d cm of a forearm in the chest, player \d+ # substitutes on the bench
 nobody stands inside somebody else => [12]\.\d \+- 1\.\d, limit 2\.5 # men in a duel overlap now and then

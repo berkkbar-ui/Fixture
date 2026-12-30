@@ -106,7 +106,8 @@ internal sealed partial class Athlete
     }
 
     // By how much a joint of a leg changes its pace from one hundred-and-twentieth of a second to the next at most, in radians a second.
-    private const float Jerks = 9;
+    // The steps of a walk are planned for the leg they have, and need more of it for a moment where they begin and end.
+    private const float Jerks = 9, Steps = 16;
 
     // Whatever has moved an arm by now, or a leg that swings, it weighs something. Where a gesture, a man beside him or a bend that turns over would throw a joint of it from one picture to the next, the joint
     // goes on as it was turning and gives in within a tenth of a second: what Smooth does for the clips, for all that comes after them. Not for hands that have to be in one
@@ -117,7 +118,7 @@ internal sealed partial class Athlete
         for (int k = 0; k < arms.Length; k++)
         {
             int side = k / 3 % 2;
-            bool leg = k >= 6, lands = leg && (locked[side] || rig.Sole(side) < .05f), held = leg ? lands || reaching[side] > .6f || footless > 0 : busyHands;
+            bool leg = k >= 6, lands = leg && (locked[side] || walks || rig.Sole(side) < .05f), held = leg ? lands || reaching[side] > .6f || footless > 0 : busyHands;
             float stiff = !held ? 30 : lands ? 130 : 60;
             int bone = (leg ? Bone.Thigh(side) : Bone.Arm(side)) + k % 3;
             var arm = arms[k];
@@ -138,7 +139,7 @@ internal sealed partial class Athlete
                 // A foot that is held to the grass or to the ball asks its knee for any pace from one picture to the next. No knee does that: it changes its pace by so much at most, and what is
                 // left over is made up in the next few pictures, while the boot is off its place by a centimetre or two.
                 var change = Angle(shown * Undo(arm.Shown)) / dt - arm.Pace;
-                float most = Jerks * dt * 120;
+                float most = (walks ? Steps : Jerks) * dt * 120;
                 if (change.LengthSquared() > most * most)
                 {
                     var pace = arm.Pace + change.LimitLength(most);
