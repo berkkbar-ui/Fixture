@@ -27,7 +27,8 @@ Up to version 0.4.4 the game was called Football Kick Off.
 - A drawn match ends as a draw. Extra time and penalties are a setting. Online there is still always a winner.
 
 ### Picture
-- New turf, light for three hours of the day, crowd, skin and relaxed hands. The rest of the graphics is being worked on separately.
+- New bodies, heads, hands, boots and gloves. Shirts and shorts are cut and draped as cloth and move with the arms and legs. Standing, walking and running are new recordings.
+- Pitch and sky from photographs, new light for three hours of the day, a darker crowd with flags and people at work beside the pitch.
 - The boot goes to the ball with the step that the match has him in, and swinging legs have weight.
 - A rare crash while a match was loaded is mended: .NET could throw away a table that the engine was still reading.
 

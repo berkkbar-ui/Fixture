@@ -10,13 +10,13 @@ uniform vec3 away : source_color = vec3(.8, .1, .1);
 uniform vec2 mood = vec2(0.);
 // Where a scorer celebrates (x and z), and how much the people near him surge towards him.
 uniform vec3 scorer = vec3(0.);
-// 1 when the floodlights are on and the stands lie in the dark.
-uniform float night = 0.;
+// Somebody at work instead of a supporter: custom data then holds a random number, the light, his pose and another random number.
+uniform bool works = false;
+uniform vec3 bib : source_color = vec3(1., .4, .1);
 const vec2 PEOPLE = vec2(16., 4.);
 varying flat vec3 shirt;
 varying flat vec3 scarf;
 varying flat float sky_share;
-varying flat float flash;
 
 float hash(float n) { return fract(sin(n * 78.233) * 43758.5453); }
 
@@ -35,19 +35,19 @@ void vertex() {
 	float beat = fract(TIME * (1.4 + .8 * b) + a);
 	float row = up ? (b > .55 || heat > .75 ? 3. : 2.) : (c > .62 ? 1. : 0.);
 	float hop = up ? abs(sin((TIME * (1.6 + .5 * b) + a) * 3.1416)) * (row > 2.5 ? .16 : .04) * min(heat * 1.4, 1.) : 0.;
+	if (works) { up = false; hop = 0.; taken = 1.; row = seat.z; close = 0.; }
 	float person = floor(a * PEOPLE.x * .9999);
 	bool flip = b > .5;
 	UV = (vec2(person + (flip ? 1. - UV.x : UV.x), row + UV.y)) / PEOPLE;
-	// Clothing: club colours, and the everyday dark and pale clothes of a crowd.
+	// Clothing: a crowd is dark. Most wear black, navy and grey, some blue jeans, khaki or white, and one in three or four something in the colours of the club.
 	vec3 club = seat.z > .5 ? away : home;
-	float pick = hash(a * 5.3 + b);
-	vec3 plain = pick < .40 ? vec3(.028, .032, .040) : pick < .62 ? vec3(.085, .092, .11) : pick < .69 ? vec3(.40, .40, .39)
-		: pick < .83 ? vec3(.03, .055, .12) : pick < .90 ? vec3(.17, .125, .08) : pick < .96 ? vec3(.075, .11, .07) : vec3(.20, .04, .04);
-	shirt = c < (seat.z > .5 ? .66 : .46) ? mix(club, vec3(dot(club, vec3(.33))), .15) * (.55 + .5 * b) : plain;
-	scarf = mix(club, vec3(.62), .55 * step(.86, b)) * (.7 + .4 * a);
+	float pick = hash(a * 5.3 + b), shade = .55 + .9 * hash(b * 3.7 + a * 1.9);
+	vec3 plain = pick < .38 ? vec3(.016, .018, .022) : pick < .60 ? vec3(.045, .050, .060) : pick < .74 ? vec3(.022, .034, .070) : pick < .80 ? vec3(.34, .34, .33)
+		: pick < .87 ? vec3(.115, .085, .055) : pick < .92 ? vec3(.045, .062, .040) : pick < .96 ? vec3(.13, .13, .135) : vec3(.12, .024, .024);
+	float grey = dot(club, vec3(.2, .7, .1));
+	shirt = c < (seat.z > .5 ? .58 : .30) ? mix(club, vec3(grey), .22) * .72 * shade : plain * shade;
+	scarf = mix(mix(club, vec3(grey), .25), vec3(.42), .8 * step(.62, b)) * (.32 + .35 * a);	if (works) shirt = bib * .8;
 	sky_share = seat.y;
-	// Here and there somebody takes a picture.
-	flash = night * step(.99985, hash(a * 91.7 + b * 13.1 + floor(TIME * 9.) * .137)) * step(.4, seat.y);
 	vec3 root = MODEL_MATRIX[3].xyz + vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z) * (up ? .28 : .02);
 	root.xz += normalize(there + vec2(.001)) * close * (.15 + .3 * c);
 	vec3 view = CAMERA_POSITION_WORLD - root;
@@ -63,13 +63,13 @@ void fragment() {
 	vec4 c = texture(people, UV);
 	vec2 m = texture(masks, UV).rg;
 	c.rgb *= mix(mix(vec3(1.), shirt * 1.5, m.r), scarf * 1.3, m.g);
-	ALBEDO = c.rgb * .70;
+	ALBEDO = c.rgb * .62;
 	// Small cards keep their outline: sharpen the coverage by the size of a pixel in the atlas.
 	ALPHA = clamp((c.a - .42) / max(fwidth(c.a), .08) + .5, 0., 1.);
 	ALPHA_SCISSOR_THRESHOLD = .5;
 	ALPHA_ANTIALIASING_EDGE = .35;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(people, 0));
-	EMISSION = vec3(.9, .95, 1.) * 14. * flash * smoothstep(.10, .0, length((fract(UV * PEOPLE) - vec2(.5, .40)) * vec2(1., 2.)));
-	AO = mix(.12, 1., sky_share);
+	// Deep under the roof little light arrives, and between the rows even less.
+	AO = mix(.20, 1., sky_share) * mix(.55, 1., smoothstep(.0, .55, 1. - fract(UV.y * PEOPLE.y)));
 	AO_LIGHT_AFFECT = 0.;
 }

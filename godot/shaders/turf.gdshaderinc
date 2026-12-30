@@ -1,9 +1,18 @@
 // What the pitch looks like at a point, for the ground (turf.gdshader) and for the blades that stand on it (blades.gdshader): bands, wear and painted lines in world metres.
+// The photographs of tools/turf.py: how a place differs from the mean of the lawn, a fifth as large, and how it is turned.
 uniform sampler2D blades : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D noise : filter_linear_mipmap_anisotropic, repeat_enable;
+// Patches of growth, tufts, dry blades.
+uniform sampler2D ground : filter_linear_mipmap_anisotropic, repeat_enable;
+const float PART = 5.;
+// The mean of a watered pitch in linear light. Lawns reflect 4 to 7 % of red, 9 to 13 % of green and 2 to 4 % of blue light.
+const vec3 GREEN = vec3(.032, .088, .020);
+const vec3 EARTH = vec3(.115, .098, .052);
+const vec3 CHALK = vec3(.70, .72, .69);
 const vec2 HALF = vec2(52.5, 34.);
 const float PAINT = .06;       // half the width of a line
+// How many metres of lawn the photograph shows.
+const float TILE = 1.5;
 
 // Share of a pixel of width px that a line of half width PAINT at distance d covers.
 float stroke(float d, float px) { return clamp(min(d + px * .5, PAINT) - max(d - px * .5, -PAINT), 0., px) / px; }
@@ -32,60 +41,74 @@ float lines(vec2 p, float px) {
 
 vec2 scatter(vec2 cell) { return fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453); }
 
-// A sheet laid in overlapping six-sided pieces, each shifted by chance, so that neither a repeat nor the edge of a piece can be seen (after Mikkelsen, Practical Real-Time
-// Hex-Tiling, 2022). size: of a piece, in sheets.
-vec3 pieced(sampler2D sheet, vec2 uv, float size) {
-	vec2 dx = dFdx(uv), dy = dFdy(uv), at = uv / size;
-	vec2 skewed = vec2(at.x - at.y * .57735027, at.y * 1.15470054), base = floor(skewed), f = fract(skewed);
-	float third = 1. - f.x - f.y, up = step(third, 0.);
-	// How near each of the three pieces is, sharpened so that two of them rarely mix.
-	vec3 w = up < .5 ? vec3(third, f.y, f.x) : vec3(-third, 1. - f.x, 1. - f.y);
-	vec2 a = base + up, b = base + vec2(0., 1.), c = base + vec2(1., 0.);
-	w = pow(max(w, 0.), vec3(5.));
-	w /= w.x + w.y + w.z;
-	return textureGrad(sheet, uv + scatter(a), dx, dy).rgb * w.x + textureGrad(sheet, uv + scatter(b), dx, dy).rgb * w.y + textureGrad(sheet, uv + scatter(c), dx, dy).rgb * w.z;
+// A photograph without an end: the plane is laid out in six-sided fields, each of which shows another part of it, turned another way, and the fields fade into each other where
+// the tufts are high (Mikkelsen, Practical Real-Time Hex-Tiling, 2022). Returns the colour, and turned gets the slope of the surface.
+vec3 endless(vec2 uv, out vec2 slope) {
+	vec2 dx = dFdx(uv), dy = dFdy(uv);
+	mat2 skew = mat2(vec2(1., 0.), vec2(-.57735027, 1.15470054));
+	vec2 at = skew * uv * 2.4, base = floor(at);
+	vec3 near = vec3(fract(at), 0.);
+	near.z = 1. - near.x - near.y;
+	float s = step(0., -near.z), t = 2. * s - 1.;
+	vec3 share = vec3(-near.z * t, s - near.y * t, s - near.x * t);
+	vec2 cells[3] = { base + s, base + vec2(s, 1. - s), base + vec2(1. - s, s) };
+	vec3 colours[3];
+	vec2 slopes[3];
+	vec3 weight;
+	for (int i = 0; i < 3; i++) {
+		vec2 dice = scatter(cells[i]);
+		float turn = dice.x * 6.2832;
+		mat2 m = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
+		colours[i] = textureGrad(blades, m * uv + dice, m * dx, m * dy).rgb * PART;
+		vec2 n = textureGrad(bumps, m * uv + dice, m * dx, m * dy).xy * 2. - 1.;
+		slopes[i] = n * m;
+		weight[i] = (share[i] * share[i] * share[i] * share[i]) * (.3 + dot(colours[i], vec3(.33)));
+	}
+	weight /= weight.x + weight.y + weight.z;
+	slope = slopes[0] * weight.x + slopes[1] * weight.y + slopes[2] * weight.z;
+	return colours[0] * weight.x + colours[1] * weight.y + colours[2] * weight.z;
 }
 
-// Which way a strip was mown at a point: 1 or -1, soft over a hand's breadth where two meet. 5.25 m along the pitch, as many as fit it exactly.
-float mown(float at, float width, float px) {
-	float edge = sin(at * 3.14159265 / width);
-	return clamp(edge / (.035 + px * .7), -1., 1.);
-}
+// The colour of the grass at a point, for blades of an even colour. px: how much of the pitch a point of the picture covers, eye: where it is seen from. wear comes back as the
+// share of bare earth.
+vec3 lawn(vec2 p, float px, vec3 eye, out float wear) {
+	// The two never line up, as one of them is turned.
+	vec3 wide = texture(ground, p * .0137).rgb, broad = texture(ground, mat2(vec2(.8, .6), vec2(-.6, .8)) * p * .051 + .3).rgb;
+	vec3 near = texture(ground, mat2(vec2(.6, -.8), vec2(.8, .6)) * p * .23 + .6).rgb;
+	vec3 grass = GREEN;
+	// Growth differs from place to place, and with it the colour: thick grass is cooler and darker, thin grass paler and yellower.
+	float growth = (wide.r - .5) * .9 + (broad.r - .5) * .8;
+	grass *= 1. + .20 * growth;
+	grass = mix(grass, grass * vec3(1.20, 1.04, .82), clamp(.35 + 1.5 * growth, 0., 1.) * .6);
+	// Tufts are what the stand still sees of the blades, and at last not even those.
+	float tufts = (near.g - .5) * smoothstep(.16, .03, px) + (broad.g - .5) * .6;
+	grass *= 1. + .34 * tufts;
+	grass += vec3(.030, .026, .010) * smoothstep(.55, .9, near.b) * smoothstep(.08, .02, px);
 
-// The colour of the grass at a point. px: how much of the pitch a point of the picture covers, eye: where it is seen from on the ground, fine: the blades from close by,
-// plain: their mean, grain: the finest light and dark that the stand still sees, about 0. wear comes back as the share of bare earth.
-vec3 lawn(vec2 p, float px, vec2 eye, vec3 fine, vec3 plain, float grain, out float wear) {
-	// Close by the blades give the light and the dark. The hue is that of ryegrass in the sun as a camera sees it, and not of a crayon: more red than one thinks, and little blue.
-	float value = dot(fine, vec3(.3, .6, .1)) / dot(plain, vec3(.3, .6, .1));
-	vec3 grass = vec3(.043, .104, .024) * mix(value, 1., smoothstep(.012, .05, px) * .85);
-	// Dead blades among the green ones.
-	grass = mix(grass, vec3(.20, .19, .075) * value, .55 * smoothstep(.04, .22, fine.r - .82 * fine.g) * (1. - smoothstep(.004, .02, px)));
+	// The mower lays the blades down on its way there and back, 5.25 m wide: they shine towards whoever looks along them. A fainter cut runs across it, and every lane of the
+	// machine, a metre wide, is a little different.
+	float wobble = (broad.b - .5) * .05 + (broad.r - .5) * .10;
+	float along = sin((p.x + wobble) * 3.14159 / 5.25), across = sin((p.y + wobble) * 3.14159 / 5.6667 + 1.5708), w = px * .6 + .035;
+	float inside = step(abs(p.x), HALF.x + 3.);
+	float band = clamp(along / w, -1., 1.) * inside, cross_band = clamp(across / w, -1., 1.);
+	float lane = fract(sin(floor((p.x + wobble * .5) / 1.05) * 91.7) * 437.5) - .5;
+	vec3 look = normalize(vec3(p.x, 0., p.y) - eye);
+	float shine = band * look.z * .17 + cross_band * -look.x * .12 + lane * .026;
+	grass *= 1. - shine;
+	grass *= vec3(1. - .20 * shine, 1., 1. + .35 * shine);
+	// Looking flat over it one sees only the tips, which are paler and let the light through.
+	float flat_ = pow(1. - abs(look.y), 5.);
+	grass = mix(grass, grass * vec3(1.22, 1.13, 1.05), flat_ * .8);
 
-	// What the stand still sees of the blades is a grain as fine as its picture. Broader than a hand the grass of a stadium is even, but for the slow drift of soil and shade.
-	vec2 turned = mat2(vec2(.8, .6), vec2(-.6, .8)) * p;
-
-	float drift = texture(noise, p * .0115 + .2).r + .6 * texture(noise, turned * .031).b - .8;
-	grass *= 1. + .30 * grain;
-	grass *= 1. + .22 * drift;
-	grass = mix(grass, grass * vec3(1.16, 1.0, .84), clamp(.5 + 1.8 * drift, 0., 1.) * .32);
-
-	// The mower lays the blades down one way in one strip and the other way in the next. Seen from behind they show their shining backs, seen from the front their shaded tips: so a strip is
-	// light or dark by where one stands, and the difference fades as one looks across the way it was mown.
-	float edge = (texture(noise, p * .23).b - .5) * .16;
-	vec2 look = normalize(p - eye + .001);
-	float along = mown(p.x + edge, 5.25, px) * step(abs(p.x), HALF.x + 2.6), across = mown(p.y + edge + 2.8333, 5.6667, px);
-	float bent = -.120 * along * look.y + .050 * across * look.x;
-	grass *= (1. + bent) * mix(vec3(1.), vec3(1.05, 1., .90), clamp(bent * 5., -1., 1.) * .5 + .5);
-
-	// Studs wear the goalmouths, the spots and the touchline where the assistant runs.
+	// Studs wear the goalmouths, the spots, the middle and the touchline where the assistant runs.
 	vec2 q = abs(p);
-	float worn = texture(noise, p * .37 + .1).r * .65 + texture(noise, turned * 1.9).g * .35;
-	wear = .85 * exp(-dot((q - vec2(50.9, 0.)) * vec2(.46, .24), (q - vec2(50.9, 0.)) * vec2(.46, .24)));
-	wear += .40 * exp(-dot(q - vec2(41.5, 0.), q - vec2(41.5, 0.)) * .9) + .22 * exp(-dot(q, q) * .22);
-	wear += .30 * exp(-pow((q.y - 35.2) * 1.7, 2.));
-	// Scuffs of an hour of football, thickest where most of it is played.
-	wear += .10 * exp(-dot(p * vec2(.028, .040), p * vec2(.028, .040))) * smoothstep(.60, .72, texture(noise, p * .53 + .77).b);
-	wear = clamp(wear * smoothstep(.22, .74, worn + .30 * wear), 0., .72);
-	grass = mix(grass, mix(vec3(.17, .155, .075), vec3(.115, .083, .048), smoothstep(.25, .7, wear)) * (.72 + .56 * value * .5 + .25 * grain), wear);
+	vec2 mouth = (q - vec2(50.4, 0.)) * vec2(.50, .30), box = (q - vec2(46.5, 0.)) * vec2(.16, .12);
+	wear = .80 * exp(-dot(mouth, mouth)) + .26 * exp(-dot(box, box)) + .34 * exp(-dot(q - vec2(41.5, 0.), q - vec2(41.5, 0.)) * 1.1) + .30 * exp(-dot(q, q) * .22);
+	wear += .30 * exp(-pow((q.y - 35.2) * 1.5, 2.)) * step(1.5, q.x);
+	float torn = broad.g * .5 + near.g * .5 + near.r * .35;
+	wear = clamp((wear * (.45 + 1.25 * torn) - .30) * 1.3, 0., .62);
+	// Bruised before it is bare.
+	grass = mix(grass, grass * vec3(1.42, 1.16, 1.05), smoothstep(0., .28, wear) * .75);
+	grass = mix(grass, EARTH * (.75 + .5 * near.r), smoothstep(.16, .62, wear) * .75);
 	return grass;
 }

@@ -11,7 +11,7 @@ internal sealed class Rig
     // Per skeleton bone: its global T-pose rotation and the inverse of its parent's.
     private readonly Quaternion[] tpose, inverseParent;
     private readonly int[] parent, driver;
-    // S swing of an upper limb, T forearm twist, C calf twist, F finger, B its middle joint, J jaw, R turns with its motion bone.
+    // S swing of an upper limb, T forearm twist, C calf twist, H half of an elbow or a knee, F finger, B its middle joint, J jaw, R turns with its motion bone.
     private readonly char[] kinds;
     // The side of a limb, or the hand of a finger, and which finger it is.
     private readonly int[] sides, fingers;
@@ -24,7 +24,7 @@ internal sealed class Rig
     public readonly float Fit;
     // Boot tip ahead of the toe joint, and palm beyond the wrist.
     private static readonly Vector3 ToeTip = new(0, -.004f, -.075f);
-    private const float Palm = .095f;
+    private const float Palm = .090f;
 
     public Rig(Node model)
     {
@@ -56,7 +56,7 @@ internal sealed class Rig
             inverseParent[b] = before.Inverse();
             string name = skeleton.GetBoneName(b);
             driver[b] = Driver(name);
-            kinds[b] = name[..^1] is "Arm" or "Thigh" ? 'S' : name.StartsWith("Twist") ? 'T' : name.StartsWith("Calf") ? 'C'
+            kinds[b] = name[..^1] is "Arm" or "Thigh" ? 'S' : name.StartsWith("Twist") ? 'T' : name.StartsWith("Calf") ? 'C' : name.StartsWith("Elbow") || name.StartsWith("Knee") ? 'H'
                 : name.StartsWith("Finger") ? 'F' : name.StartsWith("Bend") ? 'B' : name == "Jaw" ? 'J' : 'R';
             bool finger = kinds[b] is 'F' or 'B';
             (sides[b], fingers[b]) = (name[finger ? ^2 : ^1] - '0', finger ? name[^1] - '0' : -1);
@@ -85,9 +85,9 @@ internal sealed class Rig
         return name[..^1] switch
         {
             "Biceps" => Bone.Arm(side),
-            "Twist" => Bone.Fore(side),
+            "Twist" or "Elbow" => Bone.Fore(side),
             "Quad" => Bone.Thigh(side),
-            "Calf" => Bone.Leg(side),
+            "Calf" or "Knee" => Bone.Leg(side),
             _ => name == "Jaw" ? Bone.Head : Array.IndexOf(Bone.Names, name)
         };
     }
@@ -333,9 +333,6 @@ internal sealed class Rig
     // The opposite rotation. Unlike Inverse, it accepts the rounding error of a chain of products.
     private static Quaternion Back(Quaternion q) => new(-q.X, -q.Y, -q.Z, q.W);
 
-    // No two fingers of a hand, and no two hands, are bent alike.
-    private static readonly float[] Ease = [.05f, -.16f, .06f, .10f, -.09f];
-
     // Copy the solved pose to the skeleton. Limb twist is spread over the twist bones so that skin does not wring.
     public void Write(float curl, float spread, float jaw)
     {
@@ -365,18 +362,19 @@ internal sealed class Rig
                     turn *= Pose.Mix(Quaternion.Identity, Twist(foot, Vector3.Down), .33f);
                     break;
                 }
+                case 'H':  // between the two parts of the limb, so that the joint keeps its thickness
+                {
+                    var before = G[Bone.Parent[bone]];
+                    turn = before * Pose.Mix(Quaternion.Identity, (Back(before) * turn).Normalized(), .5f);
+                    break;
+                }
                 case 'F' or 'B':
                 {
                     int finger = fingers[b];
-                    float sign = side == 0 ? 1 : -1;
-                    bool middle = kinds[b] == 'B';
-                    // The hands of the model are spread wide, as it is easiest to give them bones. A hand at rest is not: the fingers lie side by side, each a little more bent than its
-                    // neighbour from the index to the little one, the knuckles about half as much as the joints after them, and the thumb leans on the side of the index. spread: 0 is that, 1 a
-                    // keeper's hand.
-                    float close = 1 - spread, own = curl * (1 + Ease[finger] * (side == 0 ? 1 : -1));
-                    turn *= finger == 0
-                        ? new Quaternion(Vector3.Up, sign * (.62f * close + .16f * Mathf.Min(curl, 1))) * new Quaternion(Vector3.Back, sign * (middle ? .42f * own : .16f + .22f * own))
-                        : new Quaternion(Vector3.Back, sign * own * (middle ? 1.02f + .10f * finger : .44f + .09f * finger)) * new Quaternion(Vector3.Up, sign * (2.5f - finger) * .15f * close * (middle ? .15f : 1));
+                    float sign = side == 0 ? 1 : -1, bend = kinds[b] == 'B' ? 1.9f : 1;
+                    // The little finger curls more than the index, and the middle joint nearly as much again as the knuckle.
+                    turn *= finger == 0 ? new Quaternion(Vector3.Up, sign * (.46f - Mathf.Max(spread, 0) * .72f)) * new Quaternion(Vector3.Back, sign * curl * .4f * bend)
+                        : new Quaternion(Vector3.Back, sign * curl * (.6f + .12f * finger) * bend) * new Quaternion(Vector3.Up, sign * (2.5f - finger) * spread * .22f);
                     break;
                 }
                 case 'J':

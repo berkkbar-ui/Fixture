@@ -1,7 +1,8 @@
 """Downloads what the asset scripts read into build/sources, once.
 
     python sources.py              everything, about 1.6 GB
-    python sources.py mpfb cmu     only these: mpfb (bodies, every script needs it), makehuman (skins, hair and kit), rocketbox (heads), cmu (movement)
+    python sources.py mpfb cmu     only these: mpfb (bodies, every script needs it), makehuman (skins, hair and kit), rocketbox (heads), cmu (movement),
+                                   blender (the body). tools/turf.py and tools/skies.py fetch their own pictures
 
 Git sources are pinned to a commit and the archive to its SHA-256. Licences are listed in CREDITS.txt.
 """
@@ -20,9 +21,12 @@ ROCKETBOX = "0943055db6ec570bcef9f2c8b41c9e5467c808f9"
 CMU = "09a07f54f3bbb58797325f009282d0b2048a2871"
 PACK = ("https://github.com/Makehuman-2/MH2_Asset_Repository_CCO/releases/download/CC0/legacy-mh_system_CC0.zip",
         "d38970b0a2a06dbcb2d3f55aa3d673c45bc88e7bd1f4afa0368a0782938d55bc")
+HUMANS = ("https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+          "811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515")
 TAKES = ("02_03 02_04 09_01 10_01 10_02 10_03 10_05 10_06 11_01 35_01 35_22 74_04 74_05 75_09 78_12 78_13 78_29 79_69 82_12 87_03 90_18 "
          "104_37 104_48 118_20 "
-         "127_05 127_07 127_15 127_17 127_23 139_16 140_09 141_33 143_02").split()
+         "127_05 127_07 127_15 127_17 127_23 139_16 140_09 141_33 143_02 "
+         "40_12 41_11 137_28").split()
 
 # The numbers of the heads, whose head each of them is, the mark of his pictures and whether he has loose strands of hair. The missing numbers are mixed from
 # these men: see MIXED in heads.py.
@@ -87,6 +91,16 @@ def pack(folder):
     zipfile.ZipFile(io.BytesIO(data)).extractall(folder)
 
 
+def humans(folder):
+    """The realistic male of Blender Studio."""
+    data = fetch(HUMANS[0])
+    if hashlib.sha256(data).hexdigest() != HUMANS[1]:
+        sys.exit("The bundle of human meshes is not the expected file")
+    with zipfile.ZipFile(io.BytesIO(data)) as bundle:
+        name = next(n for n in bundle.namelist() if n.endswith(".blend"))
+        (folder / "human_base_meshes_bundle.blend").write_bytes(bundle.read(name))
+
+
 def takes(folder):
     """The motion capture that moves.py cuts its clips from."""
     for take in TAKES:
@@ -96,6 +110,6 @@ def takes(folder):
 
 
 if __name__ == "__main__":
-    parts = dict(mpfb=body, makehuman=pack, rocketbox=men, cmu=takes)
+    parts = dict(mpfb=body, makehuman=pack, rocketbox=men, cmu=takes, blender=humans)
     for part in sys.argv[1:] or parts:
         fill(ROOT / "build" / "sources" / part, parts[part])

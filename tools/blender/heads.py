@@ -814,7 +814,11 @@ def build(number):
         face.v[:, 0] *= 1 - SLIM[number] * neck["neck"] * ramp(.004, .026, over)
     sheet = [i for i, q in enumerate(face.uv) if not any(c[0] * WIDE < CORNER[0] and (1 - c[1]) * HIGH > CORNER[1] for c in q)]
     neck = {k: spread(x, [face.uv[i] for i in sheet], [face.faces[i] for i in sheet], (WIDE // 4, HIGH // 4)) for k, x in neck.items()}
-    parts = [face, footballer.eyes(balls, v, triangles)]
+    own, skin_ = face, triangles
+    if SCULPTED:
+        own = sculpted(number, face, balls, nose_tip(v, used, np.mean([c[2] for c, _ in balls])), v[tip], (ring, up))
+        v_, skin_ = own.v, own.faces
+    parts = [own, footballer.eyes(balls, own.v if SCULPTED else v, skin_)]
     if strands:
         # Strands take light like the round head they lie on, not like the flat cards they are.
         centre = np.array([0, v[used, 1].mean(), chin + .13])
@@ -823,6 +827,93 @@ def build(number):
         locks.facing = facing / np.linalg.norm(facing, axis=1, keepdims=True)
         parts.append(locks)
     return places, parts, {b: p[b] for b in ("Chest", "Neck", "Head", "HeadTop")}, cut, neck
+
+
+# Whether the men have the skull, the ears, the lids and the neck of the sculpt under their own faces: see faces.py. Whose head it was laid over, once.
+SCULPTED, FIRST = True, 24
+
+
+def seen(ball_, tree):
+    """The corners and the middle of the gap between the lids of an eye, as somebody in front of him sees it."""
+    centre, radius = ball_
+    turn, open_ = np.sign(centre[0]), []
+    for a in np.arange(-1.2, 1.21, .03):
+        for b in np.arange(-.6, .61, .02):
+            r = np.hypot(a, b)
+            way = np.array([a, 0, b]) * (np.sin(r) / r if r else 1) + np.array([0, np.cos(r), 0])
+            at = centre + way * (turn, 1, 1) * radius
+            if r < 1.35 and tree.ray_cast((at + (0, .0002, 0)).tolist(), (0, 1, 0), .06)[0] is None:
+                open_.append((a, b, *at))
+    q = np.array(open_)
+    # In the middle the lids are furthest apart.
+    return dict(inner=q[q[:, 0].argmin(), 2:], outer=q[q[:, 0].argmax(), 2:], upper=q[q[:, 1].argmax(), 2:], lower=q[q[:, 1].argmin(), 2:])
+
+
+def sculpted(number, face, balls, nose, chin, collar):
+    """The sculpt's head in the shape of this man, with his place on the sheet for every point, his weights and his expressions. The inside of the mouth stays the library's."""
+    import faces
+    from garment import subdivide
+    inside = lambda q: any(c[0] * WIDE < CORNER[0] and (1 - c[1]) * HIGH > CORNER[1] for c in q)
+    mouth = np.array([inside(q) for q in face.uv])
+    pick_ = lambda mask: Part("Head", face.v, [f for f, m in zip(face.faces, mask) if m], [q for q, m in zip(face.uv, mask) if m], [q for q, m in zip(face.sheet, mask) if m], face.w, moves=face.moves)
+    outer = pick_(~mouth)
+    if not faces.FILE.exists():
+        if number != FIRST:
+            raise SystemExit(f"Build head {FIRST} first: heads.py -- {FIRST}")
+        tree, goals = BVHTree.FromPolygons(face.v.tolist(), outer.faces), dict(nose=nose, chin=chin)
+        for j, ball_ in enumerate(sorted(balls, key=lambda q: q[0][0])):
+            goals |= {f"{k}{j}": x for k, x in seen(ball_, tree).items()}
+        lips = np.intersect1d(np.unique(np.concatenate([np.array(f) for f, m in zip(face.faces, mouth) if m])), np.unique(np.concatenate([np.array(f) for f in outer.faces])))
+        at = face.v[lips]
+        middle = lips[np.abs(at[:, 0]) < .004]
+        goals |= dict(mouth0=at[at[:, 0].argmin()], mouth1=at[at[:, 0].argmax()], lipup=face.v[middle[face.v[middle, 2].argmax()]], liplow=face.v[middle[face.v[middle, 2].argmin()]])
+        faces.laid(outer, goals, number)
+    kept = np.load(faces.FILE, allow_pickle=True)
+    x, start, uv = kept["x"], kept["start"], [np.array(q, float) for q in kept["uv"]]
+    template, quads, sets, used = faces.template()
+    # Laid over point by point, the sheet is a little creased at the cheeks and the corners of the mouth. Evened on the face, but for the lids and the lips.
+    first = np.zeros((len(x), 2))
+    for f, q in zip(quads, uv):
+        first[list(f)] = q
+    loose = np.where((np.abs(first[:, 0] - .5) < .17) & (first[:, 1] < .80), 1., 0)
+    loose[np.unique([i for loop in rims(quads) for i in loop])] = 0
+    evened = smooth(first, quads, 14, loose)
+    uv = [np.where((loose[list(f)] > 0)[:, None], evened[list(f)], q) for f, q in zip(quads, uv)]
+    first = evened
+    his = faces.sampled(outer, face.v, first)
+    # What the sculptor cut finer than the library has it: ears whole, all else without its broad shape.
+    more = start - x
+    ears = np.zeros(len(x))
+    ears[np.unique([i for f, s in zip(quads, sets) if s in faces.EARS for i in f])] = 1
+    ears = smooth(ears[:, None], quads, 3, np.ones(len(x)))[:, 0]
+    broad = smooth(more, quads, 14, np.ones(len(x)))
+    root = smooth(more, quads, 60, np.ones(len(x)))
+    v = smooth(his, quads, 1, np.ones(len(x)) * .5) + (more - broad) * (1 - ears[:, None]) * .9 + (more - root) * ears[:, None]
+    # The neck is that of the body he stands on.
+    body = seat()[1][used]
+    down = ramp(chin[2] - .012, chin[2] - .060, v[:, 2] - .30 * np.minimum(v[:, 1] - chin[1] + .05, 0))[:, None]
+    v = v * (1 - down) + body * down
+    moves = {k: faces.sampled(outer, d, first) * (1 - down) for k, d in face.moves.items()}
+    # The library's picture of an ear fits only the library's ear. The sculpt's takes the plain colour of his skin from the patch in the corner, and its own form does the rest.
+    plain = np.array([1 - .5 * PATCH / WIDE, .5 * PATCH / HIGH])
+    for k, (f, s) in enumerate(zip(quads, sets)):
+        if s in faces.EARS:
+            at = v[list(f)][:, 1:] - v[[i for i in np.where(ears > .9)[0]]][:, 1:].mean(0)
+            uv[k] = plain + np.clip(at * .35, -.45 * PATCH / WIDE, .45 * PATCH / WIDE)
+    fine, fine_faces, fine_uv = subdivide(v, quads, uv)
+    moves = {k: subdivide(v + d, quads, uv)[0] - fine for k, d in moves.items()}
+    w = nearest(fine, face.v, face.w, 6)
+    ring, up = collar
+    close = np.argmin(((fine[:, None] - ring[None]) ** 2).sum(2), 1)
+    below = ((fine - ring[close]) * up[close]).sum(1)
+    fine = fine - normals(fine, fine_faces) * (.0025 * ramp(.020, .0, below) + .009 * ramp(-.004, -.020, below))[:, None]
+    shown = [i for i, f in enumerate(fine_faces) if below[list(f)].max() > -.026]
+    # The mouth behind the lips.
+    back = pick_(mouth)
+    count = len(fine)
+    joined = Part("Head", np.concatenate((fine, face.v)), [fine_faces[i] for i in shown] + [tuple(i + count for i in f) for f in back.faces], [fine_uv[i] for i in shown] + back.uv,
+                  [fine_uv[i] for i in shown] + back.uv, np.concatenate((w, face.w)), moves={k: np.concatenate((moves[k], face.moves[k])) for k in moves})
+    return compact(joined)
 
 
 def export(number):

@@ -3,20 +3,22 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// --pace=SECONDS: plays a match between computers as it is played on a screen, without waiting for the screen, and says how long every picture took. Cost looks at one moment over and
-// over; this sees what somebody at the screen sees: the pictures that come late. Say what else the machine was doing when a figure is passed on.
+// --pace=SECONDS: how evenly a match runs on this machine in the normal game loop, without waiting for the screen. Ten seconds go by first, in which shaders compile.
+//   --quality, --size, --hour, --seed and --clubs as for --stills
 internal sealed class Pace : Checks
 {
-    private readonly float seconds;
-    private readonly List<double> pictures = [], graphics = [], processor = [];
-    private readonly System.Diagnostics.Stopwatch clock = new();
-    private double run;
+    private const double Warm = 10;
+    private readonly double seconds;
+    private readonly List<double> frames = [], graphics = [], processor = [];
+    private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+    private double last;
+    private bool done;
 
-    public Pace(Game game, string length) : base(game)
+    public Pace(Game game, string seconds) : base(game)
     {
-        seconds = float.Parse(length, System.Globalization.CultureInfo.InvariantCulture);
-        Stills.Choose(game);
-        game.Prepare(5);
+        this.seconds = seconds == "" ? 20 : double.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture);
+        Stills.Choose(game, "1920x1080");
+        game.Prepare();
         game.Enter(Game.Stage.Live);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         RenderingServer.ViewportSetMeasureRenderTime(game.GetViewport().GetViewportRid(), true);
@@ -24,24 +26,23 @@ internal sealed class Pace : Checks
 
     public override void Frame()
     {
-        double took = clock.Elapsed.TotalMilliseconds;
-        clock.Restart();
-        run += took / 1000;
-        // The first ten seconds the engine still compiles what it draws with.
-        if (run < 10) return;
-        pictures.Add(took);
-        var view = Game.GetViewport().GetViewportRid();
-        graphics.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(view));
-        processor.Add(RenderingServer.ViewportGetMeasuredRenderTimeCpu(view) + RenderingServer.GetFrameSetupTimeCpu());
-        if (run < 10 + seconds) return;
-        double At(List<double> some, double share) => some.Order().ElementAt(Math.Min(some.Count - 1, (int)(some.Count * share)));
-        // The mean of the slowest hundredth, as pictures a second.
-        double lows = 1000 / pictures.OrderDescending().Take(Math.Max(1, pictures.Count / 100)).Average();
-        var size = (Vector2)Game.GetWindow().Size * Game.GetViewport().Scaling3DScale;
-        GD.Print($"{size.X:F0} x {size.Y:F0}, {Settings.Qualities[Game.settings.Quality.Value]}, {pictures.Count} pictures in {seconds:F0} s: {1000 / pictures.Average():F0} a second, one percent lows {lows:F0}");
-        GD.Print($"a picture takes {At(pictures, .5):F1} ms, one in twenty {At(pictures, .95):F1}, one in a hundred {At(pictures, .99):F1}, the slowest {pictures.Max():F1}; longer than 16.7 ms: {100.0 * pictures.Count(p => p > 16.7) / pictures.Count:F1} %");
-        GD.Print($"the graphics card {At(graphics, .5):F1} ms, one in a hundred {At(graphics, .99):F1}; the engine's drawing on the processor {At(processor, .5):F1} ms, one in a hundred {At(processor, .99):F1}; graphics memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1e6:F0} MB");
+        double now = clock.Elapsed.TotalMilliseconds, frame = now - last;
+        last = now;
+        if (now < Warm * 1000 || done) return;
+        frames.Add(frame);
+        var view = Game.GetViewport();
+        graphics.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(view.GetViewportRid()));
+        processor.Add(RenderingServer.ViewportGetMeasuredRenderTimeCpu(view.GetViewportRid()) + RenderingServer.GetFrameSetupTimeCpu());
+        if (now < (Warm + seconds) * 1000) return;
+        done = true;
+        double[] sorted = [.. frames.Order()];
+        double At(double share) => sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * share))];
+        // The mean of the slowest hundredth, as frame rate.
+        double low = 1000 / sorted.Skip(sorted.Length * 99 / 100).Average();
+        GD.Print($"{RenderingServer.GetVideoAdapterName()}, {view.GetWindow().Size.X}x{view.GetWindow().Size.Y} at {view.Scaling3DScale:P0}, {Settings.Qualities[Game.settings.Quality.Value]}, hour {Game.fixture.Hour}: "
+            + $"{sorted.Length} pictures, mean {frames.Average():F2} ms ({1000 / frames.Average():F0} a second), median {At(.5):F2}, 99 % {At(.99):F2}, slowest {sorted[^1]:F1} ms, 1 % low {low:F0} a second, "
+            + $"graphics card {graphics.Average():F2} ms, the engine's drawing on the processor {processor.Average():F2} ms, {frames.Count(f => f > 16.7) * 100.0 / frames.Count:F1} % over 16.7 ms, "
+            + $"video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1e6:F0} MB");
         Finish(true);
-        run = double.MinValue;
     }
 }

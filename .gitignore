@@ -8,3 +8,7 @@ dist/
 
 *.blend[0-9]*
 __pycache__/
+VisualReview/wip/
+__pycache__/
+VisualReview/before/
+VisualReview/after/

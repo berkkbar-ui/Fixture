@@ -28,7 +28,14 @@ MIT License, in licences/Microsoft Rocketbox.txt
 Cut from their bodies, fitted to other necks, recoloured, with eyes made anew.
 They are nobody in particular, and neither are the players.
 
-Bodies, limbs and clothes, and the people in the stands
+Bodies, hands and what the players wear
+Human Base Meshes 1.4.1 by Blender Studio
+https://www.blender.org/download/demo-files/
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Made leaner, rigged, posed and dressed for this game. The clothes are cut
+from it and draped with Blender.
+
+The people in the stands
 MakeHuman base mesh, targets and system assets, and the weights of MPFB
 The MakeHuman community
 https://github.com/makehumancommunity/mpfb2
@@ -36,6 +43,16 @@ https://github.com/Makehuman-2/MH2_Asset_Repository_CCO
 CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
 Morphed, fitted, reduced, repainted and rigged for this game.
 
+Grass
+Grass005 by ambientCG
+https://ambientcg.com/view?id=Grass005
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
+Skies
+Kloofendal 48d Partly Cloudy and Evening Road 01, both Pure Sky, by Poly Haven
+https://polyhaven.com
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+The sun taken out and the light evened.
 Motion capture
 The data used in this project was obtained from mocap.cs.cmu.edu.
 The database was created with funding from NSF EIA-0196217.

@@ -23,6 +23,8 @@ internal sealed record Club(string Short, Color Shirt, Color Shorts, Color Secon
         All[3] with { Shirt = new("f1ecf7"), Shorts = new("5b2a8c"), Second = new("5b2a8c"), Print = new("2b1147") }
     ];
     public const int KeeperSheet = 4;
+    // How wide the trim is on this club's shirt, in metres: the panel down each side, the cuffs, and the hem.
+    public Vector3 Bands => Index switch { 0 => new(.034f, .022f, 0), 1 => new(0, .026f, 0), 2 => new(.030f, .014f, 0), _ => new(0, .020f, .016f) };
     public int Index => Array.FindIndex(All, c => c.Short == Short);
     public string Name => Squads.Clubs[Index].Name;
     public Club Change => Changes[Index];

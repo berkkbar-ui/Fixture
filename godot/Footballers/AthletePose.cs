@@ -6,7 +6,9 @@ using System;
 // The order is: gait, standing stance, action clips, inertial smoothing of cuts, contacts, foot locks, gaze.
 internal sealed partial class Athlete
 {
-    private static readonly MotionClip Stand = Motions.Get("Stand"), Ready = Motions.Get("Ready"), Hold = Motions.Get("Hold"),
+    // Three men who wait. Nobody stands like the man next to him.
+    private static readonly MotionClip[] Stands = [Motions.Get("Stand"), Motions.Get("Stand2"), Motions.Get("Stand3")];
+    private static readonly MotionClip Ready = Motions.Get("Ready"), Alert = Motions.Get("Alert"), Hold = Motions.Get("Hold"),
         Walk = Motions.Get("Walk"), Jog = Motions.Get("Jog"), Run = Motions.Get("Run"), Fast = Motions.Get("Fast"), Sprint = Motions.Get("Sprint"),
         Upright = Motions.Get("Upright"), Driving = Motions.Get("Driving"),
         Launch = Motions.Get("Start"), Stop = Motions.Get("Stop"), Skid = Motions.Get("Skid"), Bend = Motions.Get("Bend"),
@@ -80,6 +82,7 @@ internal sealed partial class Athlete
         glad = p.Cheer >= 0;
         Meet(all);
         Gait(p, time);
+        Bear(p);
         Emotion(p, jump ? 0 : dt);
         Actions(p);
         Smooth(jump ? 0 : dt, jump);
@@ -109,10 +112,10 @@ internal sealed partial class Athlete
         MakeRoom(dt, jump);
         Weigh(jump ? 0 : dt, jump, p.Holding || p.Keeper && p.Grip > 0 || raised > 0 && sign is not (Gesture.Point or Gesture.Call));
         Look(p);
+        Drape(jump ? 0 : dt, jump);
         Face(p, time, dt, jump);
         bool gloves = p.Keeper && p.Grip > 0;
-        // Some run with loose fists and some with flat hands, and nobody holds them like the next man.
-        rig.Write(raised > .5f && sign is Gesture.Fists or Gesture.Heart ? 1.35f : gloves ? .18f + .35f * p.Grip * (p.Holding ? 1 : 0) : Mathf.Lerp(.62f + .22f * Mine(5), .50f + .85f * Mine(6), Ease(3, 8, p.Speed)), gloves ? 1 : 0,
+        rig.Write(raised > .5f && sign is Gesture.Fists or Gesture.Heart ? 1 : gloves ? .18f + .35f * p.Grip * (p.Holding ? 1 : 0) : Mathf.Lerp(.36f, .74f, Ease(3, 8, p.Speed)), gloves ? 1 : .02f,
             p.Cheer >= 0 ? .08f : p.Contact == Touch.Header ? .1f * Window(-.1f, 0, .1f, .3f, p.Age) : .02f + .05f * Ease(5, 8, p.Speed));
     }
 

@@ -7,7 +7,7 @@ using System.Collections.Generic;
 // --film=MOVE[:N],MOVE[:N]...: every picture of the Nth such move of a CPU match, saved to the user data folder as film-MOVE-N-0001.png and so on.
 // MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), throw (a throw-in), pickup (of its ball), run or a tick.
 // Or else what somebody at the keyboard does: freekick, penalty, powershot or aim (a pass, a ball over the top and a shot, held for long) with everything on the screen, and dribble (a jog, turns, a sprint, a stop and a feint).
-// --fps=30, 60 or 120 (60)     --from=side, front, back or television (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
+// --fps=30, 60 or 120 (60)     --from=side, front, back, television, or pitchside, a long lens on the man with the ball (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
 internal sealed class Film : Checks
 {
     private sealed record Take(string Name, int Number)
@@ -46,6 +46,9 @@ internal sealed class Film : Checks
     private readonly int fps = int.Parse(Game.Option("--fps") ?? "60"),
         before = (int)(120 * float.Parse(Game.Option("--before") ?? "1.0", System.Globalization.CultureInfo.InvariantCulture)), after = (int)(120 * float.Parse(Game.Option("--after") ?? "1.2", System.Globalization.CultureInfo.InvariantCulture));
     private readonly bool alone = Game.Option("--alone") != null;
+    // The two that show the ground as it is in a match.
+    private bool Whole => from is "television" or "pitchside";
+    private Vector3 aim;
     private int now, saved = -1;
 
     public Film(Game game, string moves) : base(game)
@@ -57,7 +60,7 @@ internal sealed class Film : Checks
             game.settings.Quality.Value = 0;
             game.Apply();
         }
-        Stills.Choose(game, "640x360", from != "television");
+        Stills.Choose(game, "640x360", !Whole);
         Restart();
         while (takes.Any(t => !t.Played && t.Found < t.Number) && game.match.State != Phase.Finished)
         {
@@ -72,7 +75,7 @@ internal sealed class Film : Checks
                 }
         }
         takes = [.. takes.Where(t => t.Played || t.Tick < int.MaxValue).OrderBy(t => t.Tick)];
-        if (from != "television")
+        if (!Whole)
         {
             game.stadium.Detail = 0;
             game.camera.CullMask &= ~Stadium.Bowl;
@@ -191,6 +194,17 @@ internal sealed class Film : Checks
         Game.Picture(1f / fps, 0);
         saved++;
         Game.hud.Shown = take.Played && take.Name != "dribble" || from == "television";
+        if (from == "pitchside")
+        {
+            // Beside the pitch, a little ahead of him.
+            var him = Game.cast.People[Game.match.Last].Position + Vector3.Up * .95f;
+            aim = saved == 0 ? him : aim.Lerp(him, 1 - Mathf.Exp(-5f / fps));
+            Game.camera.Position = new(aim.X * .9f + 3, 1.7f, 38.5f);
+            Game.camera.LookAt(aim);
+            Game.camera.Fov = Mathf.RadToDeg(2 * Mathf.Atan(1.5f / Game.camera.Position.DistanceTo(aim)));
+            Game.director.SetFocus(Game.camera.Position.DistanceTo(aim));
+            return;
+        }
         if (from == "television" || take.Played && take.Name is not "dribble" && from == "side") return;
         if (take.Played) (take.Who, take.Spot, take.Ahead) = (9, Game.cast.People[9].Position, Vector3.Right);
         // A camera on the grass that follows the player only by turning, so that a sliding foot shows. It runs along with a staged shot.

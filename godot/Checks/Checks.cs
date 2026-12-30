@@ -18,7 +18,7 @@ internal abstract class Checks(Game game)
         if (Game.Option("--smoke") != null) return new Smoke(game);
         if (Game.Option("--stills") is string views) return new Stills(game, views);
         if (Game.Option("--cost") is string when) return new Cost(game, when);
-        if (Game.Option("--pace") is string length) return new Pace(game, length);
+        if (Game.Option("--pace") is string seconds) return new Pace(game, seconds);
         if (Game.Option("--film") is string move) return new Film(game, move);
         if (Game.Option("--bones") is string span) return new Bones(game, span);
         if (Game.Option("--scenarios") != null) return new Scenarios(game);

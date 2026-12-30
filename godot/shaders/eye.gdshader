@@ -50,9 +50,9 @@ void fragment() {
 		// Fibres run outwards from the pupil, with a paler ruff around it and a dark ring at the rim.
 		float fibre = noise(vec2(angle * 14. + seed, d * 2.5)) * .6 + noise(vec2(angle * 34. - seed, d * 4.)) * .4;
 		float ruff = smoothstep(.40, .50, d + fibre * .08) * smoothstep(.74, .54, d);
-		vec3 iris = colour * mix(.40, 1.15, fibre) * (1. + .55 * ruff);
+		vec3 iris = colour * mix(.26, .72, fibre) * (1. + .35 * ruff);
 		iris *= mix(1., .10, smoothstep(.66, .97, d));
-		iris *= smoothstep(.36 - edge, .36 + edge, d);
+		iris *= smoothstep(.40 - edge, .40 + edge, d);
 		// The white is never white: it yellows and reddens towards the corners.
 		float corner = smoothstep(.30, .02, COLOR.r) + smoothstep(.72, 1., COLOR.r);
 		float vein = smoothstep(.72, .95, noise(ball * vec2(7., 34.) + seed)) * corner;
@@ -62,7 +62,7 @@ void fragment() {
 		float flesh = smoothstep(.13, .06, COLOR.r + .03 * noise(ball * 40.)), tear = smoothstep(.055, .030, above);
 		c = mix(c, vec3(.34, .115, .095), max(flesh * .85, tear * .45));
 		// The upper lid and its lashes throw a soft shadow on the ball, and all of it lies a little deeper than the lids.
-		float shade = mix(.42, 1., smoothstep(-.02, .22, below)) * mix(.72, 1., smoothstep(0., .12, above));
+		float shade = mix(.22, .88, smoothstep(-.02, .30, below)) * mix(.62, 1., smoothstep(0., .14, above));
 		// The roots of the lashes draw a dark line along the upper lid.
 		shade *= mix(.10, 1., smoothstep(.030, .075, below));
 		ALBEDO = c * shade;
@@ -75,7 +75,7 @@ void fragment() {
 		SPECULAR = .55;
 		// The bright sky or the floodlights over the stand leave a small glint in the upper half of a wet eye.
 		vec3 lamp = normalize((VIEW_MATRIX * vec4(0., .40, 0., 0.)).xyz + vec3(-.24, 0., 0.) + .88 * look), dome = normalize(NORMAL + (TANGENT * at.x + BINORMAL * at.y) * .45 * inside);
-		EMISSION = vec3(.45, .47, .50) * smoothstep(.9950, .9985, dot(dome, normalize(lamp + look))) * smoothstep(1., .9, r / IRIS);
+		EMISSION = vec3(.62, .64, .68) * smoothstep(.9950, .9985, dot(dome, normalize(lamp + look))) * smoothstep(1., .9, r / IRIS);
 	}
 }
 

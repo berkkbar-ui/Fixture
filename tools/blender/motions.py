@@ -19,6 +19,7 @@ import footballer
 import motion
 import moves
 import rig
+import sculpt
 
 HERE = Path(__file__).resolve().parent
 BLEND, OUT = HERE / "Motions.blend", HERE.parents[1] / "godot" / "motion" / "Motions.bin"
@@ -60,7 +61,7 @@ def spread(rotation):
             full, rest = g[upper + j], np.array(rest, float)
             g[lower + j] = full
             g[upper + j] = np.array([up[f] @ rig.swing(rest, up[f].T @ full[f] @ rest) for f in range(n)])
-        g["Twist" + j], g["Calf" + j] = g["Fore" + j], g["Leg" + j]
+        g["Twist" + j], g["Calf" + j] = g["Elbow" + j], g["Knee" + j] = g["Fore" + j], g["Leg" + j]
         for f in range(5):
             g[f"Finger{j}{f}"] = g[f"Bend{j}{f}"] = g["Hand" + j]
     g["Jaw"] = g["Head"]
@@ -69,7 +70,7 @@ def spread(rotation):
 
 def build():
     obj, arm, p = footballer.dressed(0)
-    ref, rest, tpose = motion.reference(), rests(arm), rig.tpose(p)
+    ref, rest, tpose = motion.reference(), rests(arm), sculpt.tpose(p)
     hips = np.array(arm.data.bones["Hips"].matrix_local.translation)
     bpy.data.actions["TPose"].use_fake_user = True
     for clip in moves.library(ref):
