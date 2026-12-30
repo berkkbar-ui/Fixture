@@ -29,8 +29,10 @@ void fragment() {
 	float high = .35 + .65 * hash(cell), near = length(fract(at) - .5 - .25 * (vec2(hash(cell + 7.), hash(cell + 13.)) - .5));
 	if (scalp < .3 || c.a < .45 || high * smoothstep(.45, .8, c.a) < layer || near > .52 * (1. - .75 * layer)) discard;
 	vec3 hair = c.rgb * dye * mix(.62, 1.30, layer) * (.75 + .5 * hash(cell + 3.));
+	// Where hair thins out the picture shows skin between it, whose red would light up as sparks at the temples.
+	hair = mix(vec3(dot(hair, vec3(.35, .5, .15))) * vec3(.72, .60, .48), hair, smoothstep(.55, .95, c.a));
 	ALBEDO = mix(hair, vec3(dot(hair, vec3(.5, .8, .5)) + .04), grey);
 	ROUGHNESS = .62;
 	SPECULAR = .22;
-	BACKLIGHT = hair * .25;
+	BACKLIGHT = hair * .08;
 }
