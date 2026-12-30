@@ -20,7 +20,7 @@ A match is its seed, its setup and its commands, so every failure can be played 
 |---|---|---|
 | Control | `Response`, `Buttons`, `Moves`, `Dribbling` | How it feels. The hand is a program that knows what it wants and never hesitates |
 | Ball and bodies | `Flight`, `Contact`, `Body`, `Moving` | |
-| Passing, shooting | `Assistance`, `Passing`, `Shooting`, `Ratings` | `Assistance` lets go of the stick after the first touch: *kept* says what a ball does by itself, not what somebody makes of it |
+| Passing, shooting | `Assistance`, `AssistanceLimits`, `Passing`, `Shooting`, `Ratings` | `Assistance` lets go of the stick after the first touch: *kept* says what a ball does by itself, not what somebody makes of it |
 | Computer, tactics | `Pressing`, `Teamwork`, `Coaching`, `Realism` | Whether it looks sensible. Good averages can hide foolish moments: watch possessions |
 | Keepers | `Keeping`, `Saves` | |
 | Set pieces, breaks | `SetPieces`, `DeadBalls`, `Restarts` | |
@@ -42,4 +42,4 @@ A match is its seed, its setup and its commands, so every failure can be played 
 
 ## Known failures
 
-`tools/known.txt` lists what a release ships with, each with the figure of today. Something else that goes wrong in the same test, or a figure that gets worse, is a new failure. In 0.6.0 the list named only the test: "fast lobs get away a little more often" stood for 61 % kept where 84 are asked for.
+`tools/known.txt` lists what a release ships with, each with the figure of today. Something else that goes wrong in the same test, or a figure that gets worse, is a new failure. In 0.6.0 the list named only the test: "fast lobs get away a little more often" stood for 61 % kept where 84 are asked for, and four more limits that did not hold were never printed, because the test had stopped at the one before.
