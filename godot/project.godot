@@ -13,6 +13,9 @@ boot_splash/image="res://splash.png"
 [display]
 window/size/viewport_width=1600
 window/size/viewport_height=900
+; Match the default full-screen setting before Godot draws the splash.
+; Keep editor runs and debug tools windowed.
+window/size/mode.release=3
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
