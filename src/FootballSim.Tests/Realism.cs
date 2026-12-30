@@ -120,11 +120,12 @@ public class Realism(ITestOutputHelper log)
     public void HigherDifficultyBeatsLower()
     {
         // Every level beats the one below it, and two levels apart it shows clearly.
-        // The best two are the nearest to each other, so that it takes three times as many matches to tell them apart.
+        // The best two are the nearest to each other, so that it takes more matches to tell them apart. With 80 for the others the interval of 2 against 1 was as wide as the difference
+        // itself (.22 +- .22 in 0.6.0), and luck decided.
         var limits = new List<Action>();
         foreach (var (high, low, edge) in new[] { (1, 0, 1), (2, 1, 1), (3, 2, 1), (2, 0, 1.25), (3, 1, 1.25), (3, 0, 2) })
         {
-            var games = Enumerable.Range(0, low == 2 ? 240 : 80).AsParallel().Select(i =>
+            var games = Enumerable.Range(0, low == 2 ? 240 : 160).AsParallel().Select(i =>
                 Play(new Match((uint)(i * 131 + 9), halfSeconds: 360, knockout: false) { Level = { [i % 2] = high, [1 - i % 2] = low } }).Match).ToArray();
             Stats Of(Match m, int level) => m.Teams[m.Level[0] == level ? 0 : 1];
             var over = Proof.Excess([.. games.Select(m => ((double)Of(m, high).Xg, 1.0))], edge, [.. games.Select(m => ((double)Of(m, low).Xg, 1.0))]);
