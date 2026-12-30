@@ -15,7 +15,7 @@ What 0.6.1 taught: every check of bodies watched the computer, which never holds
 5. **Advantage is waved on too quickly** (the owner's impression): 100 ticks for advantage, 170 for a stoppage. Reproduce a late challenge with control lost, a loose ball, an attack that goes on and a quick restart.
 6. **Speed on High** on an RTX 2060 at 1920x1080: 95 pictures a second in the afternoon, 80 in the evening, 73 at night, where 11.5 % of the pictures take longer than 16.7 ms. Not a steady 60.
 7. **Matches between computers** (`Realism`): World Class makes no better chances than Professional, and not clearly better ones than Amateur. Some 7 % of the fouls are booked, real referees book about 16. 35 % of the standing tackles are won, limit 40; to ask defenders for a better chance before they go in changed nothing but made the higher levels weaker. .25 goals a minute over all lengths instead of .28, fewest at twice four and twice six minutes.
-8. **Kick preview** is missing in part of the moments in a longer half (`Markers`). **Bodies** in a duel overlap now and then (`Arms`). Substitutes on the bench have a forearm in the chest.
+8. **Bodies** in a duel overlap now and then (`Arms`). Substitutes on the bench have a forearm in the chest.
 9. `Assembly` counts hands 15 cm inside a trunk or thigh. That is the end of its search: it takes an open hem for the inside. The measure needs another method before its figures mean anything.
 10. **Ratings** without enough effect: Acceleration, Rush, Vision, and Parrying not proven.
 11. **On 4:3 and 21:9** pages and match graphics stay within a 16:9 field in the middle, so the score stands away from the corner. Crowd songs lack words for the new clubs; a voice model would have to be downloaded.

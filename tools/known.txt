@@ -22,7 +22,6 @@ whoever walks keeps a foot on the grass => 1[0-3]\.\d % in the air, limit 2 # th
 8[.,]0 m/s: he does not squat as he goes => both knees (4[89]|5[0-2]) degrees at worst # the new recordings bend the knees more, limit 48
 Sit: at most (\d|1[0-4])[.,]\d cm of a forearm in the chest, player \d+ # substitutes on the bench
 nobody stands inside somebody else => [12]\.\d \+- 1\.\d, limit 2\.5 # men in a duel overlap now and then
-the way of a kick is shown late in a longer half than the last match had, (1[1-9]\d|[2-9]\d\d) times of \d+ # the preview is missing part of the time
 body \d: skin of the (upper arm|forearm) [1-3][.,]\d cm out of the clothes at worst \(.+\), 1?\d of 118 pictures over 1[.,]2 # a keeper's sleeve when he shows a card
 in a match: skin of the forearm [1-3][.,]\d cm out of the clothes at worst \(.+\), 1?\d of 2640 pictures over 1[.,]2 # the same
 (body \d|in a match): a hand or forearm 1[2-5][.,]\d cm in his (trunk|thigh) at worst \(.+\), \d+ of \d+ pictures over 3[.,]0 # the measure takes open hems for the inside, see PROGRESS.md

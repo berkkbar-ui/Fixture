@@ -626,7 +626,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             {
                 bool ours = match.State == Phase.Play && match.Carrier > 0 && match.Carrier == match.Selected[0];
                 Go(1, ours ? [Button.Right, Button.Pass] : []);
-                if (match.State != Phase.Play || !match.Players[match.Selected[0]].Kicking(match.Tick)) continue;
+                // Not one that the computer had begun before the man was handed over: nobody holds that, and until 0.6.1 it counted as a preview that is missing.
+                if (match.State != Phase.Play || !match.Players[match.Selected[0]].Kicking(match.Tick) || !match.Players[match.Selected[0]].KickHuman) continue;
                 held++;
                 if (sight.Held != null) told++;
             }
