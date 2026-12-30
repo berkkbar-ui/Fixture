@@ -77,8 +77,9 @@ internal sealed class Stadium
             Near(0);
             // In the evening the sun's shadow is the one that counts.
             for (int i = 0; i < 4; i++) floods[i].ShadowEnabled = !sun.Visible && (value > 1 || i % 2 == 0);
-            // How many times every point of the picture looks into the map of a shadow: 1, 4, 8 or 16 times. Four floodlights have four of them.
-            RenderingServer.DirectionalSoftShadowFilterSetQuality((RenderingServer.ShadowQuality)((int)RenderingServer.ShadowQuality.SoftVeryLow + Math.Min(value, sun.Visible ? 3 : 2)));
+            // How many times every point of the picture looks into the map of a shadow: once and evenly, or 8 or 16 times. With fewer than 8 the edge of a shadow is a pattern of dots, which lies like a
+            // net over skin and shirts. Four floodlights have four maps.
+            RenderingServer.DirectionalSoftShadowFilterSetQuality(value == 0 ? RenderingServer.ShadowQuality.Hard : value > 2 && sun.Visible ? RenderingServer.ShadowQuality.SoftHigh : RenderingServer.ShadowQuality.SoftMedium);
         }
     }
 
@@ -302,10 +303,10 @@ internal sealed class Stadium
             AmbientLightSkyContribution = .75f,
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx,
-            TonemapAgxContrast = 1.38f,
+            TonemapAgxContrast = 1.43f,
             // AgX takes colour out of whatever is bright, and with it the difference between two kits.
             AdjustmentEnabled = true,
-            AdjustmentSaturation = 1.0f,
+            AdjustmentSaturation = 1.04f,
             SsaoEnabled = true,
             SsaoRadius = .55f,
             SsaoIntensity = 2.6f,

@@ -24,7 +24,7 @@ using System.Collections.Generic;
 internal sealed class Stills : Checks
 {
     private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live kick cam goal card corner freekick half full wall cross goalkick spot shootout"
-        + " body face back side keeper posture someone model legs hands head front profile eyes joy rear signs party").Split(' ');
+        + " body face back side keeper posture someone model legs hands head front profile eyes joy rear signs party flip").Split(' ');
     private readonly List<(string View, int Tick)> views = [];
     private readonly string[] each = Game.Option("--each")?.Split(',') ?? [];
     private int now, settle, chosen, turn;
@@ -177,7 +177,7 @@ internal sealed class Stills : Checks
 
     private void Arrange(string view, int tick)
     {
-        if (view is "model" or "head" or "front" or "profile" or "joy" or "eyes" or "rear" or "legs" or "hands" or "signs" or "party" or "posture")
+        if (view is "model" or "head" or "front" or "profile" or "joy" or "eyes" or "rear" or "legs" or "hands" or "signs" or "party" or "flip" or "posture")
         {
             // tick is the number of the person here: 0 to 10 at home, 11 to 21 away, then the officials.
             Game.Enter(Game.Stage.Live);
@@ -360,6 +360,23 @@ internal sealed class Stills : Checks
         if (view == "posture")
         {
             Posture(tick);
+            return;
+        }
+        if (view == "flip")
+        {
+            // One celebration at eight moments from left to right: tick is its number in Match.Rejoice.
+            Game.hud.Shown = false;
+            for (float t = 0; t <= 3.75f; t += 1 / 60f)
+                Game.cast.Stage(i =>
+                {
+                    if (i is 0 or > 8) return BodyFrame.Standing(new(0, 0, 300), 0) with { Hidden = true };
+                    float own = t - (8 - i) * .17f;
+                    return BodyFrame.Standing(new((i - 4.5f) * 1.5f, 0, 0), Mathf.Pi - .9f) with { Cheer = Mathf.Max(own, 0), Party = tick, Speed = own < 2.1f ? 6 : 0, Stride = own is > 0 and < 2.1f ? own * 9 % Mathf.Tau : 0 };
+                }, new(0, 0, 200), t);
+            Game.director.SetFocus(0);
+            Game.camera.Position = new(0, 1.3f, 13);
+            Game.camera.LookAt(new Vector3(0, 1.1f, 0));
+            Game.camera.Fov = 22;
             return;
         }
         if (view is "signs" or "party")

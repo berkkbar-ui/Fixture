@@ -249,8 +249,10 @@ internal sealed class Settings
         }
         int quality = Quality.Value;
         view.Msaa3D = quality switch { 0 => Viewport.Msaa.Disabled, 3 => Viewport.Msaa.Msaa4X, _ => Viewport.Msaa.Msaa2X };
-        view.ScreenSpaceAA = quality < 2 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Smaa;
+        view.ScreenSpaceAA = quality == 0 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Smaa;
         points.Set(Points.Value, quality == 0 ? .77f : 1);
+        // Boards, faces and the crowd keep their detail further away.
+        view.TextureMipmapBias = quality == 0 ? 0 : -.35f;
         // Coarser bodies may be off by this many pixels before a finer one is drawn.
         view.MeshLodThreshold = quality == 0 ? 2 : 1;
         RenderingServer.DirectionalShadowAtlasSetSize(quality < 2 ? 2048 : 4096, true);

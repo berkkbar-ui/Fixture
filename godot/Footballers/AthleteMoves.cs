@@ -35,8 +35,8 @@ internal sealed partial class Athlete
                 pose.BlendUpper(layer, w * .9f * Ease(1, 2, distance));
                 return;
             }
-            // What he has in mind, once, and then joy like everybody else's.
-            var act = party switch { Match.Rejoice.Whirl => Whirl, Match.Rejoice.Leap => Leap, Match.Rejoice.Flip => Flip, _ => p.Party < 0 && id % 4 == 2 ? Leap : null };
+            // What he has in mind, once, and then joy like everybody else's. The match knows a somersault as well, but the acrobat of the recording lands bent double: that scorer leaps.
+            var act = party switch { Match.Rejoice.Whirl => Whirl, Match.Rejoice.Leap or Match.Rejoice.Flip => Leap, _ => p.Party < 0 && id % 4 == 2 ? Leap : null };
             float t = halted - .15f + (act?.Start ?? 0), late = act == null ? 9 : act.End - t;
             if (act != null && late > 0)
             {

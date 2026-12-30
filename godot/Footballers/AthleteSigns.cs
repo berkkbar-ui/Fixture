@@ -177,8 +177,7 @@ internal sealed partial class Athlete
     private bool Stunted(BodyFrame p) => (Match.Rejoice)p.Party switch
     {
         Match.Rejoice.Whirl => halted > Whirl.End - Whirl.Start,
-        Match.Rejoice.Flip => halted > Flip.End - Flip.Start,
-        Match.Rejoice.Leap => halted > Leap.End - Leap.Start,
+        Match.Rejoice.Leap or Match.Rejoice.Flip => halted > Leap.End - Leap.Start,
         Match.Rejoice.KneeSlide => p.Cheer > 4.5f,
         _ => true
     };

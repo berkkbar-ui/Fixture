@@ -22,7 +22,7 @@ internal sealed partial class Athlete
         Catch = Motions.Get("Catch"), Gather = Motions.Get("Gather"), Punch = Motions.Get("Punch"), Roll = Motions.Get("Roll"), Throw = Motions.Get("Throw"),
         Stepover = Motions.Get("Stepover"), Feint = Motions.Get("Feint"), Drag = Motions.Get("Drag"), Spin = Motions.Get("Spin"),
         Joy = Motions.Get("Joy"), Wings = Motions.Get("Wings"), Knees = Motions.Get("Knees"), Despair = Motions.Get("Despair"), Clap = Motions.Get("Clap"),
-        Flip = Motions.Get("Flip"), Whirl = Motions.Get("Whirl"), Leap = Motions.Get("Leap"), Happy = Motions.Get("Happy"),
+        Whirl = Motions.Get("Whirl"), Leap = Motions.Get("Leap"), Happy = Motions.Get("Happy"),
         Loose = Motions.Get("Loose"), Easy = Motions.Get("Easy"), Stroll = Motions.Get("Stroll");
     // Forward gaits are recorded at these speeds; between them the two neighbours are blended.
     private static readonly MotionClip[] Gaits = [Walk, Jog, Run, Fast, Sprint];

@@ -21,6 +21,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - Arms hang by the side of whoever has nothing to do with them, hands are a tenth smaller with fuller fingers, and runners close them.
 - Fewer limbs go through each other. An arm is in its own trunk or thigh for 0.4 % of the time, before 6.7 %, and one leg in the other for 0.4 %, before 2.1 %. A foot comes down beside the other one and not on it.
 - Legs of footballers: kneecaps with hollows beside them, full calves, slim ankles, and socks that lie on the leg with a level edge.
+- No more somersault after a goal: he landed bent double. That scorer leaps now.
 - Long sleeves are long sleeves. Goalkeepers and one in four of the others wear a shirt that is cut and falls that way, instead of a short one over painted arms.
 
 ### Over the match
@@ -31,6 +32,10 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - Your man's name comes when it says something and goes again. Buttons are shown the first three times.
 - Scorers, cards and changes stand on the picture itself, without a box. The last replay of a goal comes from in the goal, from behind the byline or from low beside it.
 - New settings: *Match display* with Everything, Balanced and Minimal, and *Player marker* in three colours. Two players at one screen have numbers over their heads.
+
+### Picture
+- On *Low* and *Medium* shadows are smooth. Before, a pattern of dots lay over skin, shirts and grass like a net.
+- Boards, faces and the crowd are sharper further away, edges on *Medium* are cleaner, and colours have a little more depth.
 
 ### Menus
 - All pages are new, and the old ones are gone. The first page has everything about a match in one view over the stadium: who plays whom, *Kick off*, where the cursor already stands, both line-ups, and a row of tiles.
