@@ -37,7 +37,8 @@ public class Fairness(ITestOutputHelper log)
         return null;
     }
 
-    // The benches and the boards stand on one side of the pitch only, so a ball that has gone into touch comes back at another moment. There the comparison of the two ends stops.
+    // The benches and the boards stand on one side of the pitch only, so a ball that has gone into touch comes back at another moment, and a man
+    // who comes on does so from the same side of the picture in both. There the comparison of the two ends stops. (Pair 122 found the second one: number 18 came on at the halfway line, 33 m to the same side.)
     [Theory]
     [InlineData(true, 24)]
     [InlineData(false, 160)]
@@ -48,13 +49,15 @@ public class Fairness(ITestOutputHelper log)
             var (one, other) = Pair((uint)seed * 7919, swap, seed % 4, (seed / 4 + seed) % 4);
             int start = one.Tick, dead = 0;
             string? apart = null;
+            bool changed = false;
+            one.Happened += e => changed |= e.Kind == Moment.Change;
             var before = one.State;
             while (apart == null)
             {
                 one.Step();
                 other.Step();
                 // What follows the end of this half is another thing in each of the two.
-                if (one.State == Phase.Interval || !swap && one.State == Phase.Throw) break;
+                if (one.State == Phase.Interval || !swap && (changed || one.State == Phase.Throw)) break;
                 apart = Apart(one, other, swap);
                 if (one.State != before && one.State is not Phase.Play) dead |= 1 << (int)one.State;
                 before = one.State;

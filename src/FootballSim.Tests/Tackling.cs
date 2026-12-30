@@ -141,7 +141,8 @@ public class Tackling(ITestOutputHelper log)
         var limits = new List<Action>();
         foreach (int level in new[] { 1, 3 })
         {
-            var all = Feel.Tackle(level, 320);
+            // With 320 the interval of what is won from the front was as wide as its distance from the limit (75.3 +- 3.3 against 72), because defenders now go in less often.
+            var all = Feel.Tackle(level, 480);
             Proof Of(Func<Feel.Duels, int> some, Func<Feel.Duels, int> of) => Proof.Share(all.Select(d => ((double)some(d), (double)of(d))));
             Proof won = Of(d => d.MetWon - d.BackWon, d => d.Met - d.Back), front = Of(d => d.FrontWon, d => d.Front), back = Of(d => d.BackWon, d => d.Back), kept = Of(d => d.Kept, d => d.Won),
                 fouls = Proof.Mean(all.Select(d => (double)d.Fouls)), cards = Of(d => d.Cards, d => d.Fouls);
