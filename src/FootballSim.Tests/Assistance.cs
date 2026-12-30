@@ -3,12 +3,19 @@ using V = System.Numerics.Vector2;
 
 namespace FootballSim.Tests;
 
-// The help with passes, in some thousand moments of real matches that somebody with the eight directions of a keyboard plays on (tools/Lab/Passes.cs).
-public class Assistance(ITestOutputHelper log)
+// The help with passes, in some thousand moments of real matches that somebody with the eight directions of a keyboard plays on (tools/Lab/Passes.cs). Two classes take a part of the
+// passes each, so that two machines can share the work: the dice are the same as if one played them all.
+public abstract class Helped
 {
-    private static readonly Lazy<Passes.Result[]> played = new(() => Passes.Measure(192, 0, (what, kind) => kind != "pass" || what == "open"));
+    private protected readonly ITestOutputHelper log;
+    private readonly Lazy<Passes.Result[]> played;
 
-    private Passes.Result[] Some(string what, string kind)
+    private protected Helped(ITestOutputHelper log, Lazy<Passes.Result[]> played) => (this.log, this.played) = (log, played);
+
+    // Which passes each of the two looks at.
+    private protected static Lazy<Passes.Result[]> Play(bool open) => new(() => Passes.Measure(192, 0, (what, kind) => what == "open" ? open : !open && kind != "pass"));
+
+    private protected Passes.Result[] Some(string what, string kind)
     {
         Passes.Result[] some = [.. played.Value.Where(r => r.Case == what && r.Kind == kind)];
         log.WriteLine($"{what} {kind}: {some.Length} passes, his {Share(some, r => r.End == Passes.End.Him)} %, an opponent's {Share(some, r => r.End == Passes.End.Opponent)} %");
@@ -16,26 +23,17 @@ public class Assistance(ITestOutputHelper log)
     }
 
     // The part of them, in percent, of which something is true, with the matches they come from as witnesses.
-    private static Proof Share(IEnumerable<Passes.Result> some, Func<Passes.Result, bool> what) =>
+    private protected static Proof Share(IEnumerable<Passes.Result> some, Func<Passes.Result, bool> what) =>
         Proof.Share(some.GroupBy(r => r.Match).Select(m => ((double)m.Count(what), (double)m.Count())));
 
-    private static Proof Mean(IEnumerable<Passes.Result> some, Func<Passes.Result, double> what) =>
+    private protected static Proof Mean(IEnumerable<Passes.Result> some, Func<Passes.Result, double> what) =>
         Proof.Ratio(some.GroupBy(r => r.Match).Select(m => (m.Sum(what), (double)m.Count())));
+}
 
-    // The man who is lit up gets a pass to his feet nearly always. Balls into space and into the air are won or lost by who gets there first, and defenders are as quick as attackers.
-    [Theory]
-    [InlineData("pass", 10, 88)]
-    [InlineData("through", 25, 68)]
-    [InlineData("chipped", 35, 48)]
-    [InlineData("loft", 20, 72)]
-    public void AnOpenManGetsWhatIsPointedRoughlyAtHim(string kind, double lost, double his)
-    {
-        var some = Some("open", kind);
-        var meant = Share(some.Where(r => r.Chosen), r => r.End == Passes.End.Him);
-        log.WriteLine($"of those meant for him he gets {meant} %");
-        Share(some, r => r.End == Passes.End.Opponent).Below(lost, "goes to the other side");
-        meant.Above(his, "he gets what is meant for him");
-    }
+// What the help does not do: make room, or find a man for a ball that is pointed at nobody.
+public class AssistanceLimits(ITestOutputHelper output) : Helped(output, played)
+{
+    private static readonly Lazy<Passes.Result[]> played = Play(open: false);
 
     [Theory]
     [InlineData("through", 46)]
@@ -51,6 +49,27 @@ public class Assistance(ITestOutputHelper log)
     [InlineData("blocked", "through", 43)]
     public void HelpMakesNoRoomWhereThereIsNone(string what, string kind, double his) =>
         Share(Some(what, kind), r => r.End == Passes.End.Him).Below(his, "a man who is marked, or behind an opponent, gets it");
+}
+
+// What it does.
+public class Assistance(ITestOutputHelper output) : Helped(output, played)
+{
+    private static readonly Lazy<Passes.Result[]> played = Play(open: true);
+
+    // The man who is lit up gets a pass to his feet nearly always. Balls into space and into the air are won or lost by who gets there first, and defenders are as quick as attackers.
+    [Theory]
+    [InlineData("pass", 10, 88)]
+    [InlineData("through", 25, 68)]
+    [InlineData("chipped", 35, 48)]
+    [InlineData("loft", 20, 72)]
+    public void AnOpenManGetsWhatIsPointedRoughlyAtHim(string kind, double lost, double his)
+    {
+        var some = Some("open", kind);
+        var meant = Share(some.Where(r => r.Chosen), r => r.End == Passes.End.Him);
+        log.WriteLine($"of those meant for him he gets {meant} %");
+        Share(some, r => r.End == Passes.End.Opponent).Below(lost, "goes to the other side");
+        meant.Above(his, "he gets what is meant for him");
+    }
 
     [Theory]
     [InlineData("through", 9, 78)]

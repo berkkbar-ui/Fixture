@@ -26,7 +26,7 @@ TIMES, LAST = OUT / "times.json", OUT / "last.json"
 # A minute's worth of patience: what takes longer than this many seconds is left out unless it is asked for.
 SLOW = 45
 # Where nothing has run yet these are taken to be slow: seconds on four processors with others beside them.
-USUAL = {"Assistance": 700, "Pressing": 600, "Realism": 330, "Tackling": 220, "Keeping": 220, "Fairness": 130, "Ratings": 120, "NetplayTests": 80, "Moving": 70, "Hostile": 55}
+USUAL = {"Assistance": 350, "AssistanceLimits": 350, "Pressing": 450, "Realism": 450, "Tackling": 350, "Keeping": 220, "Fairness": 130, "Ratings": 120, "NetplayTests": 80, "Moving": 70, "Hostile": 55}
 
 TESTS = sorted(name for file in (ROOT / "src/FootballSim.Tests").glob("*.cs") if "[Fact]" in (text := file.read_text("utf-8")) or "[Theory]" in text
                for name in re.findall(r"^(?:public |internal |sealed )*class (\w+)", text, re.M))

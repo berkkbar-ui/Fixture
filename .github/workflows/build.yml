@@ -55,7 +55,7 @@ jobs:
       - uses: ./.github/actions/ready
         with: { fresh: "true" }
 
-  # Four classes play most of all matches. Shared out like this no machine needs more than some eight minutes.
+  # Shared out by the time they take, so that no machine needs more than some eight minutes.
   simulation:
     needs: due
     if: needs.due.outputs.new == 'true'
@@ -65,14 +65,18 @@ jobs:
         include:
           - part: Assistance
             which: --filter-class "*.Assistance"
+          - part: AssistanceLimits
+            which: --filter-class "*.AssistanceLimits"
           - part: Ratings
             which: --filter-class "*.Ratings"
-          - part: Reading of passes
-            which: --filter-method "*.WhatADefenderCanReach*"
-          - part: Pressing and Realism
-            which: --filter-class "*.Pressing" --filter-class "*.Realism" --filter-not-method "*.WhatADefenderCanReach*"
+          - part: Pressing
+            which: --filter-class "*.Pressing"
+          - part: Realism
+            which: --filter-class "*.Realism"
+          - part: Tackling, Keeping
+            which: --filter-class "*.Tackling" --filter-class "*.Keeping"
           - part: everything else
-            which: --filter-not-class "*.Assistance" --filter-not-class "*.Ratings" --filter-not-class "*.Pressing" --filter-not-class "*.Realism"
+            which: --filter-not-class "*.Assistance" --filter-not-class "*.AssistanceLimits" --filter-not-class "*.Ratings" --filter-not-class "*.Pressing" --filter-not-class "*.Realism" --filter-not-class "*.Tackling" --filter-not-class "*.Keeping"
     name: simulation (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -82,6 +86,9 @@ jobs:
       - name: Test the simulation and the publishing tool
         run: |
           dotnet build tools/Lab -c Release
+          # The machines differ. This says how fast this one is, and what a tick of the match costs.
+          grep -m1 "model name" /proc/cpuinfo
+          dotnet run -c Release --no-build --project tools/Lab -- speed
           python3 tools/known.py dotnet test --project src/FootballSim.Tests -c Release --output Detailed ${{ matrix.which }}
           python3 tools/test_publish.py
       - name: Check that seeded matches do not depend on AVX2 or FMA
