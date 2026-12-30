@@ -11,7 +11,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - Acceleration and Agility count for more.
 - If you touch nothing after a pass, your man puts his body between the ball and an opponent on his way, and steps away from him. Of high passes he keeps 78 of 100 for the first second, before 61, and of through balls 90, before 67. The first push on the stick ends it.
 - The stick goes from a walk to a run without a jump, and a worn one that no longer reaches its edge still gives full pace.
-- The computer slides for a loose ball that it would lose on foot. It could not before, because of a mistake.
+- The computer slides for a loose ball that it would lose on foot. It could not before, because of a mistake. The better the level, the sooner it sees the chance, and World Class now makes better chances than Professional.
 
 ### Bodies
 - Knees keep the pace at which they turn: 3 snaps a player and minute instead of 19.
