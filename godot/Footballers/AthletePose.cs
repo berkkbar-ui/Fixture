@@ -96,7 +96,7 @@ internal sealed partial class Athlete
         var promised = p.Due < Notice ? Promised(p) : Vector3.Zero;
         rig.Solve(pose);
         (plain[0], plain[1]) = (rig.Toe(0), rig.Toe(1));
-        Hang(p);
+        Hang(p, dt, jump);
         LeanBody(p);
         Carry(p, jump ? 0 : dt, jump);
         Shoulder(p);
@@ -110,13 +110,15 @@ internal sealed partial class Athlete
         Carried(p);
         Plant(p, dt, jump);
         Embrace(p, dt, jump);
-        MakeRoom(dt, jump);
-        Weigh(jump ? 0 : dt, jump, p.Holding || p.Keeper && p.Grip > 0 || raised > 0 && sign is not (Gesture.Point or Gesture.Call));
+        fist = Ease(1.8f, 3.2f, p.Speed);
+        bool own = p.Holding || p.Keeper && p.Grip > 0 || raised > 0 && sign is not (Gesture.Point or Gesture.Call);
+        MakeRoom(dt, jump, own);
+        Weigh(jump ? 0 : dt, jump, own);
         Look(p);
         Drape(jump ? 0 : dt, jump);
         Face(p, time, dt, jump);
         bool gloves = p.Keeper && p.Grip > 0;
-        rig.Write(raised > .5f && sign is Gesture.Fists or Gesture.Heart ? 1 : gloves ? .18f + .35f * p.Grip * (p.Holding ? 1 : 0) : Mathf.Lerp(.26f + .03f * (self % 5), .95f, Ease(2.2f, 4.5f, p.Speed)), gloves ? 1 : .02f,
+        rig.Write(raised > .5f && sign is Gesture.Fists or Gesture.Heart ? 1 : gloves ? .18f + .35f * p.Grip * (p.Holding ? 1 : 0) : Mathf.Lerp(.26f + .03f * (self % 5), .95f, fist), gloves ? 1 : .02f,
             p.Cheer >= 0 ? .08f : p.Contact == Touch.Header ? .1f * Window(-.1f, 0, .1f, .3f, p.Age) : .02f + .05f * Ease(5, 8, p.Speed));
     }
 

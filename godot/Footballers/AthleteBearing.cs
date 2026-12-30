@@ -18,28 +18,36 @@ internal sealed partial class Athlete
         void Add(int bone, Vector3 by) => pose.Q[bone] = (Turned(by) * pose.Q[bone]).Normalized();
     }
 
-    // How far out an upper arm hangs at rest, in radians, and how close a wrist comes to the middle of the body, in metres for a man of 1.80 m: beside the thigh and the shorts over it.
-    private const float ArmOut = .10f, WristOut = .245f;
+    // How far out an upper arm hangs at rest, in radians, and how close an elbow and a wrist come to the middle of the body, in metres for a man of 1.80 m: beside the thigh and the shorts over it.
+    private const float ArmOut = .10f, ElbowOut = .235f, WristOut = .245f;
 
     // The men who were recorded wore markers on their hips and thighs and kept their arms away from them. Without anything to do an arm hangs down: the whole of it turns in about the
     // shoulder, and the elbow bends in front of him and not out to the side.
-    private void Hang(BodyFrame p)
+    private readonly float[] droop = new float[4], droopRate = new float[4];
+    private void Hang(BodyFrame p, float dt, bool jump)
     {
-        float idle = (1 - Ease(1.8f, 4, p.Speed)) * (1 - busy) * (p.Keeper ? 1 - Ease(0, 1, ready) : 1);
-        if (idle < .01f || p.Holding || p.Gesture != Gesture.None || p.Cheer >= 0) return;
+        float idle = (1 - Ease(1.2f, 2.6f, p.Speed)) * (1 - busy) * (p.Keeper ? 1 - Ease(0, 1, ready) : 1);
+        if (p.Holding || p.Gesture != Gesture.None || p.Cheer >= 0) idle = 0;
         for (int i = 0; i < 2; i++)
         {
             float way = i == 0 ? -1 : 1;
-            var shoulder = rig.At[Bone.Arm(i)];
-            // The upper arm first, and then the forearm as far as the wrist stays beside the thigh.
-            var down = rig.At[Bone.Fore(i)] - shoulder;
-            float open = Mathf.Atan2(down.X * way, -down.Y);
-            if (down.Y > -.1f) continue;
-            rig.Turn(Bone.Arm(i), new Quaternion(Vector3.Back, -way * Mathf.Max(open - ArmOut, 0) * idle));
+            // The upper arm first, and then the forearm as far as the wrist stays beside the thigh. Only of an arm that hangs all the way down, and not of one that he holds before him.
+            var down = rig.At[Bone.Fore(i)] - rig.At[Bone.Arm(i)];
             var low = rig.At[Bone.Hand(i)] - rig.At[Bone.Fore(i)];
-            if (low.Y > -.08f) continue;
-            float splay = Mathf.Atan2(low.X * way, -low.Y), least = Mathf.Atan2(WristOut * rig.Shin / .432f - rig.At[Bone.Fore(i)].X * way, -low.Y);
-            rig.Turn(Bone.Fore(i), new Quaternion(Vector3.Back, -way * (splay - Mathf.Clamp(splay, Mathf.Max(least, -.05f), Mathf.Max(least, .06f))) * idle));
+            float hangs = idle * Ease(-.02f, -.18f, down.Y) * Ease(-.04f, -.18f, low.Y);
+            // The elbow stays outside of his ribs, whichever way he leans.
+            float ribs = Mathf.Atan2(ElbowOut * rig.Shin / .432f - (rig.At[Bone.Arm(i)].X - rig.At[Bone.Ribs].X) * way, Mathf.Max(-down.Y, .05f));
+            In(i, Bone.Arm(i), Mathf.Max(Mathf.Atan2(down.X * way, Mathf.Max(-down.Y, .05f)) - Mathf.Max(ArmOut, ribs), 0) * hangs);
+            low = rig.At[Bone.Hand(i)] - rig.At[Bone.Fore(i)];
+            float splay = Mathf.Atan2(low.X * way, Mathf.Max(-low.Y, .05f)), least = Mathf.Max(Mathf.Atan2(WristOut * rig.Shin / .432f - rig.At[Bone.Fore(i)].X * way, Mathf.Max(-low.Y, .05f)), -.05f);
+            In(2 + i, Bone.Fore(i), (splay - Mathf.Clamp(splay, least, Mathf.Max(least, .06f))) * hangs);
+
+            void In(int k, int bone, float angle)
+            {
+                if (jump) (droop[k], droopRate[k]) = (angle, 0);
+                else Spring(ref droop[k], ref droopRate[k], angle, 14, dt);
+                rig.Turn(bone, new Quaternion(Vector3.Back, -way * droop[k]));
+            }
         }
     }
 }

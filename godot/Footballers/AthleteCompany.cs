@@ -89,7 +89,9 @@ internal sealed partial class Athlete
     }
 
     // No arm goes through the men beside him: where it would, it gives way to the surface of a trunk, as softly as an arm that is pushed.
-    private void MakeRoom(float dt, bool jump)
+    private readonly float[] apart = [1, 1];
+    private readonly Vector3[] kept = new Vector3[2], keptRate = new Vector3[2];
+    private void MakeRoom(float dt, bool jump, bool own)
     {
         for (int j = 0; j < 2; j++)
         {
@@ -100,8 +102,16 @@ internal sealed partial class Athlete
             if (push != Vector3.Zero) push += other - push.Normalized() * Mathf.Min(0, other.Dot(push.Normalized()));
             if (jump) (room[j], roomRate[j]) = (push, Vector3.Zero);
             else Spring(ref room[j], ref roomRate[j], push, 32, dt);
-            float deep = room[j].Length();
-            if (deep > .0005f) rig.ReachHand(j, rig.Clear(j, rig.At[Bone.Hand(j)] + room[j]), Ease(0, .12f, deep));
+            // Nor through himself, unless he puts his hands on his own body. That follows from his pose alone and needs next to no time. A hand that is moved turns its forearm as well, which takes some of it away again: so by more than it is deep.
+            var aside = room[j];
+            if (own) apart[j] = jump ? 0 : Mathf.MoveToward(apart[j], 0, dt * 5);
+            else apart[j] = jump ? 1 : Mathf.MoveToward(apart[j], 1, dt * 5);
+            var clear = Inside(j, out _) * apart[j];
+            if (jump) (kept[j], keptRate[j]) = (clear, Vector3.Zero);
+            else Spring(ref kept[j], ref keptRate[j], clear, 100, dt);
+            aside += kept[j] * 1.7f;
+            float deep = aside.Length();
+            if (deep > .0005f) rig.ReachHand(j, rig.Clear(j, rig.At[Bone.Hand(j)] + aside), Ease(0, .03f, deep));
         }
     }
 
@@ -162,6 +172,54 @@ internal sealed partial class Athlete
         public bool Thrown;
     }
     private readonly Joined[] arms = [.. Enumerable.Range(0, 14).Select(_ => new Joined())];
+
+    // How far a hand has to move for it and the forearm to stay out of his own trunk, hips and thighs with the clothes over them, and how deep they are inside.
+    // How far his hands are closed, 0 to 1, as they are in a run.
+    private float fist;
+    private Vector3 Inside(int j, out float deepest)
+    {
+        // Half widths and depths of a man of 1.80 m in his shirt and shorts, and half of a forearm or a hand.
+        const float arm = .030f, belly = .150f, back = .135f;
+        float size = (rig.Thigh + rig.Shin) / .881f;
+        Vector3 push = default, elbow = rig.At[Bone.Fore(j)], wrist = rig.At[Bone.Hand(j)], tip = wrist + (rig.PalmAt(j) - wrist) * Mathf.Lerp(1.75f, 1.15f, fist);
+        Vector3 low = rig.At[Bone.Hips] - rig.G[Bone.Hips] * new Vector3(0, .06f, 0) * size, up = rig.At[Bone.Chest] - low;
+        var turned = rig.G[Bone.Spine].Inverse();
+        deepest = 0;
+        float sum = 0;
+        for (float part = .3f; part <= 1.65f; part += .15f)
+        {
+            var at = part <= 1 ? elbow.Lerp(wrist, part) : wrist.Lerp(tip, (part - 1) / .65f);
+            // The trunk is an oval, narrower at the waist.
+            float along = (at - low).Dot(up) / up.LengthSquared();
+            if (along is > -.1f and < 1.1f)
+            {
+                var off = turned * (at - low - up * along);
+                float wide = (Mathf.Lerp(.175f, .150f, Ease(0, .5f, along)) + .025f * Ease(.5f, 1, along) + arm) * size, thick = (off.Z < 0 ? belly : back) * size;
+                float far = new Vector2(off.X / wide, off.Z / thick).Length();
+                if (far < 1) Push(rig.G[Bone.Spine] * new Vector3(off.X / wide, 0, off.Z / thick).Normalized(), (1 - far) * Mathf.Lerp(wide, thick, Mathf.Abs(off.Z) / Mathf.Max(new Vector2(off.X, off.Z).Length(), .001f)) * Ease(-.1f, .05f, along) * Ease(1.1f, .95f, along), part, ref deepest);
+            }
+            for (int leg = 0; leg < 2; leg++)
+            {
+                Vector3 hip = rig.At[Bone.Thigh(leg)], bone = rig.At[Bone.Leg(leg)] - hip;
+                float down = (at - hip).Dot(bone) / bone.LengthSquared();
+                if (down is < 0 or > 1) continue;
+                var off = at - hip - bone * down;
+                float round = (Mathf.Lerp(.110f, .070f, down) + arm) * size, gap = off.Length();
+                if (gap < round && gap > .005f) Push(off / gap, (round - gap) * Ease(0, .1f, down), part, ref deepest);
+            }
+        }
+        return sum > 1e-12f ? push / sum : Vector3.Zero;
+
+        void Push(Vector3 way, float much, float part, ref float deepest)
+        {
+            deepest = Mathf.Max(deepest, much);
+            // Halfway up the forearm the hand has to move further to make the same room.
+            much /= Mathf.Clamp(part, .5f, 1);
+            // The deepest places count most, and one takes over from the other without a jump.
+            push += way * much * much * much * much;
+            sum += much * much * much;
+        }
+    }
 
     // How far a hand has to move for the forearm to stay out of somebody's trunk.
     private Vector3 Away(Athlete? man, int j)

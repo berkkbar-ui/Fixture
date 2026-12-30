@@ -81,6 +81,8 @@ internal sealed partial class Athlete
     // Where a keeper has the ball, if it is in his hands.
     public Vector3? Held { get; private set; }
     public bool Planted(int leg) => locked[leg];
+    // How deep a forearm or a hand is inside his own trunk or thighs, in metres.
+    public float Buried(int arm) { Inside(arm, out float deep); return deep; }
     // How an ankle stands, in degrees: the toes up towards the shin, turned out, and the sole turned in.
     public (float Up, float Out, float Rolled) Ankle(int leg) => rig.Ankle(leg);
     public float AnkleHeight => rig.AnkleHeight * body.Size;

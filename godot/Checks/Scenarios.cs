@@ -238,6 +238,9 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         // Whoever walks always has a foot on the grass.
         GD.Print("  walkers with both feet in the air: " + string.Join(", ", afloat.OrderBy(a => a.Key).Select(a => $"{a.Key} {100.0 * a.Value.High / a.Value.All:F1}% of {a.Value.All / 120} s, at most {a.Value.Most * 100:F0} cm")));
         Check(afloat.Values.Sum(a => a.High) < .02 * afloat.Values.Sum(a => a.All), "whoever walks keeps a foot on the grass", $"{100.0 * afloat.Values.Sum(a => a.High) / afloat.Values.Sum(a => a.All):F1} % in the air, limit 2");
+        // Nothing of an arm goes through his own body.
+        GD.Print($"  arms more than 3 cm inside his own trunk or thighs: {100.0 * buried.Deep / buried.All:F2} % of the time, at most {buried.Most * 100:F0} cm");
+        Check(buried.Deep < .01 * buried.All, "no arm goes through his own body", $"{100.0 * buried.Deep / buried.All:F2} % of the time");
         // Ankles bend no further than those of a man, see Rig.Relax. A foot in the air may swing past that for a moment, when he is pushed or changes his mind.
         foreach (var (kind, a) in ankles) GD.Print($"  ankles of feet that {kind}: {a.Up.X:F0} to {a.Up.Y:F0} degrees up, {a.Out.X:F0} to {a.Out.Y:F0} out, {a.Rolled.X:F0} to {a.Rolled.Y:F0} with the sole in, {100.0 * a.Over / a.All:F2} % further than a man's");
         Check(ankles["stand"].Over < .0005 * ankles["stand"].All && ankles["swing"].Over < .005 * ankles["swing"].All, "no ankle bends further than a man's");
@@ -250,6 +253,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     }
 
     private readonly System.Collections.Generic.SortedDictionary<string, (int Over, int All, Vector2 Up, Vector2 Out, Vector2 Rolled)> ankles = [];
+    private (int Deep, int All, float Most) buried;
     private readonly System.Collections.Generic.Dictionary<string, int> snapped = [];
 
     private readonly System.Collections.Generic.Dictionary<string, (int Low, int All, double Sum, float Most)> crouched = [];
@@ -295,6 +299,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                 if (live > 60 && p.Slide <= 0 && !p.Grounded(m.Tick))
                     for (int f = 0; f < 2; f++)
                     {
+                        float deep = who.Buried(f);
+                        buried = (buried.Deep + (deep > .03f ? 1 : 0), buried.All + 1, Mathf.Max(buried.Most, deep));
                         var (up, turned, rolled) = who.Ankle(f);
                         string kind = who.Planted(f) ? "stand" : "swing";
                         bool over = up is < -55 or > 44 || turned is < -35 or > 40 || rolled is < -30 or > 38;
