@@ -189,24 +189,24 @@ internal sealed class Stills : Checks
             Break(tick);
             return;
         }
-        if (view is "home" or "menu" or "settings" or "keys" or "credits" or "squad" or "online" or "ask" or "choose" or "code")
+        if (view is "home" or "menu" or "settings" or "keys" or "credits" or "squad" or "online" or "ask" or "code")
         {
             Game.Enter(Game.Stage.Menu);
+            // The cursor on the other club, and so many clubs further.
             if (view == "menu")
             {
-                Game.menu.Point("Opponent");
-                Game.menu.Input(Key.None, JoyButton.A);
-                Game.menu.Point(Club.All[Math.Min(tick, 3)].Name);
+                Game.menu.Point("Away");
+                for (int i = 0; i < tick; i++) Game.menu.Input(Key.None, JoyButton.DpadRight);
             }
             if (view == "settings")
             {
                 Game.menu.Open(Menu.Page.Settings);
-                if (tick >= 10) { Game.menu.Hover(tick / 10 - 1); Game.menu.Input(Key.None, JoyButton.A); Game.menu.Hover(tick % 10); }
+                if (tick >= 10) { Game.menu.Hover(tick / 10 - 1); Game.menu.Input(Key.None, JoyButton.A); Game.menu.Hover(Game.menu.Cursor + tick % 10); }
             }
-            if (view is "choose" or "code")
+            if (view == "code")
             {
-                Game.menu.Open(view == "code" ? Menu.Page.Online : Menu.Page.Home);
-                Game.menu.Point(view == "code" ? "Code" : "Difficulty");
+                Game.menu.Open(Menu.Page.Online);
+                Game.menu.Point("Code");
                 Game.menu.Input(Key.None, JoyButton.A);
             }
             if (view == "keys")

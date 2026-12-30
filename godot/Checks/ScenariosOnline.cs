@@ -122,14 +122,14 @@ internal sealed partial class Scenarios
         int Standing(int side) => Enumerable.Range(side * 11, 11).Count(i => Game.cast.People[i].Shown);
         for (int visit = 0; visit < 2; visit++)
         {
-            Check(!Has("Your club") && !Has("Team"), "before he is there nothing about the team can be changed");
+            Check(!Has("Your club"), "before he is there nothing about the team can be changed");
             Game.Picture(0, 0);
             Check(Standing(0) == 1 && Standing(1) == 0, "his place is empty");
             foe.Lobby.Join(code);
             Check(Wait(() => online.Room?.Theirs != null && foe.Room?.Theirs != null) && Game.menu.Now == Menu.Page.Room && Game.menu.RowName == "Ready", "both see each other's team");
             Game.Picture(0, 0);
             Check(Standing(0) == 1 && Standing(1) == 1, "a player of each stands in the studio");
-            Point("Team");
+            Point("Your club");
             Press(Key.Enter);
             Point("Place 9");
             Press(Key.Enter);
@@ -152,16 +152,14 @@ internal sealed partial class Scenarios
         // Ready locks the squad. It can be taken back until the other one is ready too.
         Point("Ready");
         Press(Key.Enter);
-        Check(Wait(() => foe.Room!.TheyAreReady && Game.menu.RowName == "Edit again") && !Has("Your club") && !Has("Team"), "ready locks the squad, and the friend sees it");
+        Check(Wait(() => foe.Room!.TheyAreReady && Game.menu.RowName == "Edit again") && !Has("Your club"), "ready locks the squad, and the friend sees it");
         Point("Edit again");
         Press(Key.Enter);
         Check(Wait(() => !foe.Room!.TheyAreReady) && Has("Your club"), "it can be taken back");
         void Another(int club)
         {
             Point("Your club");
-            Press(Key.Enter);
-            Point(Club.All[club].Name);
-            Press(Key.Enter);
+            for (int i = 0; i < Club.All.Length && Game.fixture.Teams[0].Club != club; i++) Press(Key.Right);
         }
         Another(3);
         Check(Wait(() => foe.Room!.Theirs!.Club == 3), "and the friend sees another club at once");
@@ -248,7 +246,7 @@ internal sealed partial class Scenarios
         foe.Wan.Cut = false;
         Type(Known);
         Wait(() => online.Room?.Theirs != null);
-        Point("Team");
+        Point("Your club");
         Press(Key.Enter);
         Check(Game.menu.Now == Menu.Page.Squad, "the squad can be changed until the last moment");
         foe.Leave();
@@ -292,7 +290,7 @@ internal sealed partial class Scenarios
         Drive(900, draw: false);
         Check(online.Invited && !online.Gone, "whoever still looks at the result hears that the other one wants to");
         Press(Key.Enter);
-        Check(Game.menu.Now == Menu.Page.Room && Wait(() => online.Room?.Theirs != null) && Game.menu.RowName == "Ready" && Has("Team"), "both are back in the room and can change their squads again");
+        Check(Game.menu.Now == Menu.Page.Room && Wait(() => online.Room?.Theirs != null) && Game.menu.RowName == "Ready" && Has("Your club"), "both are back in the room and can change their squads again");
         Point("Ready");
         Press(Key.Enter);
         Check(!Wait(() => !online.Busy, 300), "whoever is ready first waits for the other");

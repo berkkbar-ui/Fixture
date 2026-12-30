@@ -64,9 +64,7 @@ internal sealed partial class Scenarios
     private void Choose(string row, int club, int side = 0)
     {
         Go(row);
-        Hit(Key.Enter);
-        Go(Club.All[club].Name);
-        Hit(Key.Enter);
+        for (int i = 0; i < Club.All.Length && Game.fixture.Teams[side].Club != club; i++) Hit(Key.Right);
         Check(Game.fixture.Teams[side].Club == club, $"{row} {club} is chosen");
     }
 
@@ -109,7 +107,7 @@ internal sealed partial class Scenarios
         Check(Game.fixture.Teams[0].Equals(Lineup.Of(0)), "a new player begins with a club as it comes");
         Meet();
         Choose("Your club", 3);
-        Edit("Team", 8, 9);
+        Edit("Your club", 8, 9);
         Check(Game.fixture.Teams[0].Equals(Edited(3, 8, 9)) && Pass(() => foe.Room!.Theirs!.Equals(Edited(3, 8, 9))), "Rovers are changed in the break");
         foe.Ready = true;
         Go("Ready");
@@ -129,8 +127,8 @@ internal sealed partial class Scenarios
         Check(Game.stage == Game.Stage.Intro && Game.playing.Teams[0].Equals(Edited(3, 8, 9)), "and play like that");
         Game.Enter(Game.Stage.Live);
         GoHome();
-        Choose("Your club", 2);
-        Edit("Home team", 2, 5);
+        Choose("Home", 2);
+        Edit("Home", 2, 5);
         Check(Game.fixture.Teams[0].Equals(Edited(2, 2, 5)), "Union are changed at Kick Off");
         Go("Kick off");
         Hit(Key.Enter);

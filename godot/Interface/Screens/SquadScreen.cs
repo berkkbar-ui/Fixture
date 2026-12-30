@@ -8,7 +8,7 @@ using System.Text;
 // change places, and one of the bench comes on for one of the eleven. During a match the same page gives the orders for what is left of it.
 internal sealed class SquadScreen(Menu menu) : Screen(menu)
 {
-    // The grass is the page. The man under the cursor stands on glass at its left, the bench on glass at its lower edge, and how they play on capsules at the upper one.
+    // The grass is the page. The man under the cursor stands on a card at its left, the bench on one at its lower edge, and how they play stands at the upper one.
     private const float Man = 340, Pane = Left - 14, From = Pane + Man + 80, Inner = Pane + 26, Strip = 120, Seats = 706;
     private static readonly Rect2 Pitch = new(From - 40, 186, Right - From + 80, 500), Seen = new(From - 10, 200, Right - From + 20, 470), Person0 = new(Pane, Strip, Man + 52, 734), Dock = new(From, Seats - 8, Right - From + 14, 152);
     // Whose team it is.
@@ -48,18 +48,18 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
             int man = i;
             Rows.Add(new(new(From + 8 + i * (Right - From - 2) / bench, Seats, (Right - From - 2) / bench, 136), $"Bench {man + 1}", Look.Bare, () => Pick(11 + man)));
         }
-        // How they play, on one line. What is there depends on whether a match goes on.
+        // How they play, on one line. The main button goes on to the next one. What is there depends on whether a match goes on.
         float x = From;
         void Next(string name, int count, Func<int, string> names, Func<int> now, Action<int> set)
         {
             float w = Painter.Width(names(now()), 22, Painter.Name) + 74;
-            Rows.Add(new(new(x, Strip, w, 54), name, Look.Capsule, null, new(count, names, now, i => { picked = -1; set(i); Menu.Renew(name); })));
+            Rows.Add(new(new(x, Strip, w, 54), name, Look.Button, null, new(count, names, now, i => { picked = -1; set(i); Menu.Renew(name); })));
             x += w + 12;
         }
         void Deed(string name, Action act)
         {
             float w = Painter.Width(name, 22, Painter.Name) + 48;
-            Rows.Add(new(new(x, Strip, w, 54), name, Look.Capsule, act));
+            Rows.Add(new(new(x, Strip, w, 54), name, Look.Button, act));
             x += w + 12;
         }
         // Before a match against a friend there is only the player's own team.
@@ -158,8 +158,8 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
         // Mown grass under everything, darker towards the viewer, and the chalk of a pitch on it.
         Paint.Fall(Palette.Mown.Darkened(.12f), Palette.Turf.Darkened(.5f));
         Paint.Chalk(Pitch);
-        Paint.Surface(Person0, 30, Palette.Night with { A = .72f });
-        Paint.Surface(Dock, 30, Palette.Night with { A = .5f });
+        Paint.Surface(Person0, 20, Palette.Night with { A = .72f });
+        Paint.Surface(Dock, 20, Palette.Night with { A = .5f });
         string say = Menu.Online.Room is Room room ? room.TheyAreReady ? "Your friend is ready" : "Your friend is editing" : Live != null ? $"{Live.Left} changes left" : "";
         if (say != "") Paint.Text(say, Right, Seats - 24, 20, Palette.White, -1, Painter.Name);
     }

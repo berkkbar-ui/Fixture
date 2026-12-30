@@ -58,7 +58,6 @@ internal sealed partial class Hud
         seenKeys.Clear();
         shownKeys = null;
         for (int side = 0; side < 2; side++) told[side] = (0, m.Strategy(side), "", -10000);
-        f.Story.Clear();
         known.Happened += Hear;
     }
 
@@ -81,7 +80,6 @@ internal sealed partial class Hud
         // He may be replaced while his name is still shown.
         newsName = fixture.Player(e.Player);
         newsAt = tape.Now;
-        if (e.Kind is FootballSim.Moment.Goal or FootballSim.Moment.Yellow or FootballSim.Moment.Red) fixture.Story.Add(((float)known.Minute, e.Kind == FootballSim.Moment.Goal ? known.ScoringTeam : e.Player / 11, e.Kind));
         if (e.Kind == FootballSim.Moment.Goal) headline = Headline(e);
         minute = $"{(int)known.Minute + 1}'";
         scoreline = $"{known.Teams[0].Goals} - {known.Teams[1].Goals}";
@@ -206,11 +204,8 @@ internal sealed partial class Hud
         {
             // The same as in the pause, without anything to do.
             paint.Fade = Ease(reveal * 2.5f);
-            Below(260);
-            Facts.Side(paint);
-            Facts.Score(paint, fixture, known, match.IntervalTitle, 370);
-            Facts.Story(paint, fixture, known, 684);
-            Facts.Figures(paint, known, fixture, 762);
+            Below(300);
+            Facts.Table(paint, fixture, known, match.IntervalTitle, 640);
             paint.Fade = 1;
         }
         else if (!director.Replaying)

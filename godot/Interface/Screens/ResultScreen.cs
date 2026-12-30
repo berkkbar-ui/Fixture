@@ -14,18 +14,18 @@ internal sealed class ResultScreen(Menu menu) : ScoreScreen(menu)
         shown = Now;
         if (shown.Gone)
         {
-            List(("Main menu", () => Menu.Quit()));
+            Fill(("Main menu", () => Menu.Quit()));
             return;
         }
         int? fit = Online ? null : Fixture.Fitting(Margin);
         (string, System.Action) again = ("Rematch", () => Menu.Start()), home = ("Main menu", () => Menu.Quit());
-        if (fit is int level) List(again, ("Rematch, " + Fixture.Levels[level], () =>
+        if (fit is int level) Fill(again, ("Rematch, " + Fixture.Levels[level], () =>
         {
             Fixture.Level = level;
             Menu.Changed();
             Menu.Start();
         }), home);
-        else List(again, home);
+        else Fill(again, home);
     }
 
     public override bool Stale()
@@ -38,7 +38,7 @@ internal sealed class ResultScreen(Menu menu) : ScoreScreen(menu)
     public override void Over()
     {
         string say = shown.Gone ? "Your friend has left" : shown.Invited ? "Your friend wants a rematch" : "";
-        if (say != "") Tell(say, Left, 596);
+        if (say != "") Tell(say, Left, MatchScreen.Lines + 24 + 3 * Step + 20);
     }
 
     public override bool Back()
