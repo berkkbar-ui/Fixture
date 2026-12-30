@@ -97,7 +97,9 @@ internal sealed partial class Athlete
             // Who breaks into a run lifts the foot that he has stood on before it goes.
             bool sets = !paced && changed < .12f && !locked[i];
             if (sets) clear = Mathf.Max(clear, .05f);
-            if (jump) (drift[i], driftRate[i], hold[i], holdRate[i], clearance[i], clearRate[i]) = (Vector3.Zero, Vector3.Zero, 0, 0, clear, 0);
+            // In the first picture after a cut nothing has happened yet: whoever stands or walks has his foot on the grass already. Lifted to be on the safe side it would fold his knees.
+            bool down = p.Speed < .3f || p.Speed < 2.5f && pose.Weight[i] > .5f;
+            if (jump) (drift[i], driftRate[i], hold[i], holdRate[i], clearance[i], clearRate[i]) = (Vector3.Zero, Vector3.Zero, down && footless == 0 && stance < .3f ? 1 : 0, 0, clear, 0);
             else
             {
                 if (!locked[i]) Spring(ref drift[i], ref driftRate[i], spot, 20, dt);

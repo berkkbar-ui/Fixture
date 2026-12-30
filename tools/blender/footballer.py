@@ -40,9 +40,14 @@ BODIES = [
 SHAPES = ["ShirtRunL", "ShirtRunR", "ShirtUpL", "ShirtUpR", "ShirtBow", "ShortsRunL", "ShortsRunR", "ShortsBow"]
 
 
+# The sculpt has slim hands, and sculpt.py made their fingers longer for the palms they grow from. Next to a real footballer's they looked like a pianist's: a hand of 18 cm for a man of 1.80 m,
+# a little under the usual 19.4 (ANSUR II), because fingers that hang and spread look longer than they are, and fingers as thick as a man's who works with them.
+HANDS = dict(hands=.0, reach=-.23, slim=.10)
+
+
 def build_of(number):
     """How his build differs from that of the first."""
-    return {k: x for k, x in BODIES[number].items() if k != "keeper"}
+    return HANDS | {k: x for k, x in BODIES[number].items() if k != "keeper"}
 
 
 def crowned(number):

@@ -423,10 +423,13 @@ internal sealed class Rig
                 case 'F' or 'B':
                 {
                     int finger = fingers[b];
-                    float sign = side == 0 ? 1 : -1, bend = kinds[b] == 'B' ? Mathf.Lerp(1.3f, 1.9f, Mathf.Clamp((curl - .5f) / .3f, 0, 1)) : 1;
-                    // The little finger curls more than the index. A hand at rest bends about as much in the middle joints as in the knuckles, a fist nearly twice.
-                    turn *= finger == 0 ? new Quaternion(Vector3.Up, sign * (.46f - Mathf.Max(spread, 0) * .72f)) * new Quaternion(Vector3.Back, sign * curl * .4f * bend)
-                        : new Quaternion(Vector3.Back, sign * curl * (.6f + .12f * finger) * bend) * new Quaternion(Vector3.Up, sign * (2.5f - finger) * spread * .22f);
+                    // fist: how far the hand is from one at rest to a closed one.
+                    float sign = side == 0 ? 1 : -1, fist = Mathf.Clamp((curl - .5f) / .3f, 0, 1), bend = kinds[b] == 'B' ? Mathf.Lerp(1.35f, 1.9f, fist) : 1;
+                    // At rest each finger curls more than the one before it, from the index to the little finger, and they lie side by side. In a fist all are bent alike. A hand at rest
+                    // bends about as much in the middle joints as in the knuckles, a fist nearly twice.
+                    float much = curl * Mathf.Lerp(.38f + .17f * finger, .70f + .09f * finger, fist);
+                    turn *= finger == 0 ? new Quaternion(Vector3.Up, sign * (.60f - Mathf.Max(spread, 0) * .86f)) * new Quaternion(Vector3.Back, sign * curl * .55f * bend)
+                        : new Quaternion(Vector3.Back, sign * much * bend) * new Quaternion(Vector3.Up, sign * (2.5f - finger) * (kinds[b] == 'B' ? 0 : spread * .22f - .13f * (1 - Mathf.Clamp(spread * 4, 0, 1))));
                     break;
                 }
                 case 'J':

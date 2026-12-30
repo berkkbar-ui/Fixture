@@ -73,6 +73,14 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         var stopped = People[9].Capture(halted.Players[9], halted, -1, -1, null);
         People[9].Render(stopped, 0, 0, People);
         Check(stopped.CutAt.IsFinite() && People[9].Place(Bone.Foot(0)).IsFinite(), "a man who is stopped as he turns keeps his legs");
+        // Whoever stands does so from the first picture on, also after a cut: then as well his knees are all but straight.
+        float first = 0;
+        for (int i = 0; i < 22; i++)
+        {
+            People[i].Render(BodyFrame.Standing(new(60 + i * 3, 0, 0), 0), .5f, 0, People);
+            first = Mathf.Max(first, People[i].Squat);
+        }
+        Check(first < 14, "a man who stands is not in a squat in the first picture after a cut", $"both knees {first:F0} degrees");
         foreach (float speed in new[] { 0, 1.4f, 3, 5.5f, 8 })
         {
             var (straight, trunk, neck, squat) = (new float[22], new float[22], new float[22], new float[22]);

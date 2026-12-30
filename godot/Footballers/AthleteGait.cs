@@ -111,6 +111,8 @@ internal sealed partial class Athlete
         if (set > 0)
         {
             watchful.Sample(beat / watchful.Duration, other, id % 2 == 0);
+            // The recording of a man on his guard sits as low as a goalkeeper before a shot. Whoever only waits for the ball stands on nearly straight legs: he takes little of it.
+            set *= p.Keeper ? .8f : .25f;
             pose.Blend(other, set);
         }
         bend = off = beside = 0;
