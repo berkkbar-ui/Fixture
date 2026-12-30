@@ -398,4 +398,51 @@ internal sealed partial class Scenarios
         Hold(side);
         Game.Enter(Game.Stage.Menu);
     }
+
+    // Whoever holds a kick puts it off from tick to tick, which the computer never does, so none of the checks that watch a match between computers sees his body then. Up to 0.6.0 it took each of
+    // those ticks for a new kick and turned over in the air.
+    private void Held()
+    {
+        GD.Print("The body while a kick is held");
+        float low = 9, high = 0, bent = 0;
+        int kicks = 0;
+        string worst = "";
+        for (uint seed = 3; seed < 6; seed++)
+        {
+            Game.fixture.TwoPlayers = false;
+            Game.Prepare(seed);
+            Game.Enter(Game.Stage.Live);
+            var match = Game.match;
+            for (int n = 0; n < 8; n++)
+            {
+                // The computer plays on until somebody of the home side has had the ball at his feet for a moment.
+                for (int calm = 0, i = 0; calm < 20 && i < 6000; i++)
+                {
+                    Game.Step(null, null);
+                    calm = match.State == Phase.Play && !match.Placed && match.Carrier is > 0 and < 11 && !match.Players[match.Carrier].Kicking(match.Tick) && match.Ball.H < .2f ? calm + 1 : 0;
+                    if (i % 4 == 0 || calm > 0) Game.Picture(1 / 120f, 0);
+                }
+                if (match.Carrier is < 1 or > 10) continue;
+                int id = match.Carrier;
+                var button = Button.Pass + n % 4;
+                // The longest that can be held, and the swing after it.
+                for (int i = 0; i < Controls.FullCharge + 40 && match.State == Phase.Play && match.Selected[0] == id && match.Players[id].FallTick < match.Tick - 200; i++)
+                {
+                    Hold(Game.home, i is > 2 and < Controls.FullCharge ? [Button.Right, button] : [Button.Right]);
+                    Game.Step(Game.home.Read(false, match, Game.director.Steer), null);
+                    Game.Picture(1 / 120f, 0);
+                    var man = Game.cast.People[id];
+                    var up = man.Head - man.Position;
+                    float off = new Vector2(up.X, up.Z).Length();
+                    if (up.Y < low || up.Y > high || off > bent) worst = $"seed {seed}, tick {match.Tick}, {button}";
+                    (low, high, bent) = (Mathf.Min(low, up.Y), Mathf.Max(high, up.Y), Mathf.Max(bent, off));
+                }
+                Hold(Game.home);
+                kicks++;
+            }
+        }
+        // A tall man with his head up has it at 1.8 m. Nobody who strikes a ball on the ground leaves it by more than a hop, or lies down for it.
+        Check(kicks >= 16, $"{kicks} kicks were held");
+        Check(low > 1.1f && high < 2.05f && bent < .95f, $"his head is {low:F2} to {high:F2} m up and at most {bent:F2} m beside his feet ({worst})");
+    }
 }

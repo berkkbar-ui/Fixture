@@ -216,7 +216,8 @@ internal sealed partial class Athlete
             p.Keeper, sliding, dive, altitude, hands, grip, held, p.Holding,
             gaze, nod, cheer, gloom, (match.Tick - p.FallTick) / 120f, (match.Tick - p.StumbleTick) / 120f,
             p.TouchFoot, (match.Tick - p.TouchTick) / 120f, p.TouchKind, touchPoint, match.Tick - p.TrickTick < 130 ? p.Trick : Trick.None, (match.Tick - p.TrickTick) / 120f, 99, 0, 0, default,
-            (actionTick & 0xffff) * 5 + p.Id, tumble,
+            // While somebody holds the button his strike is put off from tick to tick. What stays the same is when he began.
+            ((kick != Kick.None ? p.KickStart : actionTick) & 0xffff) * 5 + p.Id, tumble,
             rest, p.SentOff && match.State != Phase.Stopped, party, (match.Tick - cutTick) / 120f, cutFoot, cutAt, stoop, default, (match.Tick - hopTick) / 120f, craft, rests, Tired: 1 - p.Stamina);
     }
 

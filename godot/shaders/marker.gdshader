@@ -29,6 +29,7 @@ void fragment() {
 	float light = clamp(max(max(ring, head), inside), 0., 1.), dark = max(rim, shade);
 	// The light lies over its own rim.
 	float whole = light + dark * (1. - light);
-	ALBEDO = tint * light / max(whole, .001);
+	// Brighter than white cloth in the sun, or the camera turns yellow into khaki.
+	ALBEDO = tint * 1.7 * light / max(whole, .001);
 	ALPHA = strength * whole;
 }

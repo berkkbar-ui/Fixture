@@ -14,6 +14,7 @@ using System.Collections.Generic;
 //   home, menu, settings, keys, credits, online, pause, ask, choose (an open value), code (the letters for a gamepad): the menus     room: the break before an online match, TICK is a step from 0 to 7
 //      squad: the home squad with player TICK chosen     intro: TICK is hundredths of a second into the opening scenes
 //   live: the television picture         cam: the same without graphics
+//   kick:                                the same while somebody holds a shot, as soon as the home side has the ball after TICK
 //   goal, card, corner, freekick, half:  the first such incident of the match, plus TICK ticks
 //   wall, cross, spot, shootout:         a staged free kick at goal, wide free kick, penalty or shootout, plus TICK ticks
 //   body, face, back, side, keeper:      close to the player on the ball, or to the home keeper
@@ -21,7 +22,7 @@ using System.Collections.Generic;
 //   someone:                             close to somebody by chance a while later in the same match, or 60 ticks later from TICK 100 on
 internal sealed class Stills : Checks
 {
-    private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live cam goal card corner freekick half full wall cross goalkick spot shootout"
+    private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live kick cam goal card corner freekick half full wall cross goalkick spot shootout"
         + " body face back side keeper posture someone model legs hands head front profile eyes joy rear signs party").Split(' ');
     private readonly List<(string View, int Tick)> views = [];
     private readonly string[] each = Game.Option("--each")?.Split(',') ?? [];
@@ -242,6 +243,20 @@ internal sealed class Stills : Checks
         }
         // The last moments are drawn as well, so that poses and cameras have settled.
         while (match.Tick < until && (match.State != Phase.Finished || waiting == Moment.FullTime && until-- > 0)) Step(match.Tick > until - 60);
+        if (view == "kick")
+        {
+            Command Read() => Game.home.Read(false, match, Game.director.Steer);
+            while (match.State != Phase.Play || match.Carrier < 1 || match.Carrier > 10 || match.Carrier != match.Selected[0]) Step(true);
+            var self = match.Players[match.Selected[0]];
+            var shown = Game.cast.People[self.Id];
+            for (int i = 0; i < 40; i++)
+            {
+                Hold(Game.home, i < 4 ? [Button.Right] : [Button.Right, Button.Shoot]);
+                Game.Step(Read(), null);
+                Game.Picture(1 / 120f, 0);
+                if (i % 3 == 0) GD.Print($"{i} strikes in {self.KickStrike - match.Tick} ({self.KickKind} {self.KickStyle} foot {self.KickFoot}) trick {self.Trick} head {shown.Head.Y:F2} up, ball {match.Ball.H:F2}");
+            }
+        }
         if (view == "pause") Game.Enter(Game.Stage.Paused);
 
         void Step(bool draw)
@@ -341,6 +356,14 @@ internal sealed class Stills : Checks
         // The coach has to come to rest first: the last two figures of the tick are twentieths of a second.
         for (int i = 0; view == "coach" && i < tick % 100; i++) Game.cast.Line.Show(.05f, Game.camera, Game.cast.Ball);
         if (view is not "pause") Game.Picture(menu ? 1 : view == "intro" ? 0 : 1e-5f, 0);
+        if (view == "kick" && Game.Option("--close") != null)
+        {
+            var him = Game.cast.People[Game.match.Selected[0]];
+            Game.camera.Position = him.Position + new Vector3(0, 1.4f, 5);
+            Game.camera.LookAt(him.Position + Vector3.Up);
+            Game.camera.Fov = 40;
+            return;
+        }
         if (view is not ("body" or "face" or "back" or "side" or "keeper" or "someone" or "coach"))
         {
             if (view == "cam") Game.hud.Shown = false;

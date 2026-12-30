@@ -15,11 +15,9 @@ Realism\.AttacksUseTheWholeGame => of standing tackles are won: (37\.[3-9]|3[89]
 Realism\.GoalsGrowWithTheLengthOfTheHalves => halves of 4 minutes .+: 0\.2[2-7]\d? \+- .+ # aim .28 a minute
 Realism\.GoalsGrowWithTheLengthOfTheHalves => halves of 6 minutes .+: 0\.2[5-7]\d? \+- .+ # aim .28 a minute
 Realism\.GoalsGrowWithTheLengthOfTheHalves => goals a minute: 0\.2[5-7]\d? \+- .+ does not prove it\. # aim .28 a minute
-Tackling\.AngleAndMomentDecideATackleWhatIsWonStaysWonAndOnlyDangerIsBooked => level 1, won from the front: 7[4-9]\.?\d* \+- .+ does not prove it\. # above 72 on average, but not beyond doubt
 Tackling\.AngleAndMomentDecideATackleWhatIsWonStaysWonAndOnlyDangerIsBooked => level 3, of his fouls are booked: [5-9]\.?\d* \+- .+ does not prove it\. # above 4 on average, but not beyond doubt
 the keeper stops many of these shots, not all => (29|30) of 32, .+ # easy shots
-whoever walks keeps a foot on the grass => 1[0-8]\.\d % in the air, limit 2 # the feet of the new walks are not on the grass when they should be
-joints turn no harder than a human's => 1[0-8]\.\d \+- \d\.\d, limit 10 # knees snap in turns and at touches
+whoever walks keeps a foot on the grass => 1[0-3]\.\d % in the air, limit 2 # the feet of the new walks are not on the grass when they should be
 8[.,]0 m/s: he does not squat as he goes => both knees (4[89]|5[0-2]) degrees at worst # the new recordings bend the knees more, limit 48
 Sit: at most (\d|1[0-4])[.,]\d cm of a forearm in the chest, player \d+ # substitutes on the bench
 nobody stands inside somebody else => [12]\.\d \+- 1\.\d, limit 2\.5 # men in a duel overlap now and then

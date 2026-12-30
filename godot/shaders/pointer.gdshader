@@ -22,7 +22,7 @@ void fragment() {
 	float d = max(-q.y - .42, dot(q, normalize(vec2(1., .72))) - .4) - .16;
 	float soft = fwidth(d) + .01;
 	float body = smoothstep(soft, -soft, d + .13), edge = smoothstep(soft, -soft, d);
-	ALBEDO = mix(vec3(.01, .02, .04), tint * (1. - .18 * smoothstep(-.5, .6, p.y)), body);
+	ALBEDO = mix(vec3(.01, .02, .04), tint * 1.7 * (1. - .18 * smoothstep(-.5, .6, p.y)), body);
 	float open = smoothstep(-soft, soft, d + .3);
 	ALPHA = edge * mix(.72, 1., body) * mix(1., open * .85, hollow);
 }

@@ -130,7 +130,18 @@ internal sealed partial class Athlete
             skim[i] = jump || dt <= 0 ? 0 : new Vector2(at.X - trod[i].X, at.Z - trod[i].Z).Length() / dt;
             trod[i] = at;
         }
+        // Between two steps of a walk neither foot may carry him for a moment, and he would hang in the air. So all of him comes down until a sole that rests is on the grass. One that is on its
+        // way somewhere stays above it, or it would drag.
+        float over = .09f;
+        for (int i = 0; i < 2; i++) over = Mathf.Min(over, Mathf.Max(rig.Sole(i) - .008f, 0) + .09f * Ease(.5f, 1.1f, skim[i]) * (rig.Sole(i) > .012f ? 1 : 0));
+        over = footless > 0 || p.Contact != Touch.None && Mathf.Abs(p.Age) < .5f || over >= .09f ? 0 : over * (1 - brisk);
+        if (jump) (hang, hangRate) = (over, 0);
+        else Spring(ref hang, ref hangRate, over, 28, dt);
+        // Never so far that a boot goes into the ground.
+        rig.Move(Vector3.Down * Mathf.Clamp(hang, 0, Mathf.Max(Mathf.Min(rig.Sole(0), rig.Sole(1)), 0)));
     }
+    // How far he has come down for that.
+    private float hang, hangRate;
 
     // How far a standing foot on the grass is from where the clip has it, which knows nothing of the player's speed.
     private Vector3 Standing(BodyFrame p)
