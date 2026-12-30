@@ -12,7 +12,7 @@ AI agents develop the 0.6.x versions after 0.6.0 (0.6.1, 0.6.2, 0.6.3 and so on)
 - Check the current branch, relevant changes and available tools. Respect other sessions. Preserve unrelated work. Reuse working tools. Replace systems when their design prevents the desired behaviour.
 - Give experiments a stopping condition. After two attempts without meaningful progress, identify the failed assumption and change approach. If blocked, preserve the last working result and continue independent tasks. Avoid detours into custom infrastructure.
 - Run the smallest check that could expose a regression. Repeat only for changed inputs, changed code or unresolved uncertainty. Reserve full checks for integration and release. Never weaken tests to pass. Correct obsolete expectations separately with evidence.
-- Share the first usable build or image promptly with its path. Report observed results, remaining defects and skipped checks. Avoid routine narration, self-praise and unsupported comparisons. The owner judges game feel.
+- Share the first usable build or image promptly with its path. Report observed results, remaining defects and skipped checks. Avoid routine narration, self-praise and unsupported comparisons. The agents judge game feel, from play and rendered pictures.
 
 ## Visual accountability
 
@@ -24,7 +24,7 @@ AI agents develop the 0.6.x versions after 0.6.0 (0.6.1, 0.6.2, 0.6.3 and so on)
 
 - Preserve responsive controls, plausible momentum and independent ball motion. AI and humans share the same physical rules. Never force outcomes, teleport participants or give AI hidden knowledge.
 - Keep the core independent of Godot. Preserve determinism, rollback and mirrored fairness. Consult [engineering](docs/engineering.md) for simulation, network or asset changes.
-- No release version changes, publication, pushes, pull requests, main merges, destructive Git operations, visibility changes or spending without explicit approval.
+- Within 0.6.x, version changes, pushes, pull requests, merges to main and publication need no approval. Destructive Git operations, visibility changes, spending and any version beyond 0.6.x need the owner's explicit approval.
 - Keep secrets, Epic SDK files and reference images out of Git. Use fictional teams, original identities and redistributable assets with licences. No EA assets, real brands or player likenesses.
 
 When resuming, prefer the current branch handoff if present. Otherwise read [current state](PROGRESS.md). Consult [design goals](VISION.md) for product decisions and [integration notes](docs/integration.md) when combining branches.
