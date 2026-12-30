@@ -8,7 +8,8 @@
     python tools/look.py film NAME MOVES [from=side] [fps=30] ... a film as MP4
 
 The pictures go to VisualReview/NAME as VIEW-TICK-hHOUR.jpg. Every game that runs has a user folder of its own in build/look, so none writes over another one's
-pictures, and the shader cache in it makes the second time quick. Needs godot on the path, and Pillow; films need imageio-ffmpeg.
+pictures, and the shader cache in it makes the second time quick. Needs godot on the path, and Pillow; films need ffmpeg or imageio-ffmpeg. Without a screen, as on cloud machines,
+the processor draws: take size=960x540 quality=0 for a first look, and the workflow Lab for many pictures.
 """
 import os
 import shutil
@@ -20,8 +21,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REVIEW = ROOT / "VisualReview"
+# A machine without a screen has no graphics card either: the processor draws, for a minute or two a picture, all cores at one.
+BLIND = sys.platform == "linux" and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY")
 # Three games at once fit into 6 GB of video memory.
-AT_ONCE = 3
+AT_ONCE = 1 if BLIND else 3
+START = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", "godot", "--audio-driver", "Dummy"] if BLIND else ["godot"]
 
 
 def game(slot, options, limit=110):
@@ -36,7 +40,7 @@ def game(slot, options, limit=110):
     log = home / "said.txt"
     with open(log, "w", encoding="utf-8") as out:
         try:
-            code = subprocess.run(["godot", "--path", str(ROOT / "godot"), "--", *options], env=env, stdout=out, stderr=subprocess.STDOUT, timeout=limit).returncode
+            code = subprocess.run([*START, "--path", str(ROOT / "godot"), "--", *options], env=env, stdout=out, stderr=subprocess.STDOUT, timeout=limit * (8 if BLIND else 1)).returncode
         except subprocess.TimeoutExpired:
             code = "never ended"
     said = log.read_text("utf-8", "replace")
@@ -106,7 +110,7 @@ def stills(name, views, given):
 
 
 def film(name, moves, given):
-    import imageio_ffmpeg
+    encoder = shutil.which("ffmpeg") or __import__("imageio_ffmpeg").get_ffmpeg_exe()
     folder = REVIEW / name
     folder.mkdir(parents=True, exist_ok=True)
     fps = given.get("fps", "30")
@@ -120,7 +124,7 @@ def film(name, moves, given):
             return f"{move}: nothing. {said[-600:]}"
         stem = pictures[0].stem.rsplit("-", 1)[0]
         out = folder / f"{stem[5:]}-{given.get('from', 'side')}-h{given.get('hour', '0')}.mp4"
-        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-framerate", fps, "-i", str(data / f"{stem}-%04d.png"), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", str(out)], check=True)
+        subprocess.run([encoder, "-y", "-loglevel", "error", "-framerate", fps, "-i", str(data / f"{stem}-%04d.png"), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", str(out)], check=True)
         frames = folder / f"{stem[5:]}-{given.get('from', 'side')}-h{given.get('hour', '0')}"
         shutil.rmtree(frames, ignore_errors=True)
         frames.mkdir()
