@@ -44,7 +44,7 @@ internal sealed partial class Athlete
     }
 
     // For checks: one of the ten bodies, whoever he is.
-    internal void Wear(int number) => Assemble(number, 0);
+    internal void Wear(int number, bool long_ = false) => Assemble(number, 0, long_);
     internal int Shapes => drapes.Count(d => d >= 0);
 
     // Every point where it is now.

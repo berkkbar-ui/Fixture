@@ -24,6 +24,8 @@ uniform vec3 bands = vec3(.0, .012, .0);
 uniform vec2 cell;
 uniform vec2 badge;
 uniform bool lettered = true;
+// Whether the sleeves end at the wrists.
+uniform bool long_sleeves = false;
 uniform bool captain = false;
 uniform float seed = 0.;
 // 0 shirt, 1 shorts, 2 socks.
@@ -134,17 +136,21 @@ void fragment() {
 	if (part != 2) {
 		vec3 f = v < COLLAR - .003 || part == 1 ? folded(UV) : vec3(0., 0., .72);
 		slope = f.xy;
+		// From the middle of the upper arm on a long sleeve lies over the arm: of the folds of the drape, which hung there in heaps, only a hint stays.
+		if (long_sleeves && v < SHOULDER) slope *= mix(1., .22, smoothstep(.12, .22, (SHOULDER - .075 - v) * SPAN * 1.75));
 		deep = clamp(f.z / .72, 0., 1.38);
 		sewn = texture(seams, UV).rgb;
 	}
 	// Metres to the reader's right of the spine, and height.
 	float x = (UV.x - (back ? .75 : .25)) * SPAN, z = (v - BASE) * SPAN + FLOOR;
 	if (part == 0) {
-		vec3 m = texture(sheet, UV).rgb;
+		// A long sleeve is longer than its place on the sheet, and knows for itself how far it is to the cuff.
+		bool lower_ = long_sleeves && UV2.y > 1.5;
+		vec3 m = texture(sheet, lower_ ? vec2(UV.x, min(UV.y, .97)) : UV).rgb;
 		c = mix(mix(c, secondary, m.r), trim, m.g);
 		float soft_ = fwidth(sewn.g) + .004, thin = fwidth(sewn.b) + .004;
 		if (v > SHOULDER) c = mix(c, trim, bands.x > 0. ? 1. - smoothstep(-soft_, soft_, sewn.g - bands.x / REACH) : 0.);
-		c = mix(c, trim, bands.y > 0. ? 1. - smoothstep(-thin, thin, sewn.b - (v < SHOULDER ? bands.y : bands.z) / REACH) : 0.);
+		c = mix(c, trim, bands.y > 0. ? 1. - smoothstep(-thin, thin, (lower_ ? UV2.x / REACH : long_sleeves && v < SHOULDER ? 1. : sewn.b) - (v < SHOULDER ? bands.y : bands.z) / REACH) : 0.);
 		c = mix(c, legible(print, c), m.b);
 		ink = m.b;
 		if (suited) {
@@ -158,8 +164,8 @@ void fragment() {
 			c = suited ? secondary : c;
 		} else if (v < SHOULDER) {
 			if (captain && !back) {
-				// The armband lies above the cuff of the left arm.
-				float up = sewn.b * REACH, band = step(.018, up) * step(up, .0615);
+				// The armband lies above the cuff of the left arm, and at the same height on a long sleeve, which is drawn shorter on the sheet (LONG in tools/blender/kit.py).
+				float up = long_sleeves ? (SHOULDER - .075 - v) * SPAN * 1.75 - .135 : sewn.b * REACH, band = step(.018, up) * step(up, .0615);
 				float line = band * max(1. - smoothstep(.0205, .0215, up), smoothstep(.0580, .0590, up));
 				c = mix(mix(c, vec3(.90, .72, .03), band), vec3(.02), line);
 			}

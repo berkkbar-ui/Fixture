@@ -7,7 +7,7 @@ using System.Collections.Generic;
 // --film=MOVE[:N],MOVE[:N]...: every picture of the Nth such move of a CPU match, saved to the user data folder as film-MOVE-N-0001.png and so on.
 // MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), throw (a throw-in), pickup (of its ball), walk, run or a tick.
 // Or else what somebody at the keyboard does: freekick, penalty, powershot or aim (a pass, a ball over the top and a shot, held for long) with everything on the screen, and dribble (a jog, turns, a sprint, a stop and a feint).
-// --fps=30, 60 or 120 (60)     --from=side, front, back, feet or heels, close to his boots, television, or pitchside, a long lens on the man with the ball (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
+// --fps=30, 60 or 120 (60)     --from=side, front, back, feet or heels, close to his boots, arms, wrist, television, or pitchside, a long lens on the man with the ball (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
 internal sealed class Film : Checks
 {
     private sealed record Take(string Name, int Number)
@@ -68,6 +68,8 @@ internal sealed class Film : Checks
             foreach (var take in takes)
                 for (int i = 0; i < 22 && !take.Played && take.Found < take.Number; i++)
                 {
+                    // --who=N: only of this man.
+                    if (int.TryParse(Game.Option("--who"), out int only) && only != i) continue;
                     if (!(int.TryParse(take.Name, out int tick) ? game.match.Tick == tick && i == game.match.Last : Starts(take.Name, i)) || ++take.Found < take.Number) continue;
                     var body = game.tape.Read(game.tape.Now).A.Bodies[i];
                     (take.Who, take.Tick, take.Spot, take.Ahead) = (i, game.match.Tick, body.Position, new Vector3(-Mathf.Sin(body.Heading), 0, -Mathf.Cos(body.Heading)));
@@ -217,6 +219,22 @@ internal sealed class Film : Checks
         Game.camera.LookAt(Game.cast.People[take.Who].Position + Vector3.Up * .85f);
         Game.camera.Fov = 32;
         // Feet and shins from as low as they stand, running along with him.
+        if (from == "arms")
+        {
+            var him = Game.cast.People[take.Who].Position;
+            Game.camera.Position = him + side * 2.1f + take.Ahead * 1.2f + Vector3.Up * 1.35f;
+            Game.camera.LookAt(him + Vector3.Up * 1.18f);
+            Game.camera.Fov = 24;
+            Game.director.SetFocus(2.4f);
+        }
+        if (from == "wrist")
+        {
+            var him = Game.cast.People[take.Who].Place(Bone.Hand(1));
+            Game.camera.Position = him + side * 1.1f + take.Ahead * .5f + Vector3.Up * .25f;
+            Game.camera.LookAt(him + Vector3.Up * .08f);
+            Game.camera.Fov = 24;
+            Game.director.SetFocus(1.2f);
+        }
         if (from is "feet" or "heels")
         {
             var him = Game.cast.People[take.Who].Position;

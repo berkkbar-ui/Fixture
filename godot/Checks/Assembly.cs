@@ -15,9 +15,10 @@ internal sealed partial class Scenarios
         const float gap = .030f, bare = .012f, inside = .030f;
         Game.cast.Dress(Game.fixture);
         var man = People[5];
-        for (int body = 0; body < 10; body++)
+        // Each body with short sleeves and with long ones. Goalkeepers only have long ones.
+        foreach (string body in Enumerable.Range(0, 10).SelectMany(n => n is 4 or 9 ? new[] { $"{n}L" } : [$"{n}", $"{n}L"]))
         {
-            man.Wear(body);
+            man.Wear(body[0] - '0', body.EndsWith('L'));
             Check(man.Shapes == 8, $"body {body}: its clothes have {man.Shapes} of 8 shapes");
             var worst = new Worst();
             foreach (var (name, frame, time) in Extremes())

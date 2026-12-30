@@ -49,8 +49,8 @@ def steps():
             add(f"drape:{g}:{pose}", "garment.py", ["drape", g, pose], ("garment", "drape"), [] if g == "shorts" else [f"drape:shorts:{pose}"], [KEPT / f"{g}-{pose}.npz"], man)
         add(f"folds:{g}", "folds.py", [g], ("folds", "bake"), [f"drape:{g}:{pose}" for pose in POSES], [KEPT / f"{g}.npz", *(pictures / f"folds_{g}_{pose}.png" for pose in POSES)], man)
     worn = ["limbs", *(f"folds:{g}" for g in GARMENTS)]
-    for n in BODIES:
-        add(f"body:{n}", "footballer.py", [str(n)], ("footballer", "dressed", "export"), worn, [GODOT / "models" / f"Body{n}.glb"], man)
+    for n in [f"{n}{kind}" for n in BODIES for kind in ("", "L")]:
+        add(f"body:{n}", "footballer.py", [n], ("footballer", "dressed", "export"), worn, [GODOT / "models" / f"Body{n}.glb"], man)
     # The first head lays the sculpt over the library's and keeps that for all others.
     add("face", "heads.py", ["24"], ("faces", "laid", "template", "marks"), worn, [KEPT / "face.npz"], man)
     for n in HEADS:

@@ -16,6 +16,8 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 ### Bodies
 - Knees keep the pace at which they turn: 3 snaps a player and minute instead of 19.
 - Walking is new. Every foot has steps of its own, planned for where the body is about to be, and stands still until the other one is down. Both feet are in the air for 2 % of the time, before 19, boots slide a third less often, and he walks upright instead of with bent knees.
+- Feet and ankles. A shin could lean 59 degrees over a boot that stood flat, and a sole tilt by 55. Now ankles bend as far as a man's and no further, and the heel comes up over the toes when he pushes off.
+- Long sleeves are long sleeves. Goalkeepers and one in four of the others wear a shirt that is cut and falls that way, instead of a short one over painted arms.
 
 ### Over the match
 - A new score: one flat strip with the clock, a block of each club's colour and the goals on white, about half the size of before. Advantage and added time come out beside it.

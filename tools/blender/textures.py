@@ -138,7 +138,7 @@ def kits():
     s.maker()
     s.word("POLAR", 0, 1.215, .052, 10)
     s.save("kit3.png")
-    # Goalkeepers: broken shards that thin out towards the hem, dark forearms.
+    # Goalkeepers: broken shards that thin out towards the hem, and sleeves of one colour down to the gloves.
     s = Sheet()
     rng = np.random.default_rng(3)
     for row in range(26):
@@ -146,8 +146,6 @@ def kits():
             z, x, w = 1.60 - row * .032, col * .038 + (row % 2) * .019, .038
             tone = int(max(0, 150 - row * 7 - rng.integers(0, 80)))
             s.both(0, [(x, z), (x + w, z), (x + w / 2 + rng.uniform(-.006, .006), z - .032)], tone)
-    s.sleeves(1, top=.150)
-    s.sleeves(1, top=.168, bottom=.160)
     s.collar(1)
     s.maker()
     s.word("SCORES", 0, 1.210, .040, 7)

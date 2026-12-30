@@ -59,6 +59,35 @@ def cut(part, height, near=.006):
     return compact(part)
 
 
+def trimmed(part, field, near=.004):
+    """Take off whatever lies where the field, one figure for each point, is below nought, in a straight line through the faces."""
+    field = np.where(np.abs(field) < near, 0, field)
+    v, w, moves, made = list(part.v), list(part.w), {k: list(d) for k, d in part.moves.items()}, {}
+    mix = lambda a, b, t: tuple(x + (y - x) * t for x, y in zip(a[:2], b[:2]))
+    faces, uv, sheet = [], [], []
+    for f, c, d in zip(part.faces, part.uv, part.sheet):
+        if max(field[list(f)]) <= 0:
+            continue
+        rows = []
+        for i, a in enumerate(f):
+            k = (i + 1) % len(f)
+            b = f[k]
+            if field[a] >= 0:
+                rows.append((a, c[i], d[i]))
+            if field[a] * field[b] < 0:
+                t, edge = field[a] / (field[a] - field[b]), (min(a, b), max(a, b))
+                if edge not in made:
+                    made[edge] = len(v)
+                    for kept in (v, w, *moves.values()):
+                        kept.append(kept[a] + (kept[b] - kept[a]) * t)
+                rows.append((made[edge], mix(c[i], c[k], t), mix(d[i], d[k], t)))
+        if len(rows) > 2:
+            for target, column in zip((faces, uv, sheet), zip(*rows)):
+                target.append(tuple(column) if target is faces else list(column))
+    part.v, part.w, part.faces, part.uv, part.sheet, part.moves = np.array(v), np.array(w), faces, uv, sheet, {k: np.array(d) for k, d in moves.items()}
+    return compact(part)
+
+
 def corners(faces):
     """All corners of all faces in one row, and how many each face has."""
     size = np.fromiter((len(f) for f in faces), int, len(faces))
@@ -134,14 +163,17 @@ def border(part, loop, rings, place):
 def hem(part, loop, inward, up):
     """Turn an open edge inside, so that the cloth has a thickness."""
     # Each face goes on with the place on the sheet of the one it grows from: two that meet at a seam lie far apart there.
-    own = {(f[i], f[i - 1]): (q[i], q[i - 1]) for f, q in zip(part.faces, part.sheet) for i in range(len(f))}
-    own |= {(b, a): (y, x) for (a, b), (x, y) in own.items()}
+    owns = []
+    for places in (part.sheet, part.uv):
+        own = {(f[i], f[i - 1]): (q[i], q[i - 1]) for f, q in zip(part.faces, places) for i in range(len(f))}
+        owns.append(own | {(b, a): (y, x) for (a, b), (x, y) in own.items()})
     v, first = part.v[loop], len(part.sheet)
     border(part, loop, [v + inward * .0035 - up * .001, v + inward * .005 + up * .014], lambda k, i: None)
     for k in range(2):
         for i in range(len(loop)):
-            here, there = own[loop[i], loop[(i + 1) % len(loop)]]
-            part.sheet[first + k * len(loop) + i] = [there, here, here, there]
+            for places, own in zip((part.sheet, part.uv), owns):
+                here, there = own[loop[i], loop[(i + 1) % len(loop)]]
+                places[first + k * len(loop) + i] = [there, here, here, there]
 
 
 def refine(part, longest):

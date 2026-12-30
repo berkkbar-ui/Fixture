@@ -41,6 +41,8 @@ internal sealed partial class Athlete
     private bool small;
     // Which body and head he has, which twin of that head he is, and a number of his own for everything that makes him differ from others.
     private int build = -1, face = -1, twin, self;
+    // Whether he wears a shirt with long sleeves: goalkeepers, and one in four of the others.
+    private bool sleeves;
 
     // Turn into a man of a club, by his shirt number, or without a club into somebody else. A club's men look the same in every match, wherever they play.
     public void Become(int club, int number, int? stranger = null)
@@ -49,7 +51,8 @@ internal sealed partial class Athlete
         body.Resize(.980f + self * 13 % 9 * .005f);
         twin = Math.Max(club, 0);
         var man = club < 0 ? null : Squads.Clubs[club].Players[number - 1];
-        Assemble(man == null ? Builds[number % 2].Body : man.Keeper ? Keepers[(club + number / 11) % 2] : Built(man), stranger ?? (club < 0 ? number % Men : Heads[club][number - 1]));
+        bool long_ = man != null && (man.Keeper || self * 11 % 4 == 0);
+        Assemble(man == null ? Builds[number % 2].Body : man.Keeper ? Keepers[(club + number / 11) % 2] : Built(man), stranger ?? (club < 0 ? number % Men : Heads[club][number - 1]), long_);
     }
     // The number on his back.
     public int Number => self % 20;
@@ -90,16 +93,17 @@ internal sealed partial class Athlete
         return scene.Instantiate<Node3D>();
     }
 
-    private void Assemble(int newBuild, int newFace)
+    private void Assemble(int newBuild, int newFace, bool newSleeves)
     {
-        if (build == newBuild && face == newFace) return;
-        (build, face) = (newBuild, newFace);
+        if (build == newBuild && face == newFace && sleeves == newSleeves) return;
+        (build, face, sleeves) = (newBuild, newFace, newSleeves);
         if (model != null)
         {
             node.RemoveChild(model);
             model.QueueFree();
         }
-        model = Model($"Body{build}");
+        string figure = $"Body{build}{(sleeves ? "L" : "")}";
+        model = Model(figure);
         node.AddChild(model);
         mesh = (MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0];
         // The rig measures itself, so contacts stay exact whatever his size.
@@ -108,8 +112,8 @@ internal sealed partial class Athlete
         // Dives and jumps leave the box of the rest pose.
         var box = mesh.CustomAabb = head.CustomAabb = new Aabb(new(-1.6f, -.2f, -1.6f), new(3.2f, 3, 3.2f));
         (slots, headSlots) = (Slots(mesh), Slots(head));
-        var (whole, named) = Light.Body($"Body{build}", mesh.Mesh, $"Head{face}", head.Mesh, mesh.Skin.GetBindCount());
-        var shadow = Light.Shadow($"Body{build}", mesh.Mesh, $"Head{face}", head.Mesh, mesh.Skin.GetBindCount());
+        var (whole, named) = Light.Body(figure, mesh.Mesh, $"Head{face}", head.Mesh, mesh.Skin.GetBindCount());
+        var shadow = Light.Shadow(figure, mesh.Mesh, $"Head{face}", head.Mesh, mesh.Skin.GetBindCount());
         // One skin for all of them: the engine works out every bone again for each.
         var skin = mesh.Skin = Light.Skin(mesh.Skin, head.Skin);
         rig.Skeleton.AddChild(light = new() { Mesh = whole, Skin = skin, CustomAabb = box, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
@@ -230,8 +234,6 @@ internal sealed partial class Athlete
         float grey = beside is { Coach: true } ? .6f : 0;
         bool fair = $" {Fair} ".Contains($" {face} ");
         var dye = (fair ? Twins[twin].Fair : Twins[twin].Brown) * Shades[self * 5 % Shades.Length];
-        // One in four wears a tight shirt with long sleeves under that of the club, in the colour of its sleeves.
-        bool under = club != null && !keeper && self * 11 % 4 == 0;
         int[] eyes = fair ? [3, 4, 6, 2] : [1, 5, 2];
         var worn = new Dictionary<string, Material>();
         foreach (var (on, names) in new[] { (mesh, slots), (head, headSlots), (light, lightSlots) })
@@ -249,7 +251,7 @@ internal sealed partial class Athlete
             "Socks" => Cloth(2),
             "Boots" => Boots(suit != null),
             "Glove" => Made("glove", ("colour", shirt), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg"))),
-            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.png")), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("sleeved", keeper || under), ("suit", under ? club!.Index == 0 ? club.Second : club.Shirt : shorts)),
+            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.png")), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("suit", shorts)),
             "Eye" => Made("eye", ("colour", EyeColours[eyes[(face * 5 + twin) % eyes.Length]]), ("seed", self * 1.7f)),
             "Strands" => Made("strands", ("colours", Shaders.Picture($"head{face}_hair.webp")), ("dye", dye), ("grey", grey)),
             "Head" => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan)),
@@ -261,7 +263,7 @@ internal sealed partial class Athlete
             var second = beside?.Yoke ?? (plain ? shirt.Lerp(Colors.Black, .45f) : club!.Second);
             var trim = plain ? shirt.Darkened(.72f) : club!.Trim;
             var print = !plain ? club!.Print : Readable(shirt);
-            string cut = part == 1 ? "shorts" : "shirt";
+            string cut = part == 1 ? "shorts" : sleeves ? "long" : "shirt";
             Texture2D Drape(string pose) => part == 2 ? Shaders.Picture("folds_shorts_stand.png") : Shaders.Picture($"folds_{cut}_{pose}.png");
             return Made("cloth",
                 ("part", part), ("primary", part == 1 ? shorts : part == 2 ? plain ? shorts : shirt.Darkened(.06f) : shirt), ("secondary", second), ("trim", part == 1 ? shirt : trim),
@@ -270,7 +272,7 @@ internal sealed partial class Athlete
                 ("bands", plain ? new Vector3(0, .010f, 0) : club!.Bands), ("letters", letters), ("grain", Shaders.Picture("concrete.jpg")),
                 ("outline", print.Luminance > .5f ? trim.Darkened(.2f) : second.Luminance > .5f ? second : shirt),
                 ("cell", Shirts.Place(id)), ("badge", Shirts.Place(Shirts.Badge + (beside?.Side ?? id / 11 % 2))), ("suited", suit != null), ("lettered", club != null),
-                ("captain", captain), ("seed", self * .37f));
+                ("captain", captain), ("long_sleeves", part == 0 && sleeves), ("seed", self * .37f));
         }
     }
     // The skin of the head with its hair in layers over it.

@@ -11,15 +11,12 @@ uniform float tan_ = 1.;
 uniform sampler2D grain : hint_default_white, filter_linear_mipmap, repeat_enable;
 // Long sleeves and trousers instead of bare limbs, for the people beside the pitch. UV2.x is 0 on a hand, a half on an arm and 1 on a leg.
 uniform bool suited = false;
-// A long-sleeved base layer under the shirt, for goalkeepers: the arm itself in cloth, so that nothing can come off it.
-uniform bool sleeved = false;
 uniform vec3 suit : source_color = vec3(.1);
 // Sweat, 0 to 1.
 instance uniform float dirt : instance_index(0) = 0.;
 
 void vertex() {
 	if (suited && UV2.x > .25) VERTEX += NORMAL * (UV2.x > .75 ? .030 : .014);
-	if (sleeved && UV2.x > .25 && UV2.x < .75) VERTEX += NORMAL * .0025;
 }
 
 void fragment() {
@@ -35,7 +32,7 @@ void fragment() {
 	vec3 fine = texture(grain, UV * 41.).rgb;
 	skin *= .95 + .10 * fine.r;
 	skin = mix(skin, skin * vec3(1.16, 1.10, 1.08) + .015, sheet.a * .8);
-	bool cloth = suited && UV2.x > .25 || sleeved && UV2.x > .25 && UV2.x < .75;
+	bool cloth = suited && UV2.x > .25;
 	ALBEDO = cloth ? suit : skin;
 	NORMAL_MAP = vec3(cloth ? vec2(.5) : shape.rg, 1.);
 	// The sculptor's hands are those of an older man: veins and tendons at two thirds.

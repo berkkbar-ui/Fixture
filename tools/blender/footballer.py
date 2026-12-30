@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import garment, kit, limbs, rig, sculpt
-from mesh import PLAIN, Part, beyond, border, compact, corners, cut, hem, nearest, normals, pick, ramp, refine, rims, smooth
+from mesh import PLAIN, Part, beyond, border, compact, corners, cut, hem, nearest, normals, pick, ramp, refine, rims, smooth, trimmed
 
 ROOT = Path(__file__).resolve().parents[2]
 SLOTS = ["Skin", "Hand", "Shirt", "Shorts", "Socks", "Boots"]
@@ -358,7 +358,7 @@ def weld(part, near=5e-4):
     return compact(part)
 
 
-def finished(part, number, p, skin_):
+def finished(part, number, p, skin_, long=False):
     """The hems of a shirt, turned inside, and its collar: a band of rib that stands up along the neck. Returns the edge of the collar and the way it stands."""
     collar = None
     for loop in rims(part.faces):
@@ -389,7 +389,7 @@ def finished(part, number, p, skin_):
             border(part, loop, rings, lambda k, i: (i / len(loop), kit.COLLAR + .003 + .028 * k / 6))
         elif abs(centre[0]) > .15:
             j = 0 if centre[0] < 0 else 1
-            way = p[f"Hand{j}"] - p[f"Fore{j}"] if BODIES[number].get("keeper") else p[f"Fore{j}"] - p[f"Arm{j}"]
+            way = p[f"Hand{j}"] - p[f"Fore{j}"] if long else p[f"Fore{j}"] - p[f"Arm{j}"]
             way = way / np.linalg.norm(way)
             out = centre - q
             out = out - (out @ way)[:, None] * way
@@ -406,7 +406,17 @@ REACHES = [(dict(), {}), (garment.POSES["stand"], {}), (garment.POSES["run"], di
            (dict(Arm0=(0, 80, 0), Arm1=(0, -80, 0), Fore0=(0, 0, 0), Fore1=(130, 0, 0), Thigh0=(20, 35, 0), Thigh1=(20, -35, 0), Leg0=(-120, 0, 0), Leg1=(-60, 0, 0)), {})]
 
 
-def seen(bare, over, p):
+def forearms(part, number):
+    """Which faces of his skin lie below the elbows, and which on the upper arms."""
+    p, flat = stand(number)[1], np.array([f[:4] for f in part.faces])
+    middle = part.v[flat].mean(1)
+    past = np.where(middle[:, 0] < 0, sculpt.along(middle, p["Fore0"], p["Hand0"]), sculpt.along(middle, p["Fore1"], p["Hand1"]))
+    # The second sheet tells an arm from a leg.
+    arm = np.array([.25 < q[0][0] < .75 for q in part.sheet])
+    return arm & (past > -.02), arm & (past <= -.02)
+
+
+def seen(bare, over, p, whole=None):
     """His skin without what cloth, gloves and boots cover in every one of these poses. What shows in a single one of them stays, and a row of faces around it."""
     from mathutils.bvhtree import BVHTree
     hidden = np.ones(len(bare.faces), bool)
@@ -428,14 +438,107 @@ def seen(bare, over, p):
         shown = np.zeros(len(bare.v), bool)
         shown[np.unique(flat[~hidden])] = True
         hidden &= ~shown[flat].any(1)
+    if whole is not None:
+        hidden = (hidden | whole[1]) & ~whole[0]
     keep = np.where(~hidden)[0]
     print(f"  skin: {len(keep)} of {len(hidden)} faces show in some pose", flush=True)
     return compact(Part(bare.slot, bare.v, [bare.faces[i] for i in keep], [bare.uv[i] for i in keep], [bare.sheet[i] for i in keep], bare.w))
 
 
+def reaching(part, number):
+    """The lower half of long sleeves. A drape hangs well from the shoulders, but around an elbow and a forearm it crumples, and smoothing it for the game draws its end in by a hand's breadth.
+    So from the middle of the upper arm on the sleeve is a tube that lies a finger's width over his own arm, goes along with its bones and ends in a straight cuff at the wrist."""
+    skin_, p = stand(number)
+    weights, at = sculpt.weights(), rig.BONES.index
+    arms = ("Arm", "Biceps", "Elbow", "Fore", "Twist")
+    for j in (0, 1):
+        a, b, c = p[f"Arm{j}"], p[f"Fore{j}"], p[f"Hand{j}"]
+        upper, lower = np.linalg.norm(b - a), np.linalg.norm(c - b)
+        ways = (b - a) / upper, (c - b) / lower
+
+        def middle(s):
+            """The middle of the arm so many metres from the shoulder, round the elbow and not over a corner, and the way it goes there."""
+            on = ramp(-.05, .05, s - upper)[:, None]
+            way = ways[0] * (1 - on) + ways[1] * on
+            first, second = a + ways[0] * s[:, None], b + ways[1] * (s - upper)[:, None]
+            return first * (1 - on) + second * on, way / np.linalg.norm(way, axis=1, keepdims=True)
+
+        def seat(x):
+            """How far along the arm points lie, how far from its middle and in which direction around it."""
+            s = np.where(sculpt.along(x, b, c) > 0, upper + sculpt.along(x, b, c), np.minimum(sculpt.along(x, a, b), upper))
+            m, way = middle(s)
+            aside = x - m
+            aside = aside - (aside * way).sum(1)[:, None] * way
+            ahead = np.cross(way, (0, 0, 1.))
+            ahead /= np.linalg.norm(ahead, axis=1, keepdims=True)
+            up = np.cross(ahead, way)
+            return s, np.linalg.norm(aside, axis=1), np.arctan2((aside * up).sum(1), (aside * ahead).sum(1))
+
+        # His arm as a table: how thick it is by centimetres along it and by twelfths of a turn, smoothed as cloth would lie over it.
+        own = np.where(weights[:, [at(n + str(j)) for n in (*arms, "Hand")]].sum(1) > .6)[0]
+        s, far, turn = seat(skin_[own])
+        own, far, turn, s = own[s < upper + lower + .015], far[s < upper + lower + .015], turn[s < upper + lower + .015], s[s < upper + lower + .015]
+        rows, cols = np.arange(.10, min(upper + lower + .02, s.max() - .005), .01), np.arange(24) * np.pi / 12 - np.pi
+        thick = np.zeros((len(rows), len(cols)))
+        for r, q in enumerate(rows):
+            near = np.argsort(np.abs(s - q))[:60]
+            for k, angle in enumerate(cols):
+                share = np.exp(-(np.angle(np.exp(1j * (turn[near] - angle))) / .30) ** 2) + 1e-9
+                thick[r, k] = (far[near] * share).sum() / share.sum()
+        for _ in range(5):
+            thick[1:-1] = (thick[:-2] + 2 * thick[1:-1] + thick[2:]) / 4
+            thick = (np.roll(thick, 1, 1) + 2 * thick + np.roll(thick, -1, 1)) / 4
+
+        def around(s, turn, clear):
+            """Points on the sleeve, so far along the arm and in such a direction from its middle."""
+            r, k = np.clip((s - rows[0]) / .01, 0, len(rows) - 1.001), ((turn + np.pi) % (2 * np.pi)) / (np.pi / 12)
+            i, n, fr, fk = r.astype(int), k.astype(int) % 24, r % 1, k % 1
+            arm = (thick[i, n] * (1 - fk) + thick[i, (n + 1) % 24] * fk) * (1 - fr) + (thick[i + 1, n] * (1 - fk) + thick[i + 1, (n + 1) % 24] * fk) * fr
+            m, way = middle(s)
+            ahead = np.cross(way, (0, 0, 1.))
+            ahead /= np.linalg.norm(ahead, axis=1, keepdims=True)
+            return m + (arm + clear)[:, None] * (ahead * np.cos(turn)[:, None] + np.cross(ahead, way) * np.sin(turn)[:, None])
+
+        # The drape goes over into the tube on the upper arm, and is cut off straight above the elbow.
+        ends, last = .215, upper + lower - .010
+        mine = np.where((part.w[:, [at(n + str(j)) for n in (*arms, "Hand")]].sum(1) > .5) & (np.sign(part.v[:, 0]) == (-1, 1)[j]))[0]
+        s, far, turn = seat(part.v[mine])
+        share = ramp(.10, .20, s)[:, None]
+        part.v[mine] = part.v[mine] * (1 - share) + around(s, turn, .013) * share
+        for moved in part.moves.values():
+            moved[mine] *= 1 - share
+        part.w[mine] = part.w[mine] * (1 - share) + nearest(part.v[mine], skin_[own], weights[own], 6) * share
+        field = np.ones(len(part.v))
+        field[mine] = ends - s
+        part = trimmed(part, field)
+
+        # From there on even rings lead round the elbow to a straight cuff.
+        centre = middle(np.array([ends]))[0][0]
+        loop = min(rims(part.faces), key=lambda q: np.linalg.norm(part.v[q].mean(0) - centre))
+        _, _, first = seat(part.v[loop])
+        first = np.unwrap(first)
+        even = first[0] + np.arange(len(loop)) * 2 * np.pi / len(loop) * np.sign(first[-1] - first[0])
+        steps = np.linspace(ends, last, round((last - ends) / .013) + 1)[1:]
+        rings = [around(np.full(len(loop), q), first + (even - first) * min((k + 1) / 5, 1), np.interp(q, (ends, upper, upper + .10, last), (.013, .012, .011, .009))) for k, q in enumerate(steps)]
+        edges = {(f[i], f[i - 1]): (q[i], q[i - 1]) for f, q in zip(part.faces, part.uv) for i in range(len(f))}
+        edges |= {(b_, a_): (y, x) for (a_, b_), (x, y) in edges.items()}
+        old, new = len(part.uv), len(part.v)
+        border(part, loop, rings, lambda k, i: (last - ([ends, *steps][k]), -1.))
+        # On the sheet they go on below the drape, as far as there is a sleeve on it.
+        for k in range(len(rings)):
+            for i in range(len(loop)):
+                here, there = edges[loop[i], loop[(i + 1) % len(loop)]]
+                low = lambda q, k: (q[0], q[1] + (.02 - q[1]) * k / len(rings))
+                part.uv[old + k * len(loop) + i] = [low(there, k), low(here, k), low(here, k + 1), low(there, k + 1)]
+        part.w[new:] = nearest(part.v[new:], skin_[own], weights[own], 6)
+        for moved in part.moves.values():
+            moved[new:] = 0
+    return part
+
+
 @cache
-def build(number, fine=True):
-    """Everything about one body: its parts, its joints, the edge of its collar with the way it stands up, and the bare skin under it all."""
+def build(number, fine=True, long=False):
+    """Everything about one body, with short sleeves or with long ones: its parts, its joints, the edge of its collar with the way it stands up, and the bare skin under it all."""
     keeper = BODIES[number].get("keeper", False)
     v, p = stand(number)
     p, b, w = dict(p), sculpt.body(), sculpt.weights()
@@ -444,8 +547,10 @@ def build(number, fine=True):
     pool = np.unique(corners(trunk)[0])
     skin_ = skin_[0][pool], skin_[1][pool]
     parts = skin(number, keeper)
-    shirt = worn("shirt", number)
-    collar = finished(shirt, number, p, skin_)
+    shirt = worn("long" if long else "shirt", number)
+    if long:
+        shirt = reaching(shirt, number)
+    collar = finished(shirt, number, p, skin_, long)
     below = worn("shorts", number)
     for loop in rims(below.faces):
         q = below.v[loop]
@@ -456,7 +561,8 @@ def build(number, fine=True):
     line = .868 * p["Hips"][2] / sculpt.joints()["Hips"][2]
     below.v = below.v - normals(below.v, below.faces) * (.017 * ramp(line + .006, line + .050, below.v[:, 2]))[:, None]
     parts += [shirt, below, socks(number), boots(number)]
-    parts[0] = seen(parts[0], parts[1:], p)
+    # Under long sleeves his arms stay whole from the elbows to the hands: they go along with the cloth, and a cuff that slips shows a wrist and not a hole.
+    parts[0] = seen(parts[0], parts[1:], p, forearms(parts[0], number) if long else None)
     down = np.array([0, 0, min(q.v[:, 2].min() for q in parts)])
     for q in parts:
         q.v = q.v - down
@@ -660,9 +766,9 @@ def assemble(parts, p, slots, bones=rig.BONES, expressions=()):
     return obj, arm
 
 
-def dressed(number):
+def dressed(number, long=False):
     """A body with the T-pose, which tells the game how each of its bones relates to the shared motion data. Returns the armature and the joints."""
-    him = build(number)
+    him = build(number, long=long)
     slots = [{"Hand": "Glove"}.get(s, s) if BODIES[number].get("keeper") else s for s in SLOTS]
     for q in him.parts:
         q.slot = slots[SLOTS.index(q.slot)]
@@ -686,6 +792,7 @@ def export(name, obj):
 
 
 if __name__ == "__main__":
-    chosen = [int(a) for a in sys.argv[sys.argv.index("--") + 1:]] if "--" in sys.argv else []
-    for number in chosen or range(len(BODIES)):
-        export(f"Body{number}", dressed(number)[0])
+    # 3 is the third body with short sleeves, 3L the same with long ones.
+    chosen = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    for name in chosen or [f"{number}{kind}" for number in range(len(BODIES)) for kind in ("", "L")]:
+        export(f"Body{name}", dressed(int(name.rstrip("L")), name.endswith("L"))[0])
