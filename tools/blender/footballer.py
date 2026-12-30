@@ -24,7 +24,7 @@ SOLE, STUD = .007, .011       # the plate under the foot, and the studs below th
 SOCK = .452                   # where the socks end, below the knee
 
 # Stature in metres, and how he differs from the sculpt: see PLAIN in sculpt.py. Footballers are lean, so the strongest are not far from the slightest. The motion clips are made
-# on the first one, and his neck is everybody's, so that every head fits every body. 4 and 9 are goalkeepers: long sleeves and gloves.
+# on the first one, and every head is made for his neck: the game sizes it for the others, see crowned() and Attach in AthleteLook.cs. 4 and 9 are goalkeepers: long sleeves and gloves.
 BODIES = [
     dict(tall=1.80),                                                                                                    # the usual midfielder
     dict(tall=1.87, legs=.018, shoulders=.03, waist=-.02, arms=-.03, thighs=-.03, calves=-.02),                                                    # tall and athletic
@@ -45,13 +45,20 @@ def build_of(number):
     return {k: x for k, x in BODIES[number].items() if k != "keeper"}
 
 
+def crowned(number):
+    """How much larger his head is than that of the first. Heads hardly grow with the height of a man (in ANSUR II a share of .35 of how both vary: 1.4 % for 10 cm), and a
+    little with his build."""
+    spec = sculpt.PLAIN | build_of(number)
+    return 1 + .14 * (spec["tall"] - sculpt.TALL) + .15 * spec["neck"]
+
+
 def fitted(number, v, w):
-    """Points on the sculpt as they are on a body, whose neck stays as wide as that of the first."""
+    """Points on the sculpt as they are on a body, whose neck is as large as his head."""
     spec = build_of(number)
     out, q = sculpt.built(spec, v, w, sculpt.joints())
     size = spec["tall"] / sculpt.TALL
     near = ramp(.200, .105, np.linalg.norm(out - q["Neck"], axis=1))[:, None]
-    return out + (out - q["Neck"]) * (1 / size - 1) * near
+    return out + (out - q["Neck"]) * (crowned(number) / size - 1) * near
 
 
 @cache
@@ -61,7 +68,7 @@ def stand(number):
     p = sculpt.built(spec, sculpt.body().v[:1], sculpt.weights()[:1], sculpt.joints())[1]
     if number:
         first = stand(0)[1]
-        p.update({b: first[b] + p["Neck"] - first["Neck"] for b in ("Head", "Jaw", "HeadTop")})
+        p.update({b: p["Neck"] + (first[b] - first["Neck"]) * crowned(number) for b in ("Head", "Jaw", "HeadTop")})
     return fitted(number, sculpt.body().v, sculpt.weights()), p
 
 

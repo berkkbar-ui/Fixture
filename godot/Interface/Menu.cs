@@ -42,6 +42,9 @@ internal sealed partial class Menu
     // The light behind the row under the cursor, which glides from one to the next, and how far a page has come in, from 0 to 1.
     public Rect2 Light { get; private set; }
     private float open = 1;
+    // Whether the mouse was used last, and the row on which its button is held down.
+    public bool Pointing { get; private set; }
+    public Row? Pressed { get; private set; }
     // The glass over the whole picture. It stays while one page follows another.
     private readonly ColorRect frost = new() { Position = Painter.All.Position, Size = Painter.All.Size, Material = Shaders.Material("frost"), MouseFilter = Control.MouseFilterEnum.Ignore };
 
@@ -196,11 +199,11 @@ internal sealed partial class Menu
         float way = Settings.Tested ? 1 : 1 - Mathf.Exp(-dt * 26);
         Light = new(Light.Position.Lerp(to.Position, way), Light.Size.Lerp(to.Size, way));
         if (Light.Position.DistanceTo(to.Position) + Light.Size.DistanceTo(to.Size) < .5f) Light = to;
-        open = Settings.Tested ? 1 : Mathf.Min(open + dt * 6, 1);
-        float there = 1 - Mathf.Pow(1 - open, 3), iced = Mathf.MoveToward(frost.Visible ? frost.Color.A : 0, Screen.Frosted ? 1 : 0, Settings.Tested ? 1 : dt * 6);
+        // A page comes in within a fifth of a second, without moving.
+        open = Settings.Tested ? 1 : Mathf.Min(open + dt * 5, 1);
+        float there = Mathf.SmoothStep(0, 1, open), iced = Mathf.MoveToward(frost.Visible ? frost.Color.A : 0, Screen.Frosted ? 1 : 0, Settings.Tested ? 1 : dt * 6);
         (frost.Color, frost.Visible) = (new(1, 0, Palette.Page, iced), iced > 0);
         Paint.Board.Modulate = new(1, 1, 1, there);
-        Paint.Board.Position = new(0, 14 * (1 - there));
     }
 
     // A direction that is held, on the stick or the cross of a gamepad, moves the cursor again and again. In seconds, tuned by feel: what passes before
@@ -232,6 +235,7 @@ internal sealed partial class Menu
     {
         if (Now == Page.None) return false;
         if (key != Key.None || pad != JoyButton.Invalid) Prompts.Pad = pad != JoyButton.Invalid;
+        (Pointing, Pressed) = (false, null);
         Refresh();
         Paint.Board.QueueRedraw();
         if (Picking) return Choosing(key, pad);
@@ -294,7 +298,7 @@ internal sealed partial class Menu
     private void Click(InputEvent e)
     {
         if (Listening || e is not InputEventMouse mouse) return;
-        Prompts.Pad = false;
+        (Prompts.Pad, Pointing) = (false, true);
         var button = e as InputEventMouseButton;
         bool pressed = button is { Pressed: true, ButtonIndex: MouseButton.Left };
         if (Picking)
@@ -313,6 +317,15 @@ internal sealed partial class Menu
             return;
         }
         int at = Screen.Rows.FindIndex(r => r.Area.HasPoint(mouse.Position));
+        if (Screen.Calm && button is { ButtonIndex: MouseButton.Left })
+        {
+            // It is pressed for as long as the button is held, and chosen when that is let go over it.
+            var held = Pressed;
+            Pressed = pressed && at >= 0 ? Screen.Rows[at] : null;
+            Paint.Board.QueueRedraw();
+            if (!pressed && at >= 0 && held == Screen.Rows[at]) Choose();
+            return;
+        }
         if (at < 0) return;
         Hover(at);
         if (!pressed) return;
@@ -329,6 +342,12 @@ internal sealed partial class Menu
         Screen.Behind();
         if (!Screen.Whole && Now != Page.Ask) Top();
         if (Notice != "" && Now is not (Page.Online or Page.Room or Page.Keys)) Tell();
+        if (Screen.Calm)
+        {
+            Screen.Over();
+            Footer();
+            return;
+        }
         Grounds();
         // What is chosen stands white on grass, which glides from one row to the next. A row that the page draws itself gets a line around it instead.
         if (Row!.Look != Look.Bare)

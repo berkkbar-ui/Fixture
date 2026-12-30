@@ -1,6 +1,7 @@
 """Lets the crowd sing the names of the invented clubs, with the speech model Kokoro. Everything else that a crowd does is recorded (see sounds.py).
 
   voice.py MODEL VOICES        writes a chant for each club
+  voice.py                     writes only the clapping of each, without the names, for as long as nobody has recorded them
 
 MODEL and VOICES are kokoro-v1.0.onnx and voices-v1.0.bin from https://github.com/thewh1teagle/kokoro-onnx/releases (model-files-v1.0).
 Needs kokoro-onnx, numpy, scipy and soundfile.
@@ -10,7 +11,6 @@ import sys
 
 import numpy as np
 import soundfile
-from kokoro_onnx import Kokoro
 from scipy.signal import butter, fftconvolve, sosfilt
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -50,7 +50,7 @@ class Stand:
 
     def __init__(self, model, seed):
         self.model, self.chance = model, np.random.default_rng(seed)
-        self.voices = [v for v in model.get_voices() if v[0] in "ab"]
+        self.voices = [v for v in model.get_voices() if v[0] in "ab"] if model else []
 
     def takes(self, words, speed):
         """Each voice saying it once."""
@@ -104,18 +104,24 @@ class Stand:
 
 def crowd(model):
     stand = Stand(model, 5)
-    # The name of the club, then five claps, four times over.
+    # The name of the club, then five claps, four times over. Without a model they clap a rhythm of their own from beginning to end.
     beat = .58
-    for club in clubs():
-        mix, takes = np.zeros((int((4 * 8 * beat + 1.2) * RATE), 2)), stand.takes([club + "!"], .82)
+    alone = [(0, 1, 2, 2.5, 3, 4, 5, 6, 6.5, 7), (0, .5, 1, 2, 3, 4, 4.5, 5, 6, 7), (0, 1, 1.5, 2, 3, 3.5, 4, 5, 6, 6.5), (0, 1, 2, 3, 3.5, 4, 5, 5.5, 6, 7)]
+    for club, rhythm in zip(clubs(), alone):
+        mix, takes = np.zeros((int((4 * 8 * beat + 1.2) * RATE), 2)), stand.takes([club + "!"], .82) if model else None
         for i in range(4):
             bar = .15 + i * 8 * beat
-            stand.add(mix, takes, bar, 150, .05)
-            for hit in (2.5, 3.5, 4.5, 5, 5.5):
+            if model:
+                stand.add(mix, takes, bar, 150, .05)
+            for hit in (2.5, 3.5, 4.5, 5, 5.5) if model else rhythm:
                 stand.clap(mix, bar + hit * beat, 120, .028)
         stand.finish(club, mix)
 
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    crowd(Kokoro(sys.argv[1], sys.argv[2]))
+    if len(sys.argv) > 2:
+        from kokoro_onnx import Kokoro
+        crowd(Kokoro(sys.argv[1], sys.argv[2]))
+    else:
+        crowd(None)

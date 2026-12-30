@@ -172,7 +172,7 @@ internal sealed class Settings
         fixture.Hour = Whole("match", "hour", fixture.Hour, Stadium.HourNames.Length);
         for (int club = 0; club < Club.All.Length; club++)
         {
-            string section = Club.All[club].Short;
+            string section = Club.All[club].File;
             if (!file.HasSection(section)) continue;
             var team = Lineup.Of(club);
             var squad = Squads.Clubs[club].Players;
@@ -207,7 +207,7 @@ internal sealed class Settings
         {
             // As it was last sent out: the side that waits for a local match may still have the same club as it was before.
             var team = fixture.Known(fixture.Teams[t].Club);
-            string section = Club.All[team.Club].Short;
+            string section = Club.All[team.Club].File;
             file.SetValue("match", t == 0 ? "home" : "away", team.Club);
             // What nobody has changed is not written down, so that a newer version can send out another eleven.
             if (team.Equals(Lineup.Of(team.Club)))
@@ -223,12 +223,26 @@ internal sealed class Settings
         Keep();
     }
 
+    private bool opened;
+    private void Open()
+    {
+        RenderingServer.FramePostDraw -= Open;
+        opened = true;
+        Fill();
+    }
+
+    private void Fill()
+    {
+        if (Full.On != (DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen)) DisplayServer.WindowSetMode(Full.On ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+    }
+
     public void Apply(Viewport view, Resolution points, Stadium stadium, Touchline line, Director director, Hud hud, StadiumAudio audio)
     {
         if (!Tested)
         {
-            var mode = Full.On ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed;
-            if (Full.On != (DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen)) DisplayServer.WindowSetMode(mode);
+            if (opened) Fill();
+            // While the game loads nothing is drawn, and the picture of the start would stand small in the middle of a black screen. So the window grows with the first page.
+            else RenderingServer.FramePostDraw += Open;
         }
         int quality = Quality.Value;
         view.Msaa3D = quality switch { 0 => Viewport.Msaa.Disabled, 3 => Viewport.Msaa.Msaa4X, _ => Viewport.Msaa.Msaa2X };

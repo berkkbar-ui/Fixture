@@ -15,6 +15,12 @@ internal sealed partial class Athlete
     public Vector3 Forward => -body.Here.Basis.Z;
     private Vector3 HipsUp => rig.G[Bone.Hips] * Vector3.Up;
     public float HipsY => rig.At[Bone.Hips].Y * body.Size;
+    // What his legs do, for the checks: a crouch says little without it.
+    public string Doing => braking > .3f ? brake == Skid ? "skids" : "stops" : off > .3f ? "sets off" : moving < .3f ? ready > .5f ? "stands ready" : "stands" : bend > .4f ? "takes a bend" : beside > .4f ? ready > .5f ? "steps sideways, ready" : "steps sideways"
+        : settled > .5f ? "runs with the ball" : travel.Length() is var v && v < 2 ? "walks" : v < 4.4f ? "jogs" : "runs";
+    // By how many degrees the straighter one of his knees is bent.
+    public float Squat => Mathf.RadToDeg(Mathf.Min(Bent(0), Bent(1)));
+    private float Bent(int leg) => (rig.At[Bone.Leg(leg)] - rig.At[Bone.Thigh(leg)]).AngleTo(rig.At[Bone.Foot(leg)] - rig.At[Bone.Leg(leg)]);
     // Leaning back is positive; rolling to the player's left is positive.
     public float HipsPitch => Mathf.Atan2(HipsUp.Z, HipsUp.Y);
     public float HipsRoll => Mathf.Atan2(-HipsUp.X, new Vector2(HipsUp.Y, HipsUp.Z).Length() * Mathf.Sign(HipsUp.Y + .35f));

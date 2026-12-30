@@ -13,7 +13,7 @@ import unittest
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-WINDOWS, MAC, LINUX = (f"Fixture-0.9.1-{k}" for k in ("windows.zip", "macos.zip", "linux.tar.gz"))
+WINDOWS, MAC, LINUX = (f"Scores-0.9.1-{k}" for k in ("windows.zip", "macos.zip", "linux.tar.gz"))
 PAPERS = ["README.txt", "CREDITS.txt", "licences/Godot.txt", "licences/dotNET.txt"]
 NOTES = "## What is new\n## Never tried\n## Known limits\n"
 
@@ -26,7 +26,7 @@ if a[:2] == ["release", "create"]:
     assert a[a.index("-R") + 1] == "me/public"
     (fake / "arguments.json").write_text(json.dumps(a))
     for f in a:
-        if "Fixture-" in f or f.endswith("SUMS.txt"): (done / pathlib.Path(f).name).write_bytes(pathlib.Path(f).read_bytes())
+        if "Scores-" in f or f.endswith("SUMS.txt"): (done / pathlib.Path(f).name).write_bytes(pathlib.Path(f).read_bytes())
 elif "PUT" in a:
     body = json.load(sys.stdin)
     if body.get("sha") == "0" * 40: sys.exit("gh: " + (fake / "write.txt").read_text())
@@ -45,11 +45,11 @@ def pack(file, names):
     if file.suffix == ".zip":
         with zipfile.ZipFile(file, "w") as z:
             for name in names:
-                z.writestr("Fixture/" + name, name)
+                z.writestr("Scores/" + name, name)
     else:
         with tarfile.open(file, "w:gz") as t:
             for name in names:
-                info = tarfile.TarInfo("Fixture/" + name)
+                info = tarfile.TarInfo("Scores/" + name)
                 info.size = len(name)
                 t.addfile(info, io.BytesIO(name.encode()))
 
@@ -72,9 +72,9 @@ class Publish(unittest.TestCase):
         for name, text in {".gitignore": "build/", "godot/project.godot": 'config/version="0.9.1"\n', "releases/v0.9.1.md": NOTES, "releases/README.md": "hello",
                            "docs/match.jpg": "picture", "CREDITS.txt": "thanks"}.items():
             (self.repo / name).write_text(text)
-        pack(self.packages / WINDOWS, ["Fixture.exe", "Fixture.pck", "data/EOSSDK-Win64-Shipping.dll", *PAPERS])
-        pack(self.packages / MAC, ["Info.plist", "Fixture.pck", "data/libEOSSDK-Mac-Shipping.dylib", *PAPERS])
-        pack(self.packages / LINUX, ["Fixture.x86_64", "Fixture.pck", "data/libEOSSDK-Linux-Shipping.so", *PAPERS])
+        pack(self.packages / WINDOWS, ["Scores.exe", "Scores.pck", "data/EOSSDK-Win64-Shipping.dll", *PAPERS])
+        pack(self.packages / MAC, ["Info.plist", "Scores.pck", "data/libEOSSDK-Mac-Shipping.dylib", *PAPERS])
+        pack(self.packages / LINUX, ["Scores.x86_64", "Scores.pck", "data/libEOSSDK-Linux-Shipping.so", *PAPERS])
         self.git("init", "-q")
         self.target = self.commit()
 
@@ -113,7 +113,7 @@ class Publish(unittest.TestCase):
             self.assertIn(name, (self.fake / "released" / "SHA256SUMS.txt").read_text())
         arguments = json.loads((self.fake / "arguments.json").read_text())
         self.assertIn("--prerelease", arguments)
-        self.assertIn("Fixture 0.9.1 beta", arguments)
+        self.assertIn("Scores 0.9.1 beta", arguments)
         self.assertEqual({f.name for f in (self.fake / "files").iterdir()}, {"README.md", "match.jpg", "CREDITS.txt"})
 
     def test_beside_the_source_it_leaves_the_front_page(self):
@@ -138,7 +138,7 @@ class Publish(unittest.TestCase):
         self.tool("--publish", error="changed since the tested build: godot/New.cs")
 
     def test_refuses_a_package_without_online_play_or_licences(self):
-        pack(self.packages / MAC, ["Info.plist", "Fixture.pck", "licences/Godot.txt"])
+        pack(self.packages / MAC, ["Info.plist", "Scores.pck", "licences/Godot.txt"])
         self.tool("--publish", error=f"{MAC} lacks libEOSSDK-Mac-Shipping.dylib, README.txt, CREDITS.txt, dotNET.txt")
 
     def test_refuses_missing_packages_unfinished_notes_and_a_version_that_is_out(self):

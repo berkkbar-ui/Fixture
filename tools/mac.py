@@ -1,4 +1,4 @@
-"""Checks the Mac package without a Mac: python3 tools/mac.py build/packages/Fixture-VERSION-macos.zip
+"""Checks the Mac package without a Mac: python3 tools/mac.py build/packages/Scores-VERSION-macos.zip
 
 GitHub hardly ever has a Mac with Apple's processor to spare, and this machine is none. But what stops a program from starting there can be read from its files, the way macOS
 reads them: Apple's processor runs nothing whose signature does not fit to the last byte, nothing made for another one, and nothing that lacks a library or the right to
@@ -15,7 +15,7 @@ import zipfile
 
 ARM64 = 0x0100000C
 GUIDE = pathlib.Path(__file__).parent.parent / "docs" / "guide.md"
-APP = "Fixture.app/Contents/"
+APP = "Scores.app/Contents/"
 RIGHTS = ["allow-jit", "allow-unsigned-executable-memory", "disable-library-validation"]
 
 

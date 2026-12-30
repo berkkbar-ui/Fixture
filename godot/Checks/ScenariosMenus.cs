@@ -491,6 +491,17 @@ internal sealed partial class Scenarios
         Check(Palette.Apart(Palette.Tile, Palette.Grass) >= .2f && Palette.Apart(Palette.Lifted, Palette.Grass) >= .2f, $"what is chosen is {Palette.Apart(Palette.Lifted, Palette.Grass):F2} from its tile");
         Check(Palette.Apart(Palette.Yellow, Palette.Red) >= .2f, $"the two cards are {Palette.Apart(Palette.Yellow, Palette.Red):F2} apart");
         Check(Palette.Apart(Palette.Markers[0], Palette.Markers[1]) >= Club.Alike, $"the markers of two players are {Palette.Apart(Palette.Markers[0], Palette.Markers[1]):F2} apart");
+        // The first page and the match: on the night, on lime, and in the light of every club, both as strong as on a page and as strong as on a card.
+        Color Dimmed(Color on) => on.Lerp(Colors.White, Palette.Dim.A);
+        foreach (var (name, ink, on) in new[] { ("white on the night", Colors.White, Palette.Night), ("dim type on the night", Dimmed(Palette.Night), Palette.Night), ("the main button", Palette.Night, Palette.Lime), ("the main button when pressed", Palette.Night, Palette.Pressed),
+            ("a chosen card", Palette.Night, Palette.White), ("a warning on the night", Palette.Alert, Palette.Night), ("what is good on the night", Palette.Plus, Palette.Night) })
+            Check(Palette.Contrast(ink, on) >= 4.5f, $"{name}: contrast {Palette.Contrast(ink, on):F1}");
+        foreach (var club in Club.All)
+        {
+            var (page, card) = (Palette.Glow(club.Light, .1f), Palette.Glow(club.Light));
+            Check(Palette.Contrast(Colors.White, page) >= 4.5f && Palette.Contrast(Dimmed(card), card) >= 4.5f, $"in the light of {club.Name}: white {Palette.Contrast(Colors.White, page):F1} on a page, dim type {Palette.Contrast(Dimmed(card), card):F1} on a card");
+        }
+        Check(Palette.Apart(Palette.Plus, Palette.Alert) >= .15f, $"good and bad on the night are {Palette.Apart(Palette.Plus, Palette.Alert):F2} apart");
         foreach (var club in Club.All) Check(Palette.Contrast(club.Print, club.Shirt) >= 4.5f, $"the name of {club.Name} on its shirt: contrast {Palette.Contrast(club.Print, club.Shirt):F1}");
         for (int home = 0; home < Club.All.Length; home++)
             for (int away = 0; away < Club.All.Length; away++)

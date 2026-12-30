@@ -57,8 +57,9 @@ NOSES = {1: (.08, 0), 4: (.06, 0), 12: (.09, 0), 15: (.10, 0), 36: (.11, 0), 19:
 NARROW, SHORT = .035, .085
 # Whose jaw is wider than that of any real man, and how much narrower it gets, as a share.
 JAWS = {17: .05, 20: .05, 28: .05, 27: .02}
-# Whose neck is as wide as his jaw, and how much narrower it gets half way up, as a share.
-SLIM = {21: .05}
+# The library's necks measure 43 cm around, which is a front-row forward's: men of 1.80 m and 75 kg have 38 to 39. So all get this much slimmer, as a share, and one whose neck
+# is as wide as his jaw a little more.
+NECK, SLIM = .09, {21: .03}
 # How much of the shading in the photograph of a neck stays, as the game has light of its own.
 SHADED = .25
 # How much of the bags under his eyes, of the shade in their hollows and of the creases of his face is taken off the photographs. Only a touch: more of it, or
@@ -810,8 +811,9 @@ def build(number):
     over = ((face.v - ring[close]) * up[close]).sum(1)
     neck = throat(face, balls, chin, v[tip, 1], over, number in HAIR)
     neck["bare"] = nearest(face.v, v[used], fade[used][:, None], 4)[:, 0]
-    if number in SLIM:
-        face.v[:, 0] *= 1 - SLIM[number] * neck["neck"] * ramp(.004, .026, over)
+    slim = (NECK + SLIM.get(number, 0)) * neck["neck"] * ramp(-.002, .020, over)
+    centre = np.array([axis(z)[:2] for z in face.v[:, 2]])
+    face.v[:, :2] -= (face.v[:, :2] - centre) * slim[:, None]
     sheet = [i for i, q in enumerate(face.uv) if not any(c[0] * WIDE < CORNER[0] and (1 - c[1]) * HIGH > CORNER[1] for c in q)]
     neck = {k: spread(x, [face.uv[i] for i in sheet], [face.faces[i] for i in sheet], (WIDE // 4, HIGH // 4)) for k, x in neck.items()}
     own, skin_ = face, triangles

@@ -52,8 +52,8 @@ jobs:
         run: |
           gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --pattern '*-macos.zip'
           ditto -x -k ./*-macos.zip .
-          codesign --verify --deep --strict Fixture.app
-          Fixture.app/Contents/MacOS/Fixture --headless --fixed-fps 60 -- --smoke 2>&1 | tee -a mac.log
+          codesign --verify --deep --strict Scores.app
+          Scores.app/Contents/MacOS/Scores --headless --fixed-fps 60 -- --smoke 2>&1 | tee -a mac.log
         env:
           VERSION: ${{ needs.due.outputs.version }}
           GH_TOKEN: ${{ github.token }}

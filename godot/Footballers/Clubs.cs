@@ -9,25 +9,36 @@ internal sealed record Club(string Short, Color Shirt, Color Shorts, Color Secon
 {
     public static readonly Club[] All =
     [
-        new("HBR", new("1f5fc4"), new("0c1b3d"), new("4a83d8"), new("0d2149"), new("fbfbf6")),
-        new("ATL", new("c8232e"), new("f6f1e7"), new("f4efe6"), new("7c0f18"), new("fbfbf6")),
-        new("UNI", new("f2c01d"), new("14171d"), new("14171d"), new("14171d"), new("10141c")),
-        new("ROV", new("5b2a8c"), new("f1ecf7"), new("f1ecf7"), new("2b1147"), new("fbfbf6"))
+        new("MON", new("1f3f9f"), new("1f3f9f"), new("8c1738"), new("f0c04a"), new("ffd766")),
+        new("TOR", new("c4151f"), new("f6f6f3"), new("16161a"), new("16161a"), new("ffffff")),
+        new("STU", new("d2101a"), new("d2101a"), new("8f0a15"), new("ffffff"), new("ffffff")),
+        new("VAL", new("f7f7f4"), new("f7f7f4"), new("d0941f"), new("1a2150"), new("1a2150"))
     ];
     // The change colours of the visitors, for matches in which somebody could take the two teams for one.
     private static readonly Club[] Changes =
     [
-        All[0] with { Shirt = new("eef1f5"), Shorts = new("eef1f5"), Second = new("4a83d8"), Print = new("0d2149") },
-        All[1] with { Shirt = new("23262d"), Shorts = new("23262d"), Second = new("c8232e"), Trim = new("7c0f18") },
-        All[2] with { Shirt = new("14171d"), Shorts = new("f2c01d"), Second = new("f2c01d"), Trim = new("f2c01d"), Print = new("f2c01d") },
-        All[3] with { Shirt = new("f1ecf7"), Shorts = new("5b2a8c"), Second = new("5b2a8c"), Print = new("2b1147") }
+        All[0] with { Shirt = new("f2c94c"), Shorts = new("1f3f9f"), Second = new("e0b43a"), Trim = new("1f3f9f"), Print = new("1b2f78") },
+        All[1] with { Shirt = new("f4f4f1"), Shorts = new("16161a"), Second = new("e2e2de"), Trim = new("c4151f"), Print = new("16161a") },
+        All[2] with { Shirt = new("dfe5ec"), Shorts = new("20304f"), Second = new("cdd6e0"), Trim = new("20304f"), Print = new("20304f") },
+        All[3] with { Shirt = new("43277f"), Shorts = new("43277f"), Second = new("372069"), Trim = new("e2b84c"), Print = new("f3cd68") }
     ];
+    // Where each plays at home, and since when.
+    private static readonly (string Ground, int Founded)[] Homes = [("Estadi del Far", 1899), ("Stadio della Torre", 1901), ("Hafenstadion", 1896), ("Estadio de la Corona", 1902)];
+    public string Ground => Homes[Index].Ground;
+    public int Founded => Homes[Index].Founded;
     public const int KeeperSheet = 4;
     // How wide the trim is on this club's shirt, in metres: the panel down each side, the cuffs, and the hem.
-    public Vector3 Bands => Index switch { 0 => new(.034f, .022f, 0), 1 => new(0, .026f, 0), 2 => new(.030f, .014f, 0), _ => new(0, .020f, .016f) };
+    public Vector3 Bands => Index switch { 0 => new(0, .022f, 0), 1 => new(0, .020f, 0), 2 => new(.022f, .020f, 0), _ => new(0, .020f, 0) };
+    // As it stands in the register of clubs.
+    public string Full => (Index switch { 0 => "FC ", 1 => "AC ", 2 => "SV ", _ => "Real " }) + Name;
     public int Index => Array.FindIndex(All, c => c.Short == Short);
     public string Name => Squads.Clubs[Index].Name;
     public Club Change => Changes[Index];
+    // The names under which the settings file keeps what was changed about each club. They stay when a club is renamed, so that nobody loses his team.
+    private static readonly string[] Files = ["HBR", "ATL", "UNI", "ROV"];
+    public string File => Files[Index];
+    // The colour that stands for the club where there is light instead of cloth: that of its shirt, unless it is white.
+    public Color Light => Shirt.Luminance > .8f && Shirt.S < .2f ? Second : Shirt;
 
     // What a goalkeeper can wear, and what each side wears against each other one: whether the visitors change, and both keepers' colours.
     private static readonly Color[] KeeperShirts = [new("2fd0a0"), new("f59ac0"), new("f58220"), new("35b8e0"), new("b4dc3c"), new("0e8f86"), new("ff6f61"), new("9b6be0"), new("f7ee5a"), new("8c3b2a")];

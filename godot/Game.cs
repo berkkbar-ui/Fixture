@@ -90,6 +90,7 @@ public partial class Game : Node3D
         Apply();
         Prepare();
         Enter(Stage.Menu);
+        if (!Settings.Tested) _ = new Entrance(this, menu);
         checks = Checks.Create(this);
         Input.JoyConnectionChanged += Plugged;
     }
@@ -278,7 +279,7 @@ public partial class Game : Node3D
         catch (Exception worse)
         {
             GD.PushError(worse.ToString());
-            OS.Alert($"The game cannot go on. Its log is in\n{ProjectSettings.GlobalizePath("user://logs")}", "Fixture");
+            OS.Alert($"The game cannot go on. Its log is in\n{ProjectSettings.GlobalizePath("user://logs")}", "Scores");
             Leave(1);
         }
     }

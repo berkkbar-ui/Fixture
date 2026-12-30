@@ -23,8 +23,10 @@ internal sealed partial class Athlete
     // The third and the fourth club see most heads for a second time: with hair of another colour, cut shorter, and skin that has seen more or less of the sun.
     private static readonly (Vector3 Fair, Vector3 Brown, float Tan)[] Twins =
     [
-        (Vector3.One, Vector3.One, 1), (Vector3.One, Vector3.One, 1), (new(.55f, .50f, .48f), new(1.35f, 1.15f, 1), .93f), (new(1.75f, 1.5f, 1.2f), new(.7f, .7f, .75f), 1.05f)
+        (Vector3.One, Vector3.One, 1), (Vector3.One, Vector3.One, 1), (new(1.75f, 1.5f, 1.2f), new(1.35f, 1.15f, 1), 1.05f), (new(.55f, .50f, .48f), new(.7f, .7f, .75f), .93f)
     ];
+    // And nobody has quite the same colour of hair as the next: a little darker, lighter, or more red.
+    private static readonly Vector3[] Shades = [Vector3.One, new(.72f, .72f, .74f), new(1.22f, 1.16f, 1.08f), new(1.22f, .98f, .82f), new(.88f, .86f, .84f), new(1.10f, 1.02f, .92f)];
     private static readonly Color[] EyeColours = [new("2b180d"), new("3d2614"), new("4b4227"), new("3a4e5c"), new("434f49"), new("4c331b"), new("5d7a8c")];
     // The outfield bodies of BODIES in footballer.py: how tall in metres and how strong, 0 to 1. Goalkeepers have two of their own, with gloves.
     private static readonly (int Body, float Tall, float Strong)[] Builds = [(0, 1.80f, .5f), (1, 1.87f, .5f), (2, 1.70f, .4f), (3, 1.89f, .95f), (5, 1.77f, .15f), (6, 1.74f, .85f), (7, 1.83f, .85f), (8, 1.91f, .2f)];
@@ -44,7 +46,7 @@ internal sealed partial class Athlete
     public void Become(int club, int number, int? stranger = null)
     {
         self = club < 0 ? 200 + number : club * 20 + number;
-        body.Resize(.990f + self * 13 % 9 * .0025f);
+        body.Resize(.980f + self * 13 % 9 * .005f);
         twin = Math.Max(club, 0);
         var man = club < 0 ? null : Squads.Clubs[club].Players[number - 1];
         Assemble(man == null ? Builds[number % 2].Body : man.Keeper ? Keepers[(club + number / 11) % 2] : Built(man), stranger ?? (club < 0 ? number % Men : Heads[club][number - 1]));
@@ -102,7 +104,7 @@ internal sealed partial class Athlete
         mesh = (MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0];
         // The rig measures itself, so contacts stay exact whatever his size.
         rig = new Rig(model);
-        head = Attach(Model($"Head{face}"), rig.Skeleton);
+        head = Attach(Model($"Head{face}"), rig.Skeleton, Necks[build]);
         // Dives and jumps leave the box of the rest pose.
         var box = mesh.CustomAabb = head.CustomAabb = new Aabb(new(-1.6f, -.2f, -1.6f), new(3.2f, 3, 3.2f));
         (slots, headSlots) = (Slots(mesh), Slots(head));
@@ -127,17 +129,29 @@ internal sealed partial class Athlete
         rig.FindSteps(Shuffle, Vector3.Right);
     }
 
-    // Puts a head on the neck of a body. It was made on that of the first body, so it moves as far as the necks are apart.
-    private static MeshInstance3D Attach(Node3D from, Skeleton3D onto)
+    // How much wider the neck of each body is than that of the first, as BODIES in footballer.py has it.
+    private static readonly float[] Necks = [0, 0, -.03f, .08f, 0, -.07f, .07f, .05f, -.06f, 0];
+
+    // The library's heads measure 24.4 cm from the chin to the crown. Men of 1.80 m have 23.4 (ANSUR II), and heads that large made footballers look like boys.
+    private const float Skull = .958f;
+
+    // Puts a head on the neck of a body. It was made on that of the first body, so it moves as far as the necks are apart, grows as the head of this one does, and its neck
+    // gets as wide as the collar around it.
+    private static MeshInstance3D Attach(Node3D from, Skeleton3D onto, float wider)
     {
         var part = (MeshInstance3D)from.FindChildren("*", "MeshInstance3D", true, false)[0];
         var own = (Skeleton3D)from.FindChildren("*", "Skeleton3D", true, false)[0];
-        var shift = onto.GetBoneGlobalRest(onto.FindBone("Neck")).Origin - own.GetBoneGlobalRest(own.FindBone("Neck")).Origin;
+        Vector3 there = Joint(onto, "Neck"), here = Joint(own, "Neck"), middle = new(0, 0, -.012f);
+        float size = there.DistanceTo(Joint(onto, "Head")) / here.DistanceTo(Joint(own, "Head"));
+        var girth = Basis.FromScale(new(1 + wider, 1, 1 + wider));
         var skin = new Skin();
         for (int i = 0; i < part.Skin.GetBindCount(); i++)
         {
             string bone = part.Skin.GetBindName(i);
-            skin.AddNamedBind(bone, onto.GetBoneGlobalRest(onto.FindBone(bone)).AffineInverse().TranslatedLocal(shift));
+            // The neck about its axis, and the skull about the joint that it nods on.
+            var place = bone switch { "Neck" => About(girth, middle), "Head" => About(Basis.FromScale(Vector3.One * Skull), Joint(own, "Head") - here), _ => Transform3D.Identity };
+            place = new Transform3D(Basis.FromScale(Vector3.One * size), there) * place * new Transform3D(Basis.Identity, -here);
+            skin.AddNamedBind(bone, onto.GetBoneGlobalRest(onto.FindBone(bone)).AffineInverse() * place);
         }
         part.GetParent().RemoveChild(part);
         part.Owner = null;
@@ -147,6 +161,9 @@ internal sealed partial class Athlete
         part.Skin = skin;
         part.Skeleton = new("..");
         return part;
+
+        static Transform3D About(Basis how, Vector3 point) => new(how, point - how * point);
+        static Vector3 Joint(Skeleton3D of, string bone) => of.GetBoneGlobalRest(of.FindBone(bone)).Origin;
     }
 
     private static string[] Slots(MeshInstance3D of)
@@ -212,7 +229,9 @@ internal sealed partial class Athlete
         // A coach is twenty years older than his players, and his hair shows it.
         float grey = beside is { Coach: true } ? .6f : 0;
         bool fair = $" {Fair} ".Contains($" {face} ");
-        var dye = fair ? Twins[twin].Fair : Twins[twin].Brown;
+        var dye = (fair ? Twins[twin].Fair : Twins[twin].Brown) * Shades[self * 5 % Shades.Length];
+        // One in four wears a tight shirt with long sleeves under that of the club, in the colour of its sleeves.
+        bool under = club != null && !keeper && self * 11 % 4 == 0;
         int[] eyes = fair ? [3, 4, 6, 2] : [1, 5, 2];
         var worn = new Dictionary<string, Material>();
         foreach (var (on, names) in new[] { (mesh, slots), (head, headSlots), (light, lightSlots) })
@@ -230,7 +249,7 @@ internal sealed partial class Athlete
             "Socks" => Cloth(2),
             "Boots" => Boots(suit != null),
             "Glove" => Made("glove", ("colour", shirt), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg"))),
-            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.png")), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("sleeved", keeper), ("suit", shorts)),
+            "Skin" => Made("skin", ("limbs", Shaders.Picture("limbs.png")), ("relief", Shaders.Picture("limbs_relief.png")), ("grain", Shaders.Picture("concrete.jpg")), ("colours", Shaders.Picture($"head{face}.webp")), ("tan_", Twins[twin].Tan), ("suited", suit != null), ("sleeved", keeper || under), ("suit", under ? club!.Index == 0 ? club.Second : club.Shirt : shorts)),
             "Eye" => Made("eye", ("colour", EyeColours[eyes[(face * 5 + twin) % eyes.Length]]), ("seed", self * 1.7f)),
             "Strands" => Made("strands", ("colours", Shaders.Picture($"head{face}_hair.webp")), ("dye", dye), ("grey", grey)),
             "Head" => Made("head", ("colours", Shaders.Picture($"head{face}.webp")), ("relief", Shaders.Picture($"head{face}_relief.webp")), ("dye", dye), ("grey", grey), ("tan_", Twins[twin].Tan)),

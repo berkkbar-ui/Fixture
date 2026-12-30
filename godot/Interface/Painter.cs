@@ -7,10 +7,13 @@ using System.Linq;
 internal sealed partial class Painter
 {
     // One family of type. Title: the page, and what a match is about. Name: names and headings. Body: what is read. Figures: scores and clocks, whose digits are all equally wide.
-    public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = GD.Load<Font>("res://fonts/Body.ttf"), Figures = GD.Load<Font>("res://fonts/Figures.ttf"),
-        Signs = GD.Load<Font>("res://fonts/Icons.ttf");
+    public static readonly Font Title = GD.Load<Font>("res://fonts/Title.ttf"), Name = GD.Load<Font>("res://fonts/Name.ttf"), Body = GD.Load<Font>("res://fonts/Body.ttf"), Figures = GD.Load<Font>("res://fonts/Figures.ttf");
     // The whole picture on a screen of any shape, from 5:4 to 32:9.
     public static readonly Rect2 All = new(-1000, -250, 3600, 1400);
+    // Name, a little bolder, for the score.
+    public static readonly Font Score = new FontVariation { BaseFont = Figures, VariationEmbolden = .55f };
+    // How round a card of the first page and of the match is.
+    public const int Soft = 20;
     // How round the corners of a large tile, a row and a small sign are. Pill: as round as they can be.
     public const int Round = 28, Corner = 18, Small = 8, Pill = 44;
     private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), word = GD.Load<Texture2D>("res://textures/word.png");
@@ -32,9 +35,15 @@ internal sealed partial class Painter
         Board.Draw += () =>
         {
             RenderingServer.CanvasItemClear(glass);
+            foreach (var card in cards) RenderingServer.CanvasItemClear(card.Item);
+            laid = 0;
             draw();
         };
-        Board.TreeExiting += () => RenderingServer.FreeRid(glass);
+        Board.TreeExiting += () =>
+        {
+            RenderingServer.FreeRid(glass);
+            foreach (var card in cards) RenderingServer.FreeRid(card.Item);
+        };
     }
 
     // Text for a number, without making a new string every frame.
@@ -42,9 +51,15 @@ internal sealed partial class Painter
 
     public void Box(float x, float y, float w, float h, Color color, float radius = 0)
     {
+        color = Faded(color);
         if (radius <= 0)
         {
             Board.DrawRect(new(x, y, w, h), color);
+            return;
+        }
+        if (Fade < 1)
+        {
+            Surface(new(x, y, w, h), (int)radius, color);
             return;
         }
         if (!boxes.TryGetValue((color, radius), out var box))
@@ -73,6 +88,39 @@ internal sealed partial class Painter
         (surface.ShadowSize, surface.ShadowColor) = ((int)(34 * shadow), new(0, 0, 0, .16f * shadow));
     }
 
+    // How much there is of what is drawn from now on, 0 to 1: what comes and goes does so without moving.
+    public float Fade = 1;
+    private Color Faded(Color color) => Fade >= 1 ? color : color with { A = color.A * Fade };
+
+    // The whole picture on this screen, whatever its shape.
+    public Rect2 Seen => new(-Board.GetGlobalTransformWithCanvas().Origin, Board.GetViewportRect().Size);
+
+    // A card of the night, in which the colours of two teams glow from the left and from the right, if there are any. frosted: what is behind it shows out of focus. page: the light falls
+    // from above over the whole of it. Each is an item of its own, because each has colours of its own, and lies behind everything that is drawn on the board.
+    private readonly List<(Rid Item, ShaderMaterial Card, ShaderMaterial Veil)> cards = [];
+    private int laid;
+    public void Card(Rect2 area, Color ground, Color left = default, Color right = default, bool frosted = false, float radius = Soft, bool page = false)
+    {
+        if (laid == cards.Count)
+        {
+            var made = RenderingServer.CanvasItemCreate();
+            RenderingServer.CanvasItemSetParent(made, Board.GetCanvasItem());
+            RenderingServer.CanvasItemSetDrawBehindParent(made, true);
+            cards.Add((made, Shaders.Material("card"), Shaders.Material("veil")));
+        }
+        var (item, card, veil) = cards[laid++];
+        var look = frosted ? veil : card;
+        RenderingServer.CanvasItemSetMaterial(item, look.GetRid());
+        look.SetShaderParameter("area", new Vector4(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y));
+        look.SetShaderParameter("radius", page ? 0 : Mathf.Min(radius, Mathf.Min(area.Size.X, area.Size.Y) / 2));
+        look.SetShaderParameter("left", left);
+        look.SetShaderParameter("right", right);
+        look.SetShaderParameter("ground", frosted ? ground : Faded(ground));
+        look.SetShaderParameter("page", page ? 1f : 0f);
+        // A little more than the card, for its soft edge.
+        RenderingServer.CanvasItemAddRect(item, page ? area : area.Grow(1), Colors.White);
+    }
+
     // Light frosted glass on which rows or figures stand, with a soft shadow.
     public void Glass(Rect2 area, int radius, float shadow = .6f)
     {
@@ -83,17 +131,33 @@ internal sealed partial class Painter
     // The line around what the cursor stands on.
     public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.Grass, 3);
 
-    // The mark of the game, a piece of pitch so high from its upper left corner, and with the name beside it.
-    // Its lines are left out of the picture, so there is chalk behind it. The shares are those of tools/icon.py.
-    public void Mark(float x, float y, float h)
+    // The night over everything that has been drawn, with the light of two teams from the upper corners.
+    public void Dawn(Color left, Color right)
     {
-        Dot(x + h / 2, y + h / 2, h * .33f, Colors.White);
-        Box(x + h * .45f, y + .5f, h * .1f, h - 1, Colors.White);
-        Board.DrawTextureRect(mark, new(x, y, h, h), false, Palette.Grass);
+        const int Wide = 24, High = 14;
+        var a = Seen;
+        var (points, colours, order) = (new Vector2[(Wide + 1) * (High + 1)], new Color[(Wide + 1) * (High + 1)], new int[Wide * High * 6]);
+        for (int i = 0, n = 0; i < points.Length; i++)
+        {
+            var at = new Vector2(i % (Wide + 1) / (float)Wide, i / (Wide + 1) / (float)High);
+            // As a page of card.gdshaderinc is lit.
+            float Lit(float corner) => 1 - Mathf.SmoothStep(0, 1, ((at - new Vector2(corner, -.08f)) * new Vector2(1.05f, .92f)).Length());
+            float l = Lit(.02f) * left.A, r = Lit(.98f) * right.A, both = l + r;
+            var light = both > 0 ? (left * l + right * r) / both : Palette.Night;
+            points[i] = a.Position + at * a.Size;
+            colours[i] = Faded(Palette.Night.Lerp(light with { A = 1 }, Mathf.Min(both, 1)));
+            if (at.X >= 1 || at.Y >= 1) continue;
+            foreach (int corner in (ReadOnlySpan<int>)[0, 1, Wide + 1, 1, Wide + 2, Wide + 1]) order[n++] = i + corner;
+        }
+        RenderingServer.CanvasItemAddTriangleArray(Board.GetCanvasItem(), order, points, colours);
     }
+
+    // The mark of the game, so high from its upper left corner, and with the name beside it. tools/icon.py draws both.
+    public void Mark(float x, float y, float h, Color color) => Board.DrawTextureRect(mark, new(x, y, h, h), false, Faded(color));
+    public static float Long(float h) => h + h * word.GetWidth() / word.GetHeight();
     public void Logo(float x, float y, float h, Color color)
     {
-        Mark(x, y, h);
+        Mark(x, y, h, color);
         Board.DrawTextureRect(word, new(x + h, y, h * word.GetWidth() / word.GetHeight(), h), false, color);
     }
 
@@ -101,8 +165,21 @@ internal sealed partial class Painter
     public void Dusk(Rect2 area, float a, float b, float c, float d) =>
         RenderingServer.CanvasItemAddPolygon(glass, [area.Position, new(area.End.X, area.Position.Y), area.End, new(area.Position.X, area.End.Y)], [new(0, 0, 0, a), new(0, 0, 0, b), new(0, 0, 0, c), new(0, 0, 0, d)]);
 
-    // A sign from the icon typeface, with its middle at a point.
-    public void Icon(string sign, float x, float y, int size, Color color) => Board.DrawString(Signs, new(x - size / 2f, y + size / 2f), sign, HorizontalAlignment.Left, -1, size, color);
+    // A sign with its middle at a point: lines with round ends, on a square of 24 units.
+    public void Icon(Sign sign, float x, float y, float size, Color color)
+    {
+        float scale = size / 24, wide = 2 * scale;
+        var corner = new Vector2(x - size / 2, y - size / 2);
+        color = Faded(color);
+        foreach (var line in sign.Lines)
+        {
+            var at = new Vector2[line.Length];
+            for (int i = 0; i < at.Length; i++) at[i] = corner + line[i] * scale;
+            if (at.Length > 1) Board.DrawPolyline(at, color, wide, true);
+            // Round where it ends and where it bends.
+            if (line.Length < 12) foreach (var end in at) Board.DrawCircle(end, wide / 2, color, true, -1, true);
+        }
+    }
 
     // The full length in a quiet colour, and share of it, 0 to 1, in the given one.
     public void Bar(float x, float y, float w, float h, float share, Color color, Color? track = null)
@@ -117,7 +194,7 @@ internal sealed partial class Painter
     {
         font ??= Body;
         if (width < 0) x -= Width(text, size, font);
-        Board.DrawString(font, new(x, baseline), text, width > 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left, width > 0 ? width : -1, size, color);
+        Board.DrawString(font, new(x, baseline), text, width > 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left, width > 0 ? width : -1, size, Faded(color));
     }
 
     // A small heading over what it belongs to.
@@ -137,7 +214,7 @@ internal sealed partial class Painter
 
     public static float Width(string text, int size, Font? font = null) => (font ?? Body).GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 
-    public void Dot(float x, float y, float radius, Color color) => Board.DrawCircle(new(x, y), radius, color, true, -1, true);
+    public void Dot(float x, float y, float radius, Color color) => Board.DrawCircle(new(x, y), radius, Faded(color), true, -1, true);
 
     public void Diamond(float x, float y, float radius, Color color) => Four(new(x, y - radius), new(x + radius, y), new(x, y + radius), new(x - radius, y), color);
 

@@ -74,10 +74,12 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         foreach (float speed in new[] { 0, 1.4f, 3, 5.5f, 8 })
         {
             var (straight, trunk, neck, squat) = (new float[22], new float[22], new float[22], new float[22]);
+            // How far each arm comes ahead of the trunk and behind it, how much the elbow bends at least and at most, and how far inside the shoulder the hand gets.
+            var (ahead, behind, open, bent, across) = (new float[22], new float[22], new float[22], new float[22], new float[22]);
             const int frames = 240, skipped = 120;
             for (int i = 0; i < 22; i++)
             {
-                straight[i] = 180;
+                (straight[i], ahead[i], behind[i], open[i], across[i]) = (180, -180, 180, 180, -1);
                 for (int f = 0; f < frames; f++)
                 {
                     float t = f / 60f, stride = speed * t / StrideOf(speed);
@@ -91,12 +93,22 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                     // One leg is always under him or on its way there: both knees are never deeply bent at once.
                     squat[i] = Mathf.Max(squat[i], Mathf.Min(Knee(0), Knee(1)));
                     float Knee(int leg) => Mathf.RadToDeg((People[i].Place(Bone.Leg(leg)) - People[i].Place(Bone.Thigh(leg))).AngleTo(People[i].Place(Bone.Foot(leg)) - People[i].Place(Bone.Leg(leg))));
+                    Vector3 up = (People[i].Place(Bone.Neck) - People[i].Place(Bone.Hips)).Normalized();
+                    for (int arm = 0; arm < 2; arm++)
+                    {
+                        Vector3 shoulder = People[i].Place(Bone.Arm(arm)), elbow = People[i].Place(Bone.Fore(arm)), hand = People[i].Place(Bone.Hand(arm));
+                        Vector3 way = elbow - shoulder;
+                        float swing = Mathf.RadToDeg(Mathf.Atan2(way.Dot(up.Cross(Vector3.Right)), -way.Dot(up))), bend = Mathf.RadToDeg(way.AngleTo(hand - elbow));
+                        (ahead[i], behind[i], open[i], bent[i]) = (Mathf.Max(ahead[i], swing), Mathf.Min(behind[i], swing), Mathf.Min(open[i], bend), Mathf.Max(bent[i], bend));
+                        across[i] = Mathf.Max(across[i], (hand.X - shoulder.X) * (arm == 0 ? 1 : -1) * (shoulder.X < People[i].Place(Bone.Arm(1 - arm)).X == (arm == 0) ? 1 : -1));
+                    }
                     trunk[i] += Ahead(Bone.Hips, Bone.Neck) / (frames - skipped);
                     neck[i] += Ahead(Bone.Neck, Bone.Head) / (frames - skipped);
                     float Ahead(int from, int to) => People[i].Place(to) - People[i].Place(from) is var d ? Mathf.RadToDeg(Mathf.Atan2(-d.Z, d.Y)) : 0;
                 }
             }
             GD.Print($"  {speed:F1} m/s: the straightest knee {straight.Min():F0} to {straight.Max():F0} degrees, both bent at once {squat.Min():F0} to {squat.Max():F0}, the trunk {trunk.Min():F0} to {trunk.Max():F0} forward, the neck {neck.Min():F0} to {neck.Max():F0}");
+            GD.Print($"      arms: ahead of the trunk {ahead.Average():F0} ({ahead.Min():F0} to {ahead.Max():F0}), behind it {-behind.Average():F0} ({-behind.Max():F0} to {-behind.Min():F0}), elbow {open.Average():F0} to {bent.Average():F0}, hand {across.Average() * 100:F0} cm inside the shoulder");
             Check(straight.Max() < (speed switch { < .1f => 12, 3 => 36, _ => 25 }) && trunk.Max() < 15, $"{speed:F1} m/s: legs that straighten and a trunk that stays up");
             Check(squat.Max() < (speed switch { < .1f => 12, < 2 => 38, _ => 48 }), $"{speed:F1} m/s: he does not squat as he goes");
         }
@@ -216,6 +228,8 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         // Whoever walks always has a foot on the grass.
         GD.Print("  walkers with both feet in the air: " + string.Join(", ", afloat.OrderBy(a => a.Key).Select(a => $"{a.Key} {100.0 * a.Value.High / a.Value.All:F1}% of {a.Value.All / 120} s, at most {a.Value.Most * 100:F0} cm")));
         Check(afloat.Values.Sum(a => a.High) < .02 * afloat.Values.Sum(a => a.All), "whoever walks keeps a foot on the grass");
+        // One leg is always under him or on its way there, so its knee is all but straight. Both deeply bent is a squat, which nobody does who only goes somewhere.
+        GD.Print("  the straighter knee: " + string.Join(", ", crouched.OrderByDescending(c => c.Value.Low).Select(c => $"{c.Key} {c.Value.Sum / c.Value.All:F0} degrees, over 50 in {100.0 * c.Value.Low / c.Value.All:F1}% of {c.Value.All / 120} s, at most {c.Value.Most:F0}")));
         Below("slip under a running player in m/s", Of(a => a.Slip), .2, "running feet hold the ground");
         Below("slides of a boot over 8 cm, a player and minute", Of(a => a.Slides), 2, "no boot slides over the grass where it should stand");
         Below("jumps, a player and minute", Of(a => a.Jumps), 4, "bodies move without jumps");
@@ -224,6 +238,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
 
     private readonly System.Collections.Generic.Dictionary<string, int> snapped = [];
 
+    private readonly System.Collections.Generic.Dictionary<string, (int Low, int All, double Sum, float Most)> crouched = [];
     private readonly System.Collections.Generic.SortedDictionary<string, (int High, int All, float Most)> afloat = [];
 
     private (double Slip, double Slides, double Jumps, double Snaps) Watch(uint seed, int most)
@@ -270,6 +285,11 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                     string way = walks < .25f ? "standing" : (p.Keeper ? "keeper " : "") + (ahead > .7f ? "forward" : ahead < -.7f ? "backward" : "sideways");
                     var a = afloat.GetValueOrDefault(way);
                     afloat[way] = (a.High + (high > .025f ? 1 : 0), a.All + 1, Mathf.Max(a.Most, high));
+                }
+                if (live > 60 && !p.Keeper && !p.Kicking(m.Tick) && (m.Tick - p.LastAction > 90 || who.Doing == "runs with the ball") && p.Slide <= 0 && !p.Grounded(m.Tick) && m.Tick - p.StumbleTick > 90)
+                {
+                    var c = crouched.GetValueOrDefault(who.Doing);
+                    crouched[who.Doing] = (c.Low + (who.Squat > 50 ? 1 : 0), c.All + 1, c.Sum + who.Squat, Mathf.Max(c.Most, who.Squat));
                 }
                 var now = (who.ChestAt - chest[i]) * 120;
                 if (live > 60)

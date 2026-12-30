@@ -6,6 +6,7 @@ uniform vec3 tint : source_color = vec3(.6);
 uniform float roughness = .8;
 uniform float metallic = 0.;
 uniform float grime = .4;
+#include "spill.gdshaderinc"
 
 void fragment() {
 	vec3 broad = texture(detail, UV * .043).rgb, near = texture(detail, UV * .61).rgb;
@@ -16,4 +17,5 @@ void fragment() {
 	SPECULAR = .4;
 	AO = mix(.24, 1., COLOR.r);
 	AO_LIGHT_AFFECT = 0.;
+	EMISSION = ALBEDO * spilled((INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz, mat3(INV_VIEW_MATRIX) * NORMAL, COLOR.r);
 }

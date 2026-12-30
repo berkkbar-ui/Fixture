@@ -88,58 +88,55 @@ class Sheet:
 
 
 def kits():
-    # Harbour: waves woven into the cloth, tone in tone, that calm down towards the chest.
+    # Montblau: the garnet sash of the crest between two lines of gold, over a blue shirt with garnet sleeves.
     s = Sheet()
-    for i in range(30):
-        z0, rise = .82 + i * .0205, .0085 - .0002 * i
-        wave = [(x / 100, z0 + rise * math.sin(x * .24 + i * .55)) for x in range(-32, 33)]
-        s.both(0, wave + [(x, z + .0095 - .00020 * i) for x, z in reversed(wave)], max(0, 88 - 3 * i))
-    s.fade(1, .82, 1.04, 90)
-    s.collar(1)
-    s.collar(2, .62, .80)
+    for layer, half, value in ((1, .100, 255), (1, .084, 0), (0, .084, 255)):
+        s.both(layer, [(-.31, .899 - half), (.31, 1.531 - half), (.31, 1.531 + half), (-.31, .899 + half)], value)
+    s.sleeves(1, 0)
+    s.sleeves(0)
+    s.collar(0)
+    s.collar(1, 0, .3)
     s.maker()
-    s.word("NORTHGATE", 0, 1.215, .036, 5)
+    s.word("MERIDIAN", 0, 1.211, .041, 7)
     s.save("kit0.png")
-    # Atlas: a dark sash with white edges from the right shoulder to the left hip over a fine rib. The back stays plain behind the name and number.
+    # Torrenera: black shoulders and sleeves whose lower edge is a battlement, from which the stripes hang, broad in the middle and finer to the sides.
     s = Sheet()
-    for k in range(-26, 27):
-        s.both(1, [(k * .0118 - .0007, .80), (k * .0118 + .0007, .80), (k * .0118 + .0007, 1.60), (k * .0118 - .0007, 1.60)], 46)
-    for layer, grow, value in ((0, .0065, 255), (1, .0065, 0), (0, 0, 0), (1, 0, 255)):
-        s.polygon(layer, [spot(x, z) for x, z in ((.31, 1.640 + grow), (.31, 1.510 - grow), (-.31, .955 - grow), (-.31, 1.085 + grow))], value)
-    s.collar(1)
-    s.collar(0, .5, 1)
-    s.collar(1, .5, 1, 0)
+    s.sleeves(0)
+    s.both(0, [(-.31, 1.44), (.31, 1.44), (.31, 1.72), (-.31, 1.72)])
+    for x, half in ((0, .036), (.098, .025), (.176, .016), (.238, .010)):
+        s.both(0, [(x - half, .80), (x + half, .80), (x + half, 1.46), (x - half, 1.46)], mirrored=True)
+    s.collar(0)
     s.maker()
-    # The white edges of the sash stop short of the name.
-    s.polygon(0, [spot(x, z) for x, z in ((-.128, 1.172), (.128, 1.172), (.128, 1.250), (-.128, 1.250))], 0)
     s.word("VOLTRA", 0, 1.211, .047, 8)
     s.save("kit1.png")
-    # Union: black sleeves and shoulders, and pinstripes that fade out on the chest to leave room for the sponsor.
+    # Sturmhafen: a storm sea around the waist, a white crest that breaks over dark red water.
+    s = Sheet()
+    x = np.linspace(-.31, .31, 621)
+    def sea(level, high, long, shift):
+        phase = np.clip((x / long + shift) % 1, 0, .9999)
+        return level + high * np.where(phase < .72, (phase / .72) ** 1.8, 1 - (np.maximum(0, phase - .72) / .28) ** .6)
+    for layer, level, high, shift in ((1, 1.060, .050, 0), (0, 1.036, .050, 0), (1, .984, .036, .45), (0, .972, .036, .45)):
+        # Where a new water begins, the crest before it ends.
+        if layer == 0:
+            s.both(1, [*zip(x, sea(level, high, .155, shift)), (.31, .80), (-.31, .80)], 0)
+        s.both(layer, [*zip(x, sea(level, high, .155, shift)), (.31, .80), (-.31, .80)])
+    s.collar(1)
+    s.maker()
+    s.word("NORTHGATE", 0, 1.215, .036, 5)
+    s.save("kit2.png")
+    # Valdoro: white, and over it the rays of the sun that rises in its valley, in gold that fades towards the shoulders. Gold sleeves' ends and collar.
     s = Sheet()
     for k in range(-9, 10):
-        for step in range(30):
-            low, high = .80 + step * .02, .82 + step * .02
-            tone = int(225 * (1 - min(1, max(0, (low - .88) / .27)) * .85))
-            s.both(1, [(k * .030 - .0010, low), (k * .030 + .0010, low), (k * .030 + .0010, high), (k * .030 - .0010, high)], tone)
-    s.both(1, [(.05, 1.72), (.098, 1.52), (.150, 1.425), (.205, 1.365), (.31, 1.340), (.31, 1.72)], mirrored=True)
-    s.sleeves(1)
+        a, half = math.radians(k * 10), math.radians(2.1)
+        for step in range(24):
+            near, far = .10 + step * .026, .10 + (step + 1) * .026
+            ray = [(r * math.sin(b), .84 + r * math.cos(b)) for r, b in ((near, a - half), (far, a - half), (far, a + half), (near, a + half))]
+            if max(abs(v[0]) for v in ray) < .31:
+                s.both(0, ray, int(225 * (1 - step / 24) ** .9))
     s.collar(1)
-    s.collar(1, .55, .75, 0)
+    s.collar(0, 0, .35)
     s.maker()
-    s.word("MERIDIAN", 0, 1.210, .041, 7)
-    s.save("kit2.png")
-    # Rovers: one broad hoop for the sponsor between two thin ones, over fine dark lines.
-    s = Sheet()
-    for z in range(0, 44):
-        s.both(1, [(-.31, .82 + z * .0150), (.31, .82 + z * .0150), (.31, .8238 + z * .0150), (-.31, .8238 + z * .0150)], int(78 * (1 - z / 52)))
-    hoop = lambda layer, a, b, value=255: s.polygon(layer, [spot(x, z) for x, z in ((-.31, a), (.31, a), (.31, b), (-.31, b))], value)
-    hoop(1, 1.105, 1.300, 0)
-    for a, b in ((1.150, 1.262), (1.128, 1.137), (1.275, 1.284)):
-        hoop(0, a, b)
-    s.collar(0)
-    s.collar(1, 0, .45)
-    s.maker()
-    s.word("POLAR", 0, 1.206, .056, 10)
+    s.word("POLAR", 0, 1.215, .052, 10)
     s.save("kit3.png")
     # Goalkeepers: broken shards that thin out towards the hem, dark forearms.
     s = Sheet()
@@ -153,7 +150,7 @@ def kits():
     s.sleeves(1, top=.168, bottom=.160)
     s.collar(1)
     s.maker()
-    s.word("FIXTURE", 0, 1.210, .040, 7)
+    s.word("SCORES", 0, 1.210, .040, 7)
     s.save("kit4.png")
 
 def concrete(size=1024):

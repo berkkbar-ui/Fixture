@@ -13,7 +13,7 @@ internal sealed partial class Athlete
     private MotionClip brake = Stop;
     private bool brakeLeft, brakes;
     // How far he has gone over from standing to steps.
-    private float moving, movingRate;
+    private float moving, movingRate, beside;
 
     // What he does with his speed at the moment, from the match and not from the smoothed pose.
     private void ChangePace(BodyFrame p, float dt, bool jump)
@@ -113,7 +113,7 @@ internal sealed partial class Athlete
             watchful.Sample(beat / watchful.Duration, other, id % 2 == 0);
             pose.Blend(other, set);
         }
-        bend = off = 0;
+        bend = off = beside = 0;
         if (moving > 0)
         {
             float phase = p.Stride / Mathf.Tau, angle = Mathf.AngleDifference(heading, p.Course);
@@ -130,6 +130,7 @@ internal sealed partial class Athlete
                 layer.Blend(other, Ease(1.3f, 2.9f, p.Speed));
             }
             // Around exactly sideways the forward and backward legs would cancel out, so sideways steps take over completely.
+            beside = side;
             if (side > 0)
             {
                 StepRight.Sample(phase, sideways, across > 0);

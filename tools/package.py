@@ -53,23 +53,23 @@ def main():
     OUT.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as folder:
         extra = papers(pathlib.Path(folder))
-        name = f"Fixture-{VERSION}"
+        name = f"Scores-{VERSION}"
         game = sorted(p for p in (BUILD / "windows").rglob("*") if p.is_file())
         with zipfile.ZipFile(OUT / f"{name}-windows.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for file in game:
-                z.write(file, f"Fixture/{file.relative_to(BUILD / 'windows').as_posix()}")
+                z.write(file, f"Scores/{file.relative_to(BUILD / 'windows').as_posix()}")
             for title, file in extra.items():
-                z.write(file, f"Fixture/{title}")
+                z.write(file, f"Scores/{title}")
         # Godot has packed and signed the app already: nothing inside it may change.
-        shutil.copy(BUILD / "macos" / "Fixture.zip", OUT / f"{name}-macos.zip")
+        shutil.copy(BUILD / "macos" / "Scores.zip", OUT / f"{name}-macos.zip")
         with zipfile.ZipFile(OUT / f"{name}-macos.zip", "a", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for title, file in extra.items():
                 z.write(file, title)
         with tarfile.open(OUT / f"{name}-linux.tar.gz", "w:gz", compresslevel=9) as t:
             for file in sorted(p for p in (BUILD / "linux").rglob("*") if p.is_file()):
-                t.add(file, f"Fixture/{file.relative_to(BUILD / 'linux').as_posix()}")
+                t.add(file, f"Scores/{file.relative_to(BUILD / 'linux').as_posix()}")
             for title, file in extra.items():
-                t.add(file, f"Fixture/{title}")
+                t.add(file, f"Scores/{title}")
     clean()
     for file in sorted(OUT.iterdir()):
         print(f"{file.name}  {file.stat().st_size / 1e6:.0f} MB")

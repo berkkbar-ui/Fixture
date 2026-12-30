@@ -6,8 +6,9 @@
     python tools/check.py Tackling Everyone   these test classes and scenarios
     python tools/check.py list                what there is, with the seconds it took last time
 
-Prints a line for each and the output only of what failed. The whole output is in build/check, one file each.
+Prints a line for each and the output only of what failed, and says whether it failed the last time too. The whole output is in build/check, one file each.
 """
+import ctypes
 import json
 import os
 import re
@@ -19,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "check"
-TIMES = OUT / "times.json"
+TIMES, LAST = OUT / "times.json", OUT / "last.json"
 # A minute's worth of patience: what takes longer than this many seconds is left out unless it is asked for.
 SLOW = 45
 
@@ -32,7 +33,7 @@ OTHERS = ["Smoke", "Publish"]
 TOUCHED = [
     (r"src/FootballSim\.Core/(Netplay|Recording|Lobby|Room|Wan|Wire)", ["Determinism", "NetplayTests", "LobbyTests", "RoomTests", "Networked"]),
     (r"src/FootballSim\.(Core|Tests)/", [*TESTS, "Buttons", "Everyone", "Saves"]),
-    (r"godot/(Footballers|motion|models)/|tools/blender/(mo|foot|heads|rig|mesh)", ["Assembly", "Everyone", "Arms", "Posture", "Strikes", "Tackles", "Header", "Saves", "Skills"]),
+    (r"godot/(Footballers|motion|models)/|tools/(blender/|build\.py)", ["Assembly", "Everyone", "Arms", "Posture", "Strikes", "Tackles", "Header", "Saves", "Skills"]),
     (r"godot/(Interface|fonts)/", ["Menus", "Colours", "Orders", "Levels"]),
     (r"godot/Broadcast/", ["Cameras", "Replays", "Highlights", "Replaced", "Fouled"]),
     (r"godot/Sound/", ["Sounds"]),
@@ -73,8 +74,33 @@ def run(name):
     except subprocess.TimeoutExpired:
         code = "after 20 minutes"
     times[name] = round(time.time() - start, 1)
-    print(f"  {'ok  ' if code == 0 else 'FAIL'} {name} ({times[name]:.0f} s)", flush=True)
+    before = {True: ", passed last time", False: ", failed last time too", None: ""}[passed.get(name)] if code else ""
+    passed[name] = code == 0
+    print(f"  {'ok  ' if code == 0 else 'FAIL'} {name} ({times[name]:.0f} s{before})", flush=True)
     return code == 0
+
+
+def room():
+    """How many can run at once: a game takes a processor and a gigabyte, and a computer that swaps its memory to the disk is slower than one that waits."""
+    free = 1e12
+    if os.name == "nt":
+        class Memory(ctypes.Structure):
+            _fields_ = [("size", ctypes.c_ulong), ("load", ctypes.c_ulong), *[(n, ctypes.c_ulonglong) for n in ("total", "free", "a", "b", "c", "d", "e")]]
+        memory = Memory(size=ctypes.sizeof(Memory))
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memory))
+        free = memory.free
+    elif hasattr(os, "sysconf") and "SC_AVPHYS_PAGES" in os.sysconf_names:
+        free = os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+    return max(1, min(os.cpu_count() or 2, int(free / 1.1e9)))
+
+
+def stale():
+    """Whether Godot has yet to read a picture, a model or a typeface that has changed."""
+    seen = ROOT / "godot/.godot/imported"
+    if not seen.exists():
+        return True
+    last = max((f.stat().st_mtime for f in seen.iterdir()), default=0)
+    return any(f.stat().st_mtime > last for kind in ("textures", "models", "fonts", "sounds") for f in (ROOT / "godot" / kind).rglob("*") if f.suffix not in (".import", ".txt"))
 
 
 def build(names):
@@ -83,7 +109,7 @@ def build(names):
         steps.append(["dotnet", "build", "src/FootballSim.Tests", "-c", "Release", "-v", "q"])
     if any(n in SCENARIOS or n == "Smoke" for n in names):
         steps.append(["dotnet", "build", "godot/Fixture.csproj", "-v", "q"])
-        if not (ROOT / "godot/.godot/imported").exists():
+        if stale():
             steps.append(["godot", "--headless", "--path", "godot", "--import"])
     for step in steps:
         done = subprocess.run(step, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -95,6 +121,7 @@ if __name__ == "__main__":
     os.environ.update(GODOT_SILENCE_ROOT_WARNING="1", DOTNET_CLI_TELEMETRY_OPTOUT="1", TESTINGPLATFORM_TELEMETRY_OPTOUT="1")
     OUT.mkdir(parents=True, exist_ok=True)
     times = json.loads(TIMES.read_text()) if TIMES.exists() else {}
+    passed = json.loads(LAST.read_text()) if LAST.exists() else {}
     known, asked = [*TESTS, *SCENARIOS, *OTHERS], sys.argv[1:]
     unknown = {n for _, checks in TOUCHED for n in checks} | set(asked) - {"all", "list"}
     if unknown - set(known):
@@ -108,13 +135,14 @@ if __name__ == "__main__":
         sys.exit("Nothing that differs from main has a check. Everything: python tools/check.py all")
     start = time.time()
     build(names)
-    # A game takes a processor and a gigabyte. The longest go first, so that none is left alone at the end.
-    jobs = max(1, os.cpu_count() or 2)
+    # The longest go first, so that none is left alone at the end.
+    jobs = room()
     print(f"{len(names)} checks, {jobs} at a time", flush=True)
     with ThreadPoolExecutor(jobs) as pool:
         names.sort(key=lambda n: -times.get(n, 999))
         results = dict(zip(names, pool.map(run, names)))
     TIMES.write_text(json.dumps(times, indent=1, sort_keys=True))
+    LAST.write_text(json.dumps(passed, indent=1, sort_keys=True))
     failed = [n for n, ok in results.items() if not ok]
     for name in failed:
         lines = [l for l in (OUT / f"{name}.txt").read_text("utf-8", "replace").splitlines() if l.strip()]

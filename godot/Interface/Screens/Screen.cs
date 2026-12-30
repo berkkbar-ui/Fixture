@@ -44,6 +44,8 @@ internal abstract class Screen(Menu menu)
         Paint.Dusk(new(all.Position.X, 560, all.Size.X, 340), 0, 0, .75f, .75f);
         Paint.Dusk(new(all.Position.X, 900, all.Size.X, below), .75f, .75f, .75f, .75f);
     }
+    // Whether the page draws its rows itself, in every state that they can be in.
+    public virtual bool Calm => false;
     // Whether the page draws the top of the screen itself.
     public virtual bool Whole => false;
     // What other buttons do on this page, for the line at the bottom.

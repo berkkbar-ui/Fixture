@@ -56,8 +56,8 @@ internal sealed class Studio
         front = Settings.Tested ? to : Mathf.MoveToward(front, to, dt * 2.2f);
         float near = Mathf.SmoothStep(0, 1, front);
         away &= !first;
-        cast.Stage(i => i == captains.Home && home ? Stand(Mathf.Lerp(-.62f, .02f, near), Mathf.Lerp(.38f, -.2f, near), -.25f, Gesture.Fold)
-            : i == captains.Away && away ? Stand(.62f, -.38f, .25f, Gesture.Akimbo)
+        cast.Stage(i => i == captains.Home && home ? Stand(Mathf.Lerp(-.62f, .02f, near), Mathf.Lerp(-.30f, -.2f, near), .16f, Gesture.None)
+            : i == captains.Away && away ? Stand(.62f, .30f, -.16f, Gesture.Akimbo)
             : BodyFrame.Standing(Away, 0) with { Hidden = true },
             first ? Spot + new Vector3(-.42f, MathGame.R, .42f) : home && away ? Spot + new Vector3(0, MathGame.R, .75f) : Away, time);
         // The light comes up on whoever has come.

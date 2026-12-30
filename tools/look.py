@@ -3,7 +3,8 @@
 
     python tools/look.py NAME VIEWS [hour=0,1,2] [quality=2] [size=1920x1080] [seed=8] [more options of the game...]
     python tools/look.py now live:900,body:900 hour=0,2
-    python tools/look.py sheet OUT.jpg WIDTH A.png B.png ...      pictures under each other's names in rows of two
+    python tools/look.py sheet OUT.jpg WIDTH [columns=2] A.png B.png ...      pictures with their names in rows, NAME=FILE for another name
+    python tools/look.py pairs OUT.jpg WIDTH BEFORE AFTER [body live ...]     every picture that both folders of VisualReview have, side by side
     python tools/look.py film NAME MOVES [from=side] [fps=30] ... a film as MP4
 
 The pictures go to VisualReview/NAME as VIEW-TICK-hHOUR.jpg. Every game that runs has a user folder of its own in build/look, so none writes over another one's
@@ -85,18 +86,23 @@ def stills(name, views, given):
     jobs = [(h, i, part) for h in hours for i, part in enumerate(parts) if part]
 
     def one(job):
-        hour, i, part = job
+        (hour, i, part), missing = job, []
         data, said, code = game(f"s{hour}{i}", [f"--stills={','.join(part)}", f"--hour={hour}", *rest])
         for view in part:
             which, _, tick = view.partition(":")
             file = data / f"still-{which}-{tick or 0}.png"
             if file.exists():
                 Image.open(file).convert("RGB").save(folder / f"{which}-{tick or 0}-h{hour}.jpg", quality=93)
-        return [line for line in said.splitlines() if "ERROR" in line or "rror:" in line or "FAIL" in line or "Exception" in line or "   at: " in line][:12] + ([f"code {code}"] if code else [])
+            else:
+                missing.append(f"no picture of {view}")
+        return missing + [line for line in said.splitlines() if "ERROR" in line or "rror:" in line or "FAIL" in line or "Exception" in line or "   at: " in line][:12] + ([f"code {code}"] if code else [])
 
+    ok = True
     with ThreadPoolExecutor(AT_ONCE) as pool:
         for job, wrong in zip(jobs, pool.map(one, jobs)):
+            ok &= not wrong
             print(f"  hour {job[0]}: {' '.join(job[2])}" + ("\n    " + "\n    ".join(wrong) if wrong else ""), flush=True)
+    return ok
 
 
 def film(name, moves, given):
@@ -131,11 +137,20 @@ if __name__ == "__main__":
     start = time.time()
     if len(sys.argv) < 3:
         sys.exit(__doc__)
+    ok = True
     if sys.argv[1] == "sheet":
-        sheet(sys.argv[2], int(sys.argv[3]), sys.argv[4:])
+        columns = [a[8:] for a in sys.argv[4:] if a.startswith("columns=")]
+        sheet(sys.argv[2], int(sys.argv[3]), [a for a in sys.argv[4:] if not a.startswith("columns=")], int(columns[0]) if columns else 2)
+    elif sys.argv[1] == "pairs":
+        old, new = (REVIEW / a for a in sys.argv[4:6])
+        both = [f.name for f in sorted(old.glob("*.jpg")) if (new / f.name).exists() and (not sys.argv[6:] or any(f.name.startswith(a) for a in sys.argv[6:]))]
+        if not both:
+            sys.exit(f"{old} and {new} have no picture in common")
+        sheet(sys.argv[2], int(sys.argv[3]), [f"{when} {Path(name).stem}={folder / name}" for name in both for when, folder in (("before", old), ("after", new))])
     else:
         moving = sys.argv[1] == "film"
         name, what, *more = sys.argv[2:] if moving else sys.argv[1:]
         given = {k: v for k, _, v in (a.partition("=") for a in more)}
-        (film if moving else stills)(name, what, given)
+        ok = (film if moving else stills)(name, what, given) is not False
     print(f"{time.time() - start:.0f} s")
+    sys.exit(not ok)

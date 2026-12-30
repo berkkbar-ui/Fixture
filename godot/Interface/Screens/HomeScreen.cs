@@ -1,13 +1,19 @@
 using Godot;
 
-// The first page: the stadium and the captain of the player's club over the whole picture, one bar with what there is to do, and over it in large type
-// what the word under the cursor is about.
+// The first page: the match that is set up, in the light of the two teams, and under it what there is to do. The one thing that most people came for is
+// lime, and the others are cards that say where they lead.
 internal sealed class HomeScreen(Menu menu) : Screen(menu)
 {
-    private const float Bar = 692, High = 84, Around = 36, Line = 598;
+    private const float Row = 636, High = 116, Main = 314, Middle = 800, Aside = 350, Crests = 304;
+    // Where the name of the game stands, and how high it is.
+    public static readonly Vector3 Name = new(Left - 8, 44, 52);
     private static readonly string[] Names = ["Kick off", "Play online", "My team", "Settings"];
+    private static readonly Sign[] Signs = [Icon.Up, Icon.Online, Icon.Team, Icon.Settings];
+    // How much each row has of the look of the one under the cursor, 0 to 1.
+    private readonly float[] near = new float[4];
     public override bool Frosted => false;
     public override bool Whole => true;
+    public override bool Calm => true;
 
     public override void Build()
     {
@@ -15,56 +21,76 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
         float x = Left;
         for (int i = 0; i < Names.Length; i++)
         {
-            float w = Painter.Width(Names[i], 27, Painter.Name) + 2 * Around;
-            Rows.Add(new(new(x, Bar, w, High), Names[i], Look.Item, acts[i]));
-            x += w;
+            float w = i == 0 ? Main : (Right - Left - Main) / 3 - Gap;
+            Rows.Add(new(new(x, Row, w, High), Names[i], Look.Bare, acts[i]));
+            x += w + Gap;
         }
     }
 
+    public override bool Stale()
+    {
+        bool moves = false;
+        float step = Settings.Tested ? 1 : (float)Paint.Board.GetProcessDeltaTime() * 5;
+        for (int i = 0; i < near.Length; i++)
+        {
+            float to = Menu.Cursor == i ? 1 : 0;
+            moves |= near[i] != to;
+            near[i] = Mathf.MoveToward(near[i], to, step);
+        }
+        return moves;
+    }
+
+    public override void Dim() => Paint.Card(Paint.Seen, Palette.Night, Palette.Glow(Fixture.Club(0).Light, .1f), Palette.Glow(Fixture.Club(1).Light, .1f), page: true);
+
+    // Who plays whom, and how it will be.
     public override void Behind()
     {
-        // It is darker on the left as well, where the headline is.
-        const float dark = -400, clear = 1100;
-        var all = Painter.All;
-        Paint.Dusk(new(all.Position, new(dark - all.Position.X, all.Size.Y)), .7f, .7f, .7f, .7f);
-        Paint.Dusk(new(dark, all.Position.Y, clear - dark, all.Size.Y), .7f, 0, 0, .7f);
-        Paint.Logo(Left, 52, 62, Palette.White);
-        Headline();
-        var last = Rows[^1].Area;
-        Paint.Glass(new(Left, Bar, last.End.X - Left, High), Painter.Pill);
-        Captain();
-    }
-
-    // What the word under the cursor leads to, as it stands now.
-    private void Headline()
-    {
-        var club = Fixture.Club(0);
-        var (title, detail) = Menu.RowName switch
+        if (!Entrance.Running) Paint.Logo(Name.X, Name.Y, Name.Z, Palette.White);
+        for (int side = 0; side < 2; side++)
         {
-            "Kick off" => ($"{club.Name} v {Fixture.Club(1).Name}", $"{Stadium.HourNames[Fixture.Hour]}, {Fixture.HalfMinutes[Fixture.Half]} minute halves, {Fixture.Levels[Fixture.Level]}"),
-            "Play online" => ("Play a friend", "Open a match, send the code, and meet on the pitch"),
-            "My team" => (club.Name, $"{Fixture.Shapes[(int)Fixture.Teams[0].Shape]}, overall {Fixture.Teams[0].Rating}"),
-            _ => ("Settings", "Picture, sound, camera and controls")
-        };
-        Paint.Text(title, Left - 5, Line, 104, Palette.White, 0, Painter.Title);
-        Paint.Text(detail, Left, Line + 50, 26, Palette.Soft);
-        if (Menu.RowName is not ("Kick off" or "My team")) return;
-        const float size = 1.12f;
-        Paint.Crest(club, Left + 50, Line - 168, size);
-        if (Menu.RowName == "Kick off") Paint.Crest(Fixture.Club(1), Left + 186, Line - 168, size);
+            var club = Fixture.Club(side);
+            float x = Middle + (side * 2 - 1) * Aside;
+            Paint.Crest(club, x, Crests, 1.9f);
+            Paint.Text(club.Full, x - 300, Crests + 162, 38, Palette.White, 600, Painter.Name);
+            Paint.Text($"Overall {Fixture.Teams[side].Rating}", x - 300, Crests + 197, 21, Palette.Dim, 600);
+        }
+        Paint.Text("Next match", Middle - 200, Crests - 62, 21, Palette.Dim, 400);
+        Paint.Text(Stadium.HourNames[Fixture.Hour], Middle - 200, Crests + 14, 56, Palette.White, 400, Painter.Title);
+        Paint.Text($"{Fixture.HalfMinutes[Fixture.Half]} minute halves", Middle - 200, Crests + 62, 21, Palette.Dim, 400);
+        Paint.Text(Fixture.Levels[Fixture.Level], Middle - 200, Crests + 92, 21, Palette.Dim, 400);
     }
 
-    // Who stands there, and for whom, as the match shows whoever has the ball.
-    private void Captain()
+    // At rest, under the mouse, under the cursor of keys or a gamepad, and pressed.
+    public override void Over()
     {
-        int captain = Fixture.Captain(0);
-        var club = Fixture.Club(0);
-        string name = Fixture.Player(captain), role = $"Captain, {club.Name}";
-        float w = High + 38 + Mathf.Max(Painter.Width(name, 27, Painter.Name), Painter.Width(role, 17)), x = Right - w;
-        Paint.Glass(new(x, Bar, w, High), Painter.Pill);
-        Paint.Dot(x + High / 2, Bar + High / 2, 33, club.Shirt);
-        Paint.Text(Painter.Number(Fixture.Number(captain)), x, Bar + High / 2 + 11, 30, club.Print, High, Painter.Figures);
-        Paint.Text(name, x + High + 4, Bar + 40, 27, Palette.Ink, 0, Painter.Name);
-        Paint.Text(role, x + High + 4, Bar + 63, 17, Palette.Quiet);
+        for (int i = 0; i < Rows.Count; i++)
+        {
+            var row = Rows[i];
+            bool pressed = Menu.Pressed == row, main = i == 0;
+            float on = Mathf.SmoothStep(0, 1, near[i]), press = pressed ? 1 : 0;
+            // Whoever has no pointer to show where he is sees it from further away: the card turns white and comes a little nearer. The main button is lime wherever the mouse is.
+            var rest = main && Menu.Pointing ? Palette.Lime : Palette.Fill;
+            var chosen = main ? Menu.Pointing ? Palette.Lime.Lerp(Colors.White, .3f) : Palette.Lime : Menu.Pointing ? Palette.Over : Palette.White;
+            var ground = rest.Lerp(chosen, on).Lerp(main ? Palette.Pressed : Menu.Pointing ? Palette.Fill : Palette.Press, press);
+            bool filled = main ? Menu.Pointing || on > .5f : !Menu.Pointing && on > .5f;
+            var area = row.Area.Grow(Menu.Pointing || pressed ? 0 : 4 * on);
+            Paint.Surface(area, Painter.Soft, ground);
+            var (ink, quiet) = filled ? (Palette.Night, new Color(Palette.Night, .7f)) : (main ? Palette.Lime : Palette.White, Palette.Dim);
+            float x = row.Area.Position.X;
+            if (main)
+            {
+                Paint.Text(row.Name, x, Row + High / 2 + 11, 31, ink, Main, Painter.Name);
+                continue;
+            }
+            string detail = i switch
+            {
+                1 => "Play a friend with a code",
+                2 => $"{Fixture.Club(0).Name}, {Fixture.Shapes[(int)Fixture.Teams[0].Shape]}",
+                _ => "Picture, sound and controls"
+            };
+            Paint.Icon(Signs[i], x + 46, Row + High / 2, 30, ink);
+            Paint.Text(row.Name, x + 84, Row + 52, 25, ink, 0, Painter.Name);
+            Paint.Fit(detail, x + 84, Row + 81, 18, quiet, row.Area.Size.X - 104, Painter.Body);
+        }
     }
 }

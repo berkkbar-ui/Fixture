@@ -12,6 +12,17 @@ internal static class Palette
         Panel = new("fffffff2"), Tile = new("ffffff"), Lifted = new("ececf0"), Rail = new("dcdce1"), Hair = new("0000001f"), Inlay = new("1d1d1f0f"),
         // What is good and what needs attention, the two cards, and mown grass where a pitch is drawn.
         Good = Grass, Amber = new("b93815"), Yellow = new("f5cb2e"), Hot = new("ff6a3d"), Red = new("d3222f"), Turf = new("2f7d46"), Mown = new("35884d");
+    // The first page and the match: near-black, lit by the colours of the two teams. Lime is only for the main button, for what is selected and for what is live. What is read is white,
+    // and what stands beside it is Dim. Fill is a button at rest, Over one under the mouse. Veil is what a card over the match lets through.
+    public static readonly Color Night = new("111214"), Lime = new("c8f233"), Pressed = new("a9cf22"), Press = new("cfd0d4"), Dim = new(1, 1, 1, .62f), Fill = new(1, 1, 1, .09f), Over = new(1, 1, 1, .2f), Track = new(1, 1, 1, .2f), Veil = new("111214d6"),
+        Alert = new("ff7a55"), Plus = new("a6ecb0");
+    // The colour of a team as light on the night: as bright as white type and what is Dim beside it can bear.
+    public static Color Glow(Color shirt, float most = .05f)
+    {
+        var c = shirt.SrgbToLinear();
+        float light = c.R * .2126f + c.G * .7152f + c.B * .0722f, much = Mathf.Min(1, most / Mathf.Max(light, 1e-3f));
+        return new Color(c.R * much, c.G * much, c.B * much).LinearToSrgb();
+    }
     // How dark the glass over a whole page is, and how white a card of it: type stands out from the one even over white and from the other over black.
     public const float Page = .6f, Pane = .86f;
     // The rings and arrows of the first and the second player.

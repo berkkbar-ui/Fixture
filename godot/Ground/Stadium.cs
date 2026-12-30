@@ -33,6 +33,7 @@ internal sealed class Stadium
         parent.AddChild(root);
         net = Shaders.Material("net");
         crowd = Shaders.Material("crowd");
+        lit.Add(crowd);
         crowd.SetShaderParameter("people", Shaders.Picture("crowd.png"));
         crowd.SetShaderParameter("masks", Shaders.Picture("crowd_masks.png"));
         var adverts = Adverts();
@@ -162,16 +163,16 @@ internal sealed class Stadium
     // below 0 for a night without one, and Sky the light of all of that sky on level ground. On a clear day the sun gives four to five times as much. Air of density d hides
     // 1 - exp(-d x) of what lies x metres away behind its own light.
     private sealed record Hour(Vector3 Sun, string SunColor, float SunEnergy, float Floods, float House, string Photo, float Around, Vector3 Sky,
-        string Haze, float Density, float Exposure, float Lamps, float Boards);
+        string Haze, float Density, float Exposure, float Lamps, float Boards, float Spill, float Fill);
 
     private static readonly Hour[] Hours =
     [
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
-        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.74f, .84f, 1.02f), "a9bdd3", .00025f, .84f, 1.2f, .50f),
+        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.74f, .84f, 1.02f), "a9bdd3", .00025f, .84f, 1.2f, .50f, .55f, .70f),
         // Evening: low and warm from behind one corner, long shadows, the floodlights already on.
-        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.25f, .29f, .41f), "b39c8c", .00045f, 1.12f, 7, .50f),
+        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.25f, .29f, .41f), "b39c8c", .00045f, 1.12f, 7, .50f, .75f, .40f),
         // Night: four floodlit corners, and stands lit by little more than what spills over.
-        new(new(-58, -34, 0), "ffffff", 0, .94f, .34f, "sky_evening.hdr", -1, new(.012f, .018f, .034f), "26344c", .0008f, .98f, 14, .42f)
+        new(new(-58, -34, 0), "ffffff", 0, .94f, .34f, "sky_evening.hdr", -1, new(.012f, .018f, .034f), "26344c", .0008f, 1.02f, 14, .42f, 1.0f, .16f)
     ];
     public static readonly string[] HourNames = ["Afternoon", "Evening", "Night"];
 
@@ -197,8 +198,9 @@ internal sealed class Stadium
             sky.SetShaderParameter("around", h.Around);
             sky.SetShaderParameter("light", h.Sky);
             sky.SetShaderParameter("ground", Bounced(h));
-            // At night the stands themselves are the only thing that lights the shade.
-            (environment.AmbientLightColor, environment.AmbientLightEnergy) = (new Color("c8d2e4"), h.Around < 0 ? .05f : .10f);
+            // What the lit stands around the pitch send back into the shade, from all sides.
+            (environment.AmbientLightColor, environment.AmbientLightEnergy) = (new Color("dcdee0"), h.Fill);
+            foreach (var stands in lit) stands.SetShaderParameter("spill", Vector3.One * h.Spill);
             environment.FogLightColor = new Color(h.Haze);
             environment.FogDensity = h.Density;
             environment.TonemapExposure = h.Exposure;
@@ -230,7 +232,7 @@ internal sealed class Stadium
     // them, so that on television they are white.
     private const float FloodDrop = 44;
     // The banks are never alike, and the difference is what gives a face and a shirt their shape at night. They add up to four.
-    private static readonly float[] Banks = [1.45f, 1.15f, .60f, .80f];
+    private static readonly float[] Banks = [1.65f, 1.15f, .50f, .70f];
     private const string FloodColor = "ffffff";
 
     private (DirectionalLight3D, DirectionalLight3D[], DirectionalLight3D, ShaderMaterial, Godot.Environment) Light()
@@ -376,9 +378,12 @@ internal sealed class Stadium
         _ => throw new InvalidOperationException("No surface for " + name)
     };
 
-    private static ShaderMaterial Structure(string color, float roughness, float grime, float metallic = 0)
+    // Everything in the stands that the lamps spill light on: see spill.gdshaderinc.
+    private readonly List<ShaderMaterial> lit = [];
+    private ShaderMaterial Structure(string color, float roughness, float grime, float metallic = 0)
     {
         var m = Shaders.Material("structure");
+        lit.Add(m);
         m.SetShaderParameter("tint", new Color(color));
         m.SetShaderParameter("roughness", roughness);
         m.SetShaderParameter("grime", grime);
@@ -419,7 +424,7 @@ internal sealed class Stadium
         const int width = 2048, strip = 128;
         (string Text, string Back, string Ink)[] sponsors =
         [
-            ("NORTHGATE BANK", "0b2a5b", "ffffff"), ("VOLTRA ENERGY", "f4c20d", "14171d"), ("MERIDIAN AIR", "b3122a", "ffffff"), ("FIXTURE", "ffffff", "1d1d1f"),
+            ("NORTHGATE BANK", "0b2a5b", "ffffff"), ("VOLTRA ENERGY", "f4c20d", "14171d"), ("MERIDIAN AIR", "b3122a", "ffffff"), ("", "ffffff", "195f33"),
             ("ARDEN TYRES", "e8e9ea", "15181d"), ("LUMEN MOBILE", "0f7a5f", "ffffff"), ("CASTELL COFFEE", "3b2115", "f2dcc0"), ("POLAR SPRING", "0a6fb5", "ffffff")
         ];
         var page = Page(width, strip * sponsors.Length);
@@ -430,6 +435,20 @@ internal sealed class Stadium
             page.AddChild(new ColorRect { Color = new Color(back), Position = new(0, i * strip), Size = new(width, strip) });
             for (int k = 0; k < 2; k++)
             {
+                // The game's own board has its mark and name.
+                if (text == "")
+                {
+                    var (mark, word) = (GD.Load<Texture2D>("res://textures/mark.png"), GD.Load<Texture2D>("res://textures/word.png"));
+                    const float high = 92;
+                    float x = k * width / 2 + 200;
+                    Picture(mark, x);
+                    Picture(word, x + high * mark.GetWidth() / mark.GetHeight());
+                    void Picture(Texture2D what, float left) => page.AddChild(new Sprite2D
+                    {
+                        Texture = what, Centered = false, Modulate = new Color(ink), Position = new(left, i * strip + (strip - high) / 2), Scale = Vector2.One * high / what.GetHeight()
+                    });
+                    continue;
+                }
                 page.AddChild(new ColorRect { Color = new Color(ink), Position = new(k * width / 2 + 34, i * strip + 40), Size = new(48, 48), Rotation = i % 3 * .26f });
                 Print(page, text, font, 104, new(k * width / 2 + 110, i * strip), new(width / 2 - 130, strip), new Color(ink));
             }
@@ -440,9 +459,8 @@ internal sealed class Stadium
     private (SubViewport, Label) Screen()
     {
         var page = Page(832, 396);
-        page.AddChild(new ColorRect { Color = new Color("1d1d1f"), Size = new(832, 396) });
-        page.AddChild(new ColorRect { Color = new Color("f5f5f7"), Size = new(832, 12) });
-        var label = Print(page, "", GD.Load<Font>("res://fonts/Print.ttf"), 132, Vector2.Zero, new(832, 396), Colors.White, true);
+        page.AddChild(new ColorRect { Color = Palette.Night, Size = new(832, 396) });
+        var label = Print(page, "", GD.Load<Font>("res://fonts/Figures.ttf"), 118, Vector2.Zero, new(832, 396), Colors.White, true);
         return (page, label);
     }
 
@@ -486,6 +504,7 @@ internal sealed class Stadium
         var chair = Chair();
         var card = new QuadMesh { Size = new(1.05f, 2.1f), CenterOffset = new(0, 1.05f, 0) };
         var seat = Shaders.Material("seat");
+        lit.Add(seat);
         foreach (var sector in places)
         {
             var buffer = sector.ToArray();

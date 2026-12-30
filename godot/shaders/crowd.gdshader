@@ -20,6 +20,9 @@ varying flat float sky_share;
 
 float hash(float n) { return fract(sin(n * 78.233) * 43758.5453); }
 
+#include "spill.gdshaderinc"
+varying flat vec3 lit;
+
 void vertex() {
 	vec4 seat = INSTANCE_CUSTOM;
 	float a = seat.x, b = seat.w, c = hash(a + b * 3.1), d = hash(b * 7.7 + a);
@@ -58,6 +61,8 @@ void vertex() {
 	float tall = (.95 + .1 * d) * taken, sway = up ? sin(TIME * 2.1 + a * 6.28) * .03 : sin(TIME * .7 + a * 40.) * .012;
 	vec3 right = vec3(to.y, 0., -to.x);
 	vec3 world = root + right * (VERTEX.x * tall + sway * VERTEX.y) + vec3(0., VERTEX.y * tall + hop, 0.);
+	// People are round: whichever way they are seen from, about two thirds of the light finds them.
+	lit = spilled(root, normalize(vec3(-root.x * .35, 26. - root.y, -root.z * .8)), sky_share) * .68;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.)).xyz;
 	NORMAL = inverse(mat3(MODEL_MATRIX)) * normalize(vec3(to.x, .75, to.y));
 }
@@ -66,7 +71,7 @@ void fragment() {
 	vec4 c = texture(people, UV);
 	vec2 m = texture(masks, UV).rg;
 	c.rgb *= mix(mix(vec3(1.), shirt * 1.5, m.r), scarf * 1.3, m.g);
-	ALBEDO = c.rgb * .50;
+	ALBEDO = c.rgb * .62;
 	// Small cards keep their outline: sharpen the coverage by the size of a pixel in the atlas.
 	ALPHA = clamp((c.a - .42) / max(fwidth(c.a), .08) + .5, 0., 1.);
 	ALPHA_SCISSOR_THRESHOLD = .5;
@@ -75,4 +80,5 @@ void fragment() {
 	// Deep under the roof little light arrives, and between the rows even less.
 	AO = mix(.20, 1., sky_share) * mix(.55, 1., smoothstep(.0, .55, 1. - fract(UV.y * PEOPLE.y)));
 	AO_LIGHT_AFFECT = 0.;
+	EMISSION = ALBEDO * lit * mix(.45, 1., smoothstep(.0, .55, 1. - fract(UV.y * PEOPLE.y)));
 }

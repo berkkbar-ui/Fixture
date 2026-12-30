@@ -2,11 +2,17 @@ config_version=5
 
 [application]
 config/version="0.6.0"
-config/name="Fixture"
+config/name="Scores"
+; Teams and settings stay where they were when the game was called Fixture.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Fixture"
+config/custom_user_dir_name.linuxbsd="godot/app_userdata/Fixture"
 run/main_scene="res://Game.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 config/icon="res://icon.png"
-boot_splash/bg_color=Color(0.184, 0.49, 0.275, 1)
+config/windows_native_icon="res://Scores.ico"
+config/macos_native_icon="res://Scores.icns"
+boot_splash/bg_color=Color(0.173, 0.480, 0.190, 1)
 boot_splash/stretch_mode=4
 boot_splash/image="res://splash.png"
 

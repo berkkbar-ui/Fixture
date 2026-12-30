@@ -1,14 +1,11 @@
 using Godot;
+using System.Linq;
 using FootballSim;
 using System;
 
 // Shirts, crests, pitches and formations.
 internal sealed partial class Painter
 {
-    private static readonly Vector2[] Shield = [new(-46, -44), new(-20, -50), new(0, -56), new(20, -50), new(46, -44), new(45, 6), new(38, 27), new(22, 44), new(0, 58), new(-22, 44), new(-38, 27), new(-45, 6)];
-    private readonly Vector2[] outline = new Vector2[Shield.Length],
-        // From the top of the shield down its right side to the tip, and all the way round.
-        half = new Vector2[7], edge = new Vector2[Shield.Length + 1];
 
     // The outline of a pitch, seen from above with the main stand at the bottom.
     public void Pitch(float x, float y, float w, float h, Color color, float line = 1.5f)
@@ -101,65 +98,9 @@ internal sealed partial class Painter
         if (size >= 10) Text(Number(number), x - 50 * scale, y + 22 * scale, size, keeper == null ? club.Print : Palette.Ink, 100 * scale, Figures);
     }
 
-    // The right half of a badge in one colour, and its edge as a line.
-    private void Shade(float x, float y, float scale, Color color)
-    {
-        for (int k = 0; k < half.Length; k++) half[k] = new Vector2(x, y) + Shield[k + 2] * scale;
-        Board.DrawColoredPolygon(half, color);
-    }
-
-    private void Outline(float x, float y, float scale, Color color, float width)
-    {
-        for (int k = 0; k < edge.Length; k++) edge[k] = new Vector2(x, y) + Shield[k % Shield.Length] * scale;
-        Board.DrawPolyline(edge, color, width, true);
-    }
-
-    // A club's badge, 100 units wide at scale 1.
-    public void Crest(Club club, float x, float y, float scale)
-    {
-        Field(new("f4f7ff"), 1.07f);
-        Field(club.Trim, 1);
-        Field(club.Shirt, .87f);
-        var second = club.Second.IsEqualApprox(club.Trim) ? new Color("f4f7ff") : club.Second;
-        switch (club.Index)
-        {
-            case 0:
-                // A sail over water.
-                Shape(club.Print, new(-3, -36), new(-3, 12), new(-29, 12));
-                Shape(second, new(4, -24), new(25, 12), new(4, 12));
-                Shape(club.Print, new(-31, 18), new(31, 18), new(22, 28), new(-22, 28));
-                Shape(club.Trim, new(-20, 32), new(20, 32), new(0, 43));
-                break;
-            case 1:
-                // Twin peaks.
-                Shape(second, new(-36, 24), new(-10, -30), new(4, 0), new(14, -16), new(36, 24));
-                Shape(club.Trim, new(-18, 24), new(0, -2), new(18, 24));
-                break;
-            case 2:
-                // Two bars joined.
-                Shape(second, new(-29, -32), new(-13, -32), new(-13, 28), new(-29, 14));
-                Shape(second, new(13, -32), new(29, -32), new(29, 14), new(13, 28));
-                Shape(second, new(-13, -8), new(13, -8), new(13, 8), new(-13, 8));
-                break;
-            default:
-                // A bolt.
-                Shape(second, new(8, -38), new(-25, 6), new(-4, 6), new(-11, 40), new(25, -8), new(5, -8), new(20, -38));
-                break;
-        }
-
-        // Light from the upper left, and a fine edge round it.
-        Shade(x, y, scale * .87f, new(0, 0, 0, .13f));
-        Outline(x, y, scale * 1.07f, new(1, 1, 1, .9f), Mathf.Max(1, scale));
-
-        void Field(Color color, float size)
-        {
-            for (int k = 0; k < Shield.Length; k++) outline[k] = new Vector2(x, y) + Shield[k] * scale * size;
-            Board.DrawColoredPolygon(outline, color);
-        }
-        void Shape(Color color, params Vector2[] path)
-        {
-            for (int k = 0; k < path.Length; k++) path[k] = new Vector2(x, y) + path[k] * scale;
-            Board.DrawColoredPolygon(path, color);
-        }
-    }
+    // A club's badge, about 110 units high at scale 1. It is the same whatever the club wears. tools/crests.py draws them, and a second time without letters for small ones.
+    private static readonly Texture2D[] crests = Badges("crest"), small = Badges("small");
+    private static Texture2D[] Badges(string name) => [.. Enumerable.Range(0, 4).Select(i => GD.Load<Texture2D>($"res://textures/{name}{i}.png"))];
+    public void Crest(Club club, float x, float y, float scale) =>
+        Board.DrawTextureRect((scale < .7f ? small : crests)[club.Index], new(x - 57 * scale, y - 57 * scale, 114 * scale, 114 * scale), false, Faded(Colors.White));
 }

@@ -92,7 +92,9 @@ class Body:
 # The sculpt is a man who lifts weights: 112 cm around the chest, 36 around the upper arm, shoulders a third of his height across. A footballer of 1.80 m and 75 kg has 97, 30 and
 # 27 %. So the sculpt is made leaner before anything else is done with it, by these shares: see PLAIN.
 # His fingers are a tenth too short for his palms, and straight to the tip.
-ATHLETE = dict(shoulders=-.060, chest=-.120, waist=-.105, arms=-.19, thighs=-.055, calves=.020, neck=-.09, hands=-.080, reach=.11, slim=-.07, droop=14.)
+# Measured against ANSUR II and de Leva (1996) at 1.80 m: 36 cm between the balls of the shoulders, where the sculpt cut down like that had 33, forearms of 27 cm
+# and not 25, hips at .53 of the height, and a neck of 39 cm around.
+ATHLETE = dict(legs=.015, fore=.095, shoulders=.015, chest=-.120, waist=-.105, arms=-.19, thighs=-.055, calves=.020, neck=-.16, hands=-.080, reach=.11, slim=-.07, droop=14.)
 
 
 @cache
@@ -295,7 +297,7 @@ def finer(values, level):
 
 # How a build differs from the sculpt: the whole height in metres, the share by which the legs are longer, and how much wider shoulders, chest and waist, arms, thighs
 # and calves are.
-PLAIN = dict(tall=TALL, legs=0., shoulders=0., chest=0., waist=0., arms=0., thighs=0., calves=0., neck=0., hands=0., reach=0., slim=0., droop=0.)
+PLAIN = dict(tall=TALL, legs=0., fore=0., shoulders=0., chest=0., waist=0., arms=0., thighs=0., calves=0., neck=0., hands=0., reach=0., slim=0., droop=0.)
 
 
 def built(spec, v, w, p):
@@ -321,6 +323,10 @@ def built(spec, v, w, p):
             if k[:3] in ("Arm", "Bic", "For", "Elb", "Twi", "Han", "Fin", "Ben", "Las", "tip") and k.rstrip("01234")[-1:] and (k[-1] == str(j) and k[:3] not in ("Fin", "Ben", "Las") or k[:3] in ("Fin", "Ben", "Las") and k[-2] == str(j)):
                 q[k] = p[k] + move
         q[f"Clav{j}"] = placed(p[f"Clav{j}"])
+        # A longer forearm takes the hand along.
+        far = (p[f"Hand{j}"] - p[f"Fore{j}"]) * spec["fore"]
+        q[f"Hand{j}"] = q[f"Hand{j}"] + far
+        q[f"Twist{j}"] = q[f"Twist{j}"] + far / 2
         for k in p:
             if k[:3] in ("Fin", "Ben", "Las") and k[-2] == str(j) or k == f"tip{j}":
                 q[k] = q[f"Hand{j}"] + (p[k] - p[f"Hand{j}"]) * (1 + spec["hands"])

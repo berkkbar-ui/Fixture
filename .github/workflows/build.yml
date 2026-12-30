@@ -94,9 +94,9 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates" build/windows build/macos build/linux
           templates="$HOME/.local/share/godot/export_templates/4.8.stable.mono"
           [ -d "$templates" ] || ln -s /root/.local/share/godot/export_templates/4.8.stable.mono "$templates"
-          godot --headless --path godot --export-release "Windows Desktop" ../build/windows/Fixture.exe
-          godot --headless --path godot --export-release "macOS" ../build/macos/Fixture.zip
-          godot --headless --path godot --export-release "Linux" ../build/linux/Fixture.x86_64
+          godot --headless --path godot --export-release "Windows Desktop" ../build/windows/Scores.exe
+          godot --headless --path godot --export-release "macOS" ../build/macos/Scores.zip
+          godot --headless --path godot --export-release "Linux" ../build/linux/Scores.x86_64
           python3 tools/package.py
           python3 tools/mac.py build/packages/*-macos.zip
         env:

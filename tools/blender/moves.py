@@ -123,7 +123,9 @@ def poised(clip, ref):
             g[f, upper], g[f, lower] = basis(knee - root[f], hinge, (0, 0, -1), (1, 0, 0)), basis(ankle - knee, hinge, (0, 0, -1), (1, 0, 0))
         out = euler(0, -side * ARMS_OUT, 0)
         # The hand turns back by as much, so that it hangs.
-        for bone, turn in (("Arm", out), ("Fore", out), ("Hand", euler(0, -side * ARMS_OUT * .5, 0))):
+        # They waited with their elbows drawn back and bent. Arms at rest hang beside the seam of the shorts.
+        up, down = euler(9), euler(-4)
+        for bone, turn in (("Arm", out @ up), ("Fore", out @ down), ("Hand", euler(0, -side * ARMS_OUT * .5, 0) @ down)):
             g[:, INDEX[f"{bone}{j}"]] = turn @ g[:, INDEX[f"{bone}{j}"]]
     return clip
 
@@ -145,6 +147,40 @@ def upright(clip, ref, lean, less=0., neck=17.):
         g[:, INDEX["Neck"]] = euler(tilt(clip.joints(ref), "Neck", "Head") - neck) @ g[:, INDEX["Neck"]]
     # The hips stay over the feet they were over.
     return onto(clip, ref, feet)
+
+
+# How far the upper arms swing ahead of the trunk and behind it, in degrees. In a walk they hang and swing a little, more to the back than to the front. The faster a man runs, the
+# further they go: a sprinter's hand comes up to his chin in front, for which his elbow leaves his side, and passes his hip behind. The recordings were made in a room, where nobody
+# lets his arms go, and some of their men never brought an elbow ahead of their ribs.
+SWING = dict(Walk=(13, 19), Stroll=(11, 17), WalkBack=(9, 14), Jog=(19, 42), JogBack=(14, 32), Easy=(22, 44), Upright=(24, 46), Loose=(27, 50), Run=(26, 48), Driving=(30, 52), Fast=(33, 56), Sprint=(43, 66))
+# How much of his own manner each of them keeps.
+MANNER = .25
+
+
+def armed(clip, ref, name):
+    """The arms of a gait swing as far as those of real men at that pace, in the recorded rhythm. What the forearms and hands do at the elbow stays."""
+    clip = clip.copy()
+    g, (ahead, behind) = clip.rotation, SWING[name]
+    goal = np.array([-behind, ahead], float)
+    for j in "01":
+        q = clip.joints(ref)
+        own = swings(q, j)
+        ends = np.array([own.min(), own.max()])
+        want = goal + MANNER * (ends - goal)
+        aim = want[0] + (own - ends[0]) * (want[1] - want[0]) / (ends[1] - ends[0])
+        for _ in range(4):
+            turn = from_rotvec(np.radians(aim - swings(clip.joints(ref), j))[:, None] * (1, 0, 0))
+            for bone in ("Arm", "Fore", "Hand"):
+                g[:, INDEX[bone + j]] = turn @ g[:, INDEX[bone + j]]
+    return clip
+
+
+def swings(q, j):
+    """How far an upper arm is ahead of the trunk in every frame, in degrees, seen from the side."""
+    of = lambda a, b: q[:, INDEX[b]] - q[:, INDEX[a]]
+    arm, trunk = of("Arm" + j, "Fore" + j), of("Hips", "Neck")
+    return np.degrees(np.arctan2(arm[:, 1], -arm[:, 2]) + np.arctan2(trunk[:, 1], trunk[:, 2]))
+
 
 def mend_ankles(clip, limit=50):
     """Where a foot marker was lost, the recorded foot flips over. No ankle turns further than limit degrees from rest:
@@ -571,17 +607,18 @@ def library(ref):
         return clip
 
     # Gaits. Sample 0 is the landing of the left foot.
+    gait = lambda name, clip: put(name, armed(clip, ref, name))
     walk, jog = cycle(recording("82_12", ref), ref), cycle(recording("02_03", ref), ref)
     easy, fast = cycle(recording("104_37", ref), ref), cycle(recording("78_12", ref), ref)
-    put("WalkBack", upright(level(backwards(walk, "")), ref, 1, 13)), put("JogBack", upright(level(backwards(jog, "")), ref, 5, 17))
-    put("Sprint", upright(level(sprint(easy, fast)), ref, 11, 0, 19))
-    put("Walk", upright(level(walk), ref, 3, 9)), put("Jog", upright(level(jog), ref, 6, 17))
-    put("Run", upright(level(easy), ref, 8, 6)), put("Fast", upright(level(fast), ref, 9, 4, 18))
+    gait("WalkBack", upright(level(backwards(walk, "")), ref, 1, 13)), gait("JogBack", upright(level(backwards(jog, "")), ref, 5, 17))
+    gait("Sprint", upright(level(sprint(easy, fast)), ref, 11, 0, 19))
+    gait("Walk", upright(level(walk), ref, 3, 9)), gait("Jog", upright(level(jog), ref, 6, 17))
+    gait("Run", upright(level(easy), ref, 8, 6)), gait("Fast", upright(level(fast), ref, 9, 4, 18))
     # Four other runners: one upright with his arms close, one low and driving, one who throws his arms and shoulders about and one who takes it easy.
     # Every footballer runs a little like one of them. And a walk of somebody who has all the time in the world.
-    put("Upright", upright(level(cycle(recording("35_22", ref), ref)), ref, 5, 8)), put("Driving", upright(level(cycle(recording("127_07", ref), ref)), ref, 10, 25))
-    put("Loose", upright(level(cycle(recording("104_48", ref), ref)), ref, 8, 7)), put("Easy", upright(level(cycle(recording("09_01", ref), ref)), ref, 7, 8))
-    put("Stroll", upright(level(cycle(recording("35_01", ref), ref)), ref, 2, 14))
+    gait("Upright", upright(level(cycle(recording("35_22", ref), ref)), ref, 5, 8)), gait("Driving", upright(level(cycle(recording("127_07", ref), ref)), ref, 10, 25))
+    gait("Loose", upright(level(cycle(recording("104_48", ref), ref)), ref, 8, 7)), gait("Easy", upright(level(cycle(recording("09_01", ref), ref)), ref, 7, 8))
+    gait("Stroll", upright(level(cycle(recording("35_01", ref), ref)), ref, 2, 14))
     # Sideways steps to the right.
     c = recording("141_33", ref)
     put("StepRight", upright(level(closed(facing(c, range(57, 95)), 57, 94, "", 1.35)), ref, 3, 5))
@@ -589,15 +626,17 @@ def library(ref):
     put("Shuffle", upright(level(closed(facing(c, range(19, 34)), 19, 34, "", 3.0)), ref, 12, 36))
     # Changes of pace. The time of a start is the stride phase: the right foot lands at .5 and the left one at 1. The time of a stop is what is
     # left of the way to a standstill, when the studs brake at 9 m/s2: the recorded speed at t is -9 t.
-    put("Start", timed(recording("127_17", ref, 2), [(0, 138), (.5, 161), (1, 185), (1.125, 190)], SAMPLES))
-    put("Stop", timed(recording("143_02", ref, 2), [(-.56, 26), (-.40, 37), (-.17, 48), (-.03, 62), (.35, 88)], 60))
-    put("Skid", compact(timed(recording("127_05", ref, 2), [(-.42, 32), (-.27, 47), (-.17, 60), (-.05, 73), (.12, 88), (.62, 122)], 60), ("Arm1", "Fore1"), .55))
+    # These men, too, went about it on bent legs in a small room. A footballer brakes and sets off on longer ones, or he looks as if he were about to sit down.
+    taller = lambda clip, less: unbent(clip, ref, (less, less))
+    put("Start", taller(timed(recording("127_17", ref, 2), [(0, 138), (.5, 161), (1, 185), (1.125, 190)], SAMPLES), 10))
+    put("Stop", taller(timed(recording("143_02", ref, 2), [(-.56, 26), (-.40, 37), (-.17, 48), (-.03, 62), (.35, 88)], 60), 14))
+    put("Skid", taller(compact(timed(recording("127_05", ref, 2), [(-.42, 32), (-.27, 47), (-.17, 60), (-.05, 73), (.12, 88), (.62, 122)], 60), ("Arm1", "Fore1"), .55), 26))
     # Through a bend to the left. The right foot, on the outside, lands wide.
     c = alongside(recording("127_15", ref, 2), .12)
     c = c.sample(pchip([0, .5, 1], np.array([[20.], [41.], [58.]]), np.arange(SAMPLES + 1) / SAMPLES)[:, 0])
     bend = closed(c, 0, SAMPLES, "", 3.4)
     bend.rotation, bend.hips = np.roll(bend.rotation, SAMPLES // 2, 0), np.roll(bend.hips, SAMPLES // 2, 0)
-    put("Bend", level(rounded(bend)))
+    put("Bend", taller(level(rounded(bend)), 8))
     # Standing.
     put("Stand", standing("137_28", ref, 26.3, 30.9)), put("Stand2", standing("40_12", ref, 27.1, 30.7)), put("Stand3", standing("41_11", ref, 15.8, 19.0))
     # A footballer who waits for the ball to be put down. Ready is a goalkeeper on his line.

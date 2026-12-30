@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform vec3 plastic : source_color = vec3(.035, .10, .27);
 varying flat vec4 place;
+#include "spill.gdshaderinc"
 
 void vertex() { place = INSTANCE_CUSTOM; }
 
@@ -12,4 +13,5 @@ void fragment() {
 	SPECULAR = .4;
 	AO = mix(.2, 1., place.y);
 	AO_LIGHT_AFFECT = 0.;
+	EMISSION = ALBEDO * spilled((INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz, mat3(INV_VIEW_MATRIX) * NORMAL, place.y);
 }
