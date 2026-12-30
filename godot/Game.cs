@@ -100,6 +100,7 @@ public partial class Game : Node3D
     internal void Apply()
     {
         cast.Hidden = false;
+        cast.Tint(settings.Mark.Value, (playing ?? fixture).Seat);
         fixture.Decided = settings.Decided.On;
         settings.Apply(GetViewport(), points ??= new(GetViewport()), stadium, cast.Line, director, hud, audio);
     }
@@ -141,6 +142,7 @@ public partial class Game : Node3D
         fixture.Match = certain;
         foreach (var waiting in orders) waiting.Clear();
         home.Team = fixture.Seat;
+        cast.Tint(settings.Mark.Value, fixture.Seat);
         pads = fixture.Seat == 0 ? [home, away] : [away, home];
         tape = new Tape();
         Dress(fixture);

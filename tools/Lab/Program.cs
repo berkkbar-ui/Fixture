@@ -2,9 +2,10 @@
 //   dotnet run -c Release --project tools/Lab -- play [GAMES] [HALF SECONDS] [HOME LEVEL] [AWAY LEVEL] [FIRST SEED]
 //   dotnet run -c Release --project tools/Lab -- clubs [GAMES] [HALF SECONDS]     every pairing of clubs, and how each club plays
 //   dotnet run -c Release --project tools/Lab -- rated HIGHER LOWER [GAMES] [HALF SECONDS]     the same clubs with everyone rated so
-//   dotnet run -c Release --project tools/Lab -- passes [MATCHES] [DEGREES]     who gets a pass that somebody with a stick points roughly at a man
+//   dotnet run -c Release --project tools/Lab -- passes [MATCHES] [DEGREES] [open]     who gets a pass that somebody with a stick points roughly at a man
 //   dotnet run -c Release --project tools/Lab -- feel [PART] [SIZE]     what somebody who plays notices: idle, tackles, keepers, turns, jumps, referee, reading or all
 //   dotnet run -c Release --project tools/Lab -- respond [SIZE]     whether a man does what the stick says: turns, releases, receiving, aiming, and time without a shot
+//   dotnet run -c Release --project tools/Lab -- men [SIZE]          a winger, a midfielder and a centre-back under the same thumb, on an empty pitch
 //   dotnet run -c Release --project tools/Lab -- attacks [GAMES] [HALF SECONDS]     how far possessions get and what ends them
 //   dotnet run -c Release --project tools/Lab -- players          every player's main stats and overalls
 //   dotnet run -c Release --project tools/Lab -- trace SEED TICKS     every CPU decision, missed kick and incident
@@ -29,7 +30,7 @@ switch (args.Length > 0 ? args[0] : "play")
         Rated(Arg(1, 85), Arg(2, 75), Arg(3, 400), Arg(4, 240));
         break;
     case "passes":
-        Passes.Run(Arg(1, 40), Arg(2, 10));
+        Passes.Run(Arg(1, 40), Arg(2, 10), args.Length > 3 ? args[3] : "");
         break;
     case "feel":
         Feel.Run(args.Length > 1 ? args[1] : "all", Arg(2, 20));
@@ -39,6 +40,9 @@ switch (args.Length > 0 ? args[0] : "play")
         break;
     case "respond":
         Respond.Run(Arg(1, 10));
+        break;
+    case "men":
+        Men.Run(Arg(1, 24));
         break;
     case "players":
         Players();

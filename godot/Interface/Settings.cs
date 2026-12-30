@@ -53,6 +53,8 @@ internal sealed class Settings
         Height = Setting.Steps("Camera height", "Higher shows more of the pitch between the players.", "height"),
         Zoom = Setting.Steps("Camera zoom", "Closer shows more of the players and less of the pitch.", "zoom"),
         Shake = Setting.Switch("Camera shake", "A jolt of the camera at a power shot. Turn it off if it makes you feel unwell.", "shake", true),
+        Display = Setting.Choice("Match display", "Balanced shows what helps at the moment. Minimal leaves the score and what stands on the grass.", "display", 1, ["Everything", "Balanced", "Minimal"]),
+        Mark = Setting.Choice("Player marker", "The colour of your ring and arrow. A second player gets one that is easy to tell from it.", "mark", 0, Palette.Marks),
         Signs = Setting.Choice("Button symbols", "How the buttons of your gamepad are shown. Automatic goes by the one that is plugged in.", "signs", 0, ["Automatic", "Xbox", "PlayStation"]),
         Rumble = Setting.Switch("Vibration", "The gamepad shakes at shots, tackles, the post and goals.", "rumble", true),
         Crowd = Setting.Volume("Crowd", "How loud the supporters are.", "crowd", 8),
@@ -76,7 +78,7 @@ internal sealed class Settings
     {
         (this.home, this.away) = (home, away);
         Quality.Usual = Suited();
-        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble]), ("Game", [Assist, Decided, Signs])];
+        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble, Signs]), ("Match", [Display, Mark, Assist, Decided])];
         all = [.. Groups.SelectMany(g => g.Settings)];
     }
 
@@ -256,6 +258,7 @@ internal sealed class Settings
         DisplayServer.WindowSetVsyncMode(Sync.On ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
         Prompts.Choose(Signs.Value);
         hud.Meter = Meter.On;
+        hud.Display = (Hud.Shows)Display.Value;
         stadium.Detail = quality;
         line.Full = quality > 0;
         director.Focus = quality > 0;

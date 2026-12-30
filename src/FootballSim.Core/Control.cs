@@ -104,8 +104,18 @@ namespace FootballSim
         // An opponent this near is one to keep the ball away from, in metres.
         const float Near = 3.2f;
 
-        // For a second and a half after his first touch a man who gets no order holds the ball away from an opponent at his side, as any footballer would.
-        bool Settling(Player p, Command order) => p.Id == Carrier && p.Contact is (Touch.Control or Touch.Chest) && Tick - p.LastAction < 180 && Len(order.Move) < .1f && Nearest(p, Near) != null;
+        // For a second and a half after his first touch a man who gets no order does what any footballer would with an opponent on his way: he puts his body between him and the ball and
+        // steps away from him with it. An idle thumb means that somebody has not decided yet, and not that he wants to lose the ball. The first word from the stick ends it.
+        // From this far off he sees one coming, in metres, and this is the share of a run with the ball shielded at which he goes.
+        const float Coming = 6, Backs = .35f;
+        void Settle(Player p, ref Command order)
+        {
+            if (p.Id != Carrier || p.Contact is not (Touch.Control or Touch.Chest) || Tick - p.LastAction >= 180 || Len(order.Move) >= .1f || order.Sprint || Nearest(p, Coming) is not Player foe) return;
+            order.Jockey = true;
+            order.Move = Unit(p.P - foe.P) * (Backs * Math.Clamp((Coming - Dist(p.P, foe.P)) / 2, 0, 1));
+            // The ball and the shield follow the same order as his legs.
+            orders[p.Id] = order;
+        }
 
         // Shielding on the spot he puts his body between the nearest opponent and the ball.
         void TurnAway(Player p, V move)

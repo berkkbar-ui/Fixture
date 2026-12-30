@@ -93,8 +93,11 @@ internal sealed class Controls(bool away)
 
     private static V Stick(int pad, JoyAxis x, JoyAxis y)
     {
+        // From rest to the edge without a jump: past the middle, where a stick never quite rests, he walks, and a little before the edge, which a worn one no longer reaches, he goes all out.
+        const float rest = .16f, edge = .94f, walk = .2f;
         var stick = new V(Axis(pad, x), -Axis(pad, y));
-        return stick.Length() < .18f ? default : stick;
+        float far = stick.Length();
+        return far < rest ? default : stick / far * Math.Min(1, walk + (1 - walk) * (far - rest) / (edge - rest));
     }
 
     public void Clear()

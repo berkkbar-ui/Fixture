@@ -2,6 +2,32 @@
 
 Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixture.
 
+## 0.6.1
+
+### Control
+- A man no longer runs after his own ball. When the stick turned just as he had touched it, he could follow it for four seconds and nine metres without getting there, in one of sixteen sharp turns at a jog. Now he fetches it and turns.
+- Three men, three feelings. Every man has a build. A light winger sets off sooner and is easily leaned on, a centre-back needs a moment to get his weight behind a new direction and does not give way, and a midfielder with good feet has the ball closest.
+- Acceleration and Agility count for more.
+- If you touch nothing after a pass, your man puts his body between the ball and an opponent on his way, and steps away from him. The first push on the stick ends it.
+- The stick goes from a walk to a run without a jump, and a worn one that no longer reaches its edge still gives full pace.
+- The computer slides for a loose ball that it would lose on foot. It could not before, because of a mistake.
+
+### Over the match
+- One small line for score and clock, about half the size of before. Advantage and added time come out beside it.
+- The strength of a kick stands at the feet of your man, where it hides nobody, and stays for a moment after you let go.
+- The ring has a dark rim and is seen on bright grass. It closes in on a man you have just taken over.
+- Your man's name comes when it says something and goes again. Buttons are shown the first three times.
+- New settings: *Match display* with Everything, Balanced and Minimal, and *Player marker* in three colours. Two players at one screen have numbers over their heads.
+
+### Pages
+- Every page now has the look of the first one: dark, lit by the colours of the two clubs, white where you are and lime for what matters most.
+- The figures of a match look the same at half time, in the pause and at the end.
+- Small crests are smooth.
+
+### Under the hood
+- The graphics over a match need far less of the processor. docs/design.md says how they are made.
+- Not compatible online with 0.6.0: both need the same version.
+
 ## 0.6.0
 
 ### Scores

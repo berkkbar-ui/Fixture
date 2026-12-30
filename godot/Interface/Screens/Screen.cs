@@ -75,8 +75,8 @@ internal abstract class Screen(Menu menu)
     // A word across the page that has to be seen.
     protected void Tell(string say, float y)
     {
-        Paint.Box(Left, y, Right - Left, 48, Palette.Amber, Painter.Pill);
-        Paint.Text(say, Left, y + 31, 20, Palette.Paper, Right - Left);
+        Paint.Box(Left, y, Right - Left, 48, Palette.Alert, Painter.Pill);
+        Paint.Text(say, Left, y + 31, 20, Palette.Night, Right - Left);
     }
 
     // The name of a group of rows.

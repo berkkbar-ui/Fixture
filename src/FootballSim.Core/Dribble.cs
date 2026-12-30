@@ -76,6 +76,9 @@ namespace FootballSim
         // Where a man on the ball will be after a time running a way.
         static V Carried(Player p, V heading, float time, bool sprint, bool brisk = false) => p.Carried(heading, p.WithBall(sprint, brisk, false), time, out _);
 
+        // By how much a step in his stats shortens the way that he lets the ball run ahead of him: good feet have it on a string, a centre-back pushes it on and goes after it.
+        const float Closer = .3f;
+
         void Tap(Player p, Command order)
         {
             V rel = Ball.P - p.P;
@@ -94,7 +97,7 @@ namespace FootballSim
 
             // Under pressure the ball is kept nearer the boot, at a sprint it runs a little further out. Never further than his next step gets to.
             float near = Max(0, 1 - (Space(p.Team, p.P) - 1) / 4), top = moving ? p.WithBall(order.Sprint, order.Press, order.Jockey) * wish : 0;
-            float lead = (order.Jockey || speed < Slow ? .46f : .5f + (order.Press ? .008f : .022f) * (speed - Slow)) * (1 - .22f * near) * (1 - .08f * p.Is(Stat.Dribbling));
+            float lead = (order.Jockey || speed < Slow ? .46f : .5f + (order.Press ? .008f : .022f) * (speed - Slow)) * (1 - .22f * near) * (1 - Closer * p.Feet);
 
             // The next step in which he could play it, and where he and the ball are by then if he lets it be.
             int next = foot >= 0 && speed >= Slow ? 1 - foot : p.NextFoot;

@@ -3,7 +3,7 @@ using Godot;
 // Every setting in its group, with a word about the one under the cursor.
 internal sealed class SettingsScreen(Menu menu) : Screen(menu)
 {
-    private const float Wide = (Right - Left - Gap) / 2, High = 49, Head = 36;
+    private const float Wide = (Right - Left - Gap) / 2, High = 45, Head = 36;
 
     public override void Build()
     {
@@ -55,6 +55,6 @@ internal sealed class SettingsScreen(Menu menu) : Screen(menu)
     public override void Behind()
     {
         for (int g = 0; g < Menu.Settings.Groups.Length; g++) Heading(Menu.Settings.Groups[g].Name, Column(g), Line(g));
-        if (Menu.Row is { Help: not "" } row) Paint.Text(row.Help, Left + 4, Bottom - 16, 19, Palette.Soft);
+        if (Menu.Row is { Help: not "" } row) Paint.Text(row.Help, Left + 4, Bottom - 16, 19, Palette.Dim);
     }
 }

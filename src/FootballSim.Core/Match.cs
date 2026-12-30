@@ -340,13 +340,13 @@ namespace FootballSim
             if (p.Id == Carrier && !p.Holding && !setPiece)
             {
                 bool halts = Len(order.Move) < .1f;
-                order.Move = Gather(p, order.Move, p.IntentUntil >= Tick);
+                order.Move = Gather(p, order.Move, p.IntentUntil >= Tick, order.Sprint);
                 // He runs to a ball that is too far ahead for what he means to do with it.
                 if ((p.IntentUntil >= Tick || halts) && Dist(p.P, Ball.P) > (halts ? 1.1f : .85f)) (order.Sprint, order.Jockey) = (true, false);
             }
             if (human && Carrier < 0 && !setPiece) order = Receiver == p.Id ? Meet(p, order) : Hunt(p, order);
             else if (human && Carrier != p.Id && Carrier / 11 != p.Team) order = TakeOver(p, order);
-            if (human && !setPiece && Settling(p, order)) order.Jockey = true;
+            if (human && !setPiece) Settle(p, ref order);
             p.Move(order, Ball.P, p.Id == Carrier);
             if (order.Jockey && p.Id == Carrier && !setPiece) TurnAway(p, order.Move);
             // Sprint without a direction stops the ball dead and turns him to the goal.
@@ -359,17 +359,23 @@ namespace FootballSim
         // the stick keeps a say, and whoever points away from a ball that is well ahead of him leaves it. Once he has asked for a kick the stick only says where that goes, and
         // he runs to the ball to play it.
         const int Leaves = 90;
-        V Gather(Player p, V move, bool kicks)
+        // How much faster than the ball he goes after it then, in m/s.
+        const float Fetches = 3;
+        // From this distance on he does: a boot still gets to a ball that is nearer, in metres.
+        const float Lunges = 1.02f;
+        V Gather(Player p, V move, bool kicks, bool sprint)
         {
             V toBall = Ball.P + (Ball.Velocity - p.Velocity) * .1f - p.P;
             float gap = Len(toBall), wish = Len(move);
-            if (gap <= Stretched) return move;
-            if (kicks) return toBall / gap;
+            if (gap <= Leg) return move;
+            if (kicks && gap > Stretched) return toBall / gap;
             bool away = wish > .3f && V.Dot(move, toBall) < 0;
             // One that he has pushed on for somebody to run after, or has not had at his feet for a while, he may leave.
             if (away && gap > 1.8f && (p.TouchKind == 2 || Tick - p.TouchTick > Leaves)) return move;
-            // In a sharp turn it is still rolling the old way. He cannot turn with a ball that he does not have, so he fetches it, and half of each would be neither.
-            if (away) return Lerp(move, toBall / gap, Math.Clamp((gap - Stretched) / .35f, 0, 1));
+            // In a sharp turn it is still rolling the old way, and he cannot turn with a ball that he does not have. So he goes after it, faster than it rolls, and does so in full while
+            // it is still within a stretched leg. If he only did beyond that, the two wishes would balance just out of reach, and he would follow it for seconds.
+            if (away) return Lerp(move, Limit((Ball.Velocity + toBall / gap * Fetches) / p.WithBall(sprint, false, false), 1), Math.Clamp((gap - Lunges) / (Stretched - .02f - Lunges), 0, 1));
+            if (gap <= Stretched) return move;
             float w = Math.Clamp((gap - Stretched) / .6f, 0, .7f), pace = Max(wish, .8f);
             return Limit(move * (1 - w) + toBall / gap * (w * pace), 1);
         }

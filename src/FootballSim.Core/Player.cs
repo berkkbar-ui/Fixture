@@ -48,6 +48,11 @@ namespace FootballSim
 
         // What his stats make of his body: top speed (m/s), push-off and grip in a bend (m/s²).
         public float Pace, Drive, Grip;
+        // How he is built, from -1 (light and nimble) to 1 (heavy and strong), and 0 for an ordinary man and for keepers. It makes nobody better: what a light man gains in answering soon he
+        // loses when somebody leans on him. Without it all of them moved alike, because a good stat is worth a few hundredths and no thumb feels that.
+        public float Build;
+        // How well he keeps a ball at his feet, on the scale of Is.
+        public float Feet => .5f * (Is(Stat.Dribbling) + Is(Stat.BallControl));
         // Balance is what he has of it at this moment. Brace is 1 while leaning on an opponent and fades, BraceSide is where he is (+1 left).
         public float Balance = 1, Brace, BraceSide;
         public Touch Contact;
@@ -63,9 +68,10 @@ namespace FootballSim
         {
             (Who, Place, Role, Strange) = (who, place, role, 1 - who.Fit(place));
             Pace = 8 + .6f * Is(Stat.SprintSpeed);
-            Drive = MathGame.PushOff * Beyond(Is(Stat.Acceleration), .045f, .11f) * (Has(Talent.Starter) ? 1.015f : 1);
+            Drive = MathGame.PushOff * Beyond(Is(Stat.Acceleration), .08f, .11f) * (Has(Talent.Starter) ? 1.015f : 1);
             // More than his pace gains him, or the quick would be the slowest to turn.
-            Grip = MathGame.Studs * Beyond(Is(Stat.Agility), .07f, .13f);
+            Grip = MathGame.Studs * Beyond(Is(Stat.Agility), .12f, .15f);
+            Build = Math.Clamp((who[Stat.Strength] - .5f * (who[Stat.Agility] + who[Stat.Balance])) / 25, -1, 1);
         }
 
         // The best are nearer to what a body can do at all than the slow ones are to them.

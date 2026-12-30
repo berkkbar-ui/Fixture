@@ -34,7 +34,7 @@ namespace FootballSim
                 V to = meet - p.P;
                 c = Go(p, to, default, Len(to) > 2.5f || when > .6f || !attack, 16);
                 if (!pending && !attack && !ClearBox(p, ref c) && Reaches(p)) c.Action = Act.Tackle;
-                if (!pending && (!attack || p.Id != Receiver)) return c;
+                if (!pending && (!attack || p.Id != Receiver)) return !attack && c.Action == Act.None ? ChaseDown(p, c) : c;
             }
             if (pending)
             {
@@ -47,7 +47,7 @@ namespace FootballSim
             if (Carrier >= 0) return p.Cooldown <= 0 && p.Slide == 0 ? Challenge(p, c, Players[Carrier]) : c;
             if (ClearBox(p, ref c)) return c;
             if (p.Cooldown <= 0 && p.Slide == 0 && Reaches(p)) c.Action = Act.Tackle;
-            return chasing && c.Action == Act.None ? ChaseDown(p, c) : c;
+            return c;
         }
 
         // A pass that is about to go by just out of his stride: he throws a leg out at it. That is a lunge like any other, with the same reach and the same
@@ -172,7 +172,7 @@ namespace FootballSim
             }
             if (Smothers(p, carrier, out V across) && Rand() < .28f + .10f * Grade(p.Team) + .25f * p.Is(Stat.Aggression)) return Lunging(p, c, across);
             // Last-ditch slide: only when the boot will reach the ball's predicted position before the carrier's next touch.
-            if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && exposed > 0.58f && Slide(p, out V aim))
+            if (Len(p.Velocity) > 3.6f && toBall is > 1.6f and < 6f && exposed > 0.58f && Slide(p, out V aim, out _))
             {
                 bool danger = carrier.P.X * Direction(carrier.Team) > 15 || V.Dot(carrier.P - p.P, new V(-Direction(p.Team), 0)) > 0;
                 if (danger && Rand() < .1f + .03f * Grade(p.Team) + .03f * p.Is(Stat.Aggression)) return Lunging(p, c, aim);
@@ -226,15 +226,15 @@ namespace FootballSim
             return V.Dot(aim, p.Face) > .3f && Abs(Len(to) - .92f - v0 * (1 - Exp(-1.1f * t)) / 1.1f) < .4f;
         }
 
-        // A loose ball running away from a chaser who cannot catch it on foot.
+        // Two men run for a loose ball. Whoever sees that he comes second on foot, and first with an outstretched leg, throws himself at it.
         Command ChaseDown(Player p, Command c)
         {
-            if (Len(p.Velocity) <= 5 || Ball.H >= .4f || Len(Ball.Velocity) <= 2) return c;
-            float toBall = Dist(p.P, Ball.P);
+            if (Len(p.Velocity) <= 4.5f || Ball.H >= .4f || Dist(p.P, Ball.P) is < 1.6f or > 6 || sides[1 - p.Team].Chaser < 0 || !Slide(p, out V aim, out float when)) return c;
+            V there = Ball.After((int)(when / Dt)).P;
             var rival = Players[sides[1 - p.Team].Chaser];
-            if (toBall is > 2.5f and < 6f && Dist(rival.P, Ball.P) > toBall + 1 && Slide(p, out V aim) && Rand() < .02f)
-                return Lunging(p, c, aim);
-            return c;
+            float his = Arrive(rival, there, .5f, 0);
+            // As with every other choice he sees it more often than not, and not always.
+            return his < Arrive(p, there, .5f, 0) && his > when + .08f && his < when + .6f && Rand() < .12f ? Lunging(p, c, aim) : c;
         }
 
         static Command Lunging(Player p, Command c, V aim)
@@ -270,9 +270,9 @@ namespace FootballSim
         }
 
         // Predictive slide: the leading boot (0.92 m ahead of the hip) must meet the ball's predicted position.
-        bool Slide(Player p, out V aim)
+        bool Slide(Player p, out V aim, out float when)
         {
-            aim = default;
+            (aim, when) = (default, 0);
             float v0 = Max(Len(p.Velocity) * 1.1f, 7);
             // Only within the part of the slide where the boot sweeps the ground (ages 3 to 42).
             var way = Course.Of(Ball, 39);
@@ -298,7 +298,7 @@ namespace FootballSim
                         float reach = (Dist(c.P, b.P) - .7f) / Max(Len(c.Velocity), 2.5f);
                         if (reach < t + 0.06f) continue;
                     }
-                    aim = Unit(to);
+                    (aim, when) = (Unit(to), t);
                     return true;
                 }
             }

@@ -96,23 +96,23 @@ internal sealed partial class Menu
         var all = Painter.All;
         Paint.Dusk(all, .42f, .42f, .42f, .42f);
         var area = Pane(pick);
-        Paint.Surface(area, Painter.Corner, Palette.Paper, .5f);
+        Paint.Surface(area, Painter.Corner, Palette.Raised, 1);
         if (pick.Level)
         {
             float middle = area.GetCenter().Y, from = area.Position.X + 24, wide = area.Size.X - 48;
-            Paint.Text(Row.Name, from, middle + 7, 19, Palette.Ink, 0, Painter.Name);
-            Paint.Text(pick.Name(Picked), from + wide, middle + 7, 21, Palette.Ink, -1, Painter.Figures);
-            Paint.Bar(from + wide - 330, middle - 4, 240, 8, Picked / (pick.Count - 1f), Palette.Grass, Palette.Rail);
-            Paint.Dot(from + wide - 330 + 240 * Picked / (pick.Count - 1f), middle, 11, Palette.Grass);
+            Paint.Text(Row.Name, from, middle + 7, 19, Palette.White, 0, Painter.Name);
+            Paint.Text(pick.Name(Picked), from + wide, middle + 7, 21, Palette.White, -1, Painter.Figures);
+            Paint.Bar(from + wide - 330, middle - 4, 240, 8, Picked / (pick.Count - 1f), Palette.Lime);
+            Paint.Dot(from + wide - 330 + 240 * Picked / (pick.Count - 1f), middle, 11, Palette.Lime);
             return;
         }
         for (int i = 0; i < pick.Count; i++)
         {
             float x = area.Position.X + Inside, y = area.Position.Y + Inside + i * Option, w = area.Size.X - 2 * Inside;
             bool on = i == Picked;
-            if (on) Paint.Surface(new(x, y, w, Option), Painter.Corner - 6, Palette.Grass);
-            if (i == before) Paint.Tick(x + 24, y + Option / 2, 8, on ? Palette.White : Palette.Grass);
-            Paint.Fit(pick.Name(i), x + 48, y + Option / 2 + 7, 21, on ? Palette.White : Palette.Ink, w - 64, on || i == before ? Painter.Name : Painter.Body);
+            if (on) Paint.Surface(new(x, y, w, Option), Painter.Corner - 6, Palette.White);
+            if (i == before) Paint.Tick(x + 24, y + Option / 2, 8, on ? Palette.Night : Palette.Lime);
+            Paint.Fit(pick.Name(i), x + 48, y + Option / 2 + 7, 21, on ? Palette.Night : Palette.White, w - 64, on || i == before ? Painter.Name : Painter.Body);
         }
     }
 }

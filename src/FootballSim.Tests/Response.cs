@@ -275,4 +275,35 @@ public class Response(ITestOutputHelper log)
     }
 
     private static double Middle(IEnumerable<double> some) { var all = some.Order().ToArray(); return all[all.Length / 2]; }
+
+    // The ball has just left his foot the old way as the stick turns. He fetches it and turns with it. In 0.6.0 one turn in eighty, and at a jog one in sixteen of the sharp ones, ended in him
+    // following the ball for as long as it rolled, four seconds and nine metres, a step behind it.
+    [Fact]
+    public void HeNeverFollowsABallThatHeCannotTurnWith()
+    {
+        foreach (bool sprint in new[] { false, true })
+            foreach (float degrees in new[] { 90f, 135, 180 })
+            {
+                var all = Respond.Turns(degrees, sprint, true, 240);
+                log.WriteLine($"{degrees} degrees {(sprint ? "at a sprint" : "at a jog")}: the new way after {all.Max(t => t.Time):F2} s and {all.Max(t => t.Over):F1} m at worst");
+                Assert.All(all, t => Assert.True(t.Time < 1.4 && t.Over < 4, $"{t.Time:F2} s, {t.Over:F1} m on the old way"));
+                Assert.All(all, t => Assert.True(t.Kept));
+            }
+    }
+
+    // The same thumb on the same empty pitch with three men of the game: who it is has to be felt, and none of them may feel slow to answer. In 0.6.0 no two of these figures were
+    // more than a tenth apart.
+    [Fact]
+    public void AWingerAMidfielderAndACentreBackFeelLikeThree()
+    {
+        var (winger, midfielder, back) = (Men.Find("Duquesne"), Men.Find("Serradell"), Men.Find("Zawadzki"));
+        double Turns(Profile who) => Men.Median(24, i => Men.Turn(who, i, true).Half);
+        double Ball(Profile who) => Men.Median(24, i => Men.Far(who, i, true).Most);
+        double Lean(Profile who) => Men.Median(24, i => Men.Lean(who, i));
+        log.WriteLine($"half his pace the new way after {Turns(winger):F3}, {Turns(midfielder):F3} and {Turns(back):F3} s; the ball at most {Ball(winger):F2}, {Ball(midfielder):F2} and {Ball(back):F2} m off; pushes an ordinary man {Lean(winger):F2}, {Lean(midfielder):F2} and {Lean(back):F2} m");
+        Assert.True(Turns(back) > 1.15 * Turns(winger), "the centre-back turns like the winger");
+        Assert.True(Turns(back) < .6, "the centre-back does not turn");
+        Assert.True(Ball(back) > 1.15 * Ball(midfielder), "the centre-back has the ball as close as the midfielder");
+        Assert.True(Lean(back) > .15 && Lean(winger) < -.15 && Lean(midfielder) > Lean(winger) + .1, "leaning on each other they are all the same");
+    }
 }

@@ -17,7 +17,7 @@ AI agents develop the 0.6.x versions on their own: decide, build, test, judge an
 | `godot/` | What is seen and heard: `Footballers`, `Ground`, `Broadcast`, `Interface`, `Sound`. `Checks` holds the scenarios, pictures, films and measurements |
 | `tools/` | `check.py` tests, `look.py` pictures, `build.py` players from their sources, `Lab` figures from many matches |
 
-Read what the task needs and no more: [PROGRESS.md](PROGRESS.md) what is open, worst first. [VISION.md](VISION.md) what good means. [engineering](docs/engineering.md) rules of the simulation, Godot and assets, and traps. [testing](docs/testing.md) which check proves what. [research](docs/research.md) standards and findings. [releasing](docs/releasing.md), [movement](docs/movement.md), [online play](docs/multiplayer.md), [figures of real football](docs/realism.md).
+Read what the task needs and no more: [PROGRESS.md](PROGRESS.md) what is open, worst first. [VISION.md](VISION.md) what good means. [design](docs/design.md) how pages and match graphics look. [engineering](docs/engineering.md) rules of the simulation, Godot and assets, and traps. [testing](docs/testing.md) which check proves what. [research](docs/research.md) standards and findings. [releasing](docs/releasing.md), [movement](docs/movement.md), [online play](docs/multiplayer.md), [figures of real football](docs/realism.md).
 
 ## Commands
 

@@ -16,9 +16,9 @@ internal static class Passes
     // match: the one that it comes from.
     internal readonly record struct Result(string Case, string Kind, End End, bool Chosen, float Speed = 0, bool Kept = false, float Away = 0, int Match = 0);
 
-    public static void Run(int matches, float degrees)
+    public static void Run(int matches, float degrees, string only = "")
     {
-        var results = Measure(matches, degrees);
+        var results = Measure(matches, degrees, (what, _) => only is "" || what == only);
         Console.WriteLine($"{matches} matches, {(degrees == 0 ? "the eight directions of a keyboard" : $"a stick that is off by {degrees} degrees as a standard deviation")}");
         foreach (string what in Cases)
             foreach (var kind in Kinds)

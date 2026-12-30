@@ -7,7 +7,10 @@ using System.Collections.Generic;
 // is in play, HudStory.cs what tells of something that has happened.
 internal sealed partial class Hud
 {
-    private readonly Painter paint;
+    // What moves with the players is drawn for every picture. All the rest lies on a board of its own, which is only drawn again when something on it has changed.
+    private readonly Painter paint, quick;
+    // What the graphics over the match have cost so far.
+    public (int Drawings, double Spent, long Made) Cost => (paint.Drawings, paint.Spent + quick.Spent, paint.Made + quick.Made);
     // Who plays each side.
     private Controls[] controls = [];
     private Match match = null!, known = null!;
@@ -26,14 +29,18 @@ internal sealed partial class Hud
     private readonly (int Mentality, Call Plan, string Text, int At)[] told = new (int, Call, string, int)[2];
 
     // The edges of everything that is always there.
-    private const float Rim = 48, Edge = 1552, Upper = 36;
+    private const float Rim = 40, Edge = 1560, Upper = 32;
 
     // What is on screen besides the match itself.
-    public bool Shown { get => paint.Board.Visible; set => paint.Board.Visible = value; }
+    public bool Shown { get => paint.Board.Visible; set => paint.Board.Visible = quick.Board.Visible = value; }
     public float IntroTime = -1;
     private float ahead;
 
-    public Hud(CanvasLayer layer) => paint = new Painter(layer, Draw);
+    // How much of it somebody wants to see.
+    public enum Shows { Everything, Balanced, Least }
+    public Shows Display = Shows.Balanced;
+
+    public Hud(CanvasLayer layer) => (paint, quick) = (new Painter(layer, Draw), new Painter(layer, Play));
 
     // known: the same match as far as it is certain, from which the score and the news come. pads: who plays each side.
     public void Load(Match m, Match known, Fixture f, Director d, Tape t, Controls[] pads)
@@ -45,6 +52,11 @@ internal sealed partial class Hud
         (clockSeconds, fact, factMinute) = (-1, -1, 0);
         Array.Clear(goals);
         Array.Clear(reds);
+        Array.Fill(who, -1);
+        Array.Clear(given);
+        Array.Clear(named);
+        seenKeys.Clear();
+        shownKeys = null;
         for (int side = 0; side < 2; side++) told[side] = (0, m.Strategy(side), "", -10000);
         known.Happened += Hear;
     }
@@ -81,7 +93,37 @@ internal sealed partial class Hud
         bool panel = match.State is Phase.Interval or Phase.Finished && director.Now == Director.View.Ground;
         reveal = panel ? Mathf.Clamp((director.Shown + fraction) / 60, 0, 1) : 0;
         for (int t = 0; t < 2; t++) if (fixture.Ours(t)) Listen(t);
+        float dt = (float)paint.Board.GetProcessDeltaTime();
+        moving = false;
+        for (int t = 0; t < 2; t++) Name(t, dt);
+        if (Playing) Duck(dt);
+        quick.Board.QueueRedraw();
+        // Whatever comes, goes or runs is drawn for every picture, a change at once, and the clock ten times a second.
+        moving |= IntroTime >= 0 || newsAge < 8 || tape.Now - changedAt < (ChangeShown + 1) * 120 || tape.Now - factAt < 5 * 120 || reveal is > 0 and < 1 || director.Wipe(ahead) >= 0
+            || Math.Min(tape.Now - told[0].At, tape.Now - told[1].At) < (Said + .5f) * 120;
+        var now = (match.State, match.Placed, match.Advantage, director.Now, director.Replaying, director.Scene, controls[0].Offer, controls[1].Offer, controls[0].Gamepad, Notice, known.Teams[0].Goals + known.Teams[1].Goals + reds[0] + reds[1], Display);
+        rested += dt;
+        if (!moving && now.Equals(drawn) && rested < Rests) return;
+        (drawn, rested) = (now, 0);
         paint.Board.QueueRedraw();
+    }
+
+    // Whether something on the calm board is on its way in or out. What it said when it was last drawn, and how long ago that was. For so many seconds it may stay as it is.
+    private bool moving;
+    private object drawn = "";
+    private float rested;
+    private const float Rests = .1f;
+
+    // Whether the ball is in play before the camera that follows it, and somebody can steer.
+    private bool Playing => !director.Replaying && IntroTime < 0 && director.Now == Director.View.Play && match.State != Phase.Interval;
+
+    // What moves with the players.
+    private void Play()
+    {
+        if (match == null || director.Replaying || IntroTime >= 0 || match.State == Phase.Interval) return;
+        if (Playing && Display != Shows.Least) Radar();
+        if (director.Now is Director.View.Play or Director.View.Taker or Director.View.Box && match.State != Phase.Goal)
+            for (int t = 0; t < 2; t++) if (fixture.Ours(t)) Over(t);
     }
 
     // Who has come on for whom at the latest stoppage.
@@ -145,12 +187,11 @@ internal sealed partial class Hud
             {
                 // Behind a dead ball the radar would only hide it, and between the halves nobody is steered.
                 bool rest = match.State == Phase.Interval;
-                if (director.Now == Director.View.Play && !rest) Radar();
+                if (Playing && Display != Shows.Least) RadarGround();
                 for (int t = 0; t < 2 && !rest; t++)
                 {
                     PlayerBar(t);
                     if (!fixture.Ours(t)) continue;
-                    Over(t);
                     Tactics(t);
                 }
                 DeadBall();

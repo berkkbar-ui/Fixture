@@ -45,8 +45,8 @@ internal sealed class ResultScreen(Menu menu) : Screen(menu)
         string say = shown.Gone ? "Your friend has left" : shown.Invited ? "Your friend wants a rematch" : "";
         if (say == "") return;
         float w = Painter.Width(say, 20) + 56;
-        Paint.Box(800 - w / 2, 120, w, 40, Palette.Panel, Painter.Pill);
-        Paint.Text(say, 800 - w / 2, 147, 20, Palette.Ink, w);
+        Paint.Box(800 - w / 2, 120, w, 40, Palette.Veil, Painter.Pill);
+        Paint.Text(say, 800 - w / 2, 147, 20, Palette.White, w);
     }
 
     public override bool Back()

@@ -43,8 +43,8 @@ internal sealed partial class Painter
     {
         const int strips = 12;
         for (int i = 0; i < strips; i++)
-            Four(Onto(area, i / (float)strips, 0), Onto(area, (i + 1f) / strips, 0), Onto(area, (i + 1f) / strips, 1), Onto(area, i / (float)strips, 1), new(i % 2 == 0 ? Palette.Turf : Palette.Mown, .97f));
-        var chalk = new Color(Colors.White, .6f);
+            Four(Onto(area, i / (float)strips, 0), Onto(area, (i + 1f) / strips, 0), Onto(area, (i + 1f) / strips, 1), Onto(area, i / (float)strips, 1), i % 2 == 0 ? Palette.Turf : Palette.Mown);
+        var chalk = new Color(Colors.White, .28f);
         Frame(.012f, .988f, .02f, .98f);
         Draw(Onto(area, .5f, .02f), Onto(area, .5f, .98f));
         for (int k = 0; k < round.Length; k++) round[k] = Onto(area, .5f + 9.15f / 105 * MathF.Sin(k * MathF.Tau / 32), .5f + 9.15f / 68 * MathF.Cos(k * MathF.Tau / 32));

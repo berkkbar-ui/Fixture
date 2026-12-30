@@ -70,8 +70,8 @@ internal sealed class KeysScreen(Menu menu) : Screen(menu)
         if (part == Parts)
         {
             float y = Bottom - 26;
-            if (Menu.Notice != "") Paint.Text(Menu.Notice, From + Inner, y, 19, Palette.Amber, 2 * Wide);
-            else if (Listening) Paint.Text("Press the new key, or Escape to keep the old one", From + Inner, y, 19, Palette.Ink, 2 * Wide);
+            if (Menu.Notice != "") Paint.Text(Menu.Notice, From + Inner, y, 19, Palette.Alert, 2 * Wide);
+            else if (Listening) Paint.Text("Press the new key, or Escape to keep the old one", From + Inner, y, 19, Palette.White, 2 * Wide);
             return;
         }
         var rows = Guide.Sections[part].Rows;
@@ -79,7 +79,7 @@ internal sealed class KeysScreen(Menu menu) : Screen(menu)
         {
             float x = From + 36, y = Top + 34 + (i + .5f) * Line;
             foreach (string piece in Prompts.Parts(Prompts.Pad ? rows[i].Key : Prompts.OnKeys(rows[i].Key, Menu.Settings.Side(0)))) x += Paint.Key(piece, x, y) + 4;
-            Paint.Text(rows[i].What, From + 260, y + 7, 21, Palette.Ink);
+            Paint.Text(rows[i].What, From + 260, y + 7, 21, Palette.White);
         }
     }
 }

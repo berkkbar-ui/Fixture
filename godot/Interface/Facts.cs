@@ -2,10 +2,11 @@ using Godot;
 using FootballSim;
 using System;
 
-// The figures of a match side by side: at half time, beside the pause menu and behind the result.
+// The figures of a match side by side: at half time, beside the pause menu and behind the result, always in the same way.
 internal static class Facts
 {
-    public const float Height = 540;
+    private const float Head = 178, Row = 50;
+    public static float Height => Head + Row * Names.Length + 22;
 
     private static readonly string[] Names = ["Possession", "Shots", "On target", "Pass accuracy", "Tackles won", "Saves", "Fouls"];
     private static string Unit(int row) => row is 0 or 3 ? "%" : "";
@@ -28,24 +29,26 @@ internal static class Facts
 
     // The first few of them one at a time, on a strip under the score while the ball is out of play. open: how far it has come out, from 0 to 1.
     public const int Strips = 5;
-    public static void Strip(Painter paint, Fixture fixture, Match match, int row, float x, float y, float open)
+    public static void Strip(Painter paint, Fixture fixture, Match match, int row, float x, float y, float w, float open)
     {
-        const float w = 372, h = 44;
+        const float h = 38;
         paint.Fade = open;
         paint.Card(new(x, y, w, h), Palette.Veil, Palette.Glow(fixture.Club(0).Light), Palette.Glow(fixture.Club(1).Light));
         var (left, right) = Figures(match, row);
-        paint.Text(Painter.Number(left) + Unit(row), x + 22, y + 29, 20, Palette.White, 0, Painter.Figures);
-        paint.Text(Painter.Number(right) + Unit(row), x + w - 22, y + 29, 20, Palette.White, -1, Painter.Figures);
-        paint.Text(Names[row], x, y + 28, 16, Palette.Dim, w);
+        paint.Text(Painter.Number(left) + Unit(row), x + 18, y + 26, 18, Palette.White, 0, Painter.Figures);
+        paint.Text(Painter.Number(right) + Unit(row), x + w - 18, y + 26, 18, Palette.White, -1, Painter.Figures);
+        paint.Text(Names[row], x, y + 25, 15, Palette.Dim, w);
         paint.Fade = 1;
     }
 
     // The same over the match itself: the score as large as it can be, and under it each figure on its own line. The better one of two stands in the light of its club.
-    public static void Panel(Painter paint, Fixture fixture, Match match, float x, float y, float w, string title)
+    public static void Panel(Painter paint, Fixture fixture, Match match, float x, float y, float w, string title, bool page = false)
     {
-        const float head = 178, row = 50, side = 36;
+        const float head = Head, row = Row, side = 36;
         float middle = x + w / 2;
-        paint.Card(new(x, y, w, head + row * Names.Length + 22), Palette.Veil with { A = .93f }, Palette.Glow(fixture.Club(0).Light), Palette.Glow(fixture.Club(1).Light));
+        // On a page the light of the two clubs is behind it already.
+        if (page) paint.Glass(new(x, y, w, Height), Painter.Round);
+        else paint.Card(new(x, y, w, Height), Palette.Veil with { A = .93f }, Palette.Glow(fixture.Club(0).Light), Palette.Glow(fixture.Club(1).Light));
         for (int t = 0; t < 2; t++)
         {
             var club = fixture.Club(t);
@@ -77,37 +80,6 @@ internal static class Facts
                 paint.Box(start, top + 36, wide, 5, Palette.Track with { A = .1f }, 2);
                 if (share >= 5) paint.Box(t == 0 ? middle - 3 - share : middle + 3, top + 36, share, 5, light.Lerp(Colors.White, .12f), 2);
             }
-        }
-    }
-
-    public static void Draw(Painter paint, Fixture fixture, Match match, float x, float y, float w, string title)
-    {
-        var (a, b) = (match.Teams[0], match.Teams[1]);
-        const float head = 152, score = 190, low = 12, high = (Height - head - 2 * low) / 7;
-        float middle = x + w / 2;
-        paint.Glass(new(x, y, w, Height), Painter.Round);
-        for (int t = 0; t < 2; t++)
-        {
-            var club = fixture.Club(t);
-            paint.Crest(club, t == 0 ? x + 72 : x + w - 72, y + head / 2 + 6, .84f);
-            paint.Text(club.Name, t == 0 ? x + 134 : x + w - 134, y + head / 2 + 18, 34, Palette.Ink, t == 0 ? 0 : -1, Painter.Title);
-        }
-        paint.Label(title, middle - score / 2, y + 40, 18, Palette.Quiet, score);
-        paint.Text(Painter.Number(a.Goals), middle - score / 2, y + 104, 62, Palette.Ink, score / 2 - 12, Painter.Figures);
-        paint.Box(middle - 9, y + 79, 18, 5, Palette.Quiet, 2);
-        paint.Text(Painter.Number(b.Goals), middle + 12, y + 104, 62, Palette.Ink, score / 2 - 12, Painter.Figures);
-        if (a.Kicks + b.Kicks > 0) paint.Text($"{a.Penalties} - {b.Penalties} on penalties", middle - score / 2, y + 136, 17, Palette.Quiet, score);
-        // Two bars in the colours of the clubs, which share a line as the two share the figure.
-        for (int i = 0; i < Names.Length; i++)
-        {
-            var (left, right) = Figures(match, i);
-            float top = y + head + low + i * high, wide = w - 64, one = left + right == 0 ? .5f : (float)left / (left + right);
-            paint.Text(Painter.Number(left) + Unit(i), x + 32, top + 27, 23, Palette.Ink, 0, Painter.Figures);
-            paint.Text(Painter.Number(right) + Unit(i), x + w - 32, top + 27, 23, Palette.Ink, -1, Painter.Figures);
-            paint.Label(Names[i], x, top + 25, 17, Palette.Quiet, w);
-            if (left + right == 0) { paint.Box(x + 32, top + 36, wide, 6, Palette.Rail, 3); continue; }
-            paint.Box(x + 32, top + 36, Mathf.Max(0, wide * one - 2), 6, fixture.Club(0).Shirt, 3);
-            paint.Box(x + 34 + wide * one, top + 36, Mathf.Max(0, wide * (1 - one) - 2), 6, fixture.Club(1).Shirt, 3);
         }
     }
 }

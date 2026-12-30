@@ -10,6 +10,8 @@
     <Using Include="Xunit" />
     <Compile Include="../../tools/Lab/Passes.cs" />
     <Compile Include="../../tools/Lab/Feel.cs" />
+    <Compile Include="../../tools/Lab/Respond.cs" />
+    <Compile Include="../../tools/Lab/Men.cs" />
     <ProjectReference Include="../FootballSim.Core/FootballSim.Core.csproj" />
   </ItemGroup>
 </Project>

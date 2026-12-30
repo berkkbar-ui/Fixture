@@ -1,6 +1,7 @@
 using Godot;
 using FootballSim;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 // The menus, driven by real input, and the colours of everything that is drawn over the picture.
@@ -477,25 +478,33 @@ internal sealed partial class Scenarios
     // Text can be read, and teams, marks and signs can be told apart, whatever colours somebody sees.
     private void Colours()
     {
-        static Color Grey(float light) => new(light, light, light);
         GD.Print("Colours");
-        (string Name, Color Ink, Color On)[] texts =
-        [
-            ("text on the page", Palette.Ink, Palette.Paper), ("quiet text on the page", Palette.Quiet, Palette.Paper), ("text on a tile", Palette.Ink, Palette.Tile), ("quiet text on a tile", Palette.Quiet, Palette.Tile),
-            ("text on the chosen tile", Palette.Ink, Palette.Lifted), ("quiet text on the chosen tile", Palette.Quiet, Palette.Lifted), ("the chosen row", Colors.White, Palette.Grass), ("text on a pitch", Colors.White, Palette.Turf), ("quiet text on glass over black", Palette.Quiet, Grey(Palette.Pane)), ("text on dark glass over white", Palette.White, Grey(1 - Palette.Page)), ("soft text on it", Grey(1 - Palette.Page).Lerp(Palette.White, Palette.Soft.A), Grey(1 - Palette.Page)), ("text on a sign", Palette.Ink, Palette.Rail),
-            ("what is good on the page", Palette.Good, Palette.Paper), ("what is good on a tile", Palette.Good, Palette.Tile), ("what is good on the chosen tile", Palette.Good, Palette.Lifted),
-            ("a notice", Palette.Paper, Palette.Amber), ("a warning on the page", Palette.Amber, Palette.Paper), ("a warning on a tile", Palette.Amber, Palette.Tile), ("a warning on the chosen tile", Palette.Amber, Palette.Lifted), ("a position on a white sign", Palette.Paper, Palette.Ink)
-        ];
-        foreach (var (name, ink, on) in texts) Check(Palette.Contrast(ink, on) >= 4.5f, $"{name}: contrast {Palette.Contrast(ink, on):F1}");
-        Check(Palette.Apart(Palette.Ink, Palette.Amber) >= .2f && Palette.Apart(Palette.Ink, Palette.Good) >= .2f, $"good and bad are {Palette.Apart(Palette.Ink, Palette.Good):F2} and {Palette.Apart(Palette.Ink, Palette.Amber):F2} from what is neither");
-        Check(Palette.Apart(Palette.Tile, Palette.Grass) >= .2f && Palette.Apart(Palette.Lifted, Palette.Grass) >= .2f, $"what is chosen is {Palette.Apart(Palette.Lifted, Palette.Grass):F2} from its tile");
+        static Color Over(Color over, Color on) => on.Lerp(over with { A = 1 }, over.A);
+        void Reads(string name, Color ink, Color on) => Check(Palette.Contrast(Over(ink, on), on) >= 4.5f, $"{name}: contrast {Palette.Contrast(Over(ink, on), on):F1}");
+        // Every surface with everything that is written on it, in the light of every club where it is strongest, and over a match that is as bright as it can be behind it.
+        List<(string Name, Color On)> grounds = [("the night", Palette.Night), ("a pitch", Palette.Turf), ("mown grass", Palette.Mown), ("an open list", Palette.Raised), ("a card before a white stand", Over(Palette.Shade, Colors.White)),
+            ("a sign over white", Over(Palette.Veil, Colors.White)), ("a page over a white match", Over(Palette.Night with { A = Palette.Page }, Colors.White))];
+        foreach (var club in Club.All)
+        {
+            var page = Palette.Glow(club.Light, Menu.Lit);
+            grounds.Add(($"a page in the light of {club.Name}", page));
+            grounds.Add(($"a surface in the light of {club.Name}", Over(Palette.Fill, page)));
+        }
+        foreach (var (name, on) in grounds)
+        {
+            Reads($"text on {name}", Colors.White, on);
+            if (on != Palette.Turf && on != Palette.Mown) Reads($"quiet text on {name}", Palette.Dim, on);
+        }
+        foreach (var (name, ink, on) in new[] { ("the main button", Palette.Night, Palette.Lime), ("the main button when pressed", Palette.Night, Palette.Pressed), ("a chosen row", Palette.Night, Palette.White), ("a quiet word on it", new Color(Palette.Night, .7f), Palette.White),
+            ("a notice", Palette.Night, Palette.Alert), ("a warning", Palette.Alert, Palette.Night), ("what is good", Palette.Plus, Palette.Night), ("the best figures", Palette.Lime, Palette.Night) }) Reads(name, ink, on);
+        Check(Palette.Apart(Palette.White, Palette.Night) >= .2f && Palette.Apart(Palette.Lime, Palette.Night) >= .2f, "what is chosen stands out from its page");
         Check(Palette.Apart(Palette.Yellow, Palette.Red) >= .2f, $"the two cards are {Palette.Apart(Palette.Yellow, Palette.Red):F2} apart");
-        Check(Palette.Apart(Palette.Markers[0], Palette.Markers[1]) >= Club.Alike, $"the markers of two players are {Palette.Apart(Palette.Markers[0], Palette.Markers[1]):F2} apart");
-        // The first page and the match: on the night, on lime, and in the light of every club, both as strong as on a page and as strong as on a card.
+        for (int i = 0; i < Palette.Marks.Length; i++)
+        {
+            float two = Palette.Apart(Palette.Choice[i], Palette.Second[i]), grass = Mathf.Min(Palette.Apart(Palette.Choice[i], Palette.Mown), Palette.Apart(Palette.Second[i], Palette.Mown));
+            Check(two >= Club.Alike && grass >= .25f, $"{Palette.Marks[i]} marks are {two:F2} from those of the second player, and the nearer of them {grass:F2} from the grass");
+        }
         Color Dimmed(Color on) => on.Lerp(Colors.White, Palette.Dim.A);
-        foreach (var (name, ink, on) in new[] { ("white on the night", Colors.White, Palette.Night), ("dim type on the night", Dimmed(Palette.Night), Palette.Night), ("the main button", Palette.Night, Palette.Lime), ("the main button when pressed", Palette.Night, Palette.Pressed),
-            ("a chosen card", Palette.Night, Palette.White), ("a warning on the night", Palette.Alert, Palette.Night), ("what is good on the night", Palette.Plus, Palette.Night) })
-            Check(Palette.Contrast(ink, on) >= 4.5f, $"{name}: contrast {Palette.Contrast(ink, on):F1}");
         foreach (var club in Club.All)
         {
             var (page, card) = (Palette.Glow(club.Light, .1f), Palette.Glow(club.Light));

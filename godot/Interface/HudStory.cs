@@ -34,7 +34,7 @@ internal sealed partial class Hud
         Color? card = news.Kind switch { FootballSim.Moment.Yellow => Palette.Yellow, FootballSim.Moment.Red => Palette.Red, _ => null };
         // As low as it can be, above the names when those are shown.
         bool low = director.Now != Director.View.Play || match.State == Phase.Goal;
-        Third(club, newsName, title, goal ? scoreline : minute, goal ? minute : "", card, goal ? 116 : 84, (low ? 860 : 742) - (goal ? 116 : 84), open);
+        Third(club, newsName, title, goal ? scoreline : minute, goal ? minute : "", card, goal ? 116 : 84, (low ? 868 : Foot - 60) - (goal ? 116 : 84), open);
     }
 
     // The lower third: the club, a name and what there is to say about it, and at the end the score or the minute.
@@ -61,7 +61,7 @@ internal sealed partial class Hud
         double age = (tape.Now - changedAt + ahead) / 120.0;
         if (age > ChangeShown || changes.Count == 0) return;
         const float w = 360, row = 72;
-        float h = row * changes.Count + (changes.Count - 1) * 8, y = 742 - h;
+        float h = row * changes.Count + (changes.Count - 1) * 8, y = Foot - 60 - h;
         paint.Fade = Ease(age * 5) * Ease((ChangeShown - age) * 5);
         for (int i = 0; i < changes.Count; i++)
         {

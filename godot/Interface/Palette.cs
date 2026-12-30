@@ -1,21 +1,21 @@
 using Godot;
 using System;
 
-// The colours of the menus and of everything that is drawn over a match, and the measures they have to pass. The stadium gives the colour. It is darkened
-// where white type stands on it, and figures and choices lie on light frosted glass, in ink for what is read and quiet for what stands beside it. The only
-// tint is grass, which is the ground of the mark and of what is chosen. Other colours belong to the clubs, to cards and to figures that are good or bad. Text stands out from what is behind it by at least 4.5 to 1. Good and bad differ to every kind of colour vision,
-// and a word, a number or a shape always says the same as the colour.
+// The colours of the menus and of everything that is drawn over a match, and the measures they have to pass. docs/design.md says how they are used. Every page and every sign over a
+// match is night, lit by the colours of the two clubs. What is read is White, and what stands beside it Dim. Lime is for one thing on a page: what most people came for, or what is
+// live. White under the cursor, with type in Night. Other colours belong to the clubs, to cards and to figures that are good or bad. Text stands out from what is behind it by at least
+// 4.5 to 1. Good and bad differ to every kind of colour vision, and a word, a number or a shape always says the same as the colour.
 internal static class Palette
 {
-    public static readonly Color Paper = new("f5f5f7"), Ink = new("1d1d1f"), Quiet = new("55555a"), White = Colors.White, Soft = new("ffffffdb"), Grass = new("18763a"),
-        // A sign over a match, a surface, what stands out from it, what a bar runs in, the line between two rows, and the ground of rows on a card.
-        Panel = new("fffffff2"), Tile = new("ffffff"), Lifted = new("ececf0"), Rail = new("dcdce1"), Hair = new("0000001f"), Inlay = new("1d1d1f0f"),
-        // What is good and what needs attention, the two cards, and mown grass where a pitch is drawn.
-        Good = Grass, Amber = new("b93815"), Yellow = new("f5cb2e"), Hot = new("ff6a3d"), Red = new("d3222f"), Turf = new("2f7d46"), Mown = new("35884d");
-    // The first page and the match: near-black, lit by the colours of the two teams. Lime is only for the main button, for what is selected and for what is live. What is read is white,
-    // and what stands beside it is Dim. Fill is a button at rest, Over one under the mouse. Veil is what a card over the match lets through.
-    public static readonly Color Night = new("111214"), Lime = new("c8f233"), Pressed = new("a9cf22"), Press = new("cfd0d4"), Dim = new(1, 1, 1, .62f), Fill = new(1, 1, 1, .09f), Over = new(1, 1, 1, .2f), Track = new(1, 1, 1, .2f), Veil = new("111214d6"),
-        Alert = new("ff7a55"), Plus = new("a6ecb0");
+    public static readonly Color White = Colors.White, Dim = new(1, 1, 1, .66f), Night = new("111214"), Ink = new("1d1d1f"),
+        // The main button, and the same while it is pressed. A card under the cursor while it is pressed.
+        Lime = new("c8f233"), Pressed = new("a9cf22"), Press = new("cfd0d4"),
+        // A surface on a page, one under the mouse, what a bar runs in, and the line between two rows.
+        Fill = new(1, 1, 1, .08f), Over = new(1, 1, 1, .2f), Track = new(1, 1, 1, .2f), Hair = new(1, 1, 1, .1f),
+        // What a card over the match lets through, a surface with the stadium behind it, and a list that opens over a page.
+        Veil = new("111214d6"), Shade = new("111214e0"), Raised = new("2a2b2f"),
+        // What needs attention, what is good, the two cards, too much, and mown grass where a pitch is drawn.
+        Alert = new("ff7a55"), Plus = new("a6ecb0"), Yellow = new("f5cb2e"), Amber = new("b93815"), Hot = new("ff6a3d"), Red = new("d3222f"), Turf = new("1f5a39"), Mown = new("24653f");
     // The colour of a team as light on the night: as bright as white type and what is Dim beside it can bear.
     public static Color Glow(Color shirt, float most = .05f)
     {
@@ -23,10 +23,12 @@ internal static class Palette
         float light = c.R * .2126f + c.G * .7152f + c.B * .0722f, much = Mathf.Min(1, most / Mathf.Max(light, 1e-3f));
         return new Color(c.R * much, c.G * much, c.B * much).LinearToSrgb();
     }
-    // How dark the glass over a whole page is, and how white a card of it: type stands out from the one even over white and from the other over black.
-    public const float Page = .6f, Pane = .86f;
-    // The rings and arrows of the first and the second player.
+    // How much of the match shows behind a page over it.
+    public const float Page = .78f;
+    // The rings and arrows of the two sides as they are now, what the first player can choose for his, and what the second one has then: the two can always be told apart.
     public static readonly Color[] Markers = [new("ffe45c"), new("9fdcff")];
+    public static readonly string[] Marks = ["Yellow", "White", "Light blue"];
+    public static readonly Color[] Choice = [new("ffe45c"), new("ffffff"), new("9fdcff")], Second = [new("9fdcff"), new("ffb000"), new("ffe45c")];
 
     // Linear light as eyes without the cones for red, for green and for blue see it (Machado, Oliveira and Fernandes 2009). First the usual three.
     private static readonly Basis[] Eyes =

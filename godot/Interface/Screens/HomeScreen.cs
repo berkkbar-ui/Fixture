@@ -11,7 +11,6 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
     private static readonly Sign[] Signs = [Icon.Up, Icon.Online, Icon.Team, Icon.Settings];
     // How much each row has of the look of the one under the cursor, 0 to 1.
     private readonly float[] near = new float[4];
-    public override bool Frosted => false;
     public override bool Whole => true;
     public override bool Calm => true;
 
@@ -39,8 +38,6 @@ internal sealed class HomeScreen(Menu menu) : Screen(menu)
         }
         return moves;
     }
-
-    public override void Dim() => Paint.Card(Paint.Seen, Palette.Night, Palette.Glow(Fixture.Club(0).Light, .1f), Palette.Glow(Fixture.Club(1).Light, .1f), page: true);
 
     // Who plays whom, and how it will be.
     public override void Behind()

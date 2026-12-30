@@ -36,9 +36,9 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         var paint = menu.Paint;
         paint.Glass(new(x, Y, Width, Height), Painter.Round);
         string first = prefix != "" ? prefix : player, second = prefix != "" ? player : decided switch { true => "Ready", false => "Editing", _ => "" };
-        paint.Label(first, x + 24, Y + 34, 17, Palette.Ink);
-        paint.Text(second, x + Width - 24, Y + 35, 18, decided == true ? Palette.Good : Palette.Quiet, -1);
-        if (decided == true) paint.Tick(x + Width - 44 - Painter.Width("Ready", 18), Y + 29, 7, Palette.Good);
+        paint.Label(first, x + 24, Y + 34, 17, Palette.White);
+        paint.Text(second, x + Width - 24, Y + 35, 18, decided == true ? Palette.Plus : Palette.Dim, -1);
+        if (decided == true) paint.Tick(x + Width - 44 - Painter.Width("Ready", 18), Y + 29, 7, Palette.Plus);
     }
 
     // The crest and the figures. free: whether the team can be changed here.
@@ -48,10 +48,10 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         var (side, wears) = (match.Teams[team], match.Club(team));
         float middle = x + Width / 2;
         bool on = free && menu.On(club);
-        if (on) paint.Surface(new(x + Inner, From, Wide, Block), Painter.Corner, Palette.Inlay);
-        if (free) paint.Choices(x + Width - Inner - 24, From + 26, 8, on ? Palette.Ink : Palette.Quiet);
+        if (on) paint.Surface(new(x + Inner, From, Wide, Block), Painter.Corner, Palette.Fill);
+        if (free) paint.Choices(x + Width - Inner - 24, From + 26, 8, on ? Palette.White : Palette.Dim);
         paint.Crest(wears, middle, From + 88, 1.16f);
-        paint.Text(wears.Name, x, From + 202, 38, Palette.Ink, Width, Painter.Name);
+        paint.Text(wears.Name, x, From + 202, 38, Palette.White, Width, Painter.Name);
         const float star = 11;
         paint.Stars(side.Rating, middle - 2 * star * 2.35f, From + 232, star);
         var (attack, centre, defence) = Lines(side);
@@ -60,13 +60,13 @@ internal sealed class TeamCard(Menu menu, Func<(Fixture Match, int Side)> shown,
         for (int i = 0; i < parts.Length; i++)
         {
             float left = x + Inner + i * wide, line = From + Block;
-            paint.Text(Painter.Number(parts[i].Value), left, line + 36, 30, Palette.Ink, wide, Painter.Figures);
-            paint.Label(parts[i].Name, left, line + 60, 14, Palette.Quiet, wide);
+            paint.Text(Painter.Number(parts[i].Value), left, line + 36, 30, Palette.White, wide, Painter.Figures);
+            paint.Label(parts[i].Name, left, line + 60, 14, Palette.Dim, wide);
         }
         if (free) return;
-        paint.Box(x + Inner, Low, Wide, Line, Palette.Inlay, Painter.Corner);
-        paint.Text("Formation", x + Inner + 20, Low + Line / 2 + 7, 19, Palette.Quiet);
-        paint.Text(Fixture.Shapes[(int)side.Shape], x + Width - Inner - 20, Low + Line / 2 + 7, 19, Palette.Ink, -1);
+        paint.Box(x + Inner, Low, Wide, Line, Palette.Fill, Painter.Corner);
+        paint.Text("Formation", x + Inner + 20, Low + Line / 2 + 7, 19, Palette.Dim);
+        paint.Text(Fixture.Shapes[(int)side.Shape], x + Width - Inner - 20, Low + Line / 2 + 7, 19, Palette.White, -1);
     }
 
     // How good the parts of a team are on average.

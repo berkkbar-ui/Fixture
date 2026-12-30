@@ -1,6 +1,6 @@
 using Godot;
 
-// A mark on the grass: a ring of light, see marker.gdshader.
+// A mark on the grass: a ring, see marker.gdshader.
 internal sealed class Marker
 {
     private readonly MeshInstance3D quad;
@@ -21,7 +21,12 @@ internal sealed class Marker
         parent.AddChild(quad);
     }
 
-    public float Strength { set => light.SetShaderParameter("strength", value); }
+    private static readonly StringName strength_ = "strength", tint_ = "tint", radius_ = "radius";
+    private float strong = float.NaN, wide = float.NaN;
+    public float Strength { set { if (value != strong) light.SetShaderParameter(strength_, strong = value); } }
+    public Color Tint { set => light.SetShaderParameter(tint_, value); }
+    // Never wider than it was made.
+    public float Radius { set { if (value != wide) light.SetShaderParameter(radius_, wide = value); } }
 
     public bool Visible { get => quad.Visible; set => quad.Visible = value; }
 

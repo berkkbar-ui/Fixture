@@ -180,7 +180,7 @@ internal sealed partial class Athlete
         if (jump) (heading, turnRate) = (p.Heading, 0);
         else Spring(ref heading, ref turnRate, heading + Mathf.AngleDifference(heading, p.Heading), 20 - 7 * cutting, dt);
         body.Stand(p.Position, heading);
-        Point(mark);
+        Point(mark, dt);
         if (mark == 1) ring.Place(body.Position, Steered ?? heading);
         else if (mark == 2) nextRing.Place(body.Position);
         if (mark > 0) chevron.Position = body.Position + Vector3.Up * 2.2f;

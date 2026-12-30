@@ -18,7 +18,7 @@ internal sealed class PauseScreen(Menu menu) : Screen(menu)
 
     public override void Behind()
     {
-        if (Menu.Match != null) Facts.Draw(Paint, Menu.Playing!, Menu.Match, Left + Wide + Gap, Top, Right - Left - Wide - Gap, Hud.Clock(Menu.Match));
+        if (Menu.Match != null) Facts.Panel(Paint, Menu.Playing!, Menu.Match, Left + Wide + Gap, Top, Right - Left - Wide - Gap, Hud.Clock(Menu.Match), true);
     }
 
     public override bool Back()

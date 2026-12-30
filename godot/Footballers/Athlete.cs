@@ -28,8 +28,8 @@ internal sealed partial class Athlete
         parent.AddChild(node);
         Become(-1, id);
         var color = Palette.Markers[id / 11 % 2];
-        ring = new(parent, color, .5f, .045f, .3f, 1, true);
-        nextRing = new(parent, color, .44f, .028f, .06f, .62f, false, 8);
+        ring = new(parent, color, Wide, .05f, .14f, 1, true);
+        nextRing = new(parent, color, .44f, .028f, 0, .7f, false, 8);
         arrow.SetShaderParameter("tint", color);
         chevron = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * 2 }, MaterialOverride = arrow, ExtraCullMargin = 2, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         parent.AddChild(chevron);
@@ -53,10 +53,27 @@ internal sealed partial class Athlete
 
     public bool Shown => body.Visible;
 
-    // The markers under his feet and over his head, see Render.
-    private void Point(int mark)
+    // The colour of the marks of his side has been changed.
+    public void Tint(Color color)
     {
+        ring.Tint = nextRing.Tint = color;
+        arrow.SetShaderParameter("tint", color);
+    }
+
+    // The markers under his feet and over his head, see Render. Whoever is taken over has the ring close in on him for a moment, so that the eye that was on somebody else is led to him.
+    private const float Wide = 1.05f, Close = .5f, Closes = .22f;
+    private float taken;
+    private void Point(int mark, float dt = 0)
+    {
+        if (mark == 1 && taken < Closes)
+        {
+            taken = marked == 1 ? taken + dt : 0;
+            float there = Mathf.SmoothStep(0, 1, Mathf.Min(taken / Closes, 1));
+            ring.Radius = Mathf.Lerp(Wide, Close, there);
+            ring.Strength = Mathf.Lerp(.35f, 1, there);
+        }
         if (mark == marked) return;
+        if (mark != 1) taken = 0;
         marked = mark;
         ring.Visible = mark == 1;
         chevron.Visible = mark > 0;

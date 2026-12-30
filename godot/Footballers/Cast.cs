@@ -42,6 +42,14 @@ internal sealed class Cast
         for (int i = 0; i < People.Length; i++) People[i].Soil(share);
     }
 
+    // The marks that somebody has chosen for himself, and the side that he plays, which online may be either.
+    public void Tint(int choice, int seat)
+    {
+        if (Palette.Markers[seat] == Palette.Choice[choice]) return;
+        (Palette.Markers[seat], Palette.Markers[1 - seat]) = (Palette.Choice[choice], Palette.Second[choice]);
+        for (int i = 0; i < 22; i++) People[i].Tint(Palette.Markers[i / 11]);
+    }
+
     public Texture2D Letters => shirts.Texture;
 
     public void Dress(Fixture fixture)

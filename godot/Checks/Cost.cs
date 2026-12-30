@@ -5,7 +5,7 @@ using System.Linq;
 using System.Collections.Generic;
 
 // --cost=TICK or --cost=goal: how long this machine takes for one picture of the match at that tick, or of the scorer as he celebrates the first goal, at each
-// quality, and what it drew. With --parts it also leaves out one thing after the other. With --headless only what the game itself needs of the processor.
+// quality, and what it drew. --cost=hud: what the graphics over the match cost the processor for a picture, also with --headless. With --parts it also leaves out one thing after the other. With --headless only what the game itself needs of the processor.
 internal sealed class Cost : Checks
 {
     private const int Celebrating = 330;
@@ -23,6 +23,12 @@ internal sealed class Cost : Checks
     {
         Stills.Choose(game);
         game.Prepare(5);
+        if (when == "hud")
+        {
+            game.Enter(Game.Stage.Live);
+            hud = true;
+            return;
+        }
         bool scored = false;
         game.match.Happened += e => scored |= e.Kind == Moment.Goal;
         if (!int.TryParse(when, out int until))
@@ -77,8 +83,26 @@ internal sealed class Cost : Checks
     public override bool Stepping => false;
     public override bool Drawing => false;
 
+    // Two ticks and a picture at a time, as at 60 pictures a second. The engine asks for the graphics between two of them.
+    private readonly bool hud;
+    private (int Drawings, double Spent, long Made) before;
+    private void Graphics()
+    {
+        const int warm = 2400, pictures = 3600;
+        // Somebody is at the controls and holds a kick now and then, so that his signs are there as well.
+        Game.Step(new Command { Move = new(MathF.Sin(frame * .01f), MathF.Cos(frame * .013f)), Sprint = frame % 300 < 150, Action = frame % 240 == 0 ? Act.Pass : Act.None, Power = .3f }, null);
+        Game.Step(default(Command), null);
+        Game.Picture(1 / 60f, 0);
+        if (++frame == warm) before = Game.hud.Cost;
+        if (frame < warm + pictures) return;
+        var (drawings, spent, made) = Game.hud.Cost;
+        GD.Print($"The graphics over the match: drawn {drawings - before.Drawings} times in {pictures} pictures, {(spent - before.Spent) / pictures * 1000:F0} microseconds and {(made - before.Made) / pictures} bytes of garbage a picture");
+        Finish(true);
+    }
+
     public override void Frame()
     {
+        if (hud) { Graphics(); return; }
         // Without a screen everything has been said.
         if (runs.Count == 0) return;
         var view = Game.GetViewport().GetViewportRid();

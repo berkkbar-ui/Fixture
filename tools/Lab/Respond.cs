@@ -50,7 +50,7 @@ internal static class Respond
     }
 
     // Keeps everybody else where he cannot matter.
-    private static void Clear(Match m, bool ball)
+    internal static void Clear(Match m, bool ball)
     {
         foreach (var q in m.Players)
             if (q.Id != 9) (q.P, q.Velocity) = (q.Keeper ? new V(m.Direction(q.Team) * -51, 0) : new V(q.Id * 2 - 44, q.Team == 0 ? 33 : -33), default);

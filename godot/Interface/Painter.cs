@@ -15,29 +15,34 @@ internal sealed partial class Painter
     // How round a card of the first page and of the match is.
     public const int Soft = 20;
     // How round the corners of a large tile, a row and a small sign are. Pill: as round as they can be.
-    public const int Round = 28, Corner = 18, Small = 8, Pill = 44;
+    public const int Round = 20, Corner = 14, Small = 8, Pill = 44;
     private static readonly Texture2D mark = GD.Load<Texture2D>("res://textures/mark.png"), word = GD.Load<Texture2D>("res://textures/word.png");
     private static readonly string[] Numbers = [.. Enumerable.Range(0, 200).Select(i => i.ToString())];
     private readonly Dictionary<(Color, float), StyleBoxFlat> boxes = [];
     private readonly Vector2[] corners = new Vector2[4], triangle = new Vector2[3], star = new Vector2[10];
     public readonly Control Board = new() { Size = new(1600, 900), MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps };
 
-    // What is of glass lies behind everything else that is drawn here, as an item of its own, because it has a shader.
-    private readonly ShaderMaterial frost = Shaders.Material("frost");
+    // What rows and figures stand on lies behind everything else that is drawn here.
     private readonly Rid glass = RenderingServer.CanvasItemCreate();
+
+    // For whoever wants to know what it costs: how often it has been drawn, how many milliseconds that took, and how many bytes it has left to be collected.
+    public int Drawings { get; private set; }
+    public double Spent { get; private set; }
+    public long Made { get; private set; }
 
     public Painter(Node layer, Action draw)
     {
         layer.AddChild(Board);
         RenderingServer.CanvasItemSetParent(glass, Board.GetCanvasItem());
         RenderingServer.CanvasItemSetDrawBehindParent(glass, true);
-        RenderingServer.CanvasItemSetMaterial(glass, frost.GetRid());
         Board.Draw += () =>
         {
             RenderingServer.CanvasItemClear(glass);
             foreach (var card in cards) RenderingServer.CanvasItemClear(card.Item);
             laid = 0;
+            long start = System.Diagnostics.Stopwatch.GetTimestamp(), had = GC.GetAllocatedBytesForCurrentThread();
             draw();
+            (Drawings, Spent, Made) = (Drawings + 1, Spent + System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds, Made + GC.GetAllocatedBytesForCurrentThread() - had);
         };
         Board.TreeExiting += () =>
         {
@@ -97,7 +102,15 @@ internal sealed partial class Painter
 
     // A card of the night, in which the colours of two teams glow from the left and from the right, if there are any. frosted: what is behind it shows out of focus. page: the light falls
     // from above over the whole of it. Each is an item of its own, because each has colours of its own, and lies behind everything that is drawn on the board.
-    private readonly List<(Rid Item, ShaderMaterial Card, ShaderMaterial Veil)> cards = [];
+    private sealed class Laid(Rid item)
+    {
+        public readonly Rid Item = item;
+        public readonly ShaderMaterial Card = Shaders.Material("card"), Veil = Shaders.Material("veil");
+        // What it was given last. To tell the engine costs more than to draw it, and most cards stay as they are for minutes.
+        public (Rect2, Color, Color, Color, bool, float, bool) Look;
+    }
+    private static readonly StringName area_ = "area", radius_ = "radius", left_ = "left", right_ = "right", ground_ = "ground", page_ = "page";
+    private readonly List<Laid> cards = [];
     private int laid;
     public void Card(Rect2 area, Color ground, Color left = default, Color right = default, bool frosted = false, float radius = Soft, bool page = false)
     {
@@ -106,30 +119,38 @@ internal sealed partial class Painter
             var made = RenderingServer.CanvasItemCreate();
             RenderingServer.CanvasItemSetParent(made, Board.GetCanvasItem());
             RenderingServer.CanvasItemSetDrawBehindParent(made, true);
-            cards.Add((made, Shaders.Material("card"), Shaders.Material("veil")));
+            cards.Add(new(made));
         }
-        var (item, card, veil) = cards[laid++];
-        var look = frosted ? veil : card;
-        RenderingServer.CanvasItemSetMaterial(item, look.GetRid());
-        look.SetShaderParameter("area", new Vector4(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y));
-        look.SetShaderParameter("radius", page ? 0 : Mathf.Min(radius, Mathf.Min(area.Size.X, area.Size.Y) / 2));
-        look.SetShaderParameter("left", left);
-        look.SetShaderParameter("right", right);
-        look.SetShaderParameter("ground", frosted ? ground : Faded(ground));
-        look.SetShaderParameter("page", page ? 1f : 0f);
+        var laying = cards[laid++];
+        var item = laying.Item;
+        if (!frosted) ground = Faded(ground);
+        var wanted = (area, ground, left, right, frosted, radius, page);
+        if (laying.Look != wanted)
+        {
+            laying.Look = wanted;
+            var look = frosted ? laying.Veil : laying.Card;
+            RenderingServer.CanvasItemSetMaterial(item, look.GetRid());
+            look.SetShaderParameter(area_, new Vector4(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y));
+            look.SetShaderParameter(radius_, page ? 0 : Mathf.Min(radius, Mathf.Min(area.Size.X, area.Size.Y) / 2));
+            look.SetShaderParameter(left_, left);
+            look.SetShaderParameter(right_, right);
+            look.SetShaderParameter(ground_, ground);
+            look.SetShaderParameter(page_, page ? 1f : 0f);
+        }
         // A little more than the card, for its soft edge.
         RenderingServer.CanvasItemAddRect(item, page ? area : area.Grow(1), Colors.White);
     }
 
-    // Light frosted glass on which rows or figures stand, with a soft shadow.
-    public void Glass(Rect2 area, int radius, float shadow = .6f)
+    // The quiet surface on which rows or figures stand: a little lighter than the night of a page, and night itself where a stadium is behind it.
+    public bool Outside;
+    public void Glass(Rect2 area, int radius)
     {
-        Dress(radius, new(1, 1, Palette.Pane), shadow);
+        Dress(radius, Outside ? Palette.Shade : Palette.Fill, 0);
         surface.Draw(glass, area);
     }
 
-    // The line around what the cursor stands on.
-    public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.Grass, 3);
+    // The line around what the cursor stands on, where the page draws it itself.
+    public void Ring(Rect2 area, int radius) => Surface(area.Grow(3), radius + 3, default, 0, Palette.White, 3);
 
     // The night over everything that has been drawn, with the light of two teams from the upper corners.
     public void Dawn(Color left, Color right)
@@ -185,7 +206,7 @@ internal sealed partial class Painter
     public void Bar(float x, float y, float w, float h, float share, Color color, Color? track = null)
     {
         float round = Mathf.Floor(h / 2);
-        Box(x, y, w, h, track ?? Palette.Rail, round);
+        Box(x, y, w, h, track ?? Palette.Track, round);
         if (share > 0) Box(x, y, Mathf.Max(w * Mathf.Min(share, 1), h), h, color, round);
     }
 
@@ -214,9 +235,32 @@ internal sealed partial class Painter
 
     public static float Width(string text, int size, Font? font = null) => (font ?? Body).GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 
-    public void Dot(float x, float y, float radius, Color color) => Board.DrawCircle(new(x, y), radius, Faded(color), true, -1, true);
+    // A disc and a diamond as pictures, white and with smooth edges, that are tinted as they are drawn. The engine would put a circle together from triangles anew each time, and the radar has
+    // some fifty of them.
+    private const int Drawn = 64, Clear = 2;
+    private static readonly Texture2D disc = Shape((x, y) => Mathf.Sqrt(x * x + y * y)), rhomb = Shape((x, y) => Mathf.Abs(x) + Mathf.Abs(y));
+    private static ImageTexture Shape(Func<float, float, float> far)
+    {
+        var picture = Godot.Image.CreateEmpty(Drawn, Drawn, false, Godot.Image.Format.Rgba8);
+        const float middle = (Drawn - 1) / 2f, radius = Drawn / 2f - Clear;
+        for (int y = 0; y < Drawn; y++)
+            for (int x = 0; x < Drawn; x++) picture.SetPixel(x, y, new(1, 1, 1, Mathf.Clamp(radius + .5f - far(x - middle, y - middle), 0, 1)));
+        picture.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(picture);
+    }
+    private void Stamp(Texture2D shape, float x, float y, float radius, Color color)
+    {
+        float half = radius * Drawn / (Drawn - 2 * Clear);
+        Board.DrawTextureRect(shape, new(x - half, y - half, 2 * half, 2 * half), false, Faded(color));
+    }
 
-    public void Diamond(float x, float y, float radius, Color color) => Four(new(x, y - radius), new(x + radius, y), new(x, y + radius), new(x - radius, y), color);
+    public void Dot(float x, float y, float radius, Color color)
+    {
+        if (radius < Drawn / 3f) Stamp(disc, x, y, radius, color);
+        else Board.DrawCircle(new(x, y), radius, Faded(color), true, -1, true);
+    }
+
+    public void Diamond(float x, float y, float radius, Color color) => Stamp(rhomb, x, y, radius, color);
 
     // Home players are dots and away players diamonds, wherever they are only a few pixels wide.
     public void Man(int team, float x, float y, float radius, Color color)
@@ -238,7 +282,7 @@ internal sealed partial class Painter
         for (int i = 0; i < 5; i++)
         {
             float at = x + i * size * 2.35f;
-            Star(at, y, size, empty ?? Palette.Rail, 10);
+            Star(at, y, size, empty ?? Palette.Track, 10);
             if (halves > 2 * i) Star(at, y, size, Palette.Yellow, halves == 2 * i + 1 ? 6 : 10);
         }
     }
@@ -293,23 +337,22 @@ internal sealed partial class Painter
     public void Arc(float x, float y, float radius, float from, float to, Color color, float width) =>
         Board.DrawArc(new(x, y), radius, from, to, Math.Max(32, (int)(radius / 2)), color, width, true);
 
-    // A button as it looks on what the player holds, or the sign between two of them. ink: white where it stands on a dark page. Returns how wide it is.
+    // A button as it looks on what the player holds, or the sign between two of them. Returns how wide it is.
     private const int Said = 18;
     private static readonly Color Cap = new("2c2c30");
-    public float Key(string part, float x, float y, Color? ink = null)
+    public float Key(string part, float x, float y)
     {
         float w = KeyWidth(part), middle = x + w / 2;
-        var color = ink ?? Palette.Ink;
+        var color = Palette.White;
         if (part is "+" or "/" or ",")
         {
             if (part != ",") Text(part, x, y + 6, 16, color, w);
             return w;
         }
-        bool dark = color.Luminance > .5f;
         if (part.Length == 1 && Prompts.Round(part))
         {
             Dot(middle, y, 15, Cap);
-            if (dark) Board.DrawArc(new(middle, y), 15, 0, Mathf.Tau, 32, new(1, 1, 1, .3f), 1.5f, true);
+            Board.DrawArc(new(middle, y), 15, 0, Mathf.Tau, 32, new(1, 1, 1, .3f), 1.5f, true);
             if (Prompts.Signs) Sign(part, middle, y, Prompts.Face(part));
             else Text(part, x, y + 6, 17, Prompts.Face(part), w, Name);
             return w;
@@ -317,16 +360,16 @@ internal sealed partial class Painter
         if (part[0] != Prompts.Typed && part.Length > 2 && part[1] == ' ')
         {
             int way = part[2] switch { 'u' => 0, 'l' => 1, 'd' => 2, _ => 3 };
-            if (part[0] == 'D') Cross(middle, y, way, color, dark);
-            else { Stick(part[..1], middle, y, color, dark); Flag(middle, y, way, 19, 5, color); }
+            if (part[0] == 'D') Cross(middle, y, way, color);
+            else { Stick(part[..1], middle, y, color); Flag(middle, y, way, 19, 5, color); }
             return w;
         }
-        if (part is "L" or "R") Stick(part, middle, y, color, dark);
-        else if (part == "D") Cross(middle, y, -1, color, dark);
+        if (part is "L" or "R") Stick(part, middle, y, color);
+        else if (part == "D") Cross(middle, y, -1, color);
         else
         {
-            Surface(new(x, y - 14, w, 28), Small, dark ? new(1, 1, 1, .2f) : Palette.Rail);
-            Text(Prompts.Word(part).TrimStart(Prompts.Typed), x, y + 6, 16, dark ? Palette.White : Palette.Ink, w, Name);
+            Surface(new(x, y - 14, w, 28), Small, Palette.Track);
+            Text(Prompts.Word(part).TrimStart(Prompts.Typed), x, y + 6, 16, Palette.White, w, Name);
         }
         return w;
     }
@@ -355,11 +398,11 @@ internal sealed partial class Painter
     }
 
     // A stick from above, and an arrowhead beside it where it is to be pushed.
-    private void Stick(string side, float x, float y, Color color, bool dark)
+    private void Stick(string side, float x, float y, Color color)
     {
-        Dot(x, y, 14, dark ? new(1, 1, 1, .2f) : Palette.Rail);
+        Dot(x, y, 14, Palette.Track);
         Board.DrawArc(new(x, y), 14, 0, Mathf.Tau, 32, color, 1.5f, true);
-        Text(side, x - 14, y + 5, 14, dark ? Palette.White : Palette.Ink, 28, Name);
+        Text(side, x - 14, y + 5, 14, Palette.White, 28, Name);
     }
 
     private void Flag(float x, float y, int way, float far, float size, Color color)
@@ -370,10 +413,10 @@ internal sealed partial class Painter
     }
 
     // A D-pad, with the way that is meant filled in.
-    private void Cross(float x, float y, int way, Color color, bool dark)
+    private void Cross(float x, float y, int way, Color color)
     {
         const float arm = 14, half = 5;
-        var rest = dark ? new Color(1, 1, 1, .32f) : new Color(.72f, .72f, .75f);
+        var rest = new Color(1, 1, 1, .32f);
         Box(x - half, y - arm, 2 * half, 2 * arm, rest, 2.5f);
         Box(x - arm, y - half, 2 * arm, 2 * half, rest, 2.5f);
         if (way < 0) return;
@@ -391,8 +434,8 @@ internal sealed partial class Painter
     // The button and what it does, left to right from x with the middle at y. Returns where it ends.
     public float Hint(string button, string what, float x, float y, Color? ink = null)
     {
-        foreach (string part in Prompts.Parts(button)) x += Key(part, x, y, ink) + 4;
-        Text(what, x + 6, y + 6, Said, ink ?? Palette.Quiet);
+        foreach (string part in Prompts.Parts(button)) x += Key(part, x, y) + 4;
+        Text(what, x + 6, y + 6, Said, ink ?? Palette.Dim);
         return x + 6 + Width(what, Said);
     }
 

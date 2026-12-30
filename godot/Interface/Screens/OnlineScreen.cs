@@ -116,15 +116,15 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         string say = Menu.Notice != "" ? Menu.Notice : Online.Trouble;
         if (say != "") Tell(say, Top + High + Gap);
         Paint.Text("Then you see each other's teams, and the match begins when both are ready. It works between Windows, Mac and Linux.", Left + 4, 652, 20, Palette.White);
-        Paint.Text("Online play runs over Epic Online Services. Epic sees your internet address and a made-up number for this device.", Left + 4, 690, 18, Palette.Soft);
-        Paint.Text("Your friend does not see your address.", Left + 4, 716, 18, Palette.Soft);
+        Paint.Text("Online play runs over Epic Online Services. Epic sees your internet address and a made-up number for this device.", Left + 4, 690, 18, Palette.Dim);
+        Paint.Text("Your friend does not see your address.", Left + 4, 716, 18, Palette.Dim);
     }
 
     private void Part(float x, string name, string help)
     {
         Card(x, Top, Wide, High);
-        Paint.Text(name, x + Inner, Top + 62, 34, Palette.Ink, 0, Painter.Name);
-        Paint.Text(help, x + Inner, Top + 98, 20, Palette.Quiet);
+        Paint.Text(name, x + Inner, Top + 62, 34, Palette.White, 0, Painter.Name);
+        Paint.Text(help, x + Inner, Top + 98, 20, Palette.Dim);
     }
 
     public override System.Collections.Generic.IEnumerable<(string, string)> More => Typing && Prompts.Pad ? [("X", "Delete")] : [];
@@ -134,12 +134,12 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
     {
         const float w = Across * Cell + 32, x = Second + Inner, y = Line + 116;
         int rows = (Online.Letters.Length + Across - 1) / Across;
-        Paint.Surface(new(x, y, w, rows * Cell + 32), Painter.Corner, Palette.Paper, .5f);
+        Paint.Surface(new(x, y, w, rows * Cell + 32), Painter.Corner, Palette.Raised, .5f);
         for (int i = 0; i < Online.Letters.Length; i++)
         {
             float cx = x + 16 + i % Across * Cell, cy = y + 16 + i / Across * Cell;
-            if (i == cell) Paint.Surface(new(cx, cy, Cell, Cell), Painter.Corner - 6, Palette.Grass);
-            Paint.Text(Online.Letters[i].ToString(), cx, cy + 41, 27, i == cell ? Palette.White : Palette.Ink, Cell, Painter.Figures);
+            if (i == cell) Paint.Surface(new(cx, cy, Cell, Cell), Painter.Corner - 6, Palette.White);
+            Paint.Text(Online.Letters[i].ToString(), cx, cy + 41, 27, i == cell ? Palette.Night : Palette.White, Cell, Painter.Figures);
         }
     }
 
@@ -151,9 +151,9 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         {
             float x = row.Area.Position.X + i * Step, y = row.Area.Position.Y, h = row.Area.Size.Y;
             bool here = Typing ? i == place : Menu.On(row);
-            Paint.Surface(new(x, y, Letter, h), Painter.Corner, here ? Palette.Lifted : new(Palette.Rail, .45f), 0, Palette.Ink, Typing && here ? 3 : 0);
-            Paint.Text(code[i].ToString(), x, y + 74, 60, Palette.Ink, Letter, Painter.Figures);
-            if (code[i] == ' ') Paint.Box(x + 26, y + 74, Letter - 52, 4, here ? Palette.Ink : Palette.Quiet);
+            Paint.Surface(new(x, y, Letter, h), Painter.Corner, here ? Palette.Over : Palette.Fill, 0, Palette.White, Typing && here ? 3 : 0);
+            Paint.Text(code[i].ToString(), x, y + 74, 60, Palette.White, Letter, Painter.Figures);
+            if (code[i] == ' ') Paint.Box(x + 26, y + 74, Letter - 52, 4, here ? Palette.White : Palette.Dim);
         }
         if (Typing && Prompts.Pad) Keypad();
     }

@@ -11,9 +11,11 @@ namespace FootballSim
     {
         // What pushes him over the grass at this moment, in m/s².
         public V Force;
-        // How fast that builds up, in m/s² a tick: all of it within a fortieth of a second, which nobody feels in his thumb and everybody sees as weight. It lets go sooner.
-        // This and FirstStep say how soon he answers. How long it takes him to finish what he has begun is up to Drive and Grip.
-        const float Builds = 7, Eases = 14;
+        // How fast that builds up, in m/s² a tick: for an ordinary man all of it within a fortieth of a second, which nobody feels in his thumb and everybody sees as weight. It lets go sooner.
+        // Builds and FirstStep say how soon he answers. How long it takes him to finish what he has begun is up to Drive and Grip.
+        const float Usual = 7, Eases = 14;
+        // A heavy man needs up to a tenth of a second to get all of his weight behind a new direction, a light one hardly any. The first push goes the right way for all of them.
+        float Builds => Build > 0 ? Usual / (1 + 4 * Build) : Usual * (1 - .4f * Build);
         // What the first step out of a stand has beyond the ones that follow, and the pace at which that is used up, in m/s. A keeper on his line has none of it: he stands
         // with his weight on both feet, ready for either side, and steps across instead of setting off.
         const float FirstStep = .35f, Under = 2.2f;
@@ -83,7 +85,7 @@ namespace FootballSim
             if (far < .0001f) return default;
             V way = gap / far, ask = way * Min(far * Keen, Grip * firm * (cut > 0 ? Hard : 1));
             // Speeding up is the work of his legs and fades as he gets faster. It is less for somebody who does not face that way yet.
-            float push = Drive * firm * (Sideways + (1 - Sideways) * Max(0, V.Dot(Face, way))) * (1 + (SetsOff ? FirstStep : 0) * Max(0, 1 - speed / Under)), ceiling = Ceiling;
+            float push = Drive * firm * (Sideways + (1 - Sideways) * Max(0, V.Dot(Face, way))) * (1 + (SetsOff ? FirstStep - .15f * Build : 0) * Max(0, 1 - speed / Under)), ceiling = Ceiling;
             if (speed < .5f) return Limit(ask, push);
             V ahead = velocity / speed;
             float along = V.Dot(ask, ahead);
