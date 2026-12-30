@@ -167,11 +167,11 @@ internal sealed class Stadium
     private static readonly Hour[] Hours =
     [
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
-        new(new(-46, -64, 0), "fff0da", 3.15f, 0, .12f, "sky_afternoon.hdr", .5947f, new(.34f, .40f, .53f), "b4c3d4", .0002f, 1.02f, 1.2f, .60f),
+        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.25f, .31f, .43f), "a9bdd3", .00025f, .95f, 1.2f, .50f),
         // Evening: low and warm from behind one corner, long shadows, the floodlights already on.
-        new(new(-27, 62, 0), "ffcb9c", 2.8f, .50f, .14f, "sky_evening.hdr", .6030f, new(.24f, .26f, .34f), "b8a596", .0003f, 1.24f, 6, .55f),
+        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.17f, .21f, .32f), "b39c8c", .00045f, 1.12f, 7, .50f),
         // Night: four floodlit corners, and stands lit by little more than what spills over.
-        new(new(-58, -34, 0), "ffffff", 0, .80f, .44f, "sky_evening.hdr", -1, new(.015f, .021f, .036f), "323d50", .0004f, 1.12f, 10, .46f)
+        new(new(-58, -34, 0), "ffffff", 0, .94f, .34f, "sky_evening.hdr", -1, new(.012f, .018f, .034f), "26344c", .0008f, .98f, 14, .42f)
     ];
     public static readonly string[] HourNames = ["Afternoon", "Evening", "Night"];
 
@@ -192,13 +192,14 @@ internal sealed class Stadium
             (sun.RotationDegrees, sun.LightColor, sun.LightEnergy) = (h.Sun, new Color(h.SunColor), h.SunEnergy);
             house.Visible = h.House > 0;
             house.LightEnergy = h.House;
-            foreach (var lamp in floods) (lamp.Visible, lamp.LightEnergy) = (h.Floods > 0, h.Floods);
+            for (int i = 0; i < floods.Length; i++) (floods[i].Visible, floods[i].LightEnergy) = (h.Floods > 0, h.Floods * Banks[i]);
             sky.SetShaderParameter("photo", Shaders.Picture(h.Photo));
             sky.SetShaderParameter("around", h.Around);
             sky.SetShaderParameter("light", h.Sky);
             sky.SetShaderParameter("ground", Bounced(h));
             // At night the stands themselves are the only thing that lights the shade.
-            (environment.AmbientLightColor, environment.AmbientLightEnergy) = (new Color("c8d2e4"), h.Around < 0 ? .10f : .16f);            environment.FogLightColor = new Color(h.Haze);
+            (environment.AmbientLightColor, environment.AmbientLightEnergy) = (new Color("c8d2e4"), h.Around < 0 ? .05f : .10f);
+            environment.FogLightColor = new Color(h.Haze);
             environment.FogDensity = h.Density;
             environment.TonemapExposure = h.Exposure;
             lamps.EmissionEnergyMultiplier = h.Lamps;
@@ -228,6 +229,8 @@ internal sealed class Stadium
     // How steeply the floodlights shine down, in degrees. Real ones have 4200 to 6200 K (UEFA Stadium Lighting Guide 2023), and the cameras are balanced to
     // them, so that on television they are white.
     private const float FloodDrop = 44;
+    // The banks are never alike, and the difference is what gives a face and a shirt their shape at night. They add up to four.
+    private static readonly float[] Banks = [1.45f, 1.15f, .60f, .80f];
     private const string FloodColor = "ffffff";
 
     private (DirectionalLight3D, DirectionalLight3D[], DirectionalLight3D, ShaderMaterial, Godot.Environment) Light()
@@ -286,10 +289,10 @@ internal sealed class Stadium
             AmbientLightSkyContribution = .75f,
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx,
-            TonemapAgxContrast = 1.36f,
+            TonemapAgxContrast = 1.5f,
             // AgX takes colour out of whatever is bright, and with it the difference between two kits.
             AdjustmentEnabled = true,
-            AdjustmentSaturation = 1.03f,
+            AdjustmentSaturation = 1.0f,
             SsaoEnabled = true,
             SsaoRadius = .55f,
             SsaoIntensity = 2.6f,

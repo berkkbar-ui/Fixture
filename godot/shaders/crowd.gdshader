@@ -45,7 +45,7 @@ void vertex() {
 	vec3 plain = pick < .38 ? vec3(.016, .018, .022) : pick < .60 ? vec3(.045, .050, .060) : pick < .74 ? vec3(.022, .034, .070) : pick < .80 ? vec3(.34, .34, .33)
 		: pick < .87 ? vec3(.115, .085, .055) : pick < .92 ? vec3(.045, .062, .040) : pick < .96 ? vec3(.13, .13, .135) : vec3(.12, .024, .024);
 	float grey = dot(club, vec3(.2, .7, .1));
-	shirt = c < (seat.z > .5 ? .58 : .30) ? mix(club, vec3(grey), .22) * .72 * shade : plain * shade;
+	shirt = c < (seat.z > .5 ? .58 : .30) ? mix(club, vec3(grey), .38) * .62 * shade : plain * shade;
 	scarf = mix(mix(club, vec3(grey), .25), vec3(.42), .8 * step(.62, b)) * (.32 + .35 * a);	if (works) shirt = bib * .8;
 	sky_share = seat.y;
 	vec3 root = MODEL_MATRIX[3].xyz + vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z) * (up ? .28 : .02);
@@ -63,7 +63,7 @@ void fragment() {
 	vec4 c = texture(people, UV);
 	vec2 m = texture(masks, UV).rg;
 	c.rgb *= mix(mix(vec3(1.), shirt * 1.5, m.r), scarf * 1.3, m.g);
-	ALBEDO = c.rgb * .62;
+	ALBEDO = c.rgb * .50;
 	// Small cards keep their outline: sharpen the coverage by the size of a pixel in the atlas.
 	ALPHA = clamp((c.a - .42) / max(fwidth(c.a), .08) + .5, 0., 1.);
 	ALPHA_SCISSOR_THRESHOLD = .5;

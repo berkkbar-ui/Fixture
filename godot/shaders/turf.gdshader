@@ -23,11 +23,11 @@ void fragment() {
 	float edge = (patch_.g - .5) * .035 * close + (texture(ground, p * 2.3).g - .5) * .020 * close;
 	float ink = lines(p + edge, px) * mix(.90, smoothstep(.25, .95, level + .25 * patch_.r), close);
 	ink *= .86 + .22 * patch_.r;
-	ALBEDO = mix(grass, CHALK * mix(1., .72 + .28 * level, close), clamp(ink, 0., 1.) * .93);
+	ALBEDO = mix(grass, CHALK * mix(1., .72 + .28 * level, close), clamp(ink, 0., 1.) * mix(.80, .93, close));
 	NORMAL_MAP = vec3(slope * .5 + .5, 1.);
 	NORMAL_MAP_DEPTH = .8 * close;
-	ROUGHNESS = .86;
-	SPECULAR = .18 * mix(1., .5 + .5 * level, close);
+	ROUGHNESS = .80;
+	SPECULAR = .15 * mix(1., .5 + .5 * level, close);
 	// The sky does not reach down between the blades.
 	AO = mix(1., clamp(.35 + .65 * level, 0., 1.), close);
 	AO_LIGHT_AFFECT = .35;

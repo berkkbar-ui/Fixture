@@ -6,7 +6,7 @@ uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D ground : filter_linear_mipmap_anisotropic, repeat_enable;
 const float PART = 5.;
 // The mean of a watered pitch in linear light. Lawns reflect 4 to 7 % of red, 9 to 13 % of green and 2 to 4 % of blue light.
-const vec3 GREEN = vec3(.032, .088, .020);
+const vec3 GREEN = vec3(.033, .080, .019);
 const vec3 EARTH = vec3(.115, .098, .052);
 const vec3 CHALK = vec3(.70, .72, .69);
 const vec2 HALF = vec2(52.5, 34.);
@@ -81,8 +81,10 @@ vec3 lawn(vec2 p, float px, vec3 eye, out float wear) {
 	grass *= 1. + .20 * growth;
 	grass = mix(grass, grass * vec3(1.20, 1.04, .82), clamp(.35 + 1.5 * growth, 0., 1.) * .6);
 	// Tufts are what the stand still sees of the blades, and at last not even those.
-	float tufts = (near.g - .5) * smoothstep(.16, .03, px) + (broad.g - .5) * .6;
-	grass *= 1. + .34 * tufts;
+	float tufts = (near.g - .5) * smoothstep(.20, .04, px) + (broad.g - .5) * .6;
+	// What is left of single tufts from the gantry: a fine, uneven grain, without which the pitch looks like cloth.
+	float fine = (texture(ground, mat2(vec2(.8, -.6), vec2(.6, .8)) * p * .83 + .1).g - .5) * smoothstep(.09, .02, px);
+	grass *= 1. + .50 * tufts + .55 * fine;
 	grass += vec3(.030, .026, .010) * smoothstep(.55, .9, near.b) * smoothstep(.08, .02, px);
 
 	// The mower lays the blades down on its way there and back, 5.25 m wide: they shine towards whoever looks along them. A fainter cut runs across it, and every lane of the
@@ -93,7 +95,7 @@ vec3 lawn(vec2 p, float px, vec3 eye, out float wear) {
 	float band = clamp(along / w, -1., 1.) * inside, cross_band = clamp(across / w, -1., 1.);
 	float lane = fract(sin(floor((p.x + wobble * .5) / 1.05) * 91.7) * 437.5) - .5;
 	vec3 look = normalize(vec3(p.x, 0., p.y) - eye);
-	float shine = band * look.z * .17 + cross_band * -look.x * .12 + lane * .026;
+	float shine = band * look.z * .125 + cross_band * -look.x * .09 + lane * .05;
 	grass *= 1. - shine;
 	grass *= vec3(1. - .20 * shine, 1., 1. + .35 * shine);
 	// Looking flat over it one sees only the tips, which are paler and let the light through.
