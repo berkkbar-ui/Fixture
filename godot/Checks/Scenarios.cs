@@ -73,7 +73,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         Check(stopped.CutAt.IsFinite() && People[9].Place(Bone.Foot(0)).IsFinite(), "a man who is stopped as he turns keeps his legs");
         foreach (float speed in new[] { 0, 1.4f, 3, 5.5f, 8 })
         {
-            var (straight, trunk, neck) = (new float[22], new float[22], new float[22]);
+            var (straight, trunk, neck, squat) = (new float[22], new float[22], new float[22], new float[22]);
             const int frames = 240, skipped = 120;
             for (int i = 0; i < 22; i++)
             {
@@ -88,13 +88,17 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                         Vector3 hip = People[i].Place(Bone.Thigh(leg)), knee = People[i].Place(Bone.Leg(leg)), ankle = People[i].Place(Bone.Foot(leg));
                         straight[i] = Mathf.Min(straight[i], Mathf.RadToDeg((knee - hip).AngleTo(ankle - knee)));
                     }
+                    // One leg is always under him or on its way there: both knees are never deeply bent at once.
+                    squat[i] = Mathf.Max(squat[i], Mathf.Min(Knee(0), Knee(1)));
+                    float Knee(int leg) => Mathf.RadToDeg((People[i].Place(Bone.Leg(leg)) - People[i].Place(Bone.Thigh(leg))).AngleTo(People[i].Place(Bone.Foot(leg)) - People[i].Place(Bone.Leg(leg))));
                     trunk[i] += Ahead(Bone.Hips, Bone.Neck) / (frames - skipped);
                     neck[i] += Ahead(Bone.Neck, Bone.Head) / (frames - skipped);
                     float Ahead(int from, int to) => People[i].Place(to) - People[i].Place(from) is var d ? Mathf.RadToDeg(Mathf.Atan2(-d.Z, d.Y)) : 0;
                 }
             }
-            GD.Print($"  {speed:F1} m/s: the straightest knee {straight.Min():F0} to {straight.Max():F0} degrees, the trunk {trunk.Min():F0} to {trunk.Max():F0} forward, the neck {neck.Min():F0} to {neck.Max():F0}");
+            GD.Print($"  {speed:F1} m/s: the straightest knee {straight.Min():F0} to {straight.Max():F0} degrees, both bent at once {squat.Min():F0} to {squat.Max():F0}, the trunk {trunk.Min():F0} to {trunk.Max():F0} forward, the neck {neck.Min():F0} to {neck.Max():F0}");
             Check(straight.Max() < (speed switch { < .1f => 12, 3 => 36, _ => 25 }) && trunk.Max() < 15, $"{speed:F1} m/s: legs that straighten and a trunk that stays up");
+            Check(squat.Max() < (speed switch { < .1f => 12, < 2 => 38, _ => 48 }), $"{speed:F1} m/s: he does not squat as he goes");
         }
 
         // Metres of a whole stride, two steps.

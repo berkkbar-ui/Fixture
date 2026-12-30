@@ -114,16 +114,18 @@ internal sealed class Rig
         }
         float second = clip.Frames * clip.Speed / (2 * FootballSim.MathGame.StepLength(clip.Speed));
         var weight = new Vector2[clip.Frames];
+        var paces = new float[clip.Frames, 2];
         for (int f = 0; f < clip.Frames; f++)
             for (int i = 0; i < 2; i++)
             {
                 var pace = (at[(f + 1) % clip.Frames, i] - at[(f + clip.Frames - 1) % clip.Frames, i]) * (second / 2) + way * clip.Speed;
+                paces[f, i] = new Vector2(pace.X, pace.Z).Length();
                 if (height[f, i] < lowest[i] + .03f && new Vector2(pace.X, pace.Z).Length() < .4f + .3f * clip.Speed) weight[f][i] = 1;
             }
-        // Whoever walks always has a foot on the ground: where neither seems to be, it is the lower one.
+        // Whoever walks always has a foot on the ground: where neither seems to be, it is the slower one. The lower one may still be on its way to its place.
         if (clip.Loop && clip.Speed < 1.6f)
             for (int f = 0; f < clip.Frames; f++)
-                if (weight[f] == Vector2.Zero) weight[f][height[f, 0] - lowest[0] <= height[f, 1] - lowest[1] ? 0 : 1] = 1;
+                if (weight[f] == Vector2.Zero) weight[f][paces[f, 0] <= paces[f, 1] ? 0 : 1] = 1;
         clip.Weight = weight;
     }
 

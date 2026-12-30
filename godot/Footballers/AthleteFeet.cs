@@ -58,6 +58,8 @@ internal sealed partial class Athlete
         float uneven = Mathf.Max(Mathf.Max(cutting, braking), Ease(.1f, .4f, new Vector2(push, sway).Length()));
         // At a walk the foot that stands is on the grass, whatever that takes: 0. A runner's may leave it a moment early: 1.
         float brisk = Ease(1.7f, 2.8f, p.Speed);
+        // Where a gait has a boot in the ground, the whole man comes up with it: lifting the boot alone would fold the knee he stands on.
+        rig.Move(Vector3.Up * (Floor(-Mathf.Min(rig.Sole(0), rig.Sole(1)), .008f) * (1 - Ease(0, .3f, stance))));
         for (int i = 0; i < 2; i++)
         {
             // The standing foot of a kick stays behind on the grass while the body goes on over it.
@@ -85,7 +87,7 @@ internal sealed partial class Athlete
             locked[i] = loaded && !stepping[i];
             // A standing foot touches the grass, a moving one clears it, and boots never cut into the pitch. All of this eases in and out:
             // a foot that is held or let go at once would jerk the knee.
-            float clear = stepping[i] ? .06f : Mathf.Max(.02f * (1 - Ease(0, .3f, stance)), Mathf.Max(.045f * Ease(0, .25f, braking), footless > 0 ? 0 : .06f * Ease(.6f, 2.5f, skim[i])));
+            float clear = stepping[i] ? .06f : Mathf.Max(.02f * (1 - Ease(0, .3f, stance)), Mathf.Max(.045f * Ease(0, .25f, braking), footless > 0 ? 0 : .015f * Ease(.6f, 2.5f, skim[i])));
             if (jump) (drift[i], driftRate[i], hold[i], holdRate[i], clearance[i], clearRate[i]) = (Vector3.Zero, Vector3.Zero, 0, 0, clear, 0);
             else
             {

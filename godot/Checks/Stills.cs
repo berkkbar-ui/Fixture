@@ -16,7 +16,7 @@ using System.Collections.Generic;
 //   goal, card, corner, freekick, half:  the first such incident of the match, plus TICK ticks
 //   wall, cross, spot, shootout:         a staged free kick at goal, wide free kick, penalty or shootout, plus TICK ticks
 //   body, face, back, side, keeper:      close to the player on the ball, or to the home keeper
-//   posture:                             six men at every pace, from the side (0) or from in front (1)
+//   posture:                             six men at every pace, from the side (0) or from in front (1), or a whole stride at 1.4 m/s (14)
 //   someone:                             close to somebody by chance a while later in the same match, or 60 ticks later from TICK 100 on
 internal sealed class Stills : Checks
 {
@@ -241,26 +241,28 @@ internal sealed class Stills : Checks
         Game.camera.Fov = 32;
     }
 
-    // How they hold themselves, seen from the side (0) or from in front (1): at ease, ready to tackle, walking, jogging, running and sprinting.
+    // How they hold themselves, seen from the side (0) or from in front (1): at ease, ready to tackle, walking, jogging, running and sprinting. From 10 on it is one pace in
+    // tenths of a metre a second, at eight moments of the stride from left to right.
     private void Posture(int side)
     {
         Game.hud.Shown = false;
         for (float t = 0; t <= 1.52f; t += 1 / 60f) Game.cast.Stage(i => Man(i, t), new(0, 0, 200), t);
         Game.camera.Position = new(0, 1.05f, 11.2f);
         Game.camera.LookAt(new Vector3(0, .95f, 0));
-        Game.camera.Fov = 13;
+        Game.camera.Fov = side >= 10 ? 19 : 13;
         Game.director.SetFocus(0);
         Game.stadium.Near(Game.director.Subject);
 
         BodyFrame Man(int i, float t)
         {
-            if (i is < 1 or > 6) return BodyFrame.Standing(new(0, 0, 300), 0) with { Hidden = true };
-            float speed = i switch { 1 or 2 => 0, 3 => 1.4f, 4 => 3, 5 => 5.5f, _ => 8 }, face = side == 0 ? Mathf.Pi / 2 : Mathf.Pi;
+            bool strides = side >= 10;
+            if (i < 1 || i > (strides ? 8 : 6)) return BodyFrame.Standing(new(0, 0, 300), 0) with { Hidden = true };
+            float speed = strides ? side / 10f : i switch { 1 or 2 => 0, 3 => 1.4f, 4 => 3, 5 => 5.5f, _ => 8 }, face = side != 1 ? Mathf.Pi / 2 : Mathf.Pi;
             // Steps a second grow with the speed.
-            float beat = Mathf.Tau * (.75f + .11f * speed);
+            float beat = strides ? Mathf.Tau * speed / (2 * FootballSim.MathGame.StepLength(speed)) : Mathf.Tau * (.75f + .11f * speed);
             // They arrive at their places, as feet only find their steps under a body that moves.
             var way = new Vector3(-Mathf.Sin(face), 0, -Mathf.Cos(face)) * speed * (t - 1.5f);
-            return BodyFrame.Standing(new Vector3((i - 3.5f) * .74f, 0, 0) + way, face) with { Course = face, Speed = speed, Soon = speed, Stride = speed > 0 ? (t * beat + i) % Mathf.Tau : 0, Carry = false, Alert = i == 2 };
+            return BodyFrame.Standing(new Vector3((i - (strides ? 4.5f : 3.5f)) * (strides ? .9f : .74f), 0, 0) + way, face) with { Course = face, Speed = speed, Soon = speed, Stride = speed > 0 ? ((strides ? t - 1.5f : t) * beat + (strides ? (i - 1) * Mathf.Pi / 4 + 4 * Mathf.Tau : i)) % Mathf.Tau : 0, Carry = false, Alert = i == 2 && !strides };
         }
     }
 
