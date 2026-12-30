@@ -14,6 +14,8 @@ All output is in `build/check/NAME.txt`. The figures that tests print are there 
 
 A match is its seed, its setup and its commands, so every failure can be played again. The tests name seed and tick. `tools/Lab -- trace SEED TICKS` prints every decision, `--stills=live:TICK --seed=N` and `--film` show it, and `tools/Lab -- replay FILE` plays an online match that came apart.
 
+Seeds repeat the match, not the threads of the engine. What fails once and passes the next time is a fault that has not been found: write down the message and the run in PROGRESS.md before starting Build again. The artifacts of a failed Build hold the whole output of its scenarios.
+
 ## Coverage
 
 | Area | Checked by | Blind to |

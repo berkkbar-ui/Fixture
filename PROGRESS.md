@@ -25,6 +25,7 @@ Replace what is no longer true instead of adding to it, and keep this under two 
 8. `Assembly` counts hands 15 cm inside a trunk or thigh. That is the end of its search: it takes an open hem for the inside. The measure needs another method before its figures mean anything.
 9. **Ratings** without enough effect: Acceleration, Rush, Vision, and Parrying not proven.
 10. **Pages** for kick-off, online, team, settings, pause and result still have the old light style. Crowd songs lack words for the new clubs; a voice model would have to be downloaded.
+11. **A rare error between Godot and .NET**: `Handle is not initialized` in `ScriptManagerBridge.SetGodotObjectPtr`, once in some 150 runs of the game on 30 December (`Everyone`, run 52771284077), never in 35 more here. Hypothesis from the source of 4.8: the engine frees an object while .NET's finalizer lets go of the same one. Godot catches it and the game went on. It is not excused on purpose. Build now keeps the whole output of scenarios that fail: look there at what came just before.
 
 What fails today and is excused, with its figures: `tools/known.txt`.
 
