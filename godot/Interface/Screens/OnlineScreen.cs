@@ -111,7 +111,7 @@ internal sealed class OnlineScreen(Menu menu) : Screen(menu)
         void Put(char c) => code = code[..place] + c + code[(place + 1)..];
     }
 
-    public override void Behind(float depth)
+    public override void Behind()
     {
         Paint.Text("Play a friend", 200, 226, 64, Palette.White, 1200, Painter.Title);
         Paint.Text("Enter the code that you were sent, or open a match and send yours.", 200, 280, 25, Palette.Dim, 1200);

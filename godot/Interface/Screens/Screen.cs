@@ -38,21 +38,21 @@ internal abstract class Screen(Menu menu)
     public virtual int First => 0;
     // Whether the page covers everything behind it. Otherwise the stadium or the match is seen.
     public virtual bool Covers => true;
-    // How far the page has to be moved up for the row under the cursor, in units. What Behind draws stays where it is.
-    public virtual float Scroll => 0;
     // What other buttons do on this page.
     public virtual IEnumerable<(string Button, string What)> More => [];
-    // depth: how far the page has been moved away from its beginning, 0 to 1.
-    public virtual void Behind(float depth) { }
-    // What moves with the rows, under them and over them.
+    // What is behind the page, and what lies under its rows and over them.
+    public virtual void Behind() { }
     public virtual void Body() { }
     public virtual void Over() { }
     public virtual void Opened() { }
+    public virtual void Closed() { }
     // The cursor stands on another row.
     public virtual void Moved() { }
     // A page may keep an event for itself, and may have something of its own to go back from.
     public virtual bool Take(Key key, JoyButton pad) => false;
     public virtual bool Back() => false;
+    // What going back does here.
+    public virtual string Way => Menu.Now == Menu.Page.Home ? "Quit" : Menu.Now == Menu.Page.Pause ? "Resume" : "Back";
     // Whether something of the page's own has changed since it was drawn.
     public virtual bool Stale() => false;
 
@@ -78,18 +78,14 @@ internal abstract class Screen(Menu menu)
         Paint.Text(say, x, y + 33, 22, Palette.Night, w, Painter.Name);
     }
 
-    // The stadium gets darker below and behind the bar at the top, and everywhere once the page has been moved on to what lies under its first view.
-    protected void Dusk(float depth, float from = 330)
+    // The picture gets darker behind the bar at the top, and from one height downwards.
+    protected void Dusk(float from = 330)
     {
         var all = Painter.All;
         Paint.Dusk(new(all.Position.X, 0, all.Size.X, 190), .55f, .55f, 0, 0);
         Paint.Dusk(new(all.Position, new(all.Size.X, -all.Position.Y)), .55f, .55f, .55f, .55f);
         Paint.Dusk(new(all.Position.X, from, all.Size.X, 900 - from), 0, 0, .94f, .94f);
         Paint.Dusk(new(all.Position.X, 900, all.Size.X, all.End.Y - 900), .94f, .94f, .94f, .94f);
-        if (depth <= 0) return;
-        Paint.Fade = depth;
-        Paint.Card(Paint.Seen, Palette.Night with { A = .74f }, true, 0);
-        Paint.Fade = 1;
     }
 }
 

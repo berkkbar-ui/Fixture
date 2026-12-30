@@ -10,9 +10,9 @@ internal abstract class ScoreScreen(Menu menu) : Screen(menu)
 
     protected void List(params (string Name, Action Act)[] all) => Capsules(Left, Deeds, [.. Array.ConvertAll(all, a => (a.Name, "", a.Act))]);
 
-    public override void Behind(float depth)
+    public override void Behind()
     {
-        Dusk(0, 260);
+        Dusk(260);
         if (Menu.Match == null) return;
         Facts.Story(Paint, Menu.Playing!, Menu.Match, Title, 560);
         Facts.Figures(Paint, Menu.Match, 818);

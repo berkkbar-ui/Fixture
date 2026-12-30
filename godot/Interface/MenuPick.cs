@@ -79,7 +79,6 @@ internal sealed partial class Menu
     private Rect2 Pane(Pick pick)
     {
         var row = Row!.Area;
-        row.Position -= new Vector2(0, moved);
         if (pick.Level) return new(row.Position.X, row.Position.Y - 6, row.Size.X, row.Size.Y + 12);
         float w = 0;
         for (int i = 0; i < pick.Count; i++) w = Mathf.Max(w, Painter.Width(pick.Name(i), 24, Painter.Name) + 104);

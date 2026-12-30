@@ -15,7 +15,7 @@ internal sealed class AskScreen(Menu menu) : Screen(menu)
         Capsules(800 - w / 2, 486, ("Stay", "", Menu.Leave), (yes, "", act));
     }
 
-    public override void Behind(float depth)
+    public override void Behind()
     {
         Paint.Text(question, 200, 380, 64, Palette.White, 1200, Painter.Title);
         Paint.Text(detail, 200, 430, 25, Palette.Dim, 1200);

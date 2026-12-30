@@ -192,7 +192,12 @@ internal sealed class Stills : Checks
         if (view is "home" or "menu" or "settings" or "keys" or "credits" or "squad" or "online" or "ask" or "choose" or "code")
         {
             Game.Enter(Game.Stage.Menu);
-            if (view == "menu") Game.menu.Point($"Away {Club.All[Math.Min(tick, 3)].Name}");
+            if (view == "menu")
+            {
+                Game.menu.Point("Opponent");
+                Game.menu.Input(Key.None, JoyButton.A);
+                Game.menu.Point(Club.All[Math.Min(tick, 3)].Name);
+            }
             if (view == "settings")
             {
                 Game.menu.Open(Menu.Page.Settings);

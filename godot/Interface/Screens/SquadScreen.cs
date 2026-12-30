@@ -153,7 +153,7 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
         return true;
     }
 
-    public override void Behind(float depth)
+    public override void Behind()
     {
         // Mown grass under everything, darker towards the viewer, and the chalk of a pitch on it.
         Paint.Fall(Palette.Mown.Darkened(.12f), Palette.Turf.Darkened(.5f));

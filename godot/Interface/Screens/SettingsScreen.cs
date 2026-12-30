@@ -60,7 +60,7 @@ internal sealed class SettingsScreen(Menu menu) : ListScreen(menu)
         }
     }
 
-    public override void Behind(float depth)
+    public override void Behind()
     {
         if (Menu.Row is not Row row) return;
         int sign = Part >= 0 ? Part : Menu.Cursor;

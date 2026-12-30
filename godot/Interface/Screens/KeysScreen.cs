@@ -59,7 +59,7 @@ internal sealed class KeysScreen(Menu menu) : ListScreen(menu)
         return true;
     }
 
-    public override void Behind(float depth)
+    public override void Behind()
     {
         if (Part >= 0)
         {

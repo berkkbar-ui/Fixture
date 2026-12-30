@@ -63,11 +63,11 @@ internal sealed class Studio
         // The light comes up on whoever has come.
         lit = new(Mathf.MoveToward(lit.X, home ? 1 : 0, dt * 2.5f), Mathf.MoveToward(lit.Y, away ? 1 : 0, dt * 2.5f));
         (edges[0].LightEnergy, edges[1].LightEnergy) = (Edge * lit.X, Edge * lit.Y);
-        // On the first page the camera is nearer and looks past him to the left.
-        var from = new Vector3(.16f * Mathf.Sin(time * .21f), 1.18f, 4.9f).Lerp(new(-.5f + .22f * Mathf.Sin(time * .17f), 1.24f, 3.7f), near);
+        // The camera looks past both to the left, where the page says who plays whom, and is still nearer to one who stands alone.
+        var from = new Vector3(-.3f + .16f * Mathf.Sin(time * .21f), 1.18f, 4.7f).Lerp(new(-.5f + .22f * Mathf.Sin(time * .17f), 1.24f, 3.7f), near);
         camera.Position = Spot + from;
         camera.See(Mathf.Lerp(27, 31, near));
-        camera.LookAt(Spot + new Vector3(0, 1.06f, 0).Lerp(new(-.78f, 1.12f, 0), near));
+        camera.LookAt(Spot + new Vector3(-.95f, .98f, 0).Lerp(new(-.78f, 1.12f, 0), near));
         return 4.2f;
 
         static BodyFrame Stand(float x, float turn, float gaze, Gesture gesture) =>

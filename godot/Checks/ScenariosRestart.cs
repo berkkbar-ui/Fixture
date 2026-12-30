@@ -63,9 +63,11 @@ internal sealed partial class Scenarios
 
     private void Choose(string row, int club, int side = 0)
     {
-        Go($"{row} {Club.All[club].Name}");
+        Go(row);
         Hit(Key.Enter);
-        Check(Game.fixture.Teams[side].Club == club, $"{row} {club} is chosen from its shelf");
+        Go(Club.All[club].Name);
+        Hit(Key.Enter);
+        Check(Game.fixture.Teams[side].Club == club, $"{row} {club} is chosen");
     }
 
     // Opens a match, waits for the friend and leaves both in the room.
@@ -106,7 +108,7 @@ internal sealed partial class Scenarios
     {
         Check(Game.fixture.Teams[0].Equals(Lineup.Of(0)), "a new player begins with a club as it comes");
         Meet();
-        Choose("Club", 3);
+        Choose("Your club", 3);
         Edit("Team", 8, 9);
         Check(Game.fixture.Teams[0].Equals(Edited(3, 8, 9)) && Pass(() => foe.Room!.Theirs!.Equals(Edited(3, 8, 9))), "Rovers are changed in the break");
         foe.Ready = true;
@@ -127,7 +129,7 @@ internal sealed partial class Scenarios
         Check(Game.stage == Game.Stage.Intro && Game.playing.Teams[0].Equals(Edited(3, 8, 9)), "and play like that");
         Game.Enter(Game.Stage.Live);
         GoHome();
-        Choose("Home", 2);
+        Choose("Your club", 2);
         Edit("Home team", 2, 5);
         Check(Game.fixture.Teams[0].Equals(Edited(2, 2, 5)), "Union are changed at Kick Off");
         Go("Kick off");
@@ -143,7 +145,7 @@ internal sealed partial class Scenarios
     {
         Meet();
         Check(foe.Room!.Theirs!.Equals(Edited(2, 2, 5)), "online Union are as they were left at Kick Off");
-        Choose("Club", 3);
+        Choose("Your club", 3);
         Check(Pass(() => foe.Room!.Theirs!.Equals(Edited(3, 8, 9))), "and Rovers as they were left two starts ago");
         foe.Ready = true;
         Go("Ready");

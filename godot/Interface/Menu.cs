@@ -49,11 +49,9 @@ internal sealed partial class Menu
     private readonly Painter ground;
     private float iced;
     private bool over;
-    // How far each row has come out towards the viewer, 0 to 1, and how far the page has been moved up, in units and as a share of what makes it another view.
+    // How far each row has come out towards the viewer, 0 to 1.
     private float[] lift = [];
-    private float moved;
     public float Lift(int row) => row < lift.Length ? Mathf.SmoothStep(0, 1, lift[row]) : 0;
-    private float Depth => Mathf.Clamp(moved / 400, 0, 1);
 
     public Menu(CanvasLayer layer, Fixture fixture, Settings settings, Online online)
     {
@@ -157,6 +155,7 @@ internal sealed partial class Menu
 
     private void Show(Page page)
     {
+        if (Now != Page.None) Screen.Closed();
         Now = page;
         Picking = false;
         Notice = "";
@@ -171,7 +170,7 @@ internal sealed partial class Menu
         ground.Board.QueueRedraw();
         Screen.Opened();
         Renew();
-        (lift, moved) = ([], 0);
+        lift = [];
         open = 0;
     }
 
@@ -216,12 +215,6 @@ internal sealed partial class Menu
             float to = i == Cursor ? 1 : 0;
             if (lift[i] == to) continue;
             lift[i] = Settings.Tested ? to : Mathf.MoveToward(lift[i], to, dt * (to > 0 ? 8 : 5));
-            moving = true;
-        }
-        float scroll = Screen.Scroll;
-        if (moved != scroll)
-        {
-            moved = Settings.Tested || Mathf.Abs(moved - scroll) < .5f ? scroll : Mathf.Lerp(moved, scroll, 1 - Mathf.Exp(-dt * 11));
             moving = true;
         }
         if (moving) Paint.Board.QueueRedraw();
@@ -343,8 +336,7 @@ internal sealed partial class Menu
             if (tab.Page != Now) Turn(tab.Page);
             return;
         }
-        var spot = mouse.Position + new Vector2(0, moved);
-        int at = Screen.Rows.FindIndex(r => r.Area.HasPoint(spot));
+        int at = Screen.Rows.FindIndex(r => r.Area.HasPoint(mouse.Position));
         if (at < 0) return;
         Hover(at);
         if (!pressed) return;
@@ -364,14 +356,11 @@ internal sealed partial class Menu
     {
         if (Now == Page.None) return;
         tabs.Clear();
-        Screen.Behind(Depth);
-        // The page itself moves, and the bar at the top does not.
-        Paint.Move(-moved);
+        Screen.Behind();
         Screen.Body();
         for (int i = 0; i < Screen.Rows.Count; i++) if (i != Cursor) Draw(Screen.Rows[i], i);
         Draw(Row!, Cursor);
         Screen.Over();
-        Paint.Move(0);
         if (Now != Page.Ask) Top();
         if (Notice != "" && Now is not (Page.Online or Page.Room or Page.Keys)) Tell();
         if (Picking) Offer();
@@ -418,8 +407,7 @@ internal sealed partial class Menu
         }
         // From the right edge inwards.
         float end = Screen.Right;
-        string back = Now == Page.Home ? "Quit" : Now == Page.Pause ? "Resume" : "Back";
-        leave = Add(Prompts.Menu("B"), back);
+        leave = Add(Prompts.Menu("B"), Screen.Way);
         foreach (var (button, what) in Screen.More) Add(Prompts.Menu(button), what);
 
         Rect2 Add(string button, string what)

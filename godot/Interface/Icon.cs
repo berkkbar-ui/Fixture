@@ -21,7 +21,15 @@ internal static class Icon
         Ball = new(Arc(12, 12, 10, 0, 360), [new(12, 7.5f), new(16.3f, 10.6f), new(14.6f, 15.6f), new(9.4f, 15.6f), new(7.7f, 10.6f), new(12, 7.5f)], [new(12, 7.5f), new(12, 2)], [new(16.3f, 10.6f), new(21.5f, 8.9f)], [new(14.6f, 15.6f), new(17.9f, 20.1f)], [new(9.4f, 15.6f), new(6.1f, 20.1f)], [new(7.7f, 10.6f), new(2.5f, 8.9f)]),
         Pad = new([new(8, 6), new(16, 6), .. Arc(16, 12, 6, -90, 90), new(8, 18), .. Arc(8, 12, 6, 90, 270)], [new(6, 12), new(10, 12)], [new(8, 10), new(8, 14)], [new(15, 13), new(15.01f, 13)], [new(18, 11), new(18.01f, 11)]),
         Page = new([new(6, 2), new(14, 2), new(20, 8), new(20, 20), .. Arc(18, 20, 2, 0, 90), new(6, 22), .. Arc(6, 20, 2, 90, 180), new(4, 4), .. Arc(6, 4, 2, 180, 270)], [new(14, 2), new(14, 8), new(20, 8)], [new(8, 13), new(16, 13)], [new(8, 17), new(16, 17)]),
+        Bars = new([new(5, 20), new(5, 15)], [new(12, 20), new(12, 10)], [new(19, 20), new(19, 4)]),
+        Sun = new([Arc(12, 12, 4, 0, 360), .. Rays(12, 12, 0, 8)]),
+        Dawn = new([Arc(12, 18, 4, 180, 360), .. Rays(12, 18, 4, 5), [new(2, 22), new(22, 22)]]),
+        Moon = new([.. Arc(12, 12, 9, 0, 270), .. Arc(16.5f, 7.5f, 6.364f, 225, 45)]),
         Again = new([.. Arc(12, 12, 9, 180, -137)], [new(3, 3), new(3, 8), new(8, 8)]);
+
+    // The light around a sun: so many eighths of a circle from one on.
+    private static Vector2[][] Rays(float x, float y, int first, int count) =>
+        [.. Enumerable.Range(first, count).Select(i => Vector2.FromAngle(i * Mathf.Pi / 4)).Select(way => new[] { new Vector2(x, y) + way * 8, new Vector2(x, y) + way * 10 })];
 
     // Points of a circle from one angle to another in degrees, clockwise from the right.
     private static Vector2[] Arc(float x, float y, float radius, float from, float to) =>

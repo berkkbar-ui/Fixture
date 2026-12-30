@@ -15,7 +15,7 @@ internal sealed class CreditsScreen(Menu menu) : Screen(menu)
 
     public override void Build() => Capsules(Right - 130, Bottom - Menu.High, ("Back", "", Menu.Leave));
 
-    public override void Behind(float depth)
+    public override void Behind()
     {
         float x = Left, y = Top;
         foreach (var work in works)

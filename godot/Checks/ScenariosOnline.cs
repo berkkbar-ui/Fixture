@@ -122,7 +122,7 @@ internal sealed partial class Scenarios
         int Standing(int side) => Enumerable.Range(side * 11, 11).Count(i => Game.cast.People[i].Shown);
         for (int visit = 0; visit < 2; visit++)
         {
-            Check(!Has($"Club {Club.All[1].Name}") && !Has("Team"), "before he is there nothing about the team can be changed");
+            Check(!Has("Your club") && !Has("Team"), "before he is there nothing about the team can be changed");
             Game.Picture(0, 0);
             Check(Standing(0) == 1 && Standing(1) == 0, "his place is empty");
             foe.Lobby.Join(code);
@@ -152,13 +152,15 @@ internal sealed partial class Scenarios
         // Ready locks the squad. It can be taken back until the other one is ready too.
         Point("Ready");
         Press(Key.Enter);
-        Check(Wait(() => foe.Room!.TheyAreReady && Game.menu.RowName == "Edit again") && !Has($"Club {Club.All[1].Name}") && !Has("Team"), "ready locks the squad, and the friend sees it");
+        Check(Wait(() => foe.Room!.TheyAreReady && Game.menu.RowName == "Edit again") && !Has("Your club") && !Has("Team"), "ready locks the squad, and the friend sees it");
         Point("Edit again");
         Press(Key.Enter);
-        Check(Wait(() => !foe.Room!.TheyAreReady) && Has($"Club {Club.All[1].Name}"), "it can be taken back");
+        Check(Wait(() => !foe.Room!.TheyAreReady) && Has("Your club"), "it can be taken back");
         void Another(int club)
         {
-            Point($"Club {Club.All[club].Name}");
+            Point("Your club");
+            Press(Key.Enter);
+            Point(Club.All[club].Name);
             Press(Key.Enter);
         }
         Another(3);

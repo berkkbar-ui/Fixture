@@ -87,6 +87,8 @@ internal sealed partial class Scenarios
         Check(Game.stage == Game.Stage.Menu && Game.menu.Notice.Contains("went wrong"), "a failure leads back to the menu");
     }
 
+    private static readonly string[] Parts = ["Your club", "Opponent", "Played by", "Difficulty", "Half length", "Kick-off time"];
+
     private void Homes()
     {
         bool started = false;
@@ -99,18 +101,50 @@ internal sealed partial class Scenarios
             if (pad) Pad(JoyButton.A); else Press(Key.Enter);
             Check(started, $"which is one press away with {(pad ? "a pad" : "the keyboard")}");
         }
-        // What belongs to the match lies below it, one shelf after the other.
-        menu.Open(Menu.Page.Home);
-        foreach (string prefix in new[] { "Home ", "Away ", "" })
+        // Everything about the match lies in one row under it. Each thing opens its choices in the place of that row: they are seen at once, going back leaves all as it was, and a press keeps one.
+        foreach (string part in Parts)
         {
-            float before = menu.Row!.Area.Position.Y;
-            Pad(JoyButton.DpadDown);
-            Check(menu.Row!.Area.Position.Y > before && (prefix == "" ? menu.Row.Pick != null : menu.RowName.StartsWith(prefix) && menu.RowName != "Home team"), $"down leads to the next shelf: {menu.RowName}");
+            menu.Open(Menu.Page.Home);
+            string first = menu.Values, before = first;
+            Into(part);
+            int stood = menu.Cursor, count = menu.Rows;
+            Pad(JoyButton.B);
+            bool all = true;
+            for (int i = 0; i < count; i++)
+            {
+                before = menu.Values;
+                Into(part);
+                menu.Hover(i);
+                string name = menu.RowName;
+                Pad(JoyButton.B);
+                all &= menu.RowName == part && menu.Values == before;
+                Into(part);
+                all &= menu.Cursor == stood;
+                Point(name);
+                Pad(JoyButton.A);
+                all &= menu.RowName == part && menu.Row!.Says == name;
+                // Back to what it was.
+                Into(part);
+                menu.Hover(stood);
+                Pad(JoyButton.A);
+            }
+            Check(all && count > 1, $"{part}: each of {count} can be left and chosen");
+            if (part != "Opponent") Check(menu.Values == first, $"{part}: and what it was comes back");
+            // Another page in between keeps nothing that was only looked at.
+            menu.Open(Menu.Page.Home);
+            before = menu.Values;
+            Into(part);
+            menu.Hover(count - 1 - menu.Cursor);
+            Pad(JoyButton.RightShoulder);
+            menu.Open(Menu.Page.Home);
+            Check(menu.Values == before, $"{part}: nothing is changed by going away");
         }
-        Point($"Home {Club.All[2].Name}");
+        Into("Your club");
+        Point(Club.All[2].Name);
         Pad(JoyButton.A);
-        Check(chosen.Teams[0].Club == 2 && menu.RowName == $"Home {Club.All[2].Name}", "a club is chosen with one press");
-        Point($"Away {Club.All[2].Name}");
+        Check(chosen.Teams[0].Club == 2 && menu.RowName == "Your club", "a club is chosen");
+        Into("Opponent");
+        Point(Club.All[2].Name);
         Pad(JoyButton.A);
         Check(chosen.Teams[1].Club == 2 && chosen.Teams[0].Club != 2, "and nobody plays against himself");
         chosen.Send(0, Lineup.Of(0));
@@ -141,7 +175,7 @@ internal sealed partial class Scenarios
         {
             menu.Open(page);
             // Some pages open a list of their own in the place of the first one. Each is looked at by itself.
-            string[] parts = page == Menu.Page.Keys ? ["", "Keyboard"] : page == Menu.Page.Settings ? ["", .. kept.Groups.Select(g => g.Name)] : [""];
+            string[] parts = page == Menu.Page.Home ? ["", .. Parts] : page == Menu.Page.Keys ? ["", "Keyboard"] : page == Menu.Page.Settings ? ["", .. kept.Groups.Select(g => g.Name)] : [""];
             foreach (string part in parts)
             {
                 menu.Open(page);
@@ -173,7 +207,7 @@ internal sealed partial class Scenarios
     // Every value of every page is opened, moved, left as it was, and changed, with a pad alone.
     private void Values()
     {
-        foreach (var (page, part) in new[] { (Menu.Page.Home, ""), (Menu.Page.Squad, "") }.Concat(kept.Groups.Select(g => (Menu.Page.Settings, g.Name))))
+        foreach (var (page, part) in new[] { (Menu.Page.Squad, "") }.Concat(kept.Groups.Select(g => (Menu.Page.Settings, g.Name))))
         {
             menu.Open(page);
             Into(part);
