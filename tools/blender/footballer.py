@@ -814,5 +814,5 @@ def export(name, obj):
 if __name__ == "__main__":
     # 3 is the third body with short sleeves, 3L the same with long ones.
     chosen = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for name in chosen or [f"{number}{kind}" for number in range(len(BODIES)) for kind in ("", "L")]:
+    for name in chosen or [f"{number}{kind}" for number in range(len(BODIES)) for kind in ("", "L") if kind or number not in (4, 9)]:
         export(f"Body{name}", dressed(int(name.rstrip("L")), name.endswith("L"))[0])

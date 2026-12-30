@@ -74,23 +74,27 @@ public class Assets
     [InlineData(9, "Glove")]
     public void EveryHeadMakesAFootballerOfABody(int number, string hands = "Hand")
     {
-        var body = Man($"Body{number}");
-        // 51 that move him, and one more in each elbow and knee that keeps the joint as thick as it is when it bends.
-        Assert.Equal(55, body.Joints.Length);
-        Assert.InRange(body.Low, -.02, .04);
-        foreach (string piece in new[] { "Skin", "Shirt", "Shorts", "Socks", "Boots", hands }) Assert.Contains(piece, body.Pieces);
-        for (int i = 0; i < 28; i++)
+        // With short sleeves and with long ones. Goalkeepers only wear long ones.
+        foreach (string figure in hands == "Glove" ? new[] { $"Body{number}L" } : [$"Body{number}", $"Body{number}L"])
         {
-            var head = Man($"Head{i}");
-            Assert.Equal(["Chest", "Neck", "Head"], head.Joints);
-            Assert.Contains("Head", head.Pieces);
-            Assert.Contains("Eye", head.Pieces);
-            Assert.Equal(["Blink", "Strain", "Joy", "Grief"], head.Shapes);
-            Assert.True(body.Pieces.Length + head.Pieces.Length >= 8);
-            // The head moves as far as the two necks are apart, and its own neck reaches down into the collar.
-            double move = body.Neck - head.Neck;
-            Assert.InRange(head.High + move, 1.70, 1.95);
-            Assert.True(head.Low + move < body.High - .02, $"Head{i} ends above the collar of Body{number}");
+            var body = Man(figure);
+            // 51 that move him, and one more in each elbow and knee that keeps the joint as thick as it is when it bends.
+            Assert.Equal(55, body.Joints.Length);
+            Assert.InRange(body.Low, -.02, .04);
+            foreach (string piece in new[] { "Skin", "Shirt", "Shorts", "Socks", "Boots", hands }) Assert.Contains(piece, body.Pieces);
+            for (int i = 0; i < 28; i++)
+            {
+                var head = Man($"Head{i}");
+                Assert.Equal(["Chest", "Neck", "Head"], head.Joints);
+                Assert.Contains("Head", head.Pieces);
+                Assert.Contains("Eye", head.Pieces);
+                Assert.Equal(["Blink", "Strain", "Joy", "Grief"], head.Shapes);
+                Assert.True(body.Pieces.Length + head.Pieces.Length >= 8);
+                // The head moves as far as the two necks are apart, and its own neck reaches down into the collar.
+                double move = body.Neck - head.Neck;
+                Assert.InRange(head.High + move, 1.70, 1.95);
+                Assert.True(head.Low + move < body.High - .02, $"Head{i} ends above the collar of {figure}");
+            }
         }
     }
 
