@@ -573,7 +573,7 @@ def library(ref):
     # Gaits. Sample 0 is the landing of the left foot.
     walk, jog = cycle(recording("82_12", ref), ref), cycle(recording("02_03", ref), ref)
     easy, fast = cycle(recording("104_37", ref), ref), cycle(recording("78_12", ref), ref)
-    put("WalkBack", level(backwards(walk, ""))), put("JogBack", level(backwards(jog, "")))
+    put("WalkBack", upright(level(backwards(walk, "")), ref, 1, 13)), put("JogBack", upright(level(backwards(jog, "")), ref, 5, 17))
     put("Sprint", upright(level(sprint(easy, fast)), ref, 11, 0, 19))
     put("Walk", upright(level(walk), ref, 3, 9)), put("Jog", upright(level(jog), ref, 6, 17))
     put("Run", upright(level(easy), ref, 8, 6)), put("Fast", upright(level(fast), ref, 9, 4, 18))
@@ -584,9 +584,9 @@ def library(ref):
     put("Stroll", upright(level(cycle(recording("35_01", ref), ref)), ref, 2, 14))
     # Sideways steps to the right.
     c = recording("141_33", ref)
-    put("StepRight", level(closed(facing(c, range(57, 95)), 57, 94, "", 1.35)))
+    put("StepRight", upright(level(closed(facing(c, range(57, 95)), 57, 94, "", 1.35)), ref, 3, 5))
     c = recording("78_29", ref)
-    put("Shuffle", level(closed(facing(c, range(19, 34)), 19, 34, "", 3.0)))
+    put("Shuffle", upright(level(closed(facing(c, range(19, 34)), 19, 34, "", 3.0)), ref, 12, 36))
     # Changes of pace. The time of a start is the stride phase: the right foot lands at .5 and the left one at 1. The time of a stop is what is
     # left of the way to a standstill, when the studs brake at 9 m/s2: the recorded speed at t is -9 t.
     put("Start", timed(recording("127_17", ref, 2), [(0, 138), (.5, 161), (1, 185), (1.125, 190)], SAMPLES))

@@ -19,7 +19,7 @@ internal sealed partial class Athlete
     // What each leg keeps of its length at full stretch, as a share, and what one does that swings or stands unevenly: near it a knee has to turn many times faster than the
     // foot moves. In a cut the leg he stands on is bent as well. A foot on its way to the ball gets there, and the standing leg of a kick stretches.
     private readonly float[] spare = new float[2], spareRate = new float[2];
-    private const float FreeLeg = .22f, StandingLeg = .12f;
+    private const float FreeLeg = .19f, StandingLeg = .10f;
     // In one-off moves a foot stays where it lands while its ankle is this close to standing height and slower than this.
     // A foothold further than LockReach from where the clip has the foot is given up for a new step.
     private const float LockHeight = .055f, LockSpeed = 1.6f, LockReach = .28f;
@@ -49,11 +49,11 @@ internal sealed partial class Athlete
     {
         Span<Vector3> target = stackalloc Vector3[2];
         float drop = 0;
-        // How much shorter than its full length a leg stays: one who runs lands on a bent knee, 20 degrees, one who walks on a straighter one, and a man who has
-        // come to rest straightens his all but 8. A leg near its full length snaps when its foot moves, so the faster he goes, the more is left.
+        // How much shorter than its full length a leg stays: a share of .055 is a knee bent by 38 degrees, from where a runner's
+        // leg eases on towards 20, .008 is 15 degrees, for one who walks, and a man who has come to rest straightens his all but 10. A leg near its full length snaps when its foot moves, so the faster he goes, the more is left.
         bool rests = p.Speed < .2f;
         relaxed = jump ? rests ? 1 : 0 : Mathf.MoveToward(relaxed, rests ? 1 : 0, dt * (rests ? 1.2f : 5));
-        float give = Mathf.Lerp(Mathf.Lerp(.014f, .065f, Ease(1.2f, 2.6f, p.Speed)), .0035f, Ease(0, 1, relaxed));
+        float give = Mathf.Lerp(Mathf.Lerp(.008f, .055f, Ease(1.2f, 2.6f, p.Speed)), .0035f, Ease(0, 1, relaxed));
         // Whoever sets off, brakes, cuts or steps aside swings his legs less evenly than in a steady run: they stay a little shorter and are lifted more gently.
         float uneven = Mathf.Max(Mathf.Max(cutting, braking), Ease(.1f, .4f, new Vector2(push, sway).Length()));
         // At a walk the foot that stands is on the grass, whatever that takes: 0. A runner's may leave it a moment early: 1.
@@ -121,7 +121,7 @@ internal sealed partial class Athlete
         {
             // In a run the heel begins to rise before the leg has run out, because it takes that long.
             if (jump) (spare[i], spareRate[i]) = (give, 0);
-            else Spring(ref spare[i], ref spareRate[i], Mathf.Max(give, (locked[i] ? StandingLeg * cutting : FreeLeg * uneven * (1 - reaching[i])) * Ease(.3f, 2, p.Speed)), 22, dt);
+            else Spring(ref spare[i], ref spareRate[i], Mathf.Max(give, (locked[i] ? StandingLeg * cutting : FreeLeg * uneven * (1 - reaching[i])) * Mathf.Lerp(.3f * Ease(.3f, 1, p.Speed), 1, brisk)), 22, dt);
             float rise = locked[i] ? rig.HeelFor(i, target[i], body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course)) * (p.Speed * HeelLead * Ease(5, 8, p.Speed)), spare[i] * (1 - brisk)) : 0;
             if (jump) (heel[i], heelRate[i]) = (0, 0);
             else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
