@@ -96,6 +96,7 @@ internal sealed partial class Athlete
         var promised = p.Due < Notice ? Promised(p) : Vector3.Zero;
         rig.Solve(pose);
         (plain[0], plain[1]) = (rig.Toe(0), rig.Toe(1));
+        Hang(p);
         LeanBody(p);
         Carry(p, jump ? 0 : dt, jump);
         Shoulder(p);
