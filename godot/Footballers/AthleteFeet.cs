@@ -12,6 +12,8 @@ internal sealed partial class Athlete
     // Where each sole was drawn last, and how high, and how fast it moves over the pitch: one that goes somewhere is lifted, not dragged.
     private readonly Vector3[] trod = new Vector3[2];
     private readonly float[] skim = new float[2], soleWas = new float[2];
+    // How much of his weight is on each foot, as far as its ankle and its toes show it.
+    private readonly float[] loads = new float[2], loadRate = new float[2];
     private readonly Vector3[] goingBy = new Vector3[2];
     private readonly Vector3[] settling = new Vector3[2], settleRate = new Vector3[2];
     // How far each heel has come up over its toes, in radians, because the body has gone on ahead of it, and how many seconds that takes.
@@ -141,7 +143,18 @@ internal sealed partial class Athlete
             float rise = locked[i] ? rig.HeelFor(i, target[i], body.Here.Basis.Inverse() * new Vector3(-Mathf.Sin(p.Course), 0, -Mathf.Cos(p.Course)) * (p.Speed * HeelLead * Ease(5, 8, p.Speed)), spare[i] * (1 - brisk)) : 0;
             if (jump) (heel[i], heelRate[i]) = (0, 0);
             else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
-            rig.ReachFoot(i, heel[i] > .001f ? rig.RaiseHeel(i, target[i], heel[i]) : target[i], spare[i]);
+            var wanted = heel[i] > .001f ? rig.RaiseHeel(i, target[i], heel[i]) : target[i];
+            rig.ReachFoot(i, wanted, spare[i]);
+            // No ankle bends as far as a shin can lean over a flat foot. The heel comes up instead, which lets the shin stand up a little: a few times to and fro finds the place where both fit.
+            if (jump) (loads[i], loadRate[i]) = (locked[i] ? 1 : 0, 0);
+            else Spring(ref loads[i], ref loadRate[i], locked[i] ? 1 : 0, 25, dt);
+            for (int again = 0; again < 4; again++)
+            {
+                float stands = Mathf.Clamp(loads[i], 0, 1);
+                // Always from where the foot is wanted, and not from where it came to: near its full stretch a leg would bend a little more each time.
+                wanted += rig.Relax(i, stands);
+                rig.ReachFoot(i, wanted + Vector3.Up * Floor(-rig.Sole(i), .004f) * (1 - stands), spare[i]);
+            }
             var at = body.ToGlobal(rig.Ball(i));
             skim[i] = jump || dt <= 0 ? 0 : new Vector2(at.X - trod[i].X, at.Z - trod[i].Z).Length() / dt;
             goingBy[i] = jump || dt <= 0 ? Vector3.Zero : (at - trod[i]) with { Y = 0 } / dt;
@@ -154,7 +167,7 @@ internal sealed partial class Athlete
         for (int i = 0; i < 2; i++) over = Mathf.Min(over, Mathf.Max(rig.Sole(i) - .008f, 0) + .09f * Ease(.5f, 1.1f, skim[i]) * (rig.Sole(i) > .012f ? 1 : 0));
         over = footless > 0 || p.Contact != Touch.None && Mathf.Abs(p.Age) < .5f || over >= .09f ? 0 : over * (1 - brisk);
         if (jump) (hang, hangRate) = (over, 0);
-        else Spring(ref hang, ref hangRate, over, 28, dt);
+        else Spring(ref hang, ref hangRate, over, 45, dt);
         // Never so far that a boot goes into the ground.
         rig.Move(Vector3.Down * Mathf.Clamp(hang, 0, Mathf.Max(Mathf.Min(rig.Sole(0), rig.Sole(1)), 0)));
     }

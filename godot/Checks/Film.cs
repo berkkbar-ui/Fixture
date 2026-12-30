@@ -7,7 +7,7 @@ using System.Collections.Generic;
 // --film=MOVE[:N],MOVE[:N]...: every picture of the Nth such move of a CPU match, saved to the user data folder as film-MOVE-N-0001.png and so on.
 // MOVE is a kick (pass, through, loft, cross, shot, clear), power (a power shot), header, save, dive, catch (in a dive), chest, block, stab, slide, duel, fall, stumble, cheer, scorer, goal, touch, start, stop, turn, cut (a foot planted for a sharp turn), throw (a throw-in), pickup (of its ball), walk, run or a tick.
 // Or else what somebody at the keyboard does: freekick, penalty, powershot or aim (a pass, a ball over the top and a shot, held for long) with everything on the screen, and dribble (a jog, turns, a sprint, a stop and a feint).
-// --fps=30, 60 or 120 (60)     --from=side, front, back, television, or pitchside, a long lens on the man with the ball (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
+// --fps=30, 60 or 120 (60)     --from=side, front, back, feet or heels, close to his boots, television, or pitchside, a long lens on the man with the ball (side)     --before=1.0 --after=1.2 seconds     --alone hides everybody else     --seed, --clubs, --hour, --quality (0) and --size (640x360) as for --stills
 internal sealed class Film : Checks
 {
     private sealed record Take(string Name, int Number)
@@ -216,6 +216,15 @@ internal sealed class Film : Checks
         Game.camera.Position = place;
         Game.camera.LookAt(Game.cast.People[take.Who].Position + Vector3.Up * .85f);
         Game.camera.Fov = 32;
+        // Feet and shins from as low as they stand, running along with him.
+        if (from is "feet" or "heels")
+        {
+            var him = Game.cast.People[take.Who].Position;
+            Game.camera.Position = him + (from == "feet" ? side * 1.7f + take.Ahead * .5f : take.Ahead * -1.7f + side * .4f) + Vector3.Up * .32f;
+            Game.camera.LookAt(him + Vector3.Up * .27f);
+            Game.camera.Fov = 34;
+            Game.director.SetFocus(1.7f);
+        }
         // Only what is near counts here. Without the rest a computer without a graphics card draws ten times as fast.
         foreach (var other in Game.cast.People)
             if (alone && other != Game.cast.People[take.Who] || other.Position.DistanceTo(Game.cast.People[take.Who].Position) > 6) other.Visible(false);

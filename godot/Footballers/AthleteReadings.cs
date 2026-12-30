@@ -81,6 +81,8 @@ internal sealed partial class Athlete
     // Where a keeper has the ball, if it is in his hands.
     public Vector3? Held { get; private set; }
     public bool Planted(int leg) => locked[leg];
+    // How an ankle stands, in degrees: the toes up towards the shin, turned out, and the sole turned in.
+    public (float Up, float Out, float Rolled) Ankle(int leg) => rig.Ankle(leg);
     public float AnkleHeight => rig.AnkleHeight * body.Size;
     public float GloveGap(Vector3 target) => Mathf.Min(body.ToGlobal(rig.PalmAt(0)).DistanceTo(target), body.ToGlobal(rig.PalmAt(1)).DistanceTo(target));
     public float HandHeight() => Mathf.Max(body.ToGlobal(rig.PalmAt(0)).Y, body.ToGlobal(rig.PalmAt(1)).Y);

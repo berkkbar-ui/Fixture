@@ -239,12 +239,48 @@ internal sealed class Rig
         return ankle + sole - up * sole;
     }
 
+    // How a foot stands on its shin, in degrees, see Athlete.Ankle.
+    public (float Up, float Out, float Rolled) Ankle(int side)
+    {
+        int foot = Bone.Foot(side), way = side == 0 ? 1 : -1;
+        var on = Local(foot);
+        Vector3 ahead = on * Vector3.Forward, across = on * Vector3.Right;
+        return (Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(ahead.Y, -1, 1))), Mathf.RadToDeg(Mathf.Atan2(-ahead.X, -ahead.Z)) * way, Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(across.Y, -1, 1))) * way);
+    }
+
+    // How far an ankle bends: the toes up and down, the foot out and in, and the sole in and out, in radians. What active men reach (Roaas and Andersson 1982; with weight on it a third more upwards).
+    private const float AnkleUp = .69f, AnkleDown = .87f, FootOut = .44f, FootIn = .35f, SoleIn = .44f, SoleOut = .30f;
+
+    // Brings a foot back to where its ankle can hold it. stands: how much of his weight is on it, 0 to 1. The ball of the foot stays where it is, and
+    // the heel comes up. Under a foot that stands the toes stay on the grass. Returns how far the ankle has to move for that.
+    public Vector3 Relax(int side, float stands)
+    {
+        int foot = Bone.Foot(side), way = side == 0 ? 1 : -1;
+        var sole = G[foot] * offset[foot + 1];
+        // Out of the shin: turned, then bent, then rolled.
+        var on = new Basis(Local(foot).Normalized()).GetEuler(EulerOrder.Yxz);
+        var held = new Vector3(Soft(on.X, -AnkleDown, AnkleUp), Soft(on.Y * way, -FootIn, FootOut) * way, Soft(on.Z * way, -SoleOut, SoleIn) * way);
+        if (held.IsEqualApprox(on)) return Vector3.Zero;
+        Quaternion toes = G[foot + 1], bent = Local(foot + 1);
+        G[foot] = (G[Bone.Parent[foot]] * Basis.FromEuler(held, EulerOrder.Yxz).GetRotationQuaternion()).Normalized();
+        // The toes stay on the grass under a heel that comes up.
+        G[foot + 1] = Pose.Mix((G[foot] * bent).Normalized(), toes, stands);
+        return sole - G[foot] * offset[foot + 1];
+
+        // As it is for most of the way, and then ever slower towards the end.
+        static float Soft(float angle, float least, float most)
+        {
+            float end = angle < 0 ? least : most, free = .85f * end, over = (angle - free) / (end - free);
+            return over <= 0 ? angle : free + (end - free) * (1 - Mathf.Exp(-over));
+        }
+    }
+
     // Lays a foot flat by a share of the way, 0 to 1. Where it points stays as it is.
     public void Flatten(int side, float share)
     {
         int foot = Bone.Foot(side);
-        G[foot] = G[foot].Slerp(Twist(G[foot], Vector3.Up), share);
-        G[foot + 1] = G[foot + 1].Slerp(Twist(G[foot + 1], Vector3.Up), share);
+        G[foot] = Pose.Mix(G[foot], Twist(G[foot], Vector3.Up), share);
+        G[foot + 1] = Pose.Mix(G[foot + 1], Twist(G[foot + 1], Vector3.Up), share);
         At[foot + 1] = At[foot] + G[foot] * offset[foot + 1];
     }
 

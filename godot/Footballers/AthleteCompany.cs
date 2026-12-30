@@ -117,10 +117,11 @@ internal sealed partial class Athlete
         if (dt <= 0 && !jump) return;
         for (int k = 0; k < arms.Length; k++)
         {
-            int side = k / 3 % 2;
+            // Three joints of each arm and of each leg, and then the toes.
+            int side = k < 12 ? k / 3 % 2 : k - 12;
             bool leg = k >= 6, lands = leg && (locked[side] || walks || rig.Sole(side) < .05f), held = leg ? lands || reaching[side] > .6f || footless > 0 : busyHands;
             float stiff = !held ? 30 : lands ? 130 : 60;
-            int bone = (leg ? Bone.Thigh(side) : Bone.Arm(side)) + k % 3;
+            int bone = k >= 12 ? Bone.Toe(side) : (leg ? Bone.Thigh(side) : Bone.Arm(side)) + k % 3;
             var arm = arms[k];
             var asked = rig.Local(bone);
             var turn = jump ? Vector3.Zero : Angle(asked * Undo(arm.Asked)) / dt;
@@ -160,7 +161,7 @@ internal sealed partial class Athlete
         public Vector3 AskedPace, Pace, Off, OffRate;
         public bool Thrown;
     }
-    private readonly Joined[] arms = [.. Enumerable.Range(0, 12).Select(_ => new Joined())];
+    private readonly Joined[] arms = [.. Enumerable.Range(0, 14).Select(_ => new Joined())];
 
     // How far a hand has to move for the forearm to stay out of somebody's trunk.
     private Vector3 Away(Athlete? man, int j)

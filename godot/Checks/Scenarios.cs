@@ -230,6 +230,9 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         // Whoever walks always has a foot on the grass.
         GD.Print("  walkers with both feet in the air: " + string.Join(", ", afloat.OrderBy(a => a.Key).Select(a => $"{a.Key} {100.0 * a.Value.High / a.Value.All:F1}% of {a.Value.All / 120} s, at most {a.Value.Most * 100:F0} cm")));
         Check(afloat.Values.Sum(a => a.High) < .02 * afloat.Values.Sum(a => a.All), "whoever walks keeps a foot on the grass", $"{100.0 * afloat.Values.Sum(a => a.High) / afloat.Values.Sum(a => a.All):F1} % in the air, limit 2");
+        // Ankles bend no further than those of a man, see Rig.Relax. A foot in the air may swing past that for a moment, when he is pushed or changes his mind.
+        foreach (var (kind, a) in ankles) GD.Print($"  ankles of feet that {kind}: {a.Up.X:F0} to {a.Up.Y:F0} degrees up, {a.Out.X:F0} to {a.Out.Y:F0} out, {a.Rolled.X:F0} to {a.Rolled.Y:F0} with the sole in, {100.0 * a.Over / a.All:F2} % further than a man's");
+        Check(ankles["stand"].Over < .0005 * ankles["stand"].All && ankles["swing"].Over < .005 * ankles["swing"].All, "no ankle bends further than a man's");
         // One leg is always under him or on its way there, so its knee is all but straight. Both deeply bent is a squat, which nobody does who only goes somewhere.
         GD.Print("  the straighter knee: " + string.Join(", ", crouched.OrderByDescending(c => c.Value.Low).Select(c => $"{c.Key} {c.Value.Sum / c.Value.All:F0} degrees, over 50 in {100.0 * c.Value.Low / c.Value.All:F1}% of {c.Value.All / 120} s, at most {c.Value.Most:F0}")));
         Below("slip under a running player in m/s", Of(a => a.Slip), .2, "running feet hold the ground");
@@ -238,6 +241,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         Below("snaps of a joint, a player and minute", Of(a => a.Snaps), 10, "joints turn no harder than a human's");
     }
 
+    private readonly System.Collections.Generic.SortedDictionary<string, (int Over, int All, Vector2 Up, Vector2 Out, Vector2 Rolled)> ankles = [];
     private readonly System.Collections.Generic.Dictionary<string, int> snapped = [];
 
     private readonly System.Collections.Generic.Dictionary<string, (int Low, int All, double Sum, float Most)> crouched = [];
@@ -280,6 +284,16 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                     }
                     sole[i, f] = at;
                 }
+                if (live > 60 && p.Slide <= 0 && !p.Grounded(m.Tick))
+                    for (int f = 0; f < 2; f++)
+                    {
+                        var (up, turned, rolled) = who.Ankle(f);
+                        string kind = who.Planted(f) ? "stand" : "swing";
+                        bool over = up is < -55 or > 44 || turned is < -35 or > 40 || rolled is < -30 or > 38;
+                        var widest = ankles.GetValueOrDefault(kind, (0, 0, new(up, up), new(turned, turned), new(rolled, rolled)));
+                        ankles[kind] = (widest.Over + (over ? 1 : 0), widest.All + 1, Wider(widest.Up, up), Wider(widest.Out, turned), Wider(widest.Rolled, rolled));
+                        static Vector2 Wider(Vector2 span, float to) => new(Mathf.Min(span.X, to), Mathf.Max(span.Y, to));
+                    }
                 float walks = p.Velocity.Length(), high = Mathf.Min(who.SoleHeight(0), who.SoleHeight(1));
                 if (live > 60 && walks < 1.9f && !p.Kicking(m.Tick) && m.Tick - p.LastAction > 90 && m.Tick - p.TouchTick > 60 && p.Slide <= 0 && !p.Grounded(m.Tick))
                 {
