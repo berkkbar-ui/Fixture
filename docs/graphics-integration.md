@@ -1,6 +1,6 @@
 # Combining the graphics overhaul with the gameplay overhaul
 
-Base of both: v0.5.1, commit `eb58466`. Branch `graphics-overhaul`. `src/FootballSim.Core`, `src/FootballSim.Online`, `Netplay`, controls, rules and `Motions.bin` are untouched, so hashes and the network protocol do not change.
+Base of both: v0.5.1, commit `eb58466`. Branch `graphics-overhaul`. `src/FootballSim.Core`, `src/FootballSim.Online`, `Netplay`, controls and rules are untouched, so hashes and the network protocol do not change. The motion library is new: see below.
 
 ## Take as they are (whole files, no overlap with gameplay)
 - `godot/models/`, `godot/textures/`, `godot/shaders/`
@@ -16,11 +16,17 @@ Base of both: v0.5.1, commit `eb58466`. Branch `graphics-overhaul`. `src/Footbal
 | `Footballers/AthletePose.cs` | `Bear(p, time);` after `Gait(p, time);`, `if (!p.Holding) OffHimself();` after `rig.Move(shift);`, `Drape(jump ? 0 : dt, jump);` after `Look(p);`, finger curl in the last line | Posture, arms that do not go through the trunk, folds |
 | `Checks/Checks.cs`, `Checks/Pace.cs` (new) | `--pace` | Frame times of a running match |
 | `Footballers/Motion.cs` | `Bone.Clav(side)` | Used by the posture |
+| `Footballers/AthleteGait.cs`, `AthletePose.cs` | `Stands` (three clips) and `Alert` in place of `Stand` and `Ready`; `Ready` is for goalkeepers | Recorded standing |
+| `Footballers/AthleteFrame.cs` | `BodyFrame.Tired`, filled with `1 - p.Stamina` | Tired men sink a little |
+| `Footballers/AthleteSigns.cs` | Two wrists and one elbow of `Gesture.Fold` | Folded arms for narrower shoulders |
 | `Footballers/Clubs.cs` | `Club.Bands` | Width of side panel, cuffs and hem |
 | `src/FootballSim.Tests/Assets.cs` | 55 joints instead of 51 | The helper bones |
 
-If the gameplay session replaces the motion library, nothing here has to change as long as the 22 motion bones keep their names and the T-pose. If it replaces the pose pipeline, call `Bear` before action clips are
-applied and `Drape` once the rig holds the finished pose: both only read the rig or the pose.
+## The motion library
+`godot/motion/Motions.bin` was built again from the recordings by `tools/blender/motions.py`, after three faults in reading them were found: arms 5 to 7 degrees off (rest poses that differ), half of the neck's
+movement missing, and knees that some men's markers bend by up to 25 degrees too much. Clips keep their names, times and feet; `Stand2`, `Stand3` and `Alert` are new. If the gameplay branch has its own
+`Motions.bin`, do not choose one of the two files: take `bvh.py`, `motion.py` and `moves.py` from here, put its new clips into `moves.py`, and run `motions.py -- build export` once.
+If it replaces the pose pipeline, call `Bear` before action clips are applied and `Drape` once the rig holds the finished pose: both only read the rig or the pose.
 
 ## How to merge
 ```

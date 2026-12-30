@@ -35,7 +35,7 @@ BODIES = [
     dict(tall=1.74, legs=-.025, shoulders=.03, chest=.05, waist=.05, arms=.06, thighs=.09, calves=.07, neck=.05),         # compact, with strong legs
     dict(tall=1.83, shoulders=.035, chest=.025, waist=.01, arms=.06, thighs=.05, calves=.02, neck=.03),                   # powerful
     dict(tall=1.91, legs=.030, shoulders=-.01, chest=-.05, waist=-.05, arms=-.09, thighs=-.07, calves=-.07, neck=-.05),   # tall and slender
-    dict(tall=1.93, legs=.020, shoulders=.01, chest=-.03, waist=-.02, arms=-.04, thighs=-.03, keeper=True),
+    dict(tall=1.92, legs=.020, shoulders=.01, chest=-.03, waist=-.02, arms=-.04, thighs=-.03, keeper=True),
 ]# What poses do to the cloth, as the game mixes it: see AthleteCloth.cs.
 SHAPES = ["ShirtRunL", "ShirtRunR", "ShirtUpL", "ShirtUpR", "ShirtBow", "ShortsRunL", "ShortsRunR", "ShortsBow"]
 

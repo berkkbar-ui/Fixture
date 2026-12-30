@@ -17,6 +17,8 @@ permanent: `toolbox` (tools, Python packages), `sources` (downloads), `reference
 | Garment drapes | `C:\FixtureGraphics\toolbox\drape.ps1 'shorts:stand+run+crouch;copy:x;shirt:stand+run+up+crouch;long:stand+run+up+crouch'` (three at once, 5 minutes, log in `scratch\drape.log`) |
 | Garments, bodies, import | `C:\FixtureGraphics\toolbox\people.ps1 'shorts shirt long'` (2 minutes; without garments only the ten bodies) |
 | Heads | `C:\FixtureGraphics\toolbox\heads.ps1` (all 33, 8 minutes) or `heads.ps1 '21 17'`; after deleting `build\character\face.npz` head 24 alone first |
+| Motion library | `Invoke-Blender tools\blender\motions.py build`, then `export` (40 s); `draw Stand,Run sheet.png` shows clips as stick figures |
+| Match footage | `python tools\look.py film after 2400 from=television before=1 after=9 size=1920x1080` and `from=pitchside` (6 minutes) |
 | Pace | `Invoke-Game -- --pace=20 --quality=2 --size=1920x1080 --hour=2` |
 | Checks | `python tools\check.py` |
 
