@@ -27,7 +27,7 @@ Seeds repeat the match, not the threads of the engine. What fails once and passe
 | Keepers | `Keeping`, `Saves` | |
 | Set pieces, breaks | `SetPieces`, `DeadBalls`, `Restarts` | |
 | Referee | `Refereeing`, `Fouled` | Whether an advantage was worth it |
-| Animation | `Held` (a person who holds a kick), all others watch the computer: `Everyone`, `Posture`, `Arms`, `Assembly`, `Strikes`, `Tackles`, `Header`, `Skills` | Anything that is wrong and not in the list of measures. Only pictures and films show that |
+| Animation | `Held` (a person who holds a kick), all others watch the computer: `Everyone`, `Posture`, `Arms`, `Assembly`, `Ragged` (uneven pictures), `Strikes`, `Tackles`, `Header`, `Skills` | Anything that is wrong and not in the list of measures. Only pictures and films show that |
 | Picture | `Cameras`, `Crowd`, `look.py` | No check looks at pixels: shaders, light and grass are judged by eye |
 | Pages | `Menus`, `Orders`, `Colours`, `Levels` | |
 | Online | `NetplayTests`, `Hostile`, `LobbyTests`, `RoomTests`, `Networked`, workflow Epic | Real homes and routers |

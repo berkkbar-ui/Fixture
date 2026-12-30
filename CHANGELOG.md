@@ -48,6 +48,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - Small crests are smooth.
 
 ### Under the hood
+- A computer that stutters no longer throws a leg through the picture or ends a match with an error. It could happen online above all, where pictures come unevenly. A new check plays matches that way.
 - The graphics over a match take a fifth of the processor's time and leave a thirtieth of the garbage. docs/design.md says how they are made.
 - Not compatible online with 0.6.0: both need the same version.
 

@@ -82,6 +82,7 @@ internal sealed partial class Athlete
     public Vector3? Held { get; private set; }
     public bool Planted(int leg) => locked[leg];
     // How far he is tipped over, in degrees: from the middle between his feet, or from the only one on the grass, to his neck, when he is not on the run.
+    public bool Lost => lost;
     // How far he hangs over to one side of the middle between his feet, in degrees.
     // How far his hips, his shoulders, his ears or his neck are aslant, whichever is worst, in degrees.
     public float Aslant()

@@ -64,16 +64,28 @@ internal sealed partial class Athlete
     // 0 to 1 between a and b, then back to 0 between c and d.
     private static float Window(float a, float b, float c, float d, float t) => Ease(a, b, t) * (1 - Ease(c, d, t));
 
+    // The shortest time between two pictures in which something moves, in seconds.
+    private const float Instant = .002f;
+    // Whether a number went astray in the last picture. Then he begins anew, as after a cut, instead of taking it along for the rest of the match.
+    private bool lost;
+
     // mark: 0 none, 1 controlled player (ring and chevron), 2 next player a switch would select. all: everybody on the pitch.
     public void Render(BodyFrame p, float time, int mark, Athlete[] all)
     {
         Visible(!p.Hidden);
         if (p.Hidden) return;
         float dt = time - lastTime;
-        bool jump = dt < 0 || dt > .1f || p.Position.DistanceSquaredTo(lastPlace) > 1;
-        Trail(jump ? Vector3.Zero : (p.Position - lastPlace) / Mathf.Max(dt, 1e-4f), dt, jump);
-        lastTime = time;
-        lastPlace = p.Position;
+        bool jump = lost || dt < 0 || dt > .1f || p.Position.DistanceSquaredTo(lastPlace) > 1;
+        // Two pictures of nearly the same moment, as a busy computer draws them, say nothing about how fast anything moves: a way divided by next to no time threw feet metres away. The second one
+        // stands still, and its time counts with the next.
+        if (!jump && dt < Instant) dt = 0;
+        else
+        {
+            Trail(jump ? Vector3.Zero : (p.Position - lastPlace) / dt, dt, jump);
+            lastTime = time;
+            lastPlace = p.Position;
+        }
+        lost = false;
         p = Settle(p, dt, jump);
         PlaceBody(p, jump ? 0 : dt, jump, mark);
         busy = stance = 0;
@@ -215,8 +227,8 @@ internal sealed partial class Athlete
         if (jump) cutAge = settle;
         else if (leaps && cutAge > 0)
         {
-            for (int i = 0; i < Bone.Count; i++) (offset[i], offsetRate[i]) = (Angle(Turned(pace[i] * dt) * last.Q[i] * Undo(pose.Q[i])), Vector3.Zero);
-            (cutHips, cutRate) = (last.Hips + hipsPace * dt - pose.Hips, Vector3.Zero);
+            for (int i = 0; i < Bone.Count; i++) (offset[i], offsetRate[i]) = (Angle(Turned(pace[i].LimitLength(30) * dt) * last.Q[i] * Undo(pose.Q[i])), Vector3.Zero);
+            (cutHips, cutRate) = (last.Hips + hipsPace.LimitLength(6) * dt - pose.Hips, Vector3.Zero);
             cutAge = -dt;
         }
         if (cutAge < settle)

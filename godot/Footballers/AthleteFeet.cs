@@ -33,7 +33,8 @@ internal sealed partial class Athlete
     private float cutting, cuttingRate;
 
     // The larger of a height and nought, without a corner.
-    private static float Floor(float height, float soft) => soft * Mathf.Log(1 + Mathf.Exp(height / soft));
+    // Far above it is the height itself, whose exponential is more than a number holds: a boot that a stutter had 70 cm in the ground threw the whole man out of the world.
+    private static float Floor(float height, float soft) => height > 20 * soft ? height : soft * Mathf.Log(1 + Mathf.Exp(height / soft));
 
     // Whether a foot that stays where it is would hang in the air, however low the hips can go.
     private bool OutOfReach(int side, Vector3 ball, Vector3 place)
@@ -49,6 +50,8 @@ internal sealed partial class Athlete
 
     // Hold each standing foot at the spot where it landed. The lock sits at the ball of the foot, so the heel can lift.
     private Vector3 weight, weightRate;
+    // How fast a boot goes over the grass at most, in m/s, and how far one that stands may be from where his gait has it, in metres.
+    private const float Fastest = 14, Astride = .9f;
     // How far apart the middles of two boots are when he runs, as long as neither is that far ahead of the other, in metres.
     private const float Abreast = .20f, Level = .28f, Clear = .45f;
 
@@ -98,6 +101,8 @@ internal sealed partial class Athlete
             var ankle = rig.At[Bone.Foot(i)] + stay;
             var ground = body.ToGlobal(rig.Ball(i) + stay);
             var glide = jump || dt <= 0 ? Vector3.Zero : ((ground - ballWas[i]) with { Y = 0 }) / dt;
+            // No boot is faster, whatever a hiccup of the computer says.
+            glide = glide.LimitLength(Fastest);
             float pace = jump || dt <= 0 ? 9 : glide.Length(), sole = rig.Sole(i);
             ballWas[i] = ground;
             // The gait knows which foot carries the weight. In a one-off move it is the low and slow one.
@@ -135,8 +140,9 @@ internal sealed partial class Athlete
                     // It comes to rest within three hundredths of a second and then does not move at all.
                     if (fresh) (settling[i], settleRate[i]) = (Vector3.Zero, glide + driftRate[i]);
                     else Spring(ref settling[i], ref settleRate[i], Vector3.Zero, 115, dt);
-                    driftRate[i] = (off + settling[i] - drift[i]) / dt;
-                    drift[i] = off + settling[i];
+                    var next = (off + settling[i]).LimitLength(Astride);
+                    driftRate[i] = ((next - drift[i]) / dt).LimitLength(Fastest);
+                    drift[i] = next;
                 }
                 Spring(ref hold[i], ref holdRate[i], locked[i] ? 1 : 0, sets ? 120 : 60, dt);
                 Spring(ref clearance[i], ref clearRate[i], clear, sets ? 60 : 30, dt);
@@ -173,6 +179,12 @@ internal sealed partial class Athlete
             if (jump) (heel[i], heelRate[i]) = (0, 0);
             else Spring(ref heel[i], ref heelRate[i], rise, 2 / HeelLead, dt);
             var wanted = heel[i] > .001f ? rig.RaiseHeel(i, target[i], heel[i]) : target[i];
+            if (!wanted.IsFinite())
+            {
+                lost = true;
+                wanted = rig.At[Bone.Foot(i)];
+                (drift[i], driftRate[i], settling[i], settleRate[i], spare[i], spareRate[i], locked[i], walks) = (Vector3.Zero, Vector3.Zero, Vector3.Zero, Vector3.Zero, give, 0, false, false);
+            }
             rig.ReachFoot(i, wanted, spare[i]);
             var tip = rig.Toe(i);
             // No ankle bends as far as a shin can lean over a flat foot. The heel comes up instead, which lets the shin stand up a little: a few times to and fro finds the place where both fit.
@@ -189,7 +201,7 @@ internal sealed partial class Athlete
             }
             var at = body.ToGlobal(rig.Ball(i));
             skim[i] = jump || dt <= 0 ? 0 : new Vector2(at.X - trod[i].X, at.Z - trod[i].Z).Length() / dt;
-            goingBy[i] = jump || dt <= 0 ? Vector3.Zero : (at - trod[i]) with { Y = 0 } / dt;
+            goingBy[i] = jump || dt <= 0 ? Vector3.Zero : ((at - trod[i]) with { Y = 0 } / dt).LimitLength(Fastest);
             trod[i] = at;
             soleWas[i] = rig.Sole(i);
         }
