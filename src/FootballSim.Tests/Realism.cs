@@ -41,18 +41,20 @@ public class Realism(ITestOutputHelper log)
     public void GoalsGrowWithTheLengthOfTheHalves()
     {
         double Minutes(int k) => Lengths[k] / 30.0;
+        var limits = new List<Action>();
         for (int k = 0; k < 4; k++)
         {
             var goals = Season.Value[k].Select(r => Goals(r.Match)).ToArray();
             var rate = Proof.Mean(goals.Select(g => g / Minutes(k)));
             log.WriteLine($"2 x {Lengths[k] / 60} minutes: {goals.Average():F2} goals, {rate} a minute, {Season.Value[k].Average(r => r.Match.Teams.Sum(t => t.Shots)):F1} shots, " +
                 $"xG {Season.Value[k].Average(r => r.Match.Teams.Sum(t => t.Xg)):F2}, most {goals.Max()}, goalless {goals.Count(g => g == 0)}");
-            Assert.True(rate.Low < Aim && rate.High > Aim, $"halves of {Lengths[k] / 60} minutes do not bring the goals of the others: {rate} a minute");
-            Assert.True(goals.Max() <= 10, "absurd scoreline");
+            int minutes = Lengths[k] / 60;
+            limits.Add(() => Assert.True(rate.Low < Aim && rate.High > Aim, $"halves of {minutes} minutes do not bring the goals of the others: {rate} a minute"));
+            limits.Add(() => Assert.True(goals.Max() <= 10, "absurd scoreline"));
         }
         var all = Proof.Ratio(Enumerable.Range(0, 4).SelectMany(k => Season.Value[k].Select(r => ((double)Goals(r.Match), Minutes(k)))));
         log.WriteLine($"together {all.Value:F4} +- {all.High - all.Value:F4} goals a minute");
-        all.Within(.85 * Aim, 1.15 * Aim, "goals a minute");
+        Proof.Each([.. limits, () => all.Within(.85 * Aim, 1.15 * Aim, "goals a minute")]);
     }
 
     private const double Aim = .28;
@@ -80,18 +82,19 @@ public class Realism(ITestOutputHelper log)
             $"runs {Each(t => t.Runs):F0}, slides won {slid} % of {Each(t => t.Slides):F1}, standing tackles won {stood} % of {Each(t => t.StandingTackles):F1}, fouls {Each(t => t.Fouls):F1}, {booked} % booked; " +
             $"depth {all.Average(r => r.Depth):F1} m, width {all.Average(r => r.Width):F1} m, off the ball {all.Average(r => r.OffBall):F2} m/s");
         // Real football, with its sources in docs/realism.md: 68 % of shots from inside the area, 79 to 84 % of passes arrive, and about every sixth foul is booked.
-        box.Within(60, 76, "of shots are from inside the area");
-        far.Within(10, 45, "of shots are from beyond 20 m");
-        pass.Within(78, 87, "of passes arrive");
-        booked.Within(8, 32, "of fouls are booked");
-        Assert.True(Each(t => t.Crosses) >= 2 && Each(t => t.Throughs) >= 2 && Each(t => t.Runs) >= 40, "variety");
-        // A slide is timed to reach the ball; a standing tackle is a duel that goes either way.
-        Assert.True(Each(t => t.Slides) >= .5, "slides");
-        slid.Above(38, "of slides reach the ball");
-        stood.Within(40, 70, "of standing tackles are won");
-        Assert.InRange(all.Average(r => r.Depth), 22, 50);
-        Assert.InRange(all.Average(r => r.Width), 38, 62);
-        Assert.InRange(all.Average(r => r.OffBall), 1, 5);
+        Proof.Each(
+            () => box.Within(60, 76, "of shots are from inside the area"),
+            () => far.Within(10, 45, "of shots are from beyond 20 m"),
+            () => pass.Within(78, 87, "of passes arrive"),
+            () => booked.Within(8, 32, "of fouls are booked"),
+            () => Assert.True(Each(t => t.Crosses) >= 2 && Each(t => t.Throughs) >= 2 && Each(t => t.Runs) >= 40, "variety"),
+            // A slide is timed to reach the ball; a standing tackle is a duel that goes either way.
+            () => Assert.True(Each(t => t.Slides) >= .5, "slides"),
+            () => slid.Above(38, "of slides reach the ball"),
+            () => stood.Within(40, 70, "of standing tackles are won"),
+            () => Assert.InRange(all.Average(r => r.Depth), 22, 50),
+            () => Assert.InRange(all.Average(r => r.Width), 38, 62),
+            () => Assert.InRange(all.Average(r => r.OffBall), 1, 5));
     }
 
     // No formation may be the only right one: each of the six meets each other one, and none gets much more than its share of the chances. Chances and not goals, because
@@ -118,6 +121,7 @@ public class Realism(ITestOutputHelper log)
     {
         // Every level beats the one below it, and two levels apart it shows clearly.
         // The best two are the nearest to each other, so that it takes three times as many matches to tell them apart.
+        var limits = new List<Action>();
         foreach (var (high, low, edge) in new[] { (1, 0, 1), (2, 1, 1), (3, 2, 1), (2, 0, 1.25), (3, 1, 1.25), (3, 0, 2) })
         {
             var games = Enumerable.Range(0, low == 2 ? 240 : 80).AsParallel().Select(i =>
@@ -125,7 +129,8 @@ public class Realism(ITestOutputHelper log)
             Stats Of(Match m, int level) => m.Teams[m.Level[0] == level ? 0 : 1];
             var over = Proof.Excess([.. games.Select(m => ((double)Of(m, high).Xg, 1.0))], edge, [.. games.Select(m => ((double)Of(m, low).Xg, 1.0))]);
             log.WriteLine($"level {high} against {low}: goals {games.Sum(m => Of(m, high).Goals)} - {games.Sum(m => Of(m, low).Goals)}, chances worth {games.Average(m => Of(m, high).Xg):F2} - {games.Average(m => Of(m, low).Xg):F2} a match");
-            over.Above(0, $"level {high} against {low}: what its chances are worth over {edge} times the other's");
+            limits.Add(() => over.Above(0, $"level {high} against {low}: what its chances are worth over {edge} times the other's"));
         }
+        Proof.Each([.. limits]);
     }
 }

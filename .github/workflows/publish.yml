@@ -46,7 +46,10 @@ jobs:
       - name: Check everything, and publish if asked to
         if: inputs.run != ''
         run: |
-          commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq 'select(.conclusion == "success" and .path == ".github/workflows/build.yml" and .head_repository.full_name == env.GITHUB_REPOSITORY) | .head_sha')
+          # A run for a pull request built what the request and main make together, which is no commit of either, and did not try its packages.
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq 'select(.conclusion == "success" and .event != "pull_request" and .path == ".github/workflows/build.yml" and .head_repository.full_name == env.GITHUB_REPOSITORY) | .head_sha')
+          # The titles of the jobs of Epic say which run of Build its games came from.
+          export ONLINE=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/epic.yml/runs?status=success&per_page=30" --jq "[.workflow_runs[] | select(.display_title == \"Epic with the games of $RUN\")] | length")
           python3 tools/publish.py "${commit:?the run is not a successful run of Build}" ${{ inputs.publish && '--publish' || '' }}
         env:
           RUN: ${{ inputs.run }}

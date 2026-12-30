@@ -32,7 +32,9 @@ NEEDED = {
 }
 PAPERS = ("README.txt", "CREDITS.txt", "Godot.txt", "dotNET.txt")
 # These may change after the tested build, because no player ever gets them.
-HARMLESS = ("releases/", ".github/", "tools/publish.py", "tools/test_publish.py", "README.md", "AGENTS.md", "PROGRESS.md")
+HARMLESS = ("releases/", ".github/", "docs/", "VisualReview/", "tools/publish.py", "tools/test_publish.py", "README.md", "AGENTS.md", "CLAUDE.md", "PROGRESS.md", "VISION.md")
+# The guide is in every package.
+SHIPPED = ("docs/guide.md",)
 
 
 def run(*args):
@@ -46,13 +48,17 @@ def digest(data):
 def check(commit):
     """Returns the packages with their digests."""
     run("git", "merge-base", "--is-ancestor", commit, "HEAD")
-    changed = [p for p in run("git", "diff", "--name-only", commit, "HEAD").splitlines() if not p.startswith(HARMLESS)]
+    changed = [p for p in run("git", "diff", "--name-only", commit, "HEAD").splitlines() if p in SHIPPED or not p.startswith(HARMLESS)]
     if changed:
         sys.exit("FAIL changed since the tested build: " + ", ".join(changed))
     text = NOTES.read_text(encoding="utf-8")
     for header in ("## What is new", "## Never tried", "## Known limits"):
         if header not in text:
             sys.exit(f"FAIL {NOTES.name} has no section {header!r}")
+    # 0.6.0 went out without a match over Epic, and its notes did not say so.
+    untried = text.split("## Never tried")[1].split("\n## ")[0]
+    if os.environ.get("ONLINE", "0") == "0" and "Epic" not in untried:
+        sys.exit(f"FAIL no run of Epic has played these packages: start it, or say under 'Never tried' in {NOTES.name} that online play over Epic is untried")
     found = sorted(p.name for p in PACKAGES.iterdir())
     if found != sorted(NEEDED):
         sys.exit(f"FAIL expected {sorted(NEEDED)}, found {found}")
@@ -107,19 +113,23 @@ def front(repo):
         print(f"PASS {name} is up to date")
 
 
-def publish(repo, sums):
+def publish(repo, sums, commit):
     # Tags of published versions never move, and nothing is ever replaced.
     if any(r["ref"] == f"refs/tags/{TAG}" for r in json.loads(run("gh", "api", f"repos/{repo}/git/matching-refs/tags/{TAG}"))):
         sys.exit(f"FAIL {TAG} is published already")
-    # Beside the source the front page is that of the source. The tag marks the newest commit of main, which holds the tested game (see check): the
-    # workflow's own token may not mark an older one whose workflows were different.
+    # Beside the source the front page is that of the source.
     if repo != os.environ.get("GITHUB_REPOSITORY"):
         front(repo)
     listing = PACKAGES / "SHA256SUMS.txt"
     listing.write_text("".join(f"{sha}  {name}\n" for name, sha in sums.items()))
     # gh makes a draft, uploads everything and only then publishes it.
     beta = VERSION.startswith("0.")
-    run("gh", "release", "create", TAG, "-R", repo, "--title", f"Scores {VERSION}" + (" beta" if beta else ""), "--notes-file", str(NOTES),
+    notes = PACKAGES.parent / "notes.md"
+    notes.write_text(NOTES.read_text("utf-8").rstrip() + f"\n\nBuilt from commit {commit} and tested as built.\n", encoding="utf-8")
+    # The tag marks the commit that was checked. Without a target gh marks whatever is newest on main by the time all is uploaded. The workflow's own token may not mark
+    # the tested commit itself if a workflow has changed since.
+    target = ["--target", run("git", "rev-parse", "HEAD").strip()] if repo == os.environ.get("GITHUB_REPOSITORY") else []
+    run("gh", "release", "create", TAG, "-R", repo, "--title", f"Scores {VERSION}" + (" beta" if beta else ""), "--notes-file", str(notes), *target,
         *(["--prerelease"] if beta else []), *(str(PACKAGES / name) for name in sums), str(listing))
     release = json.loads(run("gh", "api", f"repos/{repo}/releases/tags/{TAG}"))
     print(release["html_url"])
@@ -147,6 +157,6 @@ if __name__ == "__main__":
         sys.exit()
     ready = check(sys.argv[1])
     if sys.argv[2:]:
-        publish(os.environ["RELEASES_REPO"], ready)
+        publish(os.environ["RELEASES_REPO"], ready, sys.argv[1])
     else:
         print(f"Ready to publish {TAG}. Nothing was published.")

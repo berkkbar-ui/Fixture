@@ -1,6 +1,6 @@
 #!/bin/bash
 # Makes a bare Ubuntu machine ready to build, test and draw the game: .NET, Godot, a software graphics driver and a virtual screen.
-# Two minutes the first time and nothing after that. Run it as root:
+# Some five minutes the first time, four of them Godot reading the pictures and models, and nothing after that. Run it as root:
 #
 #     bash tools/setup.sh
 #

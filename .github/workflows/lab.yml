@@ -71,11 +71,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+      - uses: ./.github/actions/ready
       - run: |
           apt-get update
           apt-get install -y --no-install-recommends mesa-vulkan-drivers xvfb xauth ffmpeg
-          dotnet build godot/Fixture.csproj
-          godot --headless --path godot --import
       # Split into words on purpose: these are the arguments.
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" godot --path godot --audio-driver Dummy -- $RUN
         env:

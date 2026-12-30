@@ -3,12 +3,15 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "releases/**", "docs/**"]
+    # Not for notes, but the guide and the changelog are in the packages.
+    paths: ["**", "!**.md", "!docs/**", "!releases/**", "!VisualReview/**", "docs/guide.md", "CHANGELOG.md"]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+  # To see whether this commit has been built.
+  actions: read
 
 # Bash stops at the first command that fails, also inside a pipe.
 defaults:
@@ -20,20 +23,42 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Three classes play half of all matches, so each gets a machine of its own.
+  # What passed on a branch is not built again when main moves to the same commit. Publish takes the run of the branch. Started by hand it always runs.
+  due:
+    name: Is this commit new
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      new: ${{ steps.due.outputs.new }}
+    steps:
+      - id: due
+        run: |
+          new=true
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            new=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&status=success" --jq '.total_count == 0')
+          fi
+          echo "new=$new" | tee -a "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Four classes play most of all matches. Shared out like this no machine needs more than some eight minutes.
   simulation:
+    needs: due
+    if: needs.due.outputs.new == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
           - part: Assistance
-            which: --filter-class "*Assistance"
-          - part: Pressing
-            which: --filter-class "*Pressing"
-          - part: Realism
-            which: --filter-class "*Realism"
+            which: --filter-class "*.Assistance"
+          - part: Ratings
+            which: --filter-class "*.Ratings"
+          - part: Reading of passes
+            which: --filter-method "*.WhatADefenderCanReach*"
+          - part: Pressing and Realism
+            which: --filter-class "*.Pressing" --filter-class "*.Realism" --filter-not-method "*.WhatADefenderCanReach*"
           - part: everything else
-            which: --filter-not-class "*Assistance" --filter-not-class "*Pressing" --filter-not-class "*Realism"
+            which: --filter-not-class "*.Assistance" --filter-not-class "*.Ratings" --filter-not-class "*.Pressing" --filter-not-class "*.Realism"
     name: simulation (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -53,6 +78,8 @@ jobs:
   # A match between two machines sends only commands, so every processor must play the same match.
   # Macs are in mac.yml: GitHub may take a while to give a machine.
   processors:
+    needs: due
+    if: needs.due.outputs.new == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -65,6 +92,8 @@ jobs:
       - run: dotnet test --project src/FootballSim.Tests -c Release --output Detailed --filter-class "*Determinism" --filter-class "*NetplayTests"
 
   game:
+    needs: due
+    if: needs.due.outputs.new == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # Mono image published by abarichello/godot-ci on Docker Hub, pinned to the one that was tried.
@@ -76,17 +105,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-      - name: Add Python, which the image lacks
-        run: command -v python3 || (apt-get update && apt-get install -y --no-install-recommends python3)
       - name: Fetch Epic's SDK
         if: env.EOS_SDK_TOKEN != ''
-        run: python3 tools/sdk.py
-      - name: Build, import and play the game
+        run: |
+          command -v python3 || (apt-get update && apt-get install -y --no-install-recommends python3)
+          python3 tools/sdk.py
+      - uses: ./.github/actions/ready
+        with: { fresh: "true" }
+      - name: Play the game
         run: |
           version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' godot/project.godot)
           grep -F "## $version" CHANGELOG.md
-          dotnet build godot/Fixture.csproj
-          godot --headless --path godot --import
           timeout 300 godot --headless --fixed-fps 30 --path godot -- --smoke
       - name: Export and pack it for Windows, macOS and Linux
         run: |
@@ -119,6 +148,8 @@ jobs:
 
   # What a person sees and does, by pressing the buttons: several scenarios at a time on each machine.
   scenarios:
+    needs: due
+    if: needs.due.outputs.new == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container: barichello/godot-ci:mono-4.8@sha256:157ad5673d0aafa2c93e284ba3caa391c6941bc5e696d2b2767b5f8d98ca0ce3
@@ -132,8 +163,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-      - name: Add Python, which the image lacks
-        run: command -v python3 || (apt-get update && apt-get install -y --no-install-recommends python3)
+      - uses: ./.github/actions/ready
       - run: python3 tools/check.py ${{ matrix.part }}
 
   try:

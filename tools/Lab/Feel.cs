@@ -42,8 +42,9 @@ internal static class Feel
     internal readonly record struct Idle(float Space, double Challenged, double Lost);
 
     // He takes the ball in the middle of the pitch and does nothing more, or only holds the button that shields it.
-    internal static Idle[] Stand(int level, bool shield, int matches) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i =>
-        Moments(Seed(i), level, 2400, m => Math.Abs(m.Ball.P.X) < 35).Select(m =>
+    // within: only moments with an opponent as near as that are played on.
+    internal static Idle[] Stand(int level, bool shield, int matches, float within = float.MaxValue) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i =>
+        Moments(Seed(i), level, 2400, m => Math.Abs(m.Ball.P.X) < 35).Where(m => m.Space(m.Carrier / 11, m.Players[m.Carrier].P) < within).Select(m =>
         {
             int team = m.Carrier / 11, start = m.Tick;
             float space = m.Space(team, m.Players[m.Carrier].P);

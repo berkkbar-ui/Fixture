@@ -31,12 +31,13 @@ internal static class Passes
             }
     }
 
-    public static Result[] Measure(int matches, float degrees) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i => Moments((uint)(i * 97 + 5), degrees).Select(r => r with { Match = i }))];
+    // wanted: which cases and kinds are played, all if it is left out. The dice are thrown for the others as well, so that it changes nothing about those that are.
+    public static Result[] Measure(int matches, float degrees, Func<string, string, bool>? wanted = null) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i => Moments((uint)(i * 97 + 5), degrees, wanted).Select(r => r with { Match = i }))];
 
     // The part of them, in percent, of which something is true.
     public static double Share(IEnumerable<Result> some, Func<Result, bool> what) => 100.0 * some.Count(what) / Math.Max(1, some.Count());
 
-    private static List<Result> Moments(uint seed, float degrees)
+    private static List<Result> Moments(uint seed, float degrees, Func<string, string, bool>? wanted)
     {
         var found = new List<Result>();
         var chance = new Random((int)seed);
@@ -64,7 +65,7 @@ internal static class Passes
                         if (Off(him) < 30) continue;
                         off = (anywhere - Math.Atan2(him.P.Y - m.Ball.P.Y, him.P.X - m.Ball.P.X)) * 180 / Math.PI;
                     }
-                    found.Add(Play(m.Snapshot(), him.Id, what, kind, what == "wide" || degrees > 0 ? (float)off : null, (float)hold));
+                    if (wanted?.Invoke(what, kind.Name) ?? true) found.Add(Play(m.Snapshot(), him.Id, what, kind, what == "wide" || degrees > 0 ? (float)off : null, (float)hold));
                 }
         }
         return found;
@@ -127,6 +128,8 @@ internal static class Passes
             if (m.Carrier >= 0)
             {
                 var end = m.Carrier == him ? End.Him : m.Carrier / 11 == team ? End.Mate : End.Opponent;
+                // What he does with it is asked only of the man whom it was meant for.
+                if (end != End.Him) return new(what, kind.Name, end, chosen, speed);
                 float off = 0;
                 for (int k = 0; k < 120 && m.State == Phase.Play; k++)
                 {

@@ -1,4 +1,6 @@
 name: Epic
+# Publish looks for this title.
+run-name: ${{ inputs.run != '' && format('Epic with the games of {0}', inputs.run) || 'Epic' }}
 # Two players on two machines meet at Epic Online Services, and play each other if asked to. Start it by hand. No secret is ever printed, and
 # Epic's SDK stays on the runner: it must not end up in an artifact or a cache that others can read.
 on:

@@ -14,9 +14,8 @@ public class Moving(ITestOutputHelper log)
     public void NobodyAndNoBallIsEverPutSomewhere()
     {
         const int matches = 80;
-        var wrong = Enumerable.Range(1, matches).AsParallel().SelectMany(Jumps).ToArray();
-        foreach (string w in wrong.Take(20)) log.WriteLine(w);
-        Assert.Empty(wrong);
+        var wrong = Enumerable.Range(1, matches).AsParallel().AsOrdered().SelectMany(Jumps).ToArray();
+        Assert.True(wrong.Length == 0, $"{wrong.Length} in {matches} matches: {string.Join("; ", wrong.Take(20))}");
     }
 
     private static List<string> Jumps(int seed)

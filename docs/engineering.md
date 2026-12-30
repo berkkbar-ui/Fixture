@@ -1,20 +1,38 @@
-# Fixture engineering reference
+# Engineering
 
-Use only the relevant section. Work from the repo root. Use the versions pinned in global.json and godot/Fixture.csproj. Inspect tools already available before installing anything. In a fresh Linux environment review tools/setup.sh. Use a short Windows path for Godot caches.
+Use the section you need. Versions are pinned in `global.json`, `godot/Fixture.csproj` and `tools/setup.sh`.
 
-## Gameplay and online
+## The match
 
-- The 120 Hz simulation in src/FootballSim.Core accepts Command inputs. Keep Godot in the presentation layer. Use DetMath and MathGame and the match RNG. Avoid per-tick allocation. Use Ball.After for predictions.
-- Include new state in Snapshot and Restore. Account for Tape.Rewind in presentation. Keep iteration symmetric via InTurn and team-relative coordinates. Check AI predictions against actual player motion. Preserve late aim and button intent.
-- When rules change incompatibly, coordinate a single protocol change for the release. Check replays and repeatability before renewing expected hashes. Document intentional differences. Visual changes alone must preserve hashes.
-- Use the existing Proof helpers when a statistical claim matters. Describe sample, conditions and uncertainty. A wide interval justifies more samples only when it can change a decision. Diagnose outcomes through actual play.
-- Start with a relevant class such as Response, Fairness, Moving, Hostile, NetplayTests or Determinism. For example, run `dotnet run -c Release --project src/FootballSim.Tests -- -class '*Determinism'`. Use `python tools/check.py list` for scenarios and `python tools/check.py all` for complete integration checks with the required dependencies.
+- `src/FootballSim.Core` takes a `Command` for each side at 120 Hz and knows nothing of Godot. Use `DetMath`, `MathGame` and the dice of the match, never `MathF` for sines or a clock. No allocation per tick. Ask `Ball.After` where a ball will be.
+- New state belongs into `Snapshot`, `Restore` and `Checksum`. The picture has to survive going back (`Tape.Rewind`).
+- Nobody goes first: iterate with `InTurn`, work in coordinates of the team, turn with `MathGame.Turn`. `Fairness` finds the rest.
+- The computer may use only what it could have seen, and predicts with the same legs that it runs with.
+- A change that plays differently needs a new `Netplay.Protocol` once for each release and new fingerprints in `Determinism`, after a look at replays. A change of the picture alone must leave both as they are.
 
-## Godot and art
+## Godot
 
-- Build with `dotnet build godot/Fixture.csproj`. Wait for generators to finish. Check for empty assets and invalid import records. Run `godot --path godot --headless --import` to completion. Save logs and inspect errors before launching. Never truncate a running import pipeline. Separate session caches and preserve shader caches.
-- Capture a representative view with `godot --path godot -- --stills=live:900,model:9 --quality=2 --size=1920x1080 --seed=8`. Use `--film=shot:2,turn:1 --fps=30 --seed=8` to inspect motion. Verify input response in normal play too.
-- On hardware measure a warmed full match with `--pace=20 --quality=2 --size=1920x1080`. Record actual render scale, hardware and competing load. Treat software rendering as a functional check only.
-- Keep Godot worker_pool/max_threads at least 4. Use unique instance_index values across materials on a mesh. Commit source assets, generator changes, .import and .uid metadata. Exclude caches, downloaded sources and local builds.
-- For rig changes inspect tools/blender, godot/Footballers and the asset tests together. Rebuild dependent heads after collar changes. Preserve motion channels and TPose. Verify generated models before expanding a batch.
-- Record attribution in CREDITS.txt and ship applicable licences through tools/package.py. Never commit reference photos, secrets or proprietary SDK files.
+- Wait for generators to finish before importing, and never cut an import short: it leaves empty files. Give parallel runs a user folder each (`check.py` and `look.py` do).
+- Keep `worker_pool/max_threads` at 4 or more. The workers are drained before the game closes (`Game.Closing`), or Godot can hang.
+- `StadiumAudio.Wait` at the start of each picture has to stay: Godot 4.8 frees the old volume of a voice that its sound thread may still read. Without it the game crashed 3 times of 3 under load.
+- Both `GC.KeepAlive` in `Light.cs` have to stay: .NET threw away a table that the engine was still reading.
+- `instance_index` is unique across the materials of a mesh.
+- On hardware measure a warm match: `--pace=20 --quality=2 --size=1920x1080 --hour=2`, with the name of the card, the real render scale and what else ran.
+
+## Players and other assets
+
+- `python3 tools/build.py why` says what is out of date, `build.py` builds it: limbs, drapes, folds, bodies, heads, motions, import. It needs Blender. After a change to the collar the heads follow.
+- The rig has 55 bones, four of them helpers at elbows and knees that turn half as far as the joint. `Rig.cs`, `rig.py` and `Assets.cs` agree on them. Keep `TPose` and the names, times and feet of the clips.
+- Order of a pose: `Gait`, `Bear`, actions, `Weigh`, `Look`, `Drape`, `Face`. `Bear` comes before clips of actions, `Drape` once the pose is finished. Pass the fields of `BodyFrame` by name: by position a tired man once became a stride.
+- Commit the source, the generator, `.import` and `.uid` together. Credits go into CREDITS.txt, licences through `tools/package.py`.
+
+## Decided, with reasons
+
+- No tournaments, careers, transfers or commentary.
+- The icon and the crests are final: the owner approved them.
+- No smoothing over time (TAA, FSR 2): it drags a trail behind the ball. No ray tracing over the pitch: nobody sees it from the stand.
+- Heads come from Microsoft's Rocketbox, men between 19 and 26 with short hair. More smoothing looks like wax.
+- Goals: .28 a minute, as in real football at twice five minutes. A match may end as a draw.
+- The folder of settings keeps the name Fixture, so that teams carry over.
+- Cloud machines cannot reach Microsoft's downloads, so .NET comes out of Microsoft's container image (`tools/setup.sh`).
+- The history of the repository is about 3 GB, because models were committed over and over. Clone with `--depth 1`. Shrinking it means rewriting history, which needs the owner.

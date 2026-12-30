@@ -9,9 +9,11 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD, OUT = ROOT / "build", ROOT / "build" / "packages"
+LEVEL = 6
 VERSION = re.search(r'^config/version="([^"]+)"', (ROOT / "godot" / "project.godot").read_text(), re.M)[1]
 
 
@@ -54,22 +56,35 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         extra = papers(pathlib.Path(folder))
         name = f"Scores-{VERSION}"
-        game = sorted(p for p in (BUILD / "windows").rglob("*") if p.is_file())
-        with zipfile.ZipFile(OUT / f"{name}-windows.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-            for file in game:
-                z.write(file, f"Scores/{file.relative_to(BUILD / 'windows').as_posix()}")
-            for title, file in extra.items():
-                z.write(file, f"Scores/{title}")
-        # Godot has packed and signed the app already: nothing inside it may change.
-        shutil.copy(BUILD / "macos" / "Scores.zip", OUT / f"{name}-macos.zip")
-        with zipfile.ZipFile(OUT / f"{name}-macos.zip", "a", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-            for title, file in extra.items():
-                z.write(file, title)
-        with tarfile.open(OUT / f"{name}-linux.tar.gz", "w:gz", compresslevel=9) as t:
-            for file in sorted(p for p in (BUILD / "linux").rglob("*") if p.is_file()):
-                t.add(file, f"Scores/{file.relative_to(BUILD / 'linux').as_posix()}")
-            for title, file in extra.items():
-                t.add(file, f"Scores/{title}")
+
+        def files(system):
+            return sorted(p for p in (BUILD / system).rglob("*") if p.is_file())
+
+        def windows():
+            with zipfile.ZipFile(OUT / f"{name}-windows.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=LEVEL) as z:
+                for file in files("windows"):
+                    z.write(file, f"Scores/{file.relative_to(BUILD / 'windows').as_posix()}")
+                for title, file in extra.items():
+                    z.write(file, f"Scores/{title}")
+
+        def macos():
+            # Godot has packed and signed the app already: nothing inside it may change.
+            shutil.copy(BUILD / "macos" / "Scores.zip", OUT / f"{name}-macos.zip")
+            with zipfile.ZipFile(OUT / f"{name}-macos.zip", "a", zipfile.ZIP_DEFLATED, compresslevel=LEVEL) as z:
+                for title, file in extra.items():
+                    z.write(file, title)
+
+        def linux():
+            with tarfile.open(OUT / f"{name}-linux.tar.gz", "w:gz", compresslevel=LEVEL) as t:
+                for file in files("linux"):
+                    t.add(file, f"Scores/{file.relative_to(BUILD / 'linux').as_posix()}")
+                for title, file in extra.items():
+                    t.add(file, f"Scores/{title}")
+
+        # Compressing leaves Python's lock, so they really run side by side.
+        with ThreadPoolExecutor() as pool:
+            for done in [pool.submit(system) for system in (windows, macos, linux)]:
+                done.result()
     clean()
     for file in sorted(OUT.iterdir()):
         print(f"{file.name}  {file.stat().st_size / 1e6:.0f} MB")

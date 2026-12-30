@@ -17,7 +17,7 @@ import known
 HERE = pathlib.Path(__file__).resolve().parent
 WINDOWS, MAC, LINUX = (f"Scores-0.9.1-{k}" for k in ("windows.zip", "macos.zip", "linux.tar.gz"))
 PAPERS = ["README.txt", "CREDITS.txt", "licences/Godot.txt", "licences/dotNET.txt"]
-NOTES = "## What is new\n## Never tried\n## Known limits\n"
+NOTES = "## What is new\n## Never tried\n- a match over Epic\n## Known limits\n"
 
 # Serves what publish.py asks for from files in $FAKE and records everything that would change GitHub.
 GH = r'''
@@ -122,6 +122,16 @@ class Publish(unittest.TestCase):
         self.env["GITHUB_REPOSITORY"] = "me/public"
         self.assertEqual(self.tool("--publish").count("PASS anybody can download"), 3)
         self.assertEqual(list((self.fake / "files").iterdir()), [])
+        arguments = json.loads((self.fake / "arguments.json").read_text())
+        self.assertEqual(arguments[arguments.index("--target") + 1], self.target)
+        self.assertIn(f"Built from commit {self.target}", pathlib.Path(arguments[arguments.index("--notes-file") + 1]).read_text())
+
+    def test_wants_a_match_over_epic_or_a_word_that_there_was_none(self):
+        (self.repo / "releases/v0.9.1.md").write_text("## What is new\n- Epic\n## Never tried\n- a real Mac\n## Known limits\n- Epic\n")
+        self.commit()
+        self.tool("--publish", error="no run of Epic has played these packages")
+        self.env["ONLINE"] = "1"
+        self.tool()
 
     def test_refuses_a_token_that_cannot_write_and_a_repository_that_is_not_ready(self):
         (self.fake / "write.txt").write_text("Resource not accessible by personal access token (HTTP 403)")
@@ -135,9 +145,14 @@ class Publish(unittest.TestCase):
         (self.repo / "releases/v0.9.1.md").write_text(NOTES + "more")
         self.commit()
         self.tool()
+        for file in ("docs/engineering.md", "AGENTS.md"):
+            (self.repo / file).write_text("x")
+        self.commit()
+        self.tool()
+        (self.repo / "docs/guide.md").write_text("x")
         (self.repo / "godot/New.cs").write_text("x")
         self.commit()
-        self.tool("--publish", error="changed since the tested build: godot/New.cs")
+        self.tool("--publish", error="changed since the tested build: docs/guide.md, godot/New.cs")
 
     def test_refuses_a_package_without_online_play_or_licences(self):
         pack(self.packages / MAC, ["Info.plist", "Scores.pck", "licences/Godot.txt"])
@@ -153,7 +168,7 @@ class Publish(unittest.TestCase):
 
 
 class Workflows(unittest.TestCase):
-    FILES = sorted((HERE.parent / ".github/workflows").glob("*.yml"))
+    FILES = sorted((HERE.parent / ".github").glob("*/**/*.yml"))
 
     def test_let_every_failure_show(self):
         """bash -e ignores a command that fails on the left of && or ||, and does not look inside a pipe without pipefail, which "shell: bash" sets."""
@@ -161,14 +176,14 @@ class Workflows(unittest.TestCase):
             text = file.read_text()
             for line in text.splitlines():
                 self.assertNotRegex(line, r"continue-on-error|\|\| *(true|:|echo)|&& *echo|set \+e", file.name)
-                if re.search(r"\b(tar|openssl|godot|dotnet|python3|curl)\b[^|]*\|(?!\|)", line):
+                if file.name != "action.yml" and re.search(r"\b(tar|openssl|godot|dotnet|python3|curl)\b[^|]*\|(?!\|)", line):
                     self.assertRegex(text, r"(?m)^defaults:\n  run:\n    shell: bash$", f"{file.name}: {line.strip()}")
 
     def test_pin_what_comes_from_outside(self):
         """A tag can be moved to other code, a commit or a digest cannot."""
         self.assertTrue(self.FILES)
         for file in self.FILES:
-            for source, name in re.findall(r"^[ -]*(uses|container|image): *(.+)$", file.read_text(), re.M):
+            for source, name in re.findall(r"^[ -]*(uses|container|image): +(?!\./)(\S.*)$", file.read_text(), re.M):
                 self.assertRegex(name, r"^\S+@[0-9a-f]{40} # v\d+$" if source == "uses" else r"^\S+@sha256:[0-9a-f]{64}$", file.name)
 
     def test_run_every_scenario(self):
@@ -179,21 +194,46 @@ class Workflows(unittest.TestCase):
 
 
 class Known(unittest.TestCase):
-    """Only what tools/known.txt names may fail, and only in a check that came to its end."""
-    OLD, NEW = "  FAIL whoever walks keeps a foot on the grass\n", "  FAIL the ball is round\n"
+    """Only what tools/known.txt names may fail, only with the message it names, and only in a check that came to its end."""
+    OLD, NEW = "  FAIL he walks on air\n", "  FAIL the ball is round\n"
+    # As xunit says it by itself and under "dotnet test".
+    ALONE = "    FootballSim.Tests.Passes.Arrive(kind: \"loft\") [FAIL]\n      {}\n      Stack Trace:\n        x.cs(1,0): at X\nTotal: 9, Errors: 0, Failed: 1, Skipped: 0\n"
+    UNDER = "\x1b[31mfailed\x1b[m FootballSim.Tests.Passes.Arrive(kind: \"loft\") \x1b[90m(1m 2s 3ms)\x1b[m\n  from /x/FootballSim.Tests.dll (net11.0|x64)\n  {}\n    at X\n  failed: 1\n"
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.addCleanup(setattr, known, "LIST", known.LIST)
+        known.LIST = pathlib.Path(temp.name) / "known.txt"
+        known.LIST.write_text("he walks on air # legs\nSit: at most \\d cm deep # bench\nPasses\\.Arrive\\(kind: \"loft\"\\) => kept: 8\\d has to be above 90 # lobs\n")
 
     def test_listed_failures_are_told_from_new_ones(self):
         listed, new = known.judge(self.OLD + self.NEW + "SCENARIOS FAILED (2)\n")
         self.assertEqual((len(listed), new), (1, ["the ball is round"]))
         self.assertEqual(known.judge(self.OLD + "SCENARIOS FAILED (1)\n")[1], [])
-        self.assertEqual(known.judge("\x1b[31mfailed\x1b[m FootballSim.Tests.Response.Quick(stat: Pace) \x1b[90m(1m 2s 3ms)\x1b[m\n  failed: 1\n")[1], ["Response.Quick(stat: Pace)"])
-        self.assertEqual(known.judge("    FootballSim.Tests.Response.Quick [FAIL]\nTotal: 1, Errors: 0, Failed: 1, Skipped: 0\n")[1], ["Response.Quick"])
+        for form in (self.ALONE, self.UNDER):
+            self.assertEqual(known.judge(form.format("kept: 85 has to be above 90"))[1], [])
+            self.assertEqual(known.judge(form.format("kept: 85 has to be above 90").replace("Arrive", "Leave"))[1], ['Passes.Leave(kind: "loft"): kept: 85 has to be above 90'])
 
     def test_what_broke_off_or_got_worse_is_no_known_failure(self):
+        known.LIST.write_text(known.LIST.read_text() + "joints are soft => 1\\d snaps # knees\n")
+        self.assertEqual([len(k) for k in known.judge("  FAIL joints are soft => 12 snaps\nSCENARIOS FAILED (1)\n")], [1, 0])
+        self.assertEqual([len(k) for k in known.judge("  FAIL joints are soft => 22 snaps\nSCENARIOS FAILED (1)\n")], [0, 1])
         self.assertIsNone(known.judge(self.OLD))
         self.assertIsNone(known.judge(self.OLD + "SCENARIOS FAILED (2)\n"))
         self.assertIsNone(known.judge(self.OLD + "Unhandled exception\nSCENARIOS FAILED (1)\n"))
-        self.assertEqual(len(known.judge("  FAIL Sit: at most 31.0 cm of a forearm in the chest, player 3\nSCENARIOS FAILED (1)\n")[1]), 1)
+        self.assertEqual(len(known.judge("  FAIL Sit: at most 31 cm deep\nSCENARIOS FAILED (1)\n")[1]), 1)
+        for form in (self.ALONE, self.UNDER):
+            self.assertEqual(known.judge(form.format("kept: 61 has to be above 90"))[1], ['Passes.Arrive(kind: "loft"): kept: 61 has to be above 90'])
+            listed, new = known.judge(form.format("kept: 85 has to be above 90 | fast: 4 has to be below 3"))
+            self.assertEqual((len(listed), new), (1, ['Passes.Arrive(kind: "loft"): fast: 4 has to be below 3']))
+
+    def test_what_is_mended_is_named(self):
+        self.assertEqual(known.mended("  ok   he walks on air\n"), ["he walks on air"])
+        self.assertEqual(known.mended(self.OLD + "SCENARIOS FAILED (1)\n"), [])
+        self.assertEqual(len(known.mended('passed FootballSim.Tests.Passes.Arrive(kind: "loft") (3ms)\n')), 1)
+        self.assertEqual(len(known.mended("Total: 9, Errors: 0, Failed: 0\n", ran="Passes")), 1)
+        self.assertEqual(known.mended(self.ALONE.format("kept: 85 has to be above 90"), ran="Passes"), [])
 
 
 if __name__ == "__main__":

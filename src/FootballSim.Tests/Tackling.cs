@@ -138,6 +138,7 @@ public class Tackling(ITestOutputHelper log)
     [Fact]
     public void AngleAndMomentDecideATackleWhatIsWonStaysWonAndOnlyDangerIsBooked()
     {
+        var limits = new List<Action>();
         foreach (int level in new[] { 1, 3 })
         {
             var all = Feel.Tackle(level, 320);
@@ -145,16 +146,14 @@ public class Tackling(ITestOutputHelper log)
             Proof won = Of(d => d.MetWon - d.BackWon, d => d.Met - d.Back), front = Of(d => d.FrontWon, d => d.Front), back = Of(d => d.BackWon, d => d.Back), kept = Of(d => d.Kept, d => d.Won),
                 fouls = Proof.Mean(all.Select(d => (double)d.Fouls)), cards = Of(d => d.Cards, d => d.Fouls);
             log.WriteLine($"level {level}: of all that he tries {Of(d => d.Won, d => d.Tried)} % win it; of those that find a man with the ball, not through his back, {won} %, from the front {front} %, through his back {back} %, kept for 2 s {kept} %, {fouls} fouls a match, booked {cards} %");
-            front.Within(72, 95, "won from the front");
-            back.Within(15, 40, "won through his back");
+            limits.AddRange([() => front.Within(72, 95, $"level {level}, won from the front"), () => back.Within(15, 40, $"level {level}, won through his back"),
             // Real dribblers get past their man in about half of their attempts, so a tackle that is not made through his back has to be worth at least as much as it is wrong. Until
             // 0.5.1 all presses together stood here, with those for which the ball was already gone, and had to win 38 to 60 %. That says more about how often somebody runs
             // after a man from behind than about tackles, and dribblers now run away from him faster: 41 % then, some 30 % now.
-            won.Within(50, 80, "won, not through his back");
-            kept.Above(68, "is still his after two seconds");
-            fouls.Within(1, 6, "fouls a match");
-            cards.Within(4, 25, "of his fouls are booked");
+                () => won.Within(50, 80, $"level {level}, won, not through his back"), () => kept.Above(68, $"level {level}, is still his after two seconds"),
+                () => fouls.Within(1, 6, $"level {level}, fouls a match"), () => cards.Within(4, 25, $"level {level}, of his fouls are booked")]);
         }
+        Proof.Each([.. limits]);
     }
 
     [Fact]

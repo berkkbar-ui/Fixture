@@ -50,30 +50,4 @@ New: `Response.cs`, 28 tests of what somebody at the controls feels. It asks sep
 | `Determinism` | fingerprints renewed | Play changed on purpose. |
 | Scenario `Markers` | looks at 300 moments instead of 60 | 60 were two kicks. |
 
-## Open
-
-Functional, none of it stops a match:
-
-- **Joints**: knees still snap too often in turns and at touches, about 13 to 15 times a minute and player. The limit is 10 and 0.5.1 had 8. It was 45 before the last fixes. Scenario `Everyone` fails for it.
-- **Bookings**: 6 % of the fouls are booked, real referees book about 16 %. The fouls are milder and the rules follow the Laws, so the rate was left alone. `Realism.AttacksUseTheWholeGame` fails for it.
-- **Levels**: World Class beats Professional by .4 goals a match, but its chances are hardly better. `Realism.HigherDifficultyBeatsLower` may fail for that pair.
-- **Kick preview**: while a kick is held, its way on the grass is missing part of the time: shown at 188 of 300 moments in the last run, 80 % are asked for. Scenario `Markers`.
-- **Goals at 4 minutes a half**: .22 +- .04 a minute, below the aim of .28. The other lengths agree with it. `Realism.GoalsGrow...` fails for it.
-- **Acceleration**: 90 against 60 makes only 4 % difference over the first 8 m, 5 % are asked for (`Ratings`, seen on a slightly older state).
-- **Won from the front**: 74 +- 3 %, asked for is more than 72 beyond doubt (`Tackling.AngleAndMoment...`).
-- **Bodies**: two men in a duel now and then stand in the same place in the picture (1.9 % of the pictures, 1.1 % in 0.5.1). Scenario `Arms`.
-- **Keepers**: they stop 30 of 32 easy shots in the scenario `Saves`, whose limit is 28. In 0.5.1 it was exactly 28.
-- The touch that lays the ball ready for a kick can come from a foot that is on the ground.
-- A man rated 75 runs 8 m/s at most, a professional 8.5 to 9.5. That was so before.
-- `Assets.EveryHeadMakesAFootballerOfABody(9)` fails by 3 mm of height, in 0.5.1 as well.
-- Nobody has played this version with a gamepad in his hands. All figures come from programs.
-
-## What was checked on the frozen version
-
-- All passed: Body, Response, Dribbling, Moves, Passing, Contact, Flight, Teamwork, Refereeing, SetPieces, Shooting, Proofs, LobbyTests, RoomTests, Coaching, Keeping, NetplayTests (20 of 20), and Determinism with and
-  without AVX2 and FMA.
-- Failed, for the reasons above: Realism (3 tests), Tackling (1 of 12), and the scenarios Everyone, Arms, Saves, Markers.
-- 21 of the 25 scenarios pass, among them Networked. Restarts, which had crashed once, passed three times in a row after the mend.
-- **Not finished on the final state**: Fairness, Moving and Hostile passed earlier the same evening, before the last changes to duels, keepers and levels. Assistance and Pressing never finished on a late state (Pressing had one failure on an early
-  one: how often a pass is played on at once for a third man). Ratings was cut short.
-- ARM64, macOS and Linux were not tried.
+What is still open stands in [PROGRESS.md](../PROGRESS.md).

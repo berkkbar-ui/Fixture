@@ -57,6 +57,16 @@ public readonly record struct Proof(double Value, double Error)
     public void Below(double limit, string what) =>
         Assert.True(High < limit, $"{what}: {this} has to be below {limit:0.##}. {(Value >= limit ? "It is not." : "It may be, but this does not prove it.")}");
 
+    // Looks at every one of several limits, so that the first that does not hold hides none of the others. tools/known.py takes the message apart at " | ".
+    public static void Each(params Action[] limits)
+    {
+        var wrong = new List<string>();
+        foreach (var limit in limits)
+            try { limit(); }
+            catch (Xunit.Sdk.XunitException e) { wrong.Add(e.Message.ReplaceLineEndings(" ")); }
+        if (wrong.Count > 0) Assert.Fail(string.Join(" | ", wrong));
+    }
+
     // The figure and how far off it can be.
     public override string ToString() => $"{Value:0.##} +- {Far * Error:0.##}";
 }
@@ -98,6 +108,15 @@ public class Proofs(ITestOutputHelper log)
         Assert.Contains("does not prove it", Record(() => few.Above(70, "x")));
         Assert.Contains("It is not", Record(() => few.Above(80, "x")));
         Proof.Share(Enumerable.Range(0, 4000).Select(i => i % 4 != 0)).Within(72, 78, "x");
+    }
+
+    [Fact]
+    public void TheFirstLimitThatFailsHidesNoOther()
+    {
+        var half = Proof.Share(Enumerable.Range(0, 4000).Select(i => i % 2 == 0));
+        string said = Record(() => Proof.Each(() => half.Above(60, "one"), () => half.Above(40, "two"), () => half.Below(30, "three")));
+        Assert.Equal(["one", "three"], said.Split(" | ").Select(s => s.Split(':')[0]));
+        Proof.Each(() => half.Above(40, "two"));
     }
 
     private static string Record(Action what)

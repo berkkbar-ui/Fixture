@@ -1,0 +1,27 @@
+name: Ready
+description: Builds the game and has its assets imported, from the cache where it can
+# In the container with Godot: Python, the game built, and its assets as Godot reads them. That takes four to six minutes from nothing and seconds from the cache.
+# Everybody can read a cache, so nothing but the imported assets goes into it: the compiled game holds the keys for online play. A pull request cannot write to the cache of main.
+inputs:
+  fresh:
+    description: "true: take only what was read from exactly these files, read everything anew otherwise, and keep it for the others"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: command -v python3 || (apt-get update && apt-get install -y --no-install-recommends python3)
+    # The key covers every file that Godot reads, how it is to read it, and the version of Godot.
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: godot/.godot/imported
+        key: import-4.8-${{ hashFiles('godot/**/*.import', 'godot/project.godot', 'godot/textures/**', 'godot/models/**', 'godot/sounds/**', 'godot/fonts/**', 'godot/icons/**', 'godot/*.png') }}
+        restore-keys: ${{ inputs.fresh != 'true' && 'import-4.8-' || '' }}
+    - shell: bash
+      run: dotnet build godot/Fixture.csproj && godot --headless --path godot --import
+    - if: inputs.fresh == 'true' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: godot/.godot/imported
+        key: ${{ steps.cache.outputs.cache-primary-key }}

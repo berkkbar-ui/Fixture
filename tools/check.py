@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the game. Builds once, then runs everything asked for side by side, one process for each test class and scenario.
 
-    python tools/check.py                     what the files touch that differ from main, without the slow ones: a minute or two
+    python tools/check.py                     what the files touch that differ from main, without the slow ones, which it names
     python tools/check.py all                 everything a merge needs
     python tools/check.py Tackling Everyone   these test classes and scenarios
     python tools/check.py list                what there is, with the seconds it took last time
@@ -18,13 +18,15 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from known import judge
+from known import judge, mended
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "check"
 TIMES, LAST = OUT / "times.json", OUT / "last.json"
 # A minute's worth of patience: what takes longer than this many seconds is left out unless it is asked for.
 SLOW = 45
+# Where nothing has run yet these are taken to be slow: seconds on four processors with others beside them.
+USUAL = {"Assistance": 700, "Pressing": 600, "Realism": 330, "Tackling": 220, "Keeping": 220, "Fairness": 130, "Ratings": 120, "NetplayTests": 80, "Moving": 70, "Hostile": 55}
 
 TESTS = sorted(name for file in (ROOT / "src/FootballSim.Tests").glob("*.cs") if "[Fact]" in (text := file.read_text("utf-8")) or "[Theory]" in text
                for name in re.findall(r"^(?:public |internal |sealed )*class (\w+)", text, re.M))
@@ -41,6 +43,7 @@ TOUCHED = [
     (r"godot/Sound/", ["Sounds"]),
     (r"godot/Ground/", ["Crowd", "Smoke"]),
     (r"godot/(Controls|Game|Online|Settings)", ["Buttons", "Orders", "Networked", "Restarts"]),
+    # A file of scenarios is checked by those that are in it, every other part of the game by a goal.
     (r"godot/", ["Smoke"]),
     (r"(tools|\.github|releases)/|CHANGELOG", ["Publish"]),
 ]
@@ -52,8 +55,14 @@ def changed():
     files = {*git("diff", "--name-only", base), *git("ls-files", "--others", "--exclude-standard")} - {""}
     names = []
     for file in files:
+        if file.startswith("godot/Checks/Scenarios") and (ROOT / file).exists():
+            names += [s for s in SCENARIOS if f"private void {s}()" in (ROOT / file).read_text("utf-8")]
         names += next((checks for pattern, checks in TOUCHED if re.match(pattern, file)), [])
-    return [n for n in dict.fromkeys(names) if times.get(n, 0) < SLOW]
+    names = list(dict.fromkeys(names))
+    slow = [n for n in names if times.get(n, 0) >= SLOW]
+    if slow:
+        print(f"Left out because they are slow, run them before a merge: {' '.join(slow)}")
+    return [n for n in names if n not in slow]
 
 
 def command(name):
@@ -77,7 +86,10 @@ def run(name):
         code = "after 20 minutes"
     times[name] = round(time.time() - start, 1)
     before = {True: ", passed last time", False: ", failed last time too", None: ""}[passed.get(name)] if code else ""
-    verdict = judge(log.read_text("utf-8", "replace")) if code else None
+    text = log.read_text("utf-8", "replace")
+    for line in mended(text, name if name in TESTS else ""):
+        print(f"  MENDED, take it out of known.txt: {line}", flush=True)
+    verdict = judge(text) if code else None
     if verdict and not verdict[1]:
         code = 0
         print("".join(f"  known {name}: {k}\n" for k in verdict[0]), end="", flush=True)
@@ -126,7 +138,7 @@ def build(names):
 if __name__ == "__main__":
     os.environ.update(GODOT_SILENCE_ROOT_WARNING="1", DOTNET_CLI_TELEMETRY_OPTOUT="1", TESTINGPLATFORM_TELEMETRY_OPTOUT="1")
     OUT.mkdir(parents=True, exist_ok=True)
-    times = json.loads(TIMES.read_text()) if TIMES.exists() else {}
+    times = USUAL | (json.loads(TIMES.read_text()) if TIMES.exists() else {})
     passed = json.loads(LAST.read_text()) if LAST.exists() else {}
     known, asked = [*TESTS, *SCENARIOS, *OTHERS], sys.argv[1:]
     unknown = {n for _, checks in TOUCHED for n in checks} | set(asked) - {"all", "list"}

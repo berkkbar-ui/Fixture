@@ -32,8 +32,10 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         Finish(failures.Count == 0);
     }
 
-    private void Check(bool ok, string what)
+    // found: the figure, said if it is wrong. tools/known.txt excuses that one and no worse.
+    private void Check(bool ok, string what, string found = "")
     {
+        if (!ok && found != "") what += " => " + found;
         GD.Print((ok ? "  ok   " : "  FAIL ") + what);
         if (!ok) failures.Add(what);
     }
@@ -110,7 +112,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             GD.Print($"  {speed:F1} m/s: the straightest knee {straight.Min():F0} to {straight.Max():F0} degrees, both bent at once {squat.Min():F0} to {squat.Max():F0}, the trunk {trunk.Min():F0} to {trunk.Max():F0} forward, the neck {neck.Min():F0} to {neck.Max():F0}");
             GD.Print($"      arms: ahead of the trunk {ahead.Average():F0} ({ahead.Min():F0} to {ahead.Max():F0}), behind it {-behind.Average():F0} ({-behind.Max():F0} to {-behind.Min():F0}), elbow {open.Average():F0} to {bent.Average():F0}, hand {across.Average() * 100:F0} cm inside the shoulder");
             Check(straight.Max() < (speed switch { < .1f => 12, 3 => 36, _ => 25 }) && trunk.Max() < 15, $"{speed:F1} m/s: legs that straighten and a trunk that stays up");
-            Check(squat.Max() < (speed switch { < .1f => 12, < 2 => 38, _ => 48 }), $"{speed:F1} m/s: he does not squat as he goes");
+            Check(squat.Max() < (speed switch { < .1f => 12, < 2 => 38, _ => 48 }), $"{speed:F1} m/s: he does not squat as he goes", $"both knees {squat.Max():F0} degrees at worst");
         }
 
         // Metres of a whole stride, two steps.
@@ -211,7 +213,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     {
         double mean = counted.Average(), error = 2.58 * Math.Sqrt(counted.Sum(c => (c - mean) * (c - mean)) / (counted.Length - 1) / counted.Length);
         GD.Print($"  {what}: {mean:F2} +- {error:F2}");
-        Check(mean + error < limit, says);
+        Check(mean + error < limit, says, $"{mean:F1} +- {error:F1}, limit {limit}");
     }
 
     // One match says anything from 5 to 20 snaps, so two dozen are watched, and what luck leaves possible above their mean has to stay under the limit as well.
@@ -227,7 +229,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         GD.Print("  and by what he did: " + string.Join(", ", snapped.Where(s => !s.Key.StartsWith("joint ")).OrderByDescending(s => s.Value).Take(10).Select(s => $"{s.Key} {s.Value}")));
         // Whoever walks always has a foot on the grass.
         GD.Print("  walkers with both feet in the air: " + string.Join(", ", afloat.OrderBy(a => a.Key).Select(a => $"{a.Key} {100.0 * a.Value.High / a.Value.All:F1}% of {a.Value.All / 120} s, at most {a.Value.Most * 100:F0} cm")));
-        Check(afloat.Values.Sum(a => a.High) < .02 * afloat.Values.Sum(a => a.All), "whoever walks keeps a foot on the grass");
+        Check(afloat.Values.Sum(a => a.High) < .02 * afloat.Values.Sum(a => a.All), "whoever walks keeps a foot on the grass", $"{100.0 * afloat.Values.Sum(a => a.High) / afloat.Values.Sum(a => a.All):F1} % in the air, limit 2");
         // One leg is always under him or on its way there, so its knee is all but straight. Both deeply bent is a squat, which nobody does who only goes somewhere.
         GD.Print("  the straighter knee: " + string.Join(", ", crouched.OrderByDescending(c => c.Value.Low).Select(c => $"{c.Key} {c.Value.Sum / c.Value.All:F0} degrees, over 50 in {100.0 * c.Value.Low / c.Value.All:F1}% of {c.Value.All / 120} s, at most {c.Value.Most:F0}")));
         Below("slip under a running player in m/s", Of(a => a.Slip), .2, "running feet hold the ground");
@@ -756,7 +758,7 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
                     if (!up) down++;
                 }
         GD.Print($"  {saves} of 32 saved, dives {right} right and {left} left, {wrong} the wrong way, {down} not back on their feet, palm to ball centre at worst {worst:F2} m, hands {low:F2} to {high:F2} m");
-        Check(saves is >= 12 and <= 28, "the keeper stops many of these shots, not all");
+        Check(saves is >= 12 and <= 28, "the keeper stops many of these shots, not all", $"{saves} of 32, limits 12 and 28");
         Check(right > 2 && left > 2 && wrong == 0, "he dives to both sides, always towards the ball");
         Check(worst < .24f, "his gloves meet the ball");
         Check(high > low + .3f, "high shots are reached higher than low ones");

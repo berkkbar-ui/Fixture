@@ -12,7 +12,7 @@ public class Pressing(ITestOutputHelper log)
     public void WhoStandsStillIsChallengedAndLosesTheBall(int level, bool shield, double challenged, double kept)
     {
         // Nobody covers more than some eight metres in two seconds from a trot, so this is about men who have an opponent as near as that.
-        var all = Feel.Stand(level, shield, 120).Where(r => r.Space < 8).ToArray();
+        var all = Feel.Stand(level, shield, 120, within: 8);
         Proof soon = Proof.Share(all.Select(r => r.Challenged <= 2)), still = Proof.Share(all.Select(r => r.Lost > 30));
         log.WriteLine($"level {level}, {(shield ? "shielding" : "doing nothing")}: {all.Length} times, challenged within 2 s {soon} %, still on the ball after 30 s {still} %");
         soon.Above(challenged, "is challenged within two seconds");

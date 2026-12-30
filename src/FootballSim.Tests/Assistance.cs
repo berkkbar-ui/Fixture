@@ -6,7 +6,7 @@ namespace FootballSim.Tests;
 // The help with passes, in some thousand moments of real matches that somebody with the eight directions of a keyboard plays on (tools/Lab/Passes.cs).
 public class Assistance(ITestOutputHelper log)
 {
-    private static readonly Lazy<Passes.Result[]> played = new(() => Passes.Measure(192, 0));
+    private static readonly Lazy<Passes.Result[]> played = new(() => Passes.Measure(192, 0, (what, kind) => kind != "pass" || what == "open"));
 
     private Passes.Result[] Some(string what, string kind)
     {
@@ -60,10 +60,11 @@ public class Assistance(ITestOutputHelper log)
         var his = Some("open", kind).Where(r => r.End == Passes.End.Him).ToArray();
         var (pace, fast, away, stays) = (Mean(his, r => r.Speed), Share(his, r => r.Speed > 12), Mean(his, r => r.Away), Share(his, r => r.Kept));
         log.WriteLine($"{pace} m/s, {fast} % fast, {away} m off him, kept {stays} %");
-        pace.Below(speed, "metres a second as he takes it");
-        fast.Below(3, "come like a shot");
-        away.Below(.62, "metres off him after his first touch");
-        stays.Above(kept, "is kept");
+        Proof.Each(
+            () => pace.Below(speed, "metres a second as he takes it"),
+            () => fast.Below(3, "come like a shot"),
+            () => away.Below(.62, "metres off him after his first touch"),
+            () => stays.Above(kept, "is kept"));
     }
 
     [Theory]

@@ -12,4 +12,4 @@ The films are drawn picture by picture and play at normal speed. They say nothin
 The films of `after` are older than the corrected hands, the goalkeeper's arms and the moving shapes of the shirt.
 
 ## Open faults
-See `HANDOFF.md`.
+See [PROGRESS.md](../PROGRESS.md).
