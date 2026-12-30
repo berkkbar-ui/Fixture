@@ -6,7 +6,7 @@ uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D ground : filter_linear_mipmap_anisotropic, repeat_enable;
 const float PART = 5.;
 // The mean of a watered pitch in linear light. Lawns reflect 4 to 7 % of red, 9 to 13 % of green and 2 to 4 % of blue light.
-const vec3 GREEN = vec3(.033, .080, .019);
+const vec3 GREEN = vec3(.039, .099, .019);
 const vec3 EARTH = vec3(.115, .098, .052);
 const vec3 CHALK = vec3(.70, .72, .69);
 const vec2 HALF = vec2(52.5, 34.);
@@ -78,29 +78,41 @@ vec3 lawn(vec2 p, float px, vec3 eye, out float wear) {
 	vec3 grass = GREEN;
 	// Growth differs from place to place, and with it the colour: thick grass is cooler and darker, thin grass paler and yellower.
 	float growth = (wide.r - .5) * .9 + (broad.r - .5) * .8;
-	grass *= 1. + .20 * growth;
-	grass = mix(grass, grass * vec3(1.20, 1.04, .82), clamp(.35 + 1.5 * growth, 0., 1.) * .6);
+	grass *= 1. + .34 * growth;
+	grass = mix(grass, grass * vec3(1.20, 1.04, .82), clamp(.35 + 1.5 * growth, 0., 1.) * .75);
 	// Tufts are what the stand still sees of the blades, and at last not even those.
-	float tufts = (near.g - .5) * smoothstep(.20, .04, px) + (broad.g - .5) * .6;
+	float tufts = (near.g - .5) * smoothstep(.26, .05, px) + (broad.g - .5) * .8;
 	// What is left of single tufts from the gantry: a fine, uneven grain, without which the pitch looks like cloth.
-	float fine = (texture(ground, mat2(vec2(.8, -.6), vec2(.6, .8)) * p * .83 + .1).g - .5) * smoothstep(.09, .02, px);
-	grass *= 1. + .50 * tufts + .55 * fine;
+	float fine = (texture(ground, mat2(vec2(.8, -.6), vec2(.6, .8)) * p * .83 + .1).g - .5) * smoothstep(.13, .03, px);
+	grass *= 1. + .62 * tufts + .95 * fine;
 	grass += vec3(.030, .026, .010) * smoothstep(.55, .9, near.b) * smoothstep(.08, .02, px);
 
 	// The mower lays the blades down on its way there and back, 5.25 m wide: they shine towards whoever looks along them. A fainter cut runs across it, and every lane of the
 	// machine, a metre wide, is a little different.
 	float wobble = (broad.b - .5) * .05 + (broad.r - .5) * .10;
-	float along = sin((p.x + wobble) * 3.14159 / 5.25), across = sin((p.y + wobble) * 3.14159 / 5.6667 + 1.5708), w = px * .6 + .035;
+	float along = sin((p.x + wobble) * 3.14159 / 5.25), across = sin((p.y + wobble) * 3.14159 / 5.6667 + 1.5708), w = px * .6 + .10;
 	float inside = step(abs(p.x), HALF.x + 3.);
 	float band = clamp(along / w, -1., 1.) * inside, cross_band = clamp(across / w, -1., 1.);
 	float lane = fract(sin(floor((p.x + wobble * .5) / 1.05) * 91.7) * 437.5) - .5;
 	vec3 look = normalize(vec3(p.x, 0., p.y) - eye);
-	float shine = band * look.z * .125 + cross_band * -look.x * .09 + lane * .05;
+	// The cross cut turns towards nobody on the gantry, but it is still seen from there, as the blades that lie across are longer.
+	float shine = band * look.z * .120 + cross_band * (-look.x * .09 + .055) + lane * .06;
 	grass *= 1. - shine;
 	grass *= vec3(1. - .20 * shine, 1., 1. + .35 * shine);
 	// Looking flat over it one sees only the tips, which are paler and let the light through.
 	float flat_ = pow(1. - abs(look.y), 5.);
 	grass = mix(grass, grass * vec3(1.22, 1.13, 1.05), flat_ * .8);
+
+	// Studs tear out divots, a hand wide, wherever play goes, and most where it goes often: dark earth on one side, the loose sod, dry and pale, on the other.
+	vec2 cell = floor(p / 1.9), dice = scatter(cell), hole = (fract(p / 1.9) - .25 - .5 * dice) * 1.9;
+	float torn_ = fract(dice.x * 57.3 + dice.y * 91.7), size = .035 + .05 * dice.y;
+	if (torn_ < .20 + .28 * exp(-pow(abs(p.x) / 30., 4.)) && abs(p.x) < HALF.x && abs(p.y) < HALF.y) {
+		vec2 way = vec2(cos(dice.x * 40.), sin(dice.x * 40.));
+		float soft = size * .5 + px, ragged = (near.g - .5) * .05, far = min(1., size / px);
+		float open_ = smoothstep(size + soft, size - soft * .5, length(hole * vec2(1., 1.35)) + ragged), sod = smoothstep(size + soft, size - soft * .5, length(hole - way * size * 1.7) + ragged);
+		grass = mix(grass, EARTH * .42, open_ * .70 * far);
+		grass = mix(grass, grass * vec3(1.55, 1.28, 1.1), sod * .6 * far);
+	}
 
 	// Studs wear the goalmouths, the spots, the middle and the touchline where the assistant runs.
 	vec2 q = abs(p);

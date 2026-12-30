@@ -214,7 +214,7 @@ internal sealed class Stadium
     // The light that comes from below and fills the shade under chins and brows: what falls on level ground, from the sun, the four floodlights and the sky, times the
     // share that the ground returns. A matt surface sends it evenly to all sides (Lambert). Below him a man sees grass (GREEN in turf.gdshaderinc), and towards the edges
     // boards, concrete and people. Half and half of both is by eye: the engine has one such light for the pitch and the stands.
-    private static readonly Vector3 Grass = new(.050f, .102f, .024f), Around = new(.10f, .10f, .10f);
+    private static readonly Vector3 Grass = new(.062f, .118f, .024f), Around = new(.10f, .10f, .10f);
     private static Vector3 Bounced(Hour h)
     {
         var light = Linear(h.SunColor) * h.SunEnergy * Mathf.Sin(Mathf.DegToRad(-h.Sun.X)) + Linear(FloodColor) * h.Floods * 4 * Mathf.Sin(Mathf.DegToRad(FloodDrop)) + h.Sky;

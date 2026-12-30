@@ -1,12 +1,12 @@
 shader_type spatial;
-// Grass as it stands, around the camera when that is close to the ground (see Blades.cs): tufts of a few blades, 24 mm high as on a pitch that is ready for a match. They lie in a
+// Grass as it stands, around the camera when that is close to the ground (see Blades.cs): tufts of a few blades, up to 40 mm high, a little more than is mown, so that boots stand in them as on a pitch that is ready for a match. They lie in a
 // square that repeats itself for ever, so that the camera can go anywhere without one of them being moved.
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 #include "turf.gdshaderinc"
 // Metres: the side of the square, how far away the last ones stand, and their height.
 uniform float side = 16.;
 uniform float reach = 8.;
-uniform float tall = .024;
+uniform float tall = .040;
 // Where they are thickest: on the ground in front of the camera.
 uniform vec2 middle = vec2(0.);
 varying flat vec3 tone;
@@ -37,13 +37,15 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(high > .002 ? at : vec3(p.x, -1., p.y), 1.)).xyz;
 	// Lit like the ground they stand on, or they would glitter.
 	NORMAL = inverse(mat3(MODEL_MATRIX)) * normalize(vec3(lean.x * .5, 1., lean.y * .5));
-	tone *= .88 + .24 * chance.x;
+	tone *= .78 + .44 * chance.x;
+	// One in nine is dry.
+	tone = mix(tone, tone * vec3(1.75, 1.32, 1.1), step(.89, chance.z));
 }
 
 void fragment() {
-	ALBEDO = mix(tone, CHALK, ink * smoothstep(.1, .5, up)) * mix(1., mix(.75, 1.2, up), stands);
+	ALBEDO = mix(tone, CHALK, ink * smoothstep(.1, .5, up)) * mix(1., mix(.42, 1.45, up), stands);
 	ROUGHNESS = .82;
 	SPECULAR = .2;
-	BACKLIGHT = tone * .15 * (1. - ink);
+	BACKLIGHT = tone * .30 * up * (1. - ink);
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 }

@@ -11,10 +11,12 @@ void fragment() {
 	float px = max(length(fwidth(p)) * .72, .0008), wear;
 	vec3 grass = lawn(p, px, CAMERA_POSITION_WORLD, wear);
 	// From a few metres on the single blades are finer than a point of the picture.
-	float close = smoothstep(.030, .004, px);
+	float close = smoothstep(.055, .006, px);
 	vec3 fine = vec3(1.);
 	vec2 slope = vec2(0.);
 	if (close > 0.) fine = mix(fine, endless(p / TILE, slope), close);
+	// Bright tips over dark gaps: a photograph taken from above shows less of that than a man sees who looks along the lawn.
+	fine = max(mix(vec3(1.), fine, 1.45), .12);
 	float level = dot(fine, vec3(.33));
 	grass *= fine;
 
@@ -31,5 +33,5 @@ void fragment() {
 	// The sky does not reach down between the blades.
 	AO = mix(1., clamp(.35 + .65 * level, 0., 1.), close);
 	AO_LIGHT_AFFECT = .35;
-	BACKLIGHT = grass * .12 * (1. - ink);
+	BACKLIGHT = grass * .22 * (1. - ink);
 }
