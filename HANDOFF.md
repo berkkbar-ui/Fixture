@@ -1,6 +1,6 @@
 # Handoff
 
-**Repository** `C:\Users\berk3\Documents\Codex\2026-12-29\i-have\work\integration`, **branch** `visual-overhaul`, **commit** `@COMMIT@`. Local only: nothing pushed, version still 0.6.0. **Playable build** `@BUILD@`.
+**Repository** `C:\Users\berk3\Documents\Codex\2026-12-29\i-have\work\integration`, **branch** `visual-overhaul`, **commit** `9353739`. Local only: nothing pushed, version still 0.6.0. **Playable build** `C:\Users\berk3\Documents\Codex\2026-12-29\i-have\work\integration\dist\Scores-Windows\Scores.exe`.
 The game is called **Scores** now. The folder, the project files and the folder of saved settings keep the name Fixture, so that saved teams carry over.
 
 Start a session with `. .\tools\session\env.ps1` (Git, Godot, Blender and Python are not on the path without it).
@@ -14,13 +14,15 @@ Start a session with `. .\tools\session\env.ps1` (Git, Godot, Blender and Python
 - **Light** from the pitch on stands, seats and crowd (`spill.gdshaderinc`). **Scripts** `tools/build.py`, `check.py`, `look.py`.
 
 ## Checks
-@CHECKS@
+Passed on 30 December 2026: `Colours`, `Menus`, `Buttons`, `Orders`, and the match engine's `Determinism` (5), `NetplayTests` (20) and `Fairness` (2). The build was started for real: full screen and green from
+the first picture to the page, no black. Its folder belongs together: copy all of it, not only the program.
+Failed, see below: `Everyone`, `Posture`, `Arms`. Not run on the final state: the rest of `python tools\check.py all`, a match online between two machines, macOS and Linux.
 
 ## Open, most important first
-1. **Legs.** Joints still jerk: 19.7 snaps a player and minute in `Everyone`, the limit is 10 and the owner wants next to none. The clips alone bend the knees far less than the result, so `Plant` in `AthleteFeet.cs` adds both crouch and snaps.
+1. **Legs.** Joints still jerk: 18.6 snaps a player and minute in `Everyone`, the limit is 10 and the owner wants next to none. The clips alone bend the knees far less than the result, so `Plant` in `AthleteFeet.cs` adds both crouch and snaps.
    Tried without success: softer springs (27 to 29 snaps), no foot lock (21.6 and feet slide), no clearance (30.4), no sinking of the hips (33). Next: limit the angular jerk of knee and hip on the solved leg in `Weigh`, which leaves out feet that carry or land.
 2. **Walks** sometimes have both feet in the air (`Everyone` fails on that too), and players run a little too low (`Posture`).
-3. **Sitting players** on the bench have up to 10 cm of a forearm in the chest (`Arms`).
+3. **Sitting players** on the bench have up to 10 cm of a forearm in the chest, and men who stand close sometimes overlap (`Arms`).
 4. **60 FPS** at 1920 x 1080 on High: 65 in the afternoon, 60 in the evening, 59 at night, measured before the new turf and light. Not measured since. The card ran at 86 to 87 degrees and slowed itself down.
 5. **Other pages** (kick-off, online, team, settings, pause, result) still have the old light style. The change strip of Torrenera gives the home page a grey side.
 6. **Crowd songs** still have no words for the new clubs. A voice model would have to be downloaded, which needs the owner's yes.
