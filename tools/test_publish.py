@@ -12,6 +12,8 @@ import tempfile
 import unittest
 import zipfile
 
+import known
+
 HERE = pathlib.Path(__file__).resolve().parent
 WINDOWS, MAC, LINUX = (f"Scores-0.9.1-{k}" for k in ("windows.zip", "macos.zip", "linux.tar.gz"))
 PAPERS = ["README.txt", "CREDITS.txt", "licences/Godot.txt", "licences/dotNET.txt"]
@@ -174,6 +176,24 @@ class Workflows(unittest.TestCase):
         there = re.search(r"Action\[\] all = \[(.*?)\]", (HERE.parent / "godot/Checks/Scenarios.cs").read_text("utf-8"), re.S)[1].replace(",", " ").split()
         parts = re.search(r"        part:\n((?:          - .+\n)+)", (HERE.parent / ".github/workflows/build.yml").read_text())[1].replace("- ", " ").split()
         self.assertEqual(sorted(there), sorted(parts))
+
+
+class Known(unittest.TestCase):
+    """Only what tools/known.txt names may fail, and only in a check that came to its end."""
+    OLD, NEW = "  FAIL whoever walks keeps a foot on the grass\n", "  FAIL the ball is round\n"
+
+    def test_listed_failures_are_told_from_new_ones(self):
+        listed, new = known.judge(self.OLD + self.NEW + "SCENARIOS FAILED (2)\n")
+        self.assertEqual((len(listed), new), (1, ["the ball is round"]))
+        self.assertEqual(known.judge(self.OLD + "SCENARIOS FAILED (1)\n")[1], [])
+        self.assertEqual(known.judge("\x1b[31mfailed\x1b[m FootballSim.Tests.Response.Quick(stat: Pace) \x1b[90m(1m 2s 3ms)\x1b[m\n  failed: 1\n")[1], ["Response.Quick(stat: Pace)"])
+        self.assertEqual(known.judge("    FootballSim.Tests.Response.Quick [FAIL]\nTotal: 1, Errors: 0, Failed: 1, Skipped: 0\n")[1], ["Response.Quick"])
+
+    def test_what_broke_off_or_got_worse_is_no_known_failure(self):
+        self.assertIsNone(known.judge(self.OLD))
+        self.assertIsNone(known.judge(self.OLD + "SCENARIOS FAILED (2)\n"))
+        self.assertIsNone(known.judge(self.OLD + "Unhandled exception\nSCENARIOS FAILED (1)\n"))
+        self.assertEqual(len(known.judge("  FAIL Sit: at most 31.0 cm of a forearm in the chest, player 3\nSCENARIOS FAILED (1)\n")[1]), 1)
 
 
 if __name__ == "__main__":

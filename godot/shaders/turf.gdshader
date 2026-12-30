@@ -29,9 +29,10 @@ void fragment() {
 	NORMAL_MAP = vec3(slope * .5 + .5, 1.);
 	NORMAL_MAP_DEPTH = .8 * close;
 	ROUGHNESS = .80;
-	SPECULAR = .15 * mix(1., .5 + .5 * level, close);
+	SPECULAR = SHEEN * mix(1., .5 + .5 * level, close);
 	// The sky does not reach down between the blades.
 	AO = mix(1., clamp(.35 + .65 * level, 0., 1.), close);
 	AO_LIGHT_AFFECT = .35;
+	EMISSION = ALBEDO * fill;
 	BACKLIGHT = grass * .22 * (1. - ink);
 }

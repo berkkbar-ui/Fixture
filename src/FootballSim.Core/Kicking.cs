@@ -666,14 +666,14 @@ namespace FootballSim
             p.PlanTarget = -1;
         }
 
-        // The team-mate who is first at a point.
+        // The team-mate who is first at a point and free to go there: not one who has begun a kick of his own accord.
         int Fastest(Player p, V spot)
         {
             int best = p.Id;
             float first = float.MaxValue;
             for (int i = p.Team * 11 + 1; i < p.Team * 11 + 11; i++)
             {
-                if (i == p.Id || Players[i].SentOff || Arrive(Players[i], spot, .6f, 0) is var there && there >= first) continue;
+                if (i == p.Id || Players[i].SentOff || Players[i].Kicking(Tick) || Arrive(Players[i], spot, .6f, 0) is var there && there >= first) continue;
                 (first, best) = (there, i);
             }
             return best;

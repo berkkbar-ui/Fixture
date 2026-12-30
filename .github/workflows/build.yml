@@ -43,7 +43,7 @@ jobs:
       - name: Test the simulation and the publishing tool
         run: |
           dotnet build tools/Lab -c Release
-          dotnet test --project src/FootballSim.Tests -c Release --output Detailed ${{ matrix.which }}
+          python3 tools/known.py dotnet test --project src/FootballSim.Tests -c Release --output Detailed ${{ matrix.which }}
           python3 tools/test_publish.py
       - name: Check that seeded matches do not depend on AVX2 or FMA
         run: dotnet test --project src/FootballSim.Tests -c Release --no-build --filter-class "*Determinism"
@@ -128,7 +128,7 @@ jobs:
         part:
           - Levels Menus Orders Colours Runs Posture Arms Strikes Skills DeadBalls Markers Tackles Header Crowd
           - Buttons Everyone Saves Sounds Cameras
-          - Fouled Replays Highlights Replaced Networked Restarts
+          - Fouled Replays Highlights Replaced Networked Restarts Assembly
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6

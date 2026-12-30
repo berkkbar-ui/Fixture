@@ -170,17 +170,18 @@ internal sealed class Stadium
     // The light at one hour: the sun, the four floodlights, what lights the stands, the sky and the air. Around is where the sun stands in the photograph of the sky (tools/skies.py),
     // below 0 for a night without one, and Sky the light of all of that sky on level ground. On a clear day the sun gives four to five times as much. Air of density d hides
     // 1 - exp(-d x) of what lies x metres away behind its own light.
+    // Turf is what the shaded grass gets from the lit pitch around it.
     private sealed record Hour(Vector3 Sun, string SunColor, float SunEnergy, float Floods, float House, string Photo, float Around, Vector3 Sky,
-        string Haze, float Density, float Exposure, float Lamps, float Boards, float Spill, float Fill);
+        string Haze, float Density, float Exposure, float Lamps, float Boards, float Spill, float Fill, Vector3 Turf);
 
     private static readonly Hour[] Hours =
     [
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
-        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.74f, .84f, 1.02f), "a9bdd3", .00025f, .84f, 1.2f, .50f, .55f, .70f),
+        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.74f, .84f, 1.02f), "a9bdd3", .00025f, .84f, 1.2f, .50f, .55f, .70f, new(.45f, .42f, .12f)),
         // Evening: low and warm from behind one corner, long shadows, the floodlights already on.
-        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.25f, .29f, .41f), "b39c8c", .00045f, 1.12f, 7, .50f, .75f, .40f),
+        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.25f, .29f, .41f), "b39c8c", .00045f, 1.12f, 7, .50f, .75f, .40f, new(.16f, .15f, .04f)),
         // Night: four floodlit corners, and stands lit by little more than what spills over.
-        new(new(-58, -34, 0), "ffffff", 0, .94f, .34f, "sky_evening.hdr", -1, new(.012f, .018f, .034f), "26344c", .0008f, 1.02f, 14, .42f, 1.0f, .16f)
+        new(new(-58, -34, 0), "ffffff", 0, .94f, .34f, "sky_evening.hdr", -1, new(.012f, .018f, .034f), "26344c", .0008f, 1.02f, 14, .42f, 1.0f, .16f, new(.03f, .03f, .01f))
     ];
     public static readonly string[] HourNames = ["Afternoon", "Evening", "Night"];
 
@@ -209,6 +210,8 @@ internal sealed class Stadium
             // What the lit stands around the pitch send back into the shade, from all sides.
             (environment.AmbientLightColor, environment.AmbientLightEnergy) = (new Color("dcdee0"), h.Fill);
             foreach (var stands in lit) stands.SetShaderParameter("spill", Vector3.One * h.Spill);
+            turf!.SetShaderParameter("fill", h.Turf);
+            blades.Fill = h.Turf;
             environment.FogLightColor = new Color(h.Haze);
             environment.FogDensity = h.Density;
             environment.TonemapExposure = h.Exposure;

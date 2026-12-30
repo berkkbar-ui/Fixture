@@ -32,6 +32,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 
 ### Picture
 - New bodies, heads, hands, boots and gloves. Shirts and shorts are cut and draped as cloth and move with the arms and legs. Standing, walking and running are new recordings.
+- The grass is green in the sun, in the shade and under the floodlights. It mirrored a colourless sky, which laid a grey film over it at a flat angle and in the shade of the stands.
 - Pitch and sky from photographs, new light for three hours of the day, a darker crowd with flags and people at work beside the pitch.
 - The boot goes to the ball with the step that the match has him in, and swinging legs have weight.
 - The High camera hangs inside the opening of the roof. In the new stadium it had looked at the roof from above.
@@ -39,7 +40,8 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 
 ### Known
 - docs/movement.md lists what is open and every test that was changed, with reasons.
-- Results of matches change. Both players of an online match need this version (protocol 18).
+- Results of matches change. Both players of an online match need this version (protocol 21).
+- tools/known.txt names the checks that this version does not pass. Their limits are unchanged, and everything else has to pass.
 
 ## 0.5.1
 

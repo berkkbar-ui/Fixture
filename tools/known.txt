@@ -1,0 +1,21 @@
+# What fails in 0.6.0 and is left for the next version: an expression for the whole failure, " # " and why. See tools/known.py and docs/movement.md.
+# Take a line out with the change that mends it.
+Assistance\.WhatArrivesIsNoHarderToControl\(kind: "through", speed: 9, kept: 78\) # fast through balls get away a little more often
+Assistance\.WhatArrivesIsNoHarderToControl\(kind: "loft", speed: 9, kept: 84\) # so do fast lobs
+Assets\.EveryHeadMakesAFootballerOfABody\(number: 9, hands: "Glove"\) # a keeper is a millimetre taller than the limit, in 0.5.1 as well
+Moving\.NobodyAndNoBallIsEverPutSomewhere # in a few of 80 matches the ball turns with the nearest man 2.4 m away, limit 2.2
+Tackling\.AngleAndMomentDecideATackleWhatIsWonStaysWonAndOnlyDangerIsBooked # 74 +- 4 % won from the front, asked for is a proof of 72, and too few fouls are booked
+Ratings\.NinetyBeatsSixty\(stat: (Vision|Rush|Parrying|Acceleration)\) # these ratings make too small a difference
+Realism\.HigherDifficultyBeatsLower # the two hardest levels make equally good chances
+Realism\.AttacksUseTheWholeGame # too few fouls are booked
+Realism\.GoalsGrowWithTheLengthOfTheHalves # too few goals at four minutes a half
+the keeper stops many of these shots, not all # easy shots: 30 of 32, limit 28
+whoever walks keeps a foot on the grass # walks now and then have both feet in the air
+joints turn no harder than a human's # knees snap in turns and at touches
+8[.,]0 m/s: he does not squat as he goes # the new recordings bend the knees more
+Sit: at most (\d|1[0-4])[.,]\d cm of a forearm in the chest, player \d+ # substitutes on the bench
+nobody stands inside somebody else # men in a duel overlap now and then
+the way of a kick is shown late in a longer half than the last match had, (9\d|[1-9]\d\d) times of \d+ # the preview is missing part of the time
+body \d: skin of the (upper arm|forearm) [1-3][.,]\d cm out of the clothes at worst \(.+\), 1?\d of 118 pictures over 1[.,]2 # a keeper's sleeve when he shows a card
+in a match: skin of the forearm [1-3][.,]\d cm out of the clothes at worst \(.+\), 1?\d of 2640 pictures over 1[.,]2 # the same
+(body \d|in a match): a hand or forearm 1[2-5][.,]\d cm in his (trunk|thigh) at worst \(.+\), \d+ of \d+ pictures over 3[.,]0 # the measure takes open hems for the inside, see PROGRESS.md

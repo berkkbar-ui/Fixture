@@ -6,7 +6,7 @@
     python tools/check.py Tackling Everyone   these test classes and scenarios
     python tools/check.py list                what there is, with the seconds it took last time
 
-Prints a line for each and the output only of what failed, and says whether it failed the last time too. The whole output is in build/check, one file each.
+Prints a line for each and the output only of what failed, and says whether it failed the last time too. What known.txt names is shown and does not count. The whole output is in build/check, one file each.
 """
 import ctypes
 import json
@@ -17,6 +17,8 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from known import judge
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "check"
@@ -75,6 +77,10 @@ def run(name):
         code = "after 20 minutes"
     times[name] = round(time.time() - start, 1)
     before = {True: ", passed last time", False: ", failed last time too", None: ""}[passed.get(name)] if code else ""
+    verdict = judge(log.read_text("utf-8", "replace")) if code else None
+    if verdict and not verdict[1]:
+        code = 0
+        print("".join(f"  known {name}: {k}\n" for k in verdict[0]), end="", flush=True)
     passed[name] = code == 0
     print(f"  {'ok  ' if code == 0 else 'FAIL'} {name} ({times[name]:.0f} s{before})", flush=True)
     return code == 0

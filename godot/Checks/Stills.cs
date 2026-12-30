@@ -10,6 +10,7 @@ using System.Collections.Generic;
 // The views model, legs, hands, head, front, profile, eyes, joy (the head with a cheering face) and rear show one person alone, chosen by the tick: 0 to 24. --clubs=2,3 picks the clubs.
 // --look=-30,20,0 turns their eyes and head so many degrees to the right and up, and a 1 at the end shuts the lids.
 // --hour=0, 1 or 2 plays it in the afternoon, evening or at night. --camera=0 to 4 chooses the camera that follows play, --height and --zoom=0 to 10 how it stands, --quality=0 to 3 how much is drawn.
+// --each=0-3-2,1-4-0 takes every view once more for each hour, camera and quality, in one go, as still-VIEW-TICK-0-3-2.png.
 //   home, menu, settings, keys, credits, online, pause, ask, choose (an open value), code (the letters for a gamepad): the menus     room: the break before an online match, TICK is a step from 0 to 7
 //      squad: the home squad with player TICK chosen     intro: TICK is hundredths of a second into the opening scenes
 //   live: the television picture         cam: the same without graphics
@@ -23,7 +24,8 @@ internal sealed class Stills : Checks
     private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live cam goal card corner freekick half full wall cross goalkick spot shootout"
         + " body face back side keeper posture someone model legs hands head front profile eyes joy rear signs party").Split(' ');
     private readonly List<(string View, int Tick)> views = [];
-    private int now, settle, chosen;
+    private readonly string[] each = Game.Option("--each")?.Split(',') ?? [];
+    private int now, settle, chosen, turn;
     private float angle, near;
     private Moment waiting;
 
@@ -87,17 +89,40 @@ internal sealed class Stills : Checks
                 return;
             }
             Arrange(views[now].View, views[now].Tick);
-            settle = 3;
+            if (each.Length > 0) Turn(each[turn = 0]);
+            settle = each.Length > 0 ? 6 : 3;
         }
         else if (--settle == 0)
         {
-            var (view, tick) = views[now++];
-            string path = System.IO.Path.Combine(OS.GetUserDataDir(), $"still-{view}-{tick}.png");
+            var (view, tick) = views[now];
+            string path = System.IO.Path.Combine(OS.GetUserDataDir(), $"still-{view}-{tick}{(each.Length > 0 ? "-" + each[turn] : "")}.png");
             Game.GetViewport().GetTexture().GetImage().SavePng(path);
             ulong triangles = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame), draws = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame);
             GD.Print($"{path}  tick {Game.match.Tick}  {Game.match.State}  {Game.director.Now}  {triangles / 1e6:0.00} million triangles in {draws} draws, {RenderingServer.ViewportGetMeasuredRenderTimeGpu(Game.GetViewport().GetViewportRid()):0} ms");
         }
-        if (settle > 0) Show(views[now].View, views[now].Tick);
+        if (settle > 0)
+        {
+            Show(views[now].View, views[now].Tick);
+            return;
+        }
+        if (++turn < each.Length)
+        {
+            Turn(each[turn]);
+            settle = 6;
+            return;
+        }
+        now++;
+    }
+
+    // The same moment at another hour, from another camera, at another quality.
+    private void Turn(string how)
+    {
+        int[] to = [.. how.Split('-').Select(int.Parse)];
+        (Game.settings.Camera.Value, Game.settings.Quality.Value) = (to[1], to[2]);
+        var size = Game.GetWindow().Size;
+        Game.Apply();
+        Game.GetWindow().Size = size;
+        Game.stadium.Time = Game.fixture.Hour = to[0];
     }
 
     // The break before an online match, against a friend who sits in this process, one step after the other.

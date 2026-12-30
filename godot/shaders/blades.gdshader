@@ -45,7 +45,8 @@ void vertex() {
 void fragment() {
 	ALBEDO = mix(tone, CHALK, ink * smoothstep(.1, .5, up)) * mix(1., mix(.42, 1.45, up), stands);
 	ROUGHNESS = .82;
-	SPECULAR = .2;
+	SPECULAR = SHEEN;
+	EMISSION = ALBEDO * fill;
 	BACKLIGHT = tone * .30 * up * (1. - ink);
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 }

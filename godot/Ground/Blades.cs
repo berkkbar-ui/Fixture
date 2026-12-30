@@ -45,6 +45,9 @@ internal sealed class Blades
 
     // 0 low to 3 ultra: none, half of them, and all from high on.
     private bool wanted = true;
+    // See fill in turf.gdshaderinc.
+    public Vector3 Fill { set => paint.SetShaderParameter("fill", value); }
+
     public int Detail
     {
         set

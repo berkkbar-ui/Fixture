@@ -5,8 +5,14 @@ uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_
 // Patches of growth, tufts, dry blades.
 uniform sampler2D ground : filter_linear_mipmap_anisotropic, repeat_enable;
 const float PART = 5.;
-// The mean of a watered pitch in linear light. Lawns reflect 4 to 7 % of red, 9 to 13 % of green and 2 to 4 % of blue light.
-const vec3 GREEN = vec3(.039, .099, .019);
+// The mean of a watered pitch in linear light. Lawns reflect 4 to 7 % of red, 9 to 13 % of green and 2 to 4 % of blue light. AgX takes colour out of what is bright, so red and blue
+// lie below that here, and the picture shows what a lawn looks like.
+const vec3 GREEN = vec3(.034, .094, .0155);
+// What reaches the grass in the shade, besides the sky: light that the lit pitch and the stands send back, and that the blades hand on to each other (Stadium.cs). The sky alone
+// would turn it blue.
+uniform vec3 fill = vec3(0.);
+// Blades stand on end and mirror no sky. More than this lays a grey veil over the pitch, the flatter one looks and the less sun there is the thicker.
+const float SHEEN = .03;
 const vec3 EARTH = vec3(.115, .098, .052);
 const vec3 CHALK = vec3(.70, .72, .69);
 const vec2 HALF = vec2(52.5, 34.);
@@ -99,9 +105,9 @@ vec3 lawn(vec2 p, float px, vec3 eye, out float wear) {
 	float shine = band * look.z * .120 + cross_band * (-look.x * .09 + .055) + lane * .06;
 	grass *= 1. - shine;
 	grass *= vec3(1. - .20 * shine, 1., 1. + .35 * shine);
-	// Looking flat over it one sees only the tips, which are paler and let the light through.
+	// Looking flat over it one sees only the tips, which let the light through and are a fresher green.
 	float flat_ = pow(1. - abs(look.y), 5.);
-	grass = mix(grass, grass * vec3(1.22, 1.13, 1.05), flat_ * .8);
+	grass = mix(grass, grass * vec3(1.08, 1.10, .86), flat_ * .8);
 
 	// Studs tear out divots, a hand wide, wherever play goes, and most where it goes often: dark earth on one side, the loose sod, dry and pale, on the other.
 	vec2 cell = floor(p / 1.9), dice = scatter(cell), hole = (fract(p / 1.9) - .25 - .5 * dice) * 1.9;
