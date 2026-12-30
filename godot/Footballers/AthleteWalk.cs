@@ -18,7 +18,7 @@ internal sealed partial class Athlete
     // How far apart the middles of two boots are that pass each other.
     private const float Room = .15f;
     // How far a foot may be out of its place at rest before he takes another step, and between which two distances of both feet to one side of him the steps get quicker, by how much, in metres.
-    private const float Astray = .17f, Near = .08f, Far = .25f, Quicker = 3.5f;
+    private const float StrayRest = .17f, StrayLeast = .08f, StrayMost = .25f, StrayHurry = 3.5f;
     private bool walks;
     // How long it is since he began to walk or to run.
     private float changed = 9;
@@ -77,7 +77,7 @@ internal sealed partial class Athlete
             // It is time for a step at 1: when his hip has gone its way over the foot, or when the foot is out of place.
             float along = off.Dot(way);
             astray = Mathf.Min(astray, Mathf.Lerp(off.Length(), (off - way * along).Length(), going));
-            need[i] = Mathf.Max(along / lead * going, off.Length() / Mathf.Lerp(Astray, lead + .08f, going));
+            need[i] = Mathf.Max(along / lead * going, off.Length() / Mathf.Lerp(StrayRest, lead + .08f, going));
         }
         // On a steady way he steps with the recorded walk, whose hips and arms he has: with the foot that carries nothing in it now.
         bool steady = beside < .3f && new Vector2(push, sway).Length() < .1f;
@@ -93,7 +93,7 @@ internal sealed partial class Athlete
             if (step[i] < 1)
             {
                 // Up to two and a half times as quick if the other foot has to leave, and quicker still while he turns off beside his feet: until then he hangs over them like a post.
-                step[i] = Mathf.Min(step[i] + dt / span[i] * (1 + (step[1 - i] < 1 ? 0 : Mathf.Clamp(5 * (need[1 - i] - 1), 0, 1.5f)) + Quicker * Ease(Near, Far, astray)), 1);
+                step[i] = Mathf.Min(step[i] + dt / span[i] * (1 + (step[1 - i] < 1 ? 0 : Mathf.Clamp(5 * (need[1 - i] - 1), 0, 1.5f)) + StrayHurry * Ease(StrayLeast, StrayMost, astray)), 1);
                 float t = step[i], over = Ease(Goes, Arrives, t);
                 if (t < Arrives) goal[i] = home[i] + way * (soon * (1 - t) * span[i] + .9f * lead * going);
                 if (t < Arrives) goal[i] += Around(goal[i], i);
