@@ -27,12 +27,12 @@ Seeds repeat the match, not the threads of the engine. What fails once and passe
 | Keepers | `Keeping`, `Saves` | |
 | Set pieces, breaks | `SetPieces`, `DeadBalls`, `Restarts` | |
 | Referee | `Refereeing`, `Fouled` | Whether an advantage was worth it |
-| Animation | `Everyone`, `Posture`, `Arms`, `Assembly`, `Strikes`, `Tackles`, `Header`, `Skills` | Anything that is wrong and not in the list of measures. Only pictures and films show that |
+| Animation | `Held` (a person who holds a kick), all others watch the computer: `Everyone`, `Posture`, `Arms`, `Assembly`, `Strikes`, `Tackles`, `Header`, `Skills` | Anything that is wrong and not in the list of measures. Only pictures and films show that |
 | Picture | `Cameras`, `Crowd`, `look.py` | No check looks at pixels: shaders, light and grass are judged by eye |
 | Pages | `Menus`, `Orders`, `Colours`, `Levels` | |
 | Online | `NetplayTests`, `Hostile`, `LobbyTests`, `RoomTests`, `Networked`, workflow Epic | Real homes and routers |
 | Repeatable, fair | `Determinism` on five kinds of machine, `Fairness` | macOS, until a Mac comes |
-| Speed | `Speed` (memory per tick), `Lab -- speed`, `--cost`, `--pace` | Frame rate: no cloud machine has a graphics card |
+| Speed | `Speed` (memory per tick), `Lab -- speed`, `--cost`, `--cost=hud`, `--pace` | Frame rate: no cloud machine has a graphics card |
 | Packages | Smoke run of the exported game on Windows and Linux, `mac.py`, Epic | Older systems and drivers |
 
 ## Figures from many matches
@@ -45,4 +45,4 @@ Seeds repeat the match, not the threads of the engine. What fails once and passe
 
 ## Known failures
 
-`tools/known.txt` lists what a release ships with, each with the figure of today. Something else that goes wrong in the same test, or a figure that gets worse, is a new failure. In 0.6.0 the list named only the test: "fast lobs get away a little more often" stood for 61 % kept where 84 are asked for, and four more limits that did not hold were never printed, because the test had stopped at the one before.
+`tools/known.txt` lists what a release ships with, each with the figure of today. Something else that goes wrong in the same test, or a figure that gets worse, is a new failure. Up to the release of 0.6.0 the list named only the test: "fast lobs get away a little more often" stood for 61 % kept where 84 are asked for, and four more limits that did not hold were never printed, because the test had stopped at the one before.

@@ -1,4 +1,4 @@
-# Movement, ball and duels in 0.6.0
+# Movement, ball and duels since 0.6.0
 
 What was changed, how it compares with 0.5.1, which tests were changed and why, and what is open. All figures come from the same scripts on both versions.
 
@@ -9,6 +9,21 @@ What was changed, how it compares with 0.5.1, which tests were changed and why, 
 - `Dribble.cs`: the ball rolls free. Only a swinging foot within reach changes that, once in a step, and only when the ball would otherwise not be where the next step needs it.
 - `Intent.cs`: what somebody at the controls means where the stick alone does not say it: meeting a pass, going for a loose ball, switching. It only chooses where a man runs. It never decides whether something succeeds.
 - `Tackles.cs`: a duel depends on where boot, ball and bodies are and on how fast the two men move against each other.
+
+## Three men under the same thumb (0.6.1)
+
+`Player.Build` runs from -1, light and nimble, to 1, heavy and strong, and is what a man's Strength has over his Agility and Balance. It makes nobody better: a light man answers sooner and gives way in a duel, a heavy one the other way round. Good feet (`Player.Feet`) keep the ball closer. From `Lab -- men`:
+
+| | Winger 0.6.0 | 0.6.1 | Midfielder 0.6.0 | 0.6.1 | Centre-back 0.6.0 | 0.6.1 |
+|---|---|---|---|---|---|---|
+| From standing: 1 m/s after, ms | 92 | 83 | 92 | 92 | 100 | 133 |
+| All of his weight in a new direction after, ms | 25 | 17 | 25 | 25 | 25 | 83 |
+| Right angle with the ball at a sprint: half his pace after, ms | 375 | 367 | 367 | 367 | 400 | 450 |
+| the same: carried on, m | 2.38 | 2.28 | 2.26 | 2.22 | 2.36 | 2.66 |
+| Ball at a sprint, furthest from his hips, m | .83 | .79 | .78 | .79 | .83 | .98 |
+| Shoulder to shoulder with an ordinary man for 1 s: pushes him, m | 0 | -.31 | .10 | -.01 | .14 | .25 |
+
+**He fetches the ball that he turns with.** When the stick turns just as he has touched the ball it rolls on without him. `Gather` used to mix the way of the stick with the way to the ball, and out of reach the two could cancel each other: in 6 % of the sharp turns at a jog and 1.5 % at a sprint he followed the ball for seconds. Now he goes for it in full, faster than it rolls, while it is still within a stretched leg. 0 of 3,840 turns take longer than 1.4 s, before 43.
 
 ## Compared with 0.5.1
 

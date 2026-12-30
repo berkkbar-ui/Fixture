@@ -13,7 +13,7 @@ internal static class Palette
         // A surface on a page, one under the mouse, what a bar runs in, and the line between two rows.
         Fill = new(1, 1, 1, .08f), Over = new(1, 1, 1, .2f), Track = new(1, 1, 1, .2f), Hair = new(1, 1, 1, .1f),
         // What a card over the match lets through, a surface with the stadium behind it, and a list that opens over a page.
-        Veil = new("111214d6"), Shade = new("111214e0"), Raised = new("2a2b2f"),
+        Veil = new("111214d6"), Shade = new("111214f0"), Raised = new("2a2b2f"),
         // What needs attention, what is good, the two cards, too much, and mown grass where a pitch is drawn.
         Alert = new("ff7a55"), Plus = new("a6ecb0"), Yellow = new("f5cb2e"), Amber = new("b93815"), Hot = new("ff6a3d"), Red = new("d3222f"), Turf = new("1f5a39"), Mown = new("24653f");
     // The colour of a team as light on the night: as bright as white type and what is Dim beside it can bear.

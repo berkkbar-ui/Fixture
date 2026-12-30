@@ -5,12 +5,17 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 ## 0.6.1
 
 ### Control
+- Holding a kick no longer throws your man about. For as long as the button was down his body began the kick anew each hundredth of a second, so that he could turn over in the air or lie on the grass, and now and then the match ended with "Something went wrong".
 - A man no longer runs after his own ball. When the stick turned just as he had touched it, he could follow it for four seconds and nine metres without getting there, in one of sixteen sharp turns at a jog. Now he fetches it and turns.
 - Three men, three feelings. Every man has a build. A light winger sets off sooner and is easily leaned on, a centre-back needs a moment to get his weight behind a new direction and does not give way, and a midfielder with good feet has the ball closest.
 - Acceleration and Agility count for more.
-- If you touch nothing after a pass, your man puts his body between the ball and an opponent on his way, and steps away from him. The first push on the stick ends it.
+- If you touch nothing after a pass, your man puts his body between the ball and an opponent on his way, and steps away from him. Of high passes he keeps 78 of 100 for the first second, before 61, and of through balls 90, before 67. The first push on the stick ends it.
 - The stick goes from a walk to a run without a jump, and a worn one that no longer reaches its edge still gives full pace.
 - The computer slides for a loose ball that it would lose on foot. It could not before, because of a mistake.
+
+### Bodies
+- Knees keep the pace at which they turn: 3 snaps a player and minute instead of 19.
+- Whoever walks has a foot on the grass more often: both are in the air for 13 % of the time, before 19.
 
 ### Over the match
 - One small line for score and clock, about half the size of before. Advantage and added time come out beside it.
@@ -25,7 +30,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - Small crests are smooth.
 
 ### Under the hood
-- The graphics over a match need far less of the processor. docs/design.md says how they are made.
+- The graphics over a match take a fifth of the processor's time and leave a twelfth of the garbage. docs/design.md says how they are made.
 - Not compatible online with 0.6.0: both need the same version.
 
 ## 0.6.0
