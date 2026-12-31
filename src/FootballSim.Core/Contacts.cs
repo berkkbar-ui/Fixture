@@ -150,6 +150,8 @@ namespace FootballSim
             // What the foot fails to absorb stays in the ball, more the faster it came: it springs a little this way or that.
             V came = Ball.Velocity - p.Velocity, spring = new V(Rand() - .5f, Rand() - .5f) * (.5f * (1 - quality) * Len(came) * Direction(p.Team));
             float send = air ? Len(move) / time : Ball.Push(Len(move), time, way);
+            // Nobody knows where a first touch goes before he has seen it.
+            (unpushed, pushed) = (Ball, Tick);
             Ball.Play(Limit(Rotate(way, sloppy) * send * (1 + (1 - quality) * (Rand() - .3f)) + spring, 12), air ? Math.Clamp(-.12f * Ball.Lift, 0, 1.2f) : 0);
             p.Contact = Ball.H > .84f ? Touch.Chest : Touch.Control;
             Carrier = p.Id;

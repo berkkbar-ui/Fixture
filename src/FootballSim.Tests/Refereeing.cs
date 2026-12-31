@@ -58,7 +58,9 @@ public class Refereeing
         Assert.True(victim.FallTick < 0, "victim was knocked down");
         Assert.True(m.Ball.P.X > ball + .02f, "the rest of the tick must still move the ball");
 
-        // Nobody on the other team plays the ball: the window closes and the match goes on.
+        // Nobody on the other team plays the ball: after a few seconds it is over and the match goes on.
+        for (int i = 0; i < 200; i++) m.Step(Run);
+        Assert.True(m.Advantage, "the referee has already made up his mind after 1.7 s");
         for (int i = 0; i < 100; i++) m.Step(Run);
         Assert.False(m.Advantage);
         Assert.Equal(Phase.Play, m.State);
@@ -82,6 +84,52 @@ public class Refereeing
         Assert.False(m.Advantage);
         Assert.Equal(0, m.Last / 11);
         Assert.InRange(m.Ball.P.X, -.1f, .1f);
+    }
+
+    // An advantage that comes to nothing a little later, or that he runs out of play with, was none.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlayReturnsAlsoAfterTwoSecondsAndWhenTheBallGoesOut(bool dribblesOut)
+    {
+        var m = SlideFoul(0, 5);
+        m.Step(Run);
+        for (int i = 0; i < 230; i++) m.Step(Run);
+        Assert.True(m.Advantage);
+        m.GiveBall(dribblesOut ? -1 : 13);
+        if (dribblesOut) (m.Last, m.Ball) = (9, new Ball { P = new V(12, MathGame.Side), H = MathGame.R, Velocity = new V(0, 6) });
+        for (int i = 0; i < 30 && m.State == Phase.Play; i++) m.Step(Run);
+        Whistle(m);
+        Assert.Equal(Phase.FreeKick, m.State);
+        Assert.Equal(0, m.Last / 11);
+        Assert.InRange(m.Ball.P.X, -.1f, .1f);
+    }
+
+    // A shot is all that an advantage can bring. If the keeper has it afterwards nobody goes back to the foul.
+    [Fact]
+    public void AShotUsesTheAdvantageUp()
+    {
+        var m = SlideFoul(20, 5);
+        m.Step(Run);
+        Assert.True(m.Advantage);
+        int shots = m.Teams[0].Shots;
+        for (int i = 0; i < 120 && m.Teams[0].Shots == shots; i++) m.Step(new Command { Move = V.UnitX, Action = i == 0 ? Act.Shoot : Act.None, Power = .6f });
+        Assert.True(m.Teams[0].Shots > shots);
+        m.Step(Run);
+        Assert.False(m.Advantage);
+        Assert.Equal(Phase.Play, m.State);
+    }
+
+    // With most of the other side still in front of him the free kick is worth more than running on.
+    [Fact]
+    public void NobodyIsWavedOnIntoACrowd()
+    {
+        var m = SlideFoul(-10, 5);
+        for (int i = 0; i < 5; i++) m.Players[13 + i].P = new V(8 + 4 * i, 4 * (i % 3) - 4);
+        m.Step(Run);
+        Assert.False(m.Advantage);
+        Whistle(m);
+        Assert.Equal(Phase.FreeKick, m.State);
     }
 
     [Theory]
@@ -345,7 +393,8 @@ public class Refereeing
         m.Step(Run);
         Assert.Equal(1, m.Players[12].Bookings);
         Assert.Equal(Phase.Play, m.State);
-        for (int i = 0; i < 110; i++) m.Step(Run);
+        // Until the advantage is over: before that he would go back to the foul.
+        for (int i = 0; m.Advantage && i < 400; i++) m.Step(Run);
         m.Ball = new Ball { P = new V(10, 33.9f), Velocity = new V(0, 12), H = MathGame.R };
         m.GiveBall(-1);
         m.Last = 9;

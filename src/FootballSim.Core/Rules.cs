@@ -99,6 +99,27 @@ namespace FootballSim
             return between == 0 && left < 30 && Abs(victim.P.Y) < 20 ? 2 : between <= 1 ? 1 : 0;
         }
 
+        // Law 5: play goes on when that is worth more to him than the free kick. So he has the ball, runs at the goal with grass ahead of him, and most of the other side is
+        // behind him or out of his way. Up to 0.6.1 it was enough that he ran, and two fouls in three were waved on, most of them for nothing.
+        bool Promises(Player victim, Player fouler) => Carrier == victim.Id && Dist(Ball.P, victim.P) < 2.5f && victim.Velocity.X * Direction(victim.Team) > 3
+            && Space(victim.Team, victim.P + victim.Face * 4) > 3 && Between(victim, fouler) <= Few;
+        const int Few = 3;
+
+        // For how many ticks the referee waits to see what becomes of it, and how much nearer to the goal it has to have come before that to be worth the foul, in metres. Law 5 says "a few seconds".
+        const int Ripens = 300;
+        const float Gained = 15;
+
+        // Whether play stops after all, because the side that was fouled has got nothing out of it. A shot is what it was for, whatever becomes of that.
+        bool CallBack(bool lost)
+        {
+            if (Tick >= advantageEnd) return false;
+            if (shotTick >= advantageEnd - Ripens || !lost && Carrier >= 0 && (Ball.P.X - foulSpot.X) * Direction(advantageTeam) > Gained) { advantageEnd = 0; return false; }
+            if (!lost) return false;
+            Tell(Moment.Foul, foulBy);
+            Stop(advantageTeam, foulSpot, false, FoulStop);
+            return true;
+        }
+
         // Returns whether play stopped. When advantage is played the victim runs on and the tick continues.
         bool Award(Player p, Player victim)
         {
@@ -115,7 +136,7 @@ namespace FootballSim
             bool box = InBox(victim.P, Direction(victim.Team)), behind = V.Dot(p.Face, victim.Face) > .35f;
             // Violence is never let run on.
             bool violent = slide && behind && force > Violent;
-            bool goesOn = !box && !violent && victim.Velocity.X * Direction(victim.Team) > 3 && Space(victim.Team, victim.P + victim.Face * 4) > 3;
+            bool goesOn = !box && !violent && Promises(victim, p);
             int denied = Denied(victim, p);
             p.Offences++;
             if (violent || denied == 2 && !box && !goesOn) p.Bookings = 2;
@@ -129,7 +150,7 @@ namespace FootballSim
             }
             if (goesOn)
             {
-                (advantageEnd, advantageTeam, foulSpot, foulBy) = (Tick + 100, victim.Team, victim.P, p.Id);
+                (advantageEnd, advantageTeam, foulSpot, foulBy) = (Tick + Ripens, victim.Team, victim.P, p.Id);
                 // Play goes on, but the card counts, and the referee shows it as soon as the ball is dead.
                 if (call == Moment.Foul) return false;
                 cardOwed = true;

@@ -235,13 +235,7 @@ namespace FootballSim
                 if (Players[InTurn(first, k)] is { SentOff: false } p) Play(p, home, away);
 
             Separate();
-            if (advantageEnd > 0 && Tick < advantageEnd && Last / 11 != advantageTeam)
-            {
-                // The advantage has come to nothing: back to where the foul was.
-                Tell(Moment.Foul, foulBy);
-                Stop(advantageTeam, foulSpot, false, FoulStop);
-                return;
-            }
+            if (CallBack(Last / 11 != advantageTeam)) return;
             if (Foul() || !ResolveTouches()) return;
             MoveBall();
             if (State == Phase.Play) CheckLines();
@@ -443,6 +437,7 @@ namespace FootballSim
                 }
                 else if (Last / 11 == attacking)
                 {
+                    if (attacking == advantageTeam && CallBack(true)) return;
                     if (shooter >= 0) Tell(Moment.Miss, shooter);
                     // From the corner of the six-yard box on the side where it went out.
                     Restart(Phase.GoalKick, 1 - attacking, new V(47 * end, Ball.P.Y > 0 ? 5 : -5));
@@ -451,7 +446,7 @@ namespace FootballSim
                     // Inside the quarter circle.
                     Restart(Phase.Corner, attacking, new V((End - .45f) * end, Ball.P.Y > 0 ? Side - .45f : .45f - Side));
             }
-            else if (Abs(Ball.P.Y) > Side + R)
+            else if (Abs(Ball.P.Y) > Side + R && !(Last / 11 == advantageTeam && CallBack(true)))
                 Restart(Phase.Throw, 1 - Last / 11, new V(Ball.P.X, side * 34));
         }
 

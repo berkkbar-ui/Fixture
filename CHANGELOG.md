@@ -4,6 +4,13 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 
 ## 0.6.2
 
+### The match
+- He takes the foot that the angle asks for: to the left the inside of the right one, to the right the left one, and for a ball beside him the one that is there. Before, a right-footed man played 7 of 10 passes to his right with the right foot all the same, bent round himself. His better foot has the say when he plays straight ahead, and at a shot a little further to either side.
+- The referee waits longer before he forgets a foul. If you lose the ball within two and a half seconds, or it goes out, play goes back to where you were fouled, before only within .8. A shot or fifteen metres gained use the advantage up.
+- He waves play on only if you have the ball and most of the other side is behind you. Before, two fouls in three were waved on, now fewer than half.
+- Nobody knows any more where your first touch goes before he has seen it. Defenders went for the new place in the same hundredth of a second. Of high passes to a free man you keep some two more in a hundred, and of chipped ones three, without touching the stick.
+- Not compatible online with 0.6.1: both need the same version.
+
 ### Keyboard
 - Keys go by where they lie and no longer by what the layout has there. On a French keyboard the keys for running lay all over the place, and the orders on 1 to 4 did nothing. Keys of your own choice move along, and the game shows what is written on your keyboard.
 - With two players at one keyboard, the sprint of the first took the number pad away from the second: with Shift held its 8 was an arrow, which made his man run instead of playing a through ball.

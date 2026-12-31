@@ -145,4 +145,33 @@ public class Contact(ITestOutputHelper log)
         Assert.True(fastest < 34, "no kick is faster than a professional's hardest strike");
         Assert.True(measured.Average() > 7);
     }
+
+    // The angle says which foot: to the left with the inside of the right one, to the right with the left one, and the one that is there for a ball beside him, whichever foot he likes better.
+    // Only straight ahead has he a choice.
+    [Theory]
+    [InlineData(60, .0f, 1)]
+    [InlineData(-60, .0f, 0)]
+    [InlineData(150, .0f, 1)]
+    [InlineData(-150, .0f, 0)]
+    [InlineData(0, .25f, 0)]
+    [InlineData(0, -.25f, 1)]
+    public void TheAngleChoosesTheFoot(float degrees, float left, int foot)
+    {
+        var liked = new HashSet<int>();
+        for (int id = 1; id < 11; id++)
+        {
+            var m = Scenes.Carrier(3, V.Zero);
+            var p = m.Players[id];
+            (p.P, m.Players[9].P) = (V.Zero, id == 9 ? V.Zero : new V(-20, 30));
+            (p.Face, p.Velocity) = (V.UnitX, default);
+            m.Ball = new Ball { P = new V(.5f, left), H = MathGame.R };
+            m.GiveBall(id);
+            float way = degrees * MathF.PI / 180;
+            m.Step(new Command { Action = Act.Pass, Power = .4f, Move = new V(MathF.Cos(way), MathF.Sin(way)), Assist = Assist.Manual });
+            Assert.True(p.Kicking(m.Tick), $"player {id} does not kick");
+            Assert.True(p.KickFoot == foot, $"player {id}, who likes foot {p.Foot} and has {p.WeakFoot:0.0} in the other, takes {p.KickFoot}");
+            liked.Add(p.Foot);
+        }
+        Assert.Equal(2, liked.Count);
+    }
 }

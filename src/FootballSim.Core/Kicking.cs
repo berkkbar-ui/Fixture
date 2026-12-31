@@ -27,13 +27,16 @@ namespace FootballSim
             _ => Touch.Instep
         };
 
-        // Foot choice: the stronger foot unless the ball sits on the other side or the target is across the body.
-        static int ChooseFoot(Player p, V face, V ballRel, V toTarget)
+        // Foot choice: the angle decides. A ball beside him is played by the foot that is there, and one that has to go across his body to the left by the inside of the right foot, and the other
+        // way round. The better foot has the say only where both would do: at a pass within some 8 degrees for a man with two good feet and 25 for one who has a single
+        // one, and at a shot within 13 and 45, because the laces send a ball to either side alike.
+        static int ChooseFoot(Player p, Kick kind, V face, V ballRel, V toTarget)
         {
-            float s = (p.Foot == 1 ? 1 : -1) * (.35f + .9f * (1 - p.WeakFoot));
-            s -= Cross2(face, ballRel) * 3.2f;
-            s += Cross2(face, Unit(toTarget)) * 1.1f;
-            return s >= 0 ? 1 : 0;
+            V to = Unit(toTarget);
+            float across = Cross2(face, to), better = (p.Foot == 1 ? 1 : -1) * (.15f + .4f * (1 - p.WeakFoot)) * (kind is Kick.Shot or Kick.Volley ? 1.65f : 1);
+            // Behind him it is all the way round, on whichever side.
+            if (V.Dot(face, to) < 0) across = across < 0 ? -1 : 1;
+            return better + across * 1.1f - Cross2(face, ballRel) * 3.2f >= 0 ? 1 : 0;
         }
 
         // Direction a strike will travel, chosen when it starts so the body can turn toward it.
@@ -134,7 +137,7 @@ namespace FootballSim
             if (own && !p.Holding) p.KickKind = KindFor(order);
             p.KickGiveGo = order.GiveGo && p.KickKind is Kick.Pass or Kick.Through;
             Commit(p, order);
-            if (Tick - p.KickStart <= Choosing && p.KickKind is not (Kick.Header or Kick.Throw)) p.KickFoot = ChooseFoot(p, p.Face, Ball.P - p.P, p.KickDir);
+            if (Tick - p.KickStart <= Choosing && p.KickKind is not (Kick.Header or Kick.Throw)) p.KickFoot = ChooseFoot(p, p.KickKind, p.Face, Ball.P - p.P, p.KickDir);
             if (!own) return;
             int swing = Swing(p.KickKind), ready = Math.Max(Tick + swing, p.KickStart + WindUp(p.KickKind, p.KickPower, p.KickStyle));
             p.KickStrike = ready + (p.Holding || setPiece ? 0 : ComeRound(p, ready - Tick));
@@ -154,7 +157,7 @@ namespace FootballSim
                 // He does not commit to a ball for which his last steps cannot turn his run in time (see KickMotion). The body turns toward the strike direction at the wind-up turn rate (see KickMotion).
                 float turnAngle = Turn(p.Face, aimDir);
                 V face = Unit(Rotate(p.Face, Math.Clamp(turnAngle, -8 * Dt * k, 8 * Dt * k)));
-                int foot = ChooseFoot(p, p.Face, Ball.P - p.P, aimDir);
+                int foot = ChooseFoot(p, at, p.Face, Ball.P - p.P, aimDir);
                 V need = b.P - ContactPoint(default, face, foot, at);
                 float t = k * Dt, run = Dist(p.P, need);
                 float can = p.Reach(speed, t) + .12f;
@@ -190,7 +193,7 @@ namespace FootballSim
             else p.KickDir = KickDirection(p, kind, cmd, false) is var way && way == default ? p.Face : way;
             if (kind is Kick.Shot or Kick.Cross) p.KickFeint = Rand() - Rand();
             V rel = Ball.P - p.P;
-            p.KickFoot = kind is Kick.Header or Kick.Throw ? p.Foot : ChooseFoot(p, p.Face, rel, p.KickDir);
+            p.KickFoot = kind is Kick.Header or Kick.Throw ? p.Foot : ChooseFoot(p, kind, p.Face, rel, p.KickDir);
             (p.Intent, p.IntentUntil) = (cmd, -1);
         }
 
