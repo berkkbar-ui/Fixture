@@ -25,17 +25,18 @@ SOCK = .452                   # where the socks end, below the knee
 
 # Stature in metres, and how he differs from the sculpt: see PLAIN in sculpt.py. Footballers are lean, so the strongest are not far from the slightest. The motion clips are made
 # on the first one, and every head is made for his neck: the game sizes it for the others, see crowned() and Attach in AthleteLook.cs. 4 and 9 are goalkeepers: long sleeves and gloves.
+# Shoulders, chests and arms are a little stronger than the average of men that tall: footballers train them, and under a loose shirt narrow shoulders looked like those of a boy.
 BODIES = [
-    dict(tall=1.80, chest=-.03, arms=-.08, thighs=-.03, calves=-.03),                                                      # the usual midfielder
-    dict(tall=1.87, legs=.018, shoulders=.01, chest=-.03, waist=-.02, arms=-.10, thighs=-.06, calves=-.05),                # tall and athletic
-    dict(tall=1.70, legs=-.025, shoulders=-.035, chest=-.04, arms=-.12, thighs=-.01, calves=.0, neck=-.03),                # small and light
-    dict(tall=1.89, shoulders=.025, chest=.02, waist=.04, arms=-.01, thighs=.02, calves=.0, neck=.06),                     # a powerful centre back
-    dict(tall=1.90, legs=.012, shoulders=.01, chest=-.02, arms=-.05, keeper=True),
-    dict(tall=1.77, legs=.025, shoulders=-.05, chest=-.08, waist=-.05, arms=-.17, thighs=-.11, calves=-.10, neck=-.05),    # a slender winger
-    dict(tall=1.74, legs=-.030, shoulders=.01, chest=.01, waist=.04, arms=-.02, thighs=.04, calves=.03, neck=.05),         # compact, with strong legs
-    dict(tall=1.83, shoulders=.025, chest=.01, waist=-.01, arms=-.02, thighs=.0, calves=-.02, neck=.04),                   # powerful
-    dict(tall=1.91, legs=.035, shoulders=-.02, chest=-.08, waist=-.05, arms=-.16, thighs=-.11, calves=-.10, neck=-.04),    # tall and slender
-    dict(tall=1.92, legs=.020, shoulders=.0, chest=-.04, waist=-.02, arms=-.09, thighs=-.05, keeper=True),
+    dict(tall=1.80, chest=-.03, arms=-.04, thighs=-.03, calves=-.03),                                                      # the usual midfielder
+    dict(tall=1.87, legs=.018, shoulders=.050, chest=.000, waist=-.02, arms=-.055, thighs=-.06, calves=-.05),              # tall and athletic
+    dict(tall=1.70, legs=-.025, shoulders=.005, chest=-.010, arms=-.075, thighs=-.01, calves=.0, neck=-.03),               # small and light
+    dict(tall=1.89, shoulders=.065, chest=.050, waist=.04, arms=.035, thighs=.02, calves=.0, neck=.06),                    # a powerful centre back
+    dict(tall=1.90, legs=.012, shoulders=.050, chest=.010, arms=-.005, keeper=True),
+    dict(tall=1.77, legs=.025, shoulders=-.010, chest=-.050, waist=-.05, arms=-.125, thighs=-.11, calves=-.10, neck=-.05), # a slender winger
+    dict(tall=1.74, legs=-.030, shoulders=.050, chest=.040, waist=.04, arms=.025, thighs=.04, calves=.03, neck=.05),       # compact, with strong legs
+    dict(tall=1.83, shoulders=.065, chest=.040, waist=-.01, arms=.025, thighs=.0, calves=-.02, neck=.04),                  # powerful
+    dict(tall=1.91, legs=.035, shoulders=.020, chest=-.050, waist=-.05, arms=-.115, thighs=-.11, calves=-.10, neck=-.04),  # tall and slender
+    dict(tall=1.92, legs=.020, shoulders=.040, chest=-.010, waist=-.02, arms=-.045, thighs=-.05, keeper=True),
 ]
 
 # What poses do to the cloth, as the game mixes it: see AthleteCloth.cs.

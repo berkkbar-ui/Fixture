@@ -12,6 +12,18 @@ internal sealed partial class Scenarios
     private void Assembly()
     {
         GD.Print("Bodies, clothes, gloves and boots in one piece");
+        // 72 men and 36 heads, each of them twice. No two men of a club have the same one, and none of the officials and coaches looks like somebody who begins the match.
+        var worn = Athlete.Heads.SelectMany(club => club).ToArray();
+        Check(worn.Length == 72 && worn.GroupBy(h => h).Count(g => g.Count() == 2) == Athlete.Men, $"{worn.Length} men wear {worn.Distinct().Count()} heads, each twice");
+        for (int club = 0; club < 4; club++)
+        {
+            Check(Athlete.Heads[club].Distinct().Count() == Squads.Clubs[club].Players.Length, $"{Squads.Clubs[club].Name}: {Athlete.Heads[club].Distinct().Count()} men with a head of their own");
+            for (int other = club + 1; other < 4; other++)
+                Check(Athlete.Heads[club].Take(11).Intersect(Athlete.Heads[other].Take(11)).Count() <= 2, $"{Squads.Clubs[club].Name} and {Squads.Clubs[other].Name}: at most two heads twice on the pitch");
+        }
+        var eleven = Game.fixture.Teams.SelectMany(team => team.Players.ToArray().Select(p => Athlete.Heads[team.Club][p.Number - 1])).ToArray();
+        var others = Enumerable.Range(0, 5).Select(i => Athlete.Stranger(Game.fixture, i)).ToArray();
+        Check(others.Distinct().Count() == 5 && !others.Intersect(eleven).Any(), $"officials and coaches have heads {string.Join(", ", others)}, none of them on the pitch");
         const float gap = .030f, bare = .012f, inside = .030f;
         Game.cast.Dress(Game.fixture);
         var man = People[5];

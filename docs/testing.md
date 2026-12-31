@@ -28,7 +28,8 @@ Seeds repeat the match, not the threads of the engine. What fails once and passe
 | Set pieces, breaks | `SetPieces`, `DeadBalls`, `Restarts` | |
 | Referee | `Refereeing`, `Fouled` | Whether an advantage was worth it |
 | Animation | `Held` (a person who holds a kick), all others watch the computer: `Everyone`, `Posture`, `Arms`, `Assembly`, `Ragged` (uneven pictures), `Strikes`, `Tackles`, `Header`, `Skills` | Anything that is wrong and not in the list of measures. Only pictures and films show that |
-| Picture | `Cameras`, `Crowd`, `look.py` | No check looks at pixels: shaders, light and grass are judged by eye |
+| Picture | `Cameras`, `Crowd`, `look.py`, and `pictures.py` for pixels: black, burnt or shaded pictures with either renderer | Whether it is beautiful: faces, light and grass are judged by eye |
+| Practice pitch | `Practices`, `Drills` | |
 | Pages | `Menus`, `Orders`, `Colours`, `Levels` | |
 | Whatever nobody thought of | `Mash` presses anything anywhere: `--mash=SEED --pictures=N` | Whether what happens makes sense. It only finds errors |
 | Weak graphics cards | `Adaptive` | Real ones: the times are invented |

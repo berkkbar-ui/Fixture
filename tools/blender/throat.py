@@ -1,5 +1,5 @@
-"""The jaw and the neck of a man, on heads that are finished. The jaw: an edge from the ear to the chin with a corner in it, a cheek that goes in above and a neck that goes in below. The neck: the two muscles from behind the ears to the breastbone, the Adam's apple, and the hollows between them. The necks of the sculpt are as smooth as a
-column, and a head stands on one like a bust.
+"""The neck of a man, on heads that are finished: the two muscles from behind the ears to the collar bones, the Adam's apple and the hollow under it. Without them a neck is a
+column, and a head stands on one like a bust. An edge along the jaw was made here as well once. It gave everybody the same clenched jaw.
 
     python throat.py GLB...        changes these models of heads in place, once: a mark in the file keeps it from happening twice
 
@@ -50,41 +50,8 @@ def shaped(v, n, neck, head):
             + 3.0 * bump(140, 26, -.15, .30) + 2.2 * ramp(.05, -.35, up))
     # Not the jaw above it, which reaches lower the further to the front it is, and whose underside faces down.
     jaw = np.interp(angle, [0, 60, 100], [.42, .55, .85])
-    return much / 1000 * ramp(jaw, jaw - .28, up) * ramp(-.75, -.35, n[:, 1])
-
-
-def jawed(v, n):
-    """Which way each point goes for the edge of the jaw, in metres, in the same places. Every head has the sculpt under its face, so its edge lies within a few millimetres of one line."""
-    x, y, z, side = np.abs(v[:, 0]), v[:, 1], v[:, 2], np.sign(v[:, 0])
-    # Where the skin turns from his cheek to his neck: how high that is below the mouth, and how far back it rises to the ear.
-    turns = (n[:, 0] * side > .15) & (np.abs(n[:, 1] + .45) < .18) & (x > .012) & (y > 1.58) & (y < 1.70)
-    low = np.median(y[turns & (z > -.125) & (z < -.09)]) - 1.612
-    rises = np.median(z[turns & (z > -.08) & (z < -.045) & (np.abs(y - 1.648 - low) < .012)]) + .060
-    line = np.array([(-.150, 1.604), (-.128, 1.601), (-.104, 1.605), (-.070 + rises, 1.622), (-.056 + rises, 1.650), (-.050 + rises, 1.680)]) + (0, low)
-    # How far each point is from that line seen from the side: above 0 on the face, below it on the neck.
-    q, far, above = np.c_[z, y], np.full(len(v), 9.), np.zeros(len(v))
-    for a, b in zip(line, line[1:]):
-        way = b - a
-        t = np.clip((q - a) @ way / (way @ way), 0, 1)
-        off = q - a - t[:, None] * way
-        gap = np.linalg.norm(off, axis=1)
-        above = np.where(gap < far, np.sign(way[0] * off[:, 1] - way[1] * off[:, 0]), above)
-        far = np.minimum(far, gap)
-    d = far * above * 1000
-    bump = lambda at, wide: np.exp(-((d - at) / wide) ** 2)
-    corner = np.exp(-((z - line[3, 0]) / .012) ** 2 - ((y - line[3, 1] - .003) / .013) ** 2)
-    # The edge, the neck under it, the cheek over it between the back teeth and the mouth, and the corner below the ear.
-    much = 2.0 * bump(2, 8) - 3.6 * bump(-14, 9) + 1.7 * corner - 2.0 * bump(26, 13) * ramp(-.122, -.100, z) * ramp(-.052, -.072, z)
-    # From the corner to the chin it gets narrower.
-    much = much - x * 1000 * .055 * ramp(-.066, -.115, z) * ramp(-26, -6, d) * ramp(36, 12, d)
-    much = much * ramp(1.674, 1.660, y - low) * ramp(.0, .35, n[:, 0] * side) * np.maximum(ramp(.026, .044, x), ramp(1.630, 1.612, y - low) * ramp(.004, .030, x))
-    out = np.zeros_like(v)
-    # The light that shines through skin in the game softens every edge again.
-    out[:, 0] = much * 1.4 / 1000 * side
-    # The chin comes forward a little and has a flat front, under a hollow below the lip.
-    chin = 1.6 * np.exp(-(x / .018) ** 2 - ((y - low - 1.612) / .010) ** 2) - .6 * np.exp(-(x / .014) ** 2 - ((y - low - 1.6275) / .0045) ** 2)
-    out[:, 2] = -chin * 1.3 / 1000 * ramp(.1, .5, -n[:, 2])
-    return out
+    # A seventh of it: in low sun the two muscles stood out like cords, as if he strained.
+    return .14 * much / 1000 * ramp(jaw, jaw - .28, up) * ramp(-.75, -.35, n[:, 1])
 
 
 def change(path):
@@ -92,7 +59,7 @@ def change(path):
     size = struct.unpack("<I", data[12:16])[0]
     model, body = json.loads(data[20:20 + size]), bytearray(data[20 + size + 8:])
     done = model["asset"].setdefault("extras", {})
-    if done.get("throat") and done.get("jaw"):
+    if done.get("throat"):
         return False
 
     def values(i):
@@ -113,17 +80,14 @@ def change(path):
             continue
         (v, place), (n, turn), faces = values(part["attributes"]["POSITION"]), values(part["attributes"]["NORMAL"]), values(part["indices"])[0].reshape(-1, 3)
         before, new = facing(v, faces), v.astype(float)
-        if not done.get("throat"):
-            new = new + n * shaped(v, n, height["Neck"], height["Head"])[:, None]
-        if not done.get("jaw"):
-            new = new + jawed(v, n)
+        new = new + n * shaped(v, n, height["Neck"], height["Head"])[:, None]
         own = n + facing(new, faces) - before
         own /= np.maximum(np.linalg.norm(own, axis=1, keepdims=True), 1e-9)
         body[place:place + new.size * 4] = new.astype("<f4").tobytes()
         body[turn:turn + own.size * 4] = own.astype("<f4").tobytes()
         box = model["accessors"][part["attributes"]["POSITION"]]
         box["min"], box["max"] = new.astype("<f4").min(0).tolist(), new.astype("<f4").max(0).tolist()
-    done["throat"] = done["jaw"] = True
+    done["throat"] = True
     head = json.dumps(model, separators=(",", ":")).encode()
     head += b" " * (-len(head) % 4)
     with open(path, "wb") as f:

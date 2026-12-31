@@ -24,17 +24,20 @@ void fragment() {
 	vec3 r = texture(relief, UV).rgb;
 	// The inside of the mouth lies in the lower left corner of the sheet.
 	float mouth = step(UV.x, .178) * step(.898, UV.y), hair = c.a * (1. - mouth);
-	ALBEDO = c.rgb * mix(tan_ * vec3(.90, .79, .70), vec3(1.), max(hair, mouth)) * mix(vec3(1.), dye, hair) * mix(1., .55, mouth);
+	ALBEDO = c.rgb * mix(tan_ * vec3(.90, .79, .70), vec3(1.), max(hair, mouth)) * mix(vec3(1.), dye, hair) * mix(1., .8, mouth);
 	ALBEDO = mix(ALBEDO, vec3(dot(c.rgb, vec3(.5, .8, .5)) + .04), grey * hair);
 	// How open the place lies (red of the vertex colours, heads.py): the hollows of the ears are darker, and redder as light goes through them.
 	ALBEDO *= mix(vec3(.50, .26, .20), vec3(1.), COLOR.r);
+	// Blood shows in the cheeks, on the nose and at the ears, more after a run. Without it a face is of one colour, like a doll's.
+	float cheek = smoothstep(.055, .0, length((vec2(aside, UV.y) - vec2(.085, .475)) * vec2(1., .8))), nose = smoothstep(.035, .0, length(vec2(aside, UV.y - .475)));
+	ALBEDO *= mix(vec3(1.), vec3(1.05, .90, .87), (1. - max(hair, mouth)) * clamp(.8 * cheek + .6 * nose, 0., 1.) * (.7 + .5 * dirt));
 	NORMAL_MAP = vec3(r.rg, 1.);
 	NORMAL_MAP_DEPTH = 1.45 - .5 * hair;
 	// The forehead, the nose and the lips shine more than the cheeks, and more so when he sweats.
 	// A film of sweat lies on it from the first minutes on, thickest on the forehead and the nose.
 	ROUGHNESS = mix(mix(.57 - .20 * r.b - .13 * dirt, .72, hair), .85, mouth);
 	SPECULAR = mix(mix(.40 + .15 * r.b, .18, hair), .08, mouth);
-	SSS_STRENGTH = .28 * (1. - max(hair, mouth));
-	AO = (1. - .75 * mouth) * COLOR.r;
-	AO_LIGHT_AFFECT = .8;
+	SSS_STRENGTH = .36 * (1. - max(hair, mouth));
+	AO = (1. - .4 * mouth) * COLOR.r;
+	AO_LIGHT_AFFECT = .6;
 }

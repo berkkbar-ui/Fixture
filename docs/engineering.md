@@ -18,6 +18,7 @@ Use the section you need. Versions are pinned in `global.json`, `godot/Fixture.c
 - `StadiumAudio.Wait` at the start of each picture has to stay: Godot 4.8 frees the old volume of a voice that its sound thread may still read. Without it the game crashed 3 times of 3 under load.
 - Both `GC.KeepAlive` in `Light.cs` have to stay: .NET threw away a table that the engine was still reading.
 - `physics_jitter_fix` is .1 because the game places everything between two ticks itself. Worked out with the engine's clock: with one picture in ten late, .5 puts a tenth of them more than 4 ms off, .1 none in a thousand, and 0 lets a wobble of the clock through.
+- Where there is neither Vulkan nor Direct3D 12 nor Metal, Godot falls back to its Compatibility renderer (`Shaders.Simple`). It takes everything beyond the first of several shadow maps to be in the shade, has more contrast, and knows no FSR, SMAA or subsurface scattering. Look at both after a change of light: `python3 tools/pictures.py`.
 - `InvariantGlobalization` has to stay, or the game needs ICU on Linux and writes numbers in the language of the system.
 - A match asks for the place of a key (`PhysicalKeycode`) and the menus for what it says: `Controls.Pressed`.
 - `instance_index` is unique across the materials of a mesh.
@@ -26,6 +27,7 @@ Use the section you need. Versions are pinned in `global.json`, `godot/Fixture.c
 ## Players and other assets
 
 - `python3 tools/build.py why` says what is out of date, `build.py` builds it: limbs, drapes, folds, bodies, heads, motions, import. It needs Blender 5.3; where there is none, the package `bpy` 5.3 from PyPI does the same with a small script named `blender` on the path that runs what follows `--python`. Bodies come twice, `Body3` with short sleeves and `Body3L` with long ones. After a change to the collar the heads follow.
+- After `heads.py` run `tools/scalps.py 3 35`: hair as fair as the skin is not found on their photographs.
 - The rig has 55 bones, four of them helpers at elbows and knees that turn half as far as the joint. `Rig.cs`, `rig.py` and `Assets.cs` agree on them. Keep `TPose` and the names, times and feet of the clips.
 - Order of a pose: `Gait`, `Bear`, actions, `Weigh`, `Look`, `Drape`, `Face`. `Bear` comes before clips of actions, `Drape` once the pose is finished. Pass the fields of `BodyFrame` by name: by position a tired man once became a stride.
 - Commit the source, the generator, `.import` and `.uid` together. Credits go into CREDITS.txt, licences through `tools/package.py`.

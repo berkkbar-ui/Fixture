@@ -17,7 +17,8 @@ from mathutils.bvhtree import BVHTree
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import footballer, rig, throat
+import footballer, rig
+import throat as finish
 from human import SOURCES
 from mesh import Part, compact, nearest, normals, ramp, refine, rims, smooth
 from sources import LENDERS, MEN
@@ -34,6 +35,18 @@ CORNER = 366, 1304
 PATCH = 96
 # Rings of points that lengthen a neck.
 RINGS = 7
+# Proportions, on average and how far one man may be from that: the face to its width, the jaw to the cheekbones, the crown over the eyes to the face under them, and the skull to the cheekbones.
+FACE_LONG, JAW_WIDE, CROWN_HIGH, SKULL_WIDE = (.835, .017), (.82, .015), (1.03, .02), (1.115, .02)
+# The skulls of the library on average, with short hair on them: width, depth, and height above the eyes, in metres.
+LIBRARY = np.array([.164, .212, .122])
+# By how much the necks of the bodies are too thick on average, as a share.
+NECK = .085
+# How dark brows are at least, as a share of the light of the skin.
+BROWS = {33: .35}
+# How far an ear stands off the head, in metres.
+EAR = .0185
+# How open the line between the lips lies, 0 to 1.
+LINE = .35
 # From the eyes to the top of the skull.
 CROWN = .113
 # How far the lids of a man at rest are apart in the middle, in metres: 9.8 to 10.4 mm in men of 20 to 40 (docs/realism.md), and half a millimetre more here, as the eyes of a
@@ -50,11 +63,12 @@ CALM, STERN = .0020, {2: .0012, 7: 0, 17: .0026}
 # Dots of the sheet to a metre around the eyes.
 DOTS = 3900
 # Whose nose is too wide and too square at its tip: how much narrower it gets, as a share, and how far its colour goes over to that of the skin around it.
-NOSES = {1: (.08, 0), 4: (.06, 0), 12: (.09, 0), 15: (.10, 0), 36: (.11, 0), 19: (.06, 0), 22: (.09, 0), 23: (.06, 0), 26: (.09, 0), 28: (.12, 0)}
+NOSES = {1: (.08, 0), 4: (.06, 0), 12: (.09, 0), 15: (.10, 0), 34: (.11, 0), 19: (.06, 0), 22: (.09, 0), 23: (.06, 0), 26: (.09, 0), 28: (.12, 0)}
 # The library's faces are too wide, and their noses too long, for eyes as far apart as theirs: measured at the same places on all sheets, cheekbones 154 mm, jaws 137 mm
 # and noses 59 mm, where men of 18 to 29 have 142, 119 and 51 to 57 (docs/realism.md). So all get this much narrower and shorter from the eyes to the lip, as a
 # share. Everybody then lies within two standard deviations, and the differences between them stay.
-NARROW, SHORT = .035, .085
+# With all of that taken off nobody looked like his own photograph any more: a third of it is enough.
+NARROW, SHORT = .015, .03
 # Whose jaw is wider than that of any real man, and how much narrower it gets, as a share.
 JAWS = {17: .05, 20: .05, 28: .05, 27: .02}
 # The library's necks measure 43 cm around, which is a front-row forward's: men of 1.80 m and 75 kg have 38 to 39. So all get this much slimmer, as a share, and one whose neck
@@ -64,15 +78,21 @@ NECK, SLIM = .09, {21: .03}
 SHADED = .25
 # How much of the bags under his eyes, of the shade in their hollows and of the creases of his face is taken off the photographs. Only a touch: more of it, or
 # any smoothing of the shape, and they look like wax.
-YOUNG = dict(bags=.50, hollow=.15, face=.12, folds=.65)
+YOUNG = dict(bags=.85, hollow=.35, face=.15, folds=.75)
 # The folds from the wings of the nose past the corners of the mouth, on the left half of the sheet, in dots: a line and how far it reaches. They make a man of 25 look 40.
 FOLDS, REACH = ((944, 706), (908, 748), (878, 800), (868, 856), (884, 916)), 34
 # Who has a beard. The others are shaved: how much of the grey that stubble leaves on their lips and chins is taken off.
-BEARDS, SHAVED = {20, 22, 23, 32}, .45
+BEARDS, SHAVED = {22, 23, 32, 35}, .12
+# Beards that no photographer saw: how dense, how long in dots of .22 mm, and how much of it on the lip, on the chin and on the jaws. About half of the men have something in their face, as
+# footballers of their age do.
+SHADOW, SHORT_ = (.55, 3.5), (.95, 8)
+BEARD = {0: (*SHADOW, (.8, .9, .8)), 5: (*SHORT_, (.9, 1, 1)), 10: (*SHADOW, (1, 1, .5)), 13: (.80, 6, (.9, 1, .9)), 17: (*SHORT_, (1, 1, 1)), 27: (.90, 7, (1, 1, .12)), 30: (*SHORT_, (.9, 1, .75)),
+         2: (.40, 3, (.8, 1, .7)), 6: (.45, 3.5, (.9, 1, .7)), 7: (.75, 5, (.8, 1, .8)), 8: (.55, 4, (.8, 1, .7)), 12: (.45, 3, (.9, 1, .9)), 14: (*SHORT_, (.9, 1, .8)),
+         21: (.35, 3, (.9, 1, .6)), 28: (.60, 4, (.9, 1, .9)), 31: (.80, 6, (.9, 1, .95)), 34: (*SHADOW, (1, 1, 1))}
 # Nobody has dreadlocks, an afro or curls down to his neck, and hats leave nothing under them. Whose skull, ears and neck he has instead, and how light his hair is
 # next to that man's, or None where his own hair stays on the picture.
-HAIR = {0: (23, 1.3), 4: (2, 1), 5: (9, 1), 6: (34, 1.6), 8: (3, 1), 10: (34, 1), 12: (7, .7), 13: (35, 1), 14: (24, 1.7), 15: (21, 1), 16: (11, 1), 17: (36, .6), 18: (26, 1), 20: (3, .8), 25: (26, 1.5), 27: (22, 1), 28: (36, .7), 29: (9, 1), 30: (7, 1),
-        31: (1, 1), 32: (35, 1)}
+HAIR = {0: (23, 1.3), 4: (2, 1), 5: (9, 1), 6: (36, 1.6), 8: (24, .8), 10: (36, 1), 12: (7, .7), 13: (24, .6), 14: (23, .8), 15: (21, 1), 16: (11, 1), 17: (34, .6), 18: (26, 1), 20: (23, 1.6), 25: (26, 1.5), 27: (22, 1),
+        28: (34, .7), 29: (9, 1), 30: (7, 1), 31: (26, .8), 32: (24, 1), 33: (7, 1), 35: (3, .8)}
 # Whose own hair or hat left its mark on his forehead, which then is that of the other man too, but for the lowest two fingers' breadth.
 FRINGE = set(HAIR)
 # Who has a haircut of his own, made here instead of by a photographer, and whose photograph lends the single strands. All else is his: the hairline, the
@@ -84,11 +104,26 @@ HAIRLINE = ((0, 274), (40, 279), (80, 293), (120, 307), (160, 315), (200, 319), 
 # The library's men look blank or worried. At rest these are calm: lips closed, their corners not drawn down. Nothing more, for a smile or pressed lips at rest made thin,
 # pulled mouths that the owner turned down at once. CALMER are those who drew the inner ends of their brows up, and BRIGHTER is what single men need besides.
 EASE = dict(EyeSquint=.03, MouthFrown=-.08, JawOpen=-.045)
-CALMER = dict.fromkeys((2, 13, 14, 28, 10, 12, 23, 26, 32), dict(BrowInnerUp=-.22, BrowDown=.05))
-BRIGHTER = {**dict.fromkeys((13, 16, 29), dict(BrowInnerUp=-.40, BrowDown=.10)), 7: dict(MouthFrown=-.35, MouthStretch=-.25, BrowDown=.10), 27: dict(MouthFrown=-.40)}
-# Men who are nobody of the library, and 12, 15, 19 and 28, who looked older than 26: whose skin they have, whose shape goes over that and by how much, and whose brows.
-MIXED = {5: (11, 3, .7, 22), 8: (24, 11, .7, 3), 10: (2, 24, .7, 11), 12: (12, 21, .4, 12), 13: (26, 9, .7, 7), 14: (3, 29, .7, 24), 15: (15, 26, .55, 15), 16: (9, 0, .7, 26), 17: (29, 36, .5, 36), 19: (19, 24, .3, 24), 20: (22, 7, .7, 36), 25: (21, 18, .7, 6),
-         27: (4, 36, .6, 22), 28: (28, 29, .6, 28), 30: (12, 6, .7, 4), 31: (29, 21, .7, 19), 32: (23, 26, .7, 9)}
+CALMER = dict.fromkeys((2, 28, 12, 23, 26), dict(BrowInnerUp=-.22, BrowDown=.05))
+BRIGHTER = {29: dict(BrowInnerUp=-.40, BrowDown=.10), 7: dict(MouthFrown=-.35, MouthStretch=-.25, BrowDown=.10)}
+# The library has 21 men between 19 and 26, some of them twice under two names (0 and 8, 3 and 20, 4 and 14, 9 and 13, 28 and 31). So 15 photographs are worn by a second man, who never plays in the
+# same club. These are the second men, and 12, 15, 19 and 28, who looked older than 26: whose skin they have, whose shape goes over that and by how much, and whose brows. Never more than three
+# tenths of the way: a photograph on the bones of another man fits nowhere, not at the nose, not at the mouth and not at the jaw. Until 0.6.1 it was up to 70 %, and they looked it.
+MIXED = {5: (11, 3, .28, 22), 8: (8, 11, .28, 3), 10: (2, 24, .28, 11), 12: (12, 21, .16, 12), 13: (13, 26, .28, 7), 14: (14, 29, .28, 24), 15: (15, 26, .22, 15), 16: (7, 0, .28, 26), 17: (29, 34, .20, 34), 19: (19, 24, .12, 24),
+         20: (20, 7, .28, 1), 25: (21, 18, .28, 6), 27: (6, 34, .24, 22), 28: (28, 29, .24, 28), 30: (12, 6, .28, 4), 31: (31, 21, .28, 19), 32: (23, 26, .28, 9), 33: (24, 11, .28, 3), 35: (22, 7, .28, 34)}
+# The chins of the 15 who share their photograph with another man: how much wider as a share, and how many millimetres longer and further ahead.
+CHINS = {5: (-.09, 2.5, 1.5), 8: (.08, -2, 1), 10: (.05, 2, -2), 13: (-.06, -2.5, 2), 14: (.08, 1.5, 1.5), 16: (-.08, 3, -1), 17: (.06, -1.5, -2), 20: (-.06, 2, -1), 25: (.08, 2.5, -1.5), 27: (-.07, -1.5, 1.5),
+         30: (.07, -3, 2), 31: (-.07, 2, 2.5), 32: (.05, 3, -1), 33: (.07, -2, -1), 35: (-.05, 3, 2)}
+# The skull of each man is that of a real one: 36 of the 1647 men of 18 to 29 with 62 to 92 kg in ANSUR II (docs/realism.md), drawn so that they differ from each other as all of them do. In
+# millimetres: how wide and how deep the head is, how high above the ear, the girth of the neck, and the length of the ear. Skulls pulled towards the average made relatives of all of them.
+SKULL = {0: (156, 194, 133, 373, 63), 1: (153, 204, 133, 407, 59), 2: (154, 198, 127, 363, 60), 3: (150, 198, 134, 398, 62), 4: (159, 204, 133, 395, 63),
+         5: (151, 200, 121, 418, 66), 6: (163, 213, 138, 421, 63), 7: (158, 211, 138, 409, 62), 8: (145, 194, 118, 370, 68), 9: (153, 193, 132, 363, 59),
+         10: (151, 196, 127, 404, 70), 11: (152, 200, 137, 380, 59), 12: (154, 197, 140, 375, 60), 13: (155, 203, 130, 382, 67), 14: (147, 201, 127, 385, 60),
+         15: (149, 208, 133, 378, 77), 16: (170, 187, 138, 395, 62), 17: (150, 203, 138, 370, 57), 18: (156, 197, 130, 411, 66), 19: (150, 193, 125, 380, 60),
+         20: (149, 193, 132, 358, 63), 21: (156, 199, 121, 383, 58), 22: (160, 195, 140, 385, 68), 23: (155, 191, 125, 372, 65), 24: (157, 199, 134, 389, 63),
+         25: (147, 200, 122, 382, 64), 26: (163, 194, 132, 409, 62), 27: (150, 204, 141, 384, 68), 28: (148, 196, 134, 398, 55), 29: (152, 197, 127, 357, 58),
+         30: (154, 214, 135, 382, 59), 31: (154, 196, 126, 383, 58), 32: (152, 198, 131, 375, 61), 33: (152, 190, 127, 371, 57), 34: (158, 209, 127, 405, 68),
+         35: (155, 200, 137, 369, 69)}
 # What the game mixes, as shares of the library's own expressions. A name without a side stands for both.
 EXPRESSIONS = dict(
     Blink=dict(EyeBlink=1),
@@ -283,7 +318,7 @@ def sheets(number, folder, places, strands, neck, cut=None):
     warm = soft(light[..., 0], 2) / np.maximum(soft(light[..., 2], 2), 1e-3) / (skin[0] / skin[2])
     dark = ramp(.62, .34, level)
     mask = np.maximum(hair * np.maximum(dark, ramp(1.15, 1.5, warm)), dark * (1 - hair) * .9)
-    if other == 34:
+    if other == 36:
         # The temples of this cut are shaded skin. As hair they turned grey.
         mask = np.minimum(mask, ramp(.45, .22, level))
     if cut is not None:
@@ -301,13 +336,15 @@ def sheets(number, folder, places, strands, neck, cut=None):
     light = light * (np.clip(wide / fine, 1, 1.5) ** young)[..., None]
     relief[..., :2] -= np.stack([soft(relief[..., k] - .5, 5) for k in (0, 1)], 2) * young[..., None]
     # The library's relief also holds the broad shape of its own heads: dents in the cheeks that no longer fit and showed as grey blotches, and mouths that sit askew.
-    # The cheeks keep only what is fine, and around the mouth both halves have the same broad shape.
+    # A quarter of that is taken out. All of it made one smooth chin for everybody, and since the photographs lie on the bones they were taken of, most of it fits.
     broad = np.stack([soft(relief[..., k] - .5, 14) for k in (0, 1)], 2)
     aside = np.abs(x - 1024)
     cheek = face * ramp(130, 190, aside) * ramp(640, 690, y) * ramp(1010, 930, y)
     around = ramp(1.25, .95, np.hypot(aside / 230, (y - 850) / 160))
     even = (broad + broad[:, ::-1] * np.float32((-1, 1))) / 2
-    relief[..., :2] -= broad * (.8 * cheek)[..., None] + (broad - even) * (.8 * around * (1 - cheek))[..., None]
+    relief[..., :2] -= broad * (.25 * cheek)[..., None] + (broad - even) * (.25 * around * (1 - cheek))[..., None]
+    # But bags and the folds beside the mouth are what makes a man of 25 look 45.
+    relief[..., :2] -= np.stack([soft(relief[..., k] - .5, 3) for k in (0, 1)], 2) * np.clip(.8 * bags + .6 * folds(x, y), 0, .8)[..., None]
     if number not in BEARDS:
         # Around the mouth down to the jaw, without the lips, he gets the colour of his cheeks, and the single hairs grow fainter.
         jowl = ramp(1.15, .75, np.hypot((x - 1024) / 330, (y - 900) / 240)) * ramp(722, 752, y) * ramp(.85, 1.15, np.hypot((x - 1024) / 138, (y - 826) / 46))
@@ -323,16 +360,29 @@ def sheets(number, folder, places, strands, neck, cut=None):
     light = light * (glint ** (-.65 * hair * mask))[..., None]
     grown = light[(hair > .9) & (mask > .6)]
     strand = np.median(grown, 0) if len(grown) > 500 else skin * .2
+    # Brows that anybody can see from the stand. Thin or fair ones are filled with the colour of his hair, where he has some, until they are as dark against his skin as they should be.
+    place = brow * ramp(548, 534, y) * ramp(430, 446, y) * ramp(270, 240, np.abs(x - 1024))
+    tone_ = soft(light.mean(2), 1.5)
+    thick = np.clip(1.7 * soft(place * ramp(.07, .30, 1 - tone_ / np.maximum(among(light, np.ones_like(tone_), 60).mean(2), 1e-3)), 6), 0, 1) * place
+    middle = thick > .5
+    if middle.sum() > 200:
+        now, his_ = np.percentile(light.mean(2)[middle], 25) / skin.mean(), min(strand.mean() / skin.mean(), .3)
+        fill = np.clip((now - BROWS.get(number, .42)) / max(now - his_, .05), 0, .85)
+        light = light * (1 - (fill * thick)[..., None]) + strand * (.7 + .6 * np.clip(light.mean(2) / np.maximum(tone_, 1e-3), .5, 1.5) - .3)[..., None] * (fill * thick)[..., None]
+        print(f"  brows: {now:.2f} of the skin, filled by {fill:.2f}", flush=True)
     # Where hair thins out into skin the photographs turn orange or violet. There it takes a hue between the two, and what is another man's skin that of his own.
     lum = light @ np.float32((.2126, .7152, .0722))
     hue = lambda c: np.float32(c / (c @ (.2126, .7152, .0722)))
     between = (hue(skin) * (1 - mask[..., None]) + hue(strand) * mask[..., None]) * lum[..., None]
-    share = (np.maximum(.8 * hair, .65 * foreign) * ramp(1, .8, mask))[..., None]
+    # All of it along the hairline, where a grey thread was left between the two.
+    rim = ramp(.02, .15, soft(mask, 6)) * np.maximum(ramp(440, 410, y), ramp(330, 370, np.abs(x - 1024)) * ramp(700, 640, y))
+    share = (np.maximum.reduce([.8 * hair, .65 * foreign, rim]) * ramp(1, .8, mask))[..., None]
     light = light * (1 - share) + between * share
     # Plain skin is never quite even.
     random = np.random.default_rng(number)
     uneven = sum(a * soft(random.standard_normal((PATCH, PATCH)).astype(np.float32), s) * 2 * s for a, s in ((.030, 1), (.035, 3), (.035, 8)))[..., None]
     light, relief, gloss, mask = necked(number, light, relief, gloss, mask, hair, neck)
+    light, relief = bearded(number, light, relief, mask, strand, skin)
     # Brows, lids and lashes are painted on the skin: as hair they would take the dye, and the packing of the sheet draws blocks around whatever has an edge there.
     mask = mask * (1 - ramp(740, 768, x) * ramp(1308, 1280, x) * ramp(462, 486, y) * ramp(662, 640, y))
     colour = display(light)
@@ -345,6 +395,71 @@ def sheets(number, folder, places, strands, neck, cut=None):
     Image.fromarray((np.clip(half, 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"head{number}_relief.webp", lossless=True, method=6)
     if strands:
         picture(folder, "opacity_color", (1024, 1024)).convert("RGBA").save(OUT / f"head{number}_hair.webp", quality=88, method=6, exact=True)
+
+
+def growth(x, y):
+    """Where a beard grows on the sheet, 0 to 1: densest on the upper lip and the chin with 80 to 120 hairs to a square centimetre, half of that along the jaw and a quarter on the cheeks
+    (docs/realism.md). Returns the lip, the chin, and the jaw with the cheeks and the throat."""
+    far = np.abs(x - 1024)
+    jaw = 1003 - .00166 * far ** 2
+    red = ramp(.90, 1.06, np.hypot(far / 134, (y - 826) / 43))
+    lip = ramp(138, 96, far) * ramp(744, 762, y + .10 * far) * ramp(822, 800, y) * red * (1 - .55 * ramp(11, 3, far))
+    chin = np.maximum(ramp(1.12, .70, np.hypot(far / 150, (y - 945) / 78)), .8 * ramp(26, 12, far) * ramp(866, 876, y) * ramp(930, 910, y)) * red
+    corner = .75 * ramp(110, 128, far) * ramp(178, 152, far) * ramp(772, 800, y) * ramp(960, 920, y) * red
+    side = .55 * ramp(jaw - 150, jaw - 62, y) * ramp(jaw + 74, jaw + 6, y) * ramp(120, 170, far) * ramp(405, 380, far)
+    cheek = .22 * ramp(640 + (380 - far) * .62, 690 + (380 - far) * .62, y) * ramp(jaw + 6, jaw - 40, y) * ramp(130, 180, far) * ramp(400, 375, far)
+    throat_ = .35 * ramp(jaw - 6, jaw + 14, y) * ramp(jaw + 92, jaw + 46, y) * ramp(330, 250, far)
+    return lip, np.maximum(chin, corner), np.maximum.reduce([side, cheek, throat_])
+
+
+def bearded(number, light, relief, mask, strand, skin):
+    """The beards of photographs in the colour of the hair, and those of BEARD drawn hair by hair, each on its own place in the skin."""
+    from PIL import ImageDraw
+    from textures import soft
+    y, x = np.mgrid[:HIGH, :WIDE].astype(np.float32)
+    lip, chin, rest = growth(x, y)
+    lum = np.float32((.2126, .7152, .0722))
+    own = np.minimum(strand * .85, skin * .55)
+    if number in BEARDS:
+        # The photographs have it grey or violet. It is as dark as it was, but on fair men, and has the hue of his hair.
+        zone = np.clip(1.4 * soft(np.maximum.reduce([lip, chin, rest]) > .04, 8), 0, 1) * soft(mask, 1)
+        full = zone > .8
+        if full.sum() > 500:
+            level = light @ lum
+            now = np.median(level[full])
+            gain = np.clip((own @ lum) * 1.25 / now, .85, 1.7)
+            light = light * (1 - .85 * zone[..., None]) + (own / (own @ lum) * level[..., None] * gain) * .85 * zone[..., None]
+    if number not in BEARD:
+        return light, relief
+    random = np.random.default_rng(900 + number)
+    strength, long, parts = BEARD[number]
+    much = strength * np.maximum.reduce([a * b for a, b in zip((lip, chin, rest), parts)])
+    # Nobody's grows evenly.
+    noise = lambda r: soft(random.standard_normal((HIGH, WIDE)).astype(np.float32), r)
+    patch = noise(26)
+    much = much * np.clip(1 + .28 * patch / patch.std(), .35, 1.3)
+    # Up to 120 hairs to a square centimetre, which has 45 dots to a side, and some of the faintest are lost between the dots.
+    rows, columns = np.where(random.random((HIGH, WIDE)) < much * 150 / 45 ** 2)
+    drawn = Image.new("L", (WIDE * 3, HIGH * 3))
+    pen = ImageDraw.Draw(drawn)
+    for b, a in zip(rows, columns):
+        off = a - 1024
+        # Down and to the outside over the lip, down on the chin, down and back on the cheeks, and to the front on the throat.
+        way = np.array([np.sign(off) * (.55 if b < 822 else .18 + .0011 * abs(off)), 1.]) + random.normal(0, .28, 2)
+        way *= 1.5 * long * random.uniform(.6, 1.35) / np.hypot(*way)
+        bend = random.normal(0, .15) * long
+        pen.line([(3 * a, 3 * b), (3 * a + way[0] + bend, 3 * b + way[1]), (3 * a + 2 * way[0], 3 * b + 2 * way[1])], fill=int(random.uniform(90, 255)), width=1 + (random.random() < .45))
+    hairs = np.asarray(drawn.resize((WIDE, HIGH), Image.BOX), np.float32) / 255
+    # Dark roots show through the skin, less so where they are fair.
+    dark = np.clip(1 - (own @ lum) / (skin @ lum), 0, 1)
+    light = light * (1 - soft(np.clip(much, 0, 1), 5)[..., None] * dark * np.float32((.30, .26, .20)))
+    cover = np.clip(1.5 * hairs, 0, .80)[..., None]
+    light = light * (1 - cover) + (own * .8 + skin * .10) * (.75 + .5 * random.random((HIGH, WIDE, 1))) * cover
+    relief = relief.copy()
+    raised = soft(hairs, .8)
+    relief[..., 0] -= .5 * np.gradient(raised, axis=1)
+    relief[..., 1] += .5 * np.gradient(raised, axis=0)
+    return light.astype(np.float32), relief
 
 
 def necked(number, light, relief, gloss, mask, hair, neck):
@@ -381,6 +496,9 @@ def necked(number, light, relief, gloss, mask, hair, neck):
     between = (1 - np.clip(2 * grown, 0, 1)) * ramp(.45, .65, level) + 1e-5
     trust = np.clip(3 * soft(between, 13), 0, 1)[..., None] * neck["low"][..., None]
     light = light * (1 + trust * (np.clip(goal / np.maximum(among(light, between, 13), 1e-3), .75, 1.3) - 1))
+    # They also get dark along the jaw, above it, which drew its edge like a pencil.
+    along = np.clip(2.5 * soft(much, 34), 0, 1) * (1 - much) * clear * neck["cheek"]
+    light = light * (np.clip(skin.mean() / np.maximum(among(light, clear + 1e-4, 34).mean(2), 1e-3), .95, 1.35) ** (.7 * along))[..., None]
     # Dark is what is darker than the skin right there.
     keep, grown = kept(soft(grey, 2) / goal.mean(2))
     clear = np.clip(1 - 1.5 * keep, 0, 1)
@@ -851,7 +969,7 @@ def seen(ball_, tree):
     return dict(inner=q[q[:, 0].argmin(), 2:], outer=q[q[:, 0].argmax(), 2:], upper=q[q[:, 1].argmax(), 2:], lower=q[q[:, 1].argmin(), 2:])
 
 
-def eared(fine, fine_faces, quads, sets, used):
+def eared(number, fine, fine_faces, quads, sets, used):
     """Puts the sculpt's ears on whole. An ear that is bent point by point to where the library has one ends as a wedge, so each is only turned, moved and sized to fit the skull
     around it. Returns the points, and how much each belongs to an ear."""
     import faces, sculpt
@@ -882,9 +1000,15 @@ def eared(fine, fine_faces, quads, sets, used):
         a0, c0 = a.mean(0), c.mean(0)
         u, s, vt = np.linalg.svd((c - c0).T @ (a - a0))
         turn = u @ np.diag((1, 1, np.sign(np.linalg.det(u @ vt)))) @ vt
-        size = np.clip(np.sqrt(((c - c0) ** 2).sum() / ((a - a0) ** 2).sum()), .94, 1.08)
+        size = np.clip(np.sqrt(((c - c0) ** 2).sum() / ((a - a0) ** 2).sum()), .94, 1.08) * np.clip(SKULL[number][4] / 63, .95, 1.05)
         share = np.maximum(inside, ramp(0, .5, near))
-        out += ((model - a0) @ turn.T * size + c0 - fine) * share[:, None]
+        placed = (model - a0) @ turn.T * size + c0
+        # They lie on the head: none stands off by more than two fingers' breadth.
+        side = np.sign(c0[0])
+        root = np.percentile(placed[inside > 0, 0] * side, 8)
+        stands = (placed[inside > 0, 0] * side).max() - root
+        placed[:, 0] = side * (root + (placed[:, 0] * side - root) * np.where(placed[:, 0] * side > root, min(1, EAR / stands), 1))
+        out += (placed - fine) * share[:, None]
         much = np.maximum(much, share)
     return out, much
 
@@ -901,6 +1025,213 @@ def hollows(v, quads, much):
         free = sum(q @ n[i] for q in own if tree.ray_cast((v[i] + n[i] * .0004).tolist(), q.tolist(), .035)[0] is None)
         out[i] = 1 - much[i] * (1 - free / (own @ n[i]).sum())
     return smooth(out[:, None], quads, 1, np.ones(len(v)) * .5)[:, 0]
+
+def held(value, middle, spread):
+    """A measure of a man, kept within what real men have: near the middle it stays as it is, and nobody is further away than one and a half times the spread."""
+    return middle + 1.5 * spread * np.tanh((value - middle) / (1.5 * spread))
+
+
+def balanced(v, level, chin, brow):
+    """Neither a compact face nor a long one: from the eyes to the chin it is about five sixths as long as it is wide at the cheekbones, a little more or less, and the jaw is in proportion to them.
+    Returns his points and what moves everything else in the face up or down."""
+    x, y, z = v.T
+    ahead = (y > brow - .085) & (y < brow - .030)
+    width = lambda at, reach: 2 * np.percentile(np.abs(x[ahead & (np.abs(z - at) < reach)]), 98)
+    cheek, jaw = width(level - .026, .012), width(chin[2] + .040, .009)
+    long, wide = (level - chin[2]) / cheek, jaw / cheek
+    # The two share the change, so that the photograph is bent as little as can be.
+    taller = held(long, *FACE_LONG) / long
+    grow = taller ** .65
+    slim = taller ** -.35
+    jaws = held(wide, *JAW_WIDE) / wide
+    print(f"  face: {long:.3f} long and {wide:.3f} wide at the jaw, now {held(long, *FACE_LONG):.3f} and {held(wide, *JAW_WIDE):.3f}", flush=True)
+    front = lambda q: ramp(brow - .120, brow - .085, q[:, 1])
+    down = lambda q: q[:, 2] - level < 0
+
+    def moved(q):
+        out = q.copy()
+        out[:, 2] += np.where(down(q), (q[:, 2] - level) * (grow - 1), 0) * front(q)
+        return out
+    out = moved(v)
+    # The eyes stay where they are, and what lies beside them moves.
+    aside = ramp(.036, .056, np.abs(x))
+    out[:, 0] *= 1 + (slim - 1) * aside * ramp(chin[2] - .020, chin[2] + .010, z) * ramp(level + .060, level + .030, z)
+    out[:, 0] *= 1 + (jaws - 1) * ramp(.022, .046, np.abs(x)) * ramp(level - .034, level - .066, z) * ramp(chin[2] - .020, chin[2] + .006, z)
+    return out, moved
+
+
+def domed(v, ears, level):
+    """The dome of his skull without the corners that the library's have at the crown and behind: how far each point is from the middle of the head is a smooth function of its direction, of the
+    third degree, fitted to his own points. That is round, and his. A third of it is the sculptor's skull, as some of the library's ran to a point behind."""
+    import faces
+    middle = np.array([0, v[ears > .9, 1].mean() + .012, level + .012])
+    way = v - middle
+    far = np.linalg.norm(way, axis=1)
+    x, y, z = (way / far[:, None]).T
+    dome = np.maximum(ramp(level + .040, level + .062, v[:, 2]), ramp(-.012, -.040, v[:, 1] - middle[1]) * ramp(level - .055, level - .015, v[:, 2])) * (1 - ears)
+    terms = np.stack([np.abs(x) ** a * y ** b * z ** c for a in (0, 2) for b in range(4) for c in range(4 - b) if a + b + c <= 3], 1)
+    # The forehead under the hair and the nape hold it where it ends.
+    much = np.sqrt(np.maximum(dome, .5 * (ramp(level + .025, level + .040, v[:, 2]) * (1 - ears))))
+    own = np.linalg.lstsq(terms * much[:, None], far * much, rcond=None)[0]
+    his = terms @ own
+    # Both start from the same place between the ears, and each point is the same place of both.
+    model = faces.template()[0]
+    other = np.linalg.norm(model - (np.array([0, model[ears > .9, 1].mean() + .012, model[ears > .9, 2].mean() + level + .012 - v[ears > .9, 2].mean()])), axis=1)
+    full = dome > .95
+    other *= his[full].mean() / other[full].mean()
+    return middle + way * (1 + .92 * dome * ((.65 * his + .35 * other) / far - 1))[:, None]
+
+
+def skulled(number, v, ears, level, chin):
+    """The skull behind and above his face: as large as the library has them on average, which agrees with real men, and different from that as a real man is, see SKULL. The library's own
+    differences are mostly those of the hair that its skulls hold."""
+    x, y, z = v.T
+    middle = np.abs(x) < .012
+    brow = y[middle & (z > level + .010) & (z < level + .034)].max()
+    ear, crown, back = v[ears].mean(0), z.max(), y[middle & (z > level - .03)].min()
+    now = np.array([2 * np.abs(x[z > level + .042]).max(), brow - back, crown - level])
+    # From the eyes to the crown and not from the ears: where on an ear one measures makes 15 mm, and once pressed all skulls flat.
+    want = LIBRARY + 1.04 * .5 * (np.array(SKULL[number][:3]) - np.mean([q[:3] for q in SKULL.values()], 0)) / 1000
+    print(f"  skull: {now.round(3) * 1000} wide, deep and above the eyes, now {want.round(3) * 1000}", flush=True)
+    # In proportion to his face: no high crown over a short one, no wide skull over a slim one.
+    face, cheek = level - chin[2], 2 * np.percentile(np.abs(x[(y > brow - .085) & (y < brow - .030) & (np.abs(z - level + .026) < .012)]), 98)
+    want[2], want[0] = held(want[2] / face, *CROWN_HIGH) * face, held(want[0] / cheek, *SKULL_WIDE) * cheek
+    out = v.copy()
+    behind = ramp(ear[1] + .025, ear[1] - .035, y) * ramp(chin[2] - .010, level - .040, z)
+    out[:, 0] *= 1 + (want[0] / now[0] - 1) * np.maximum(ramp(level + .004, level + .052, z), behind)
+    out[:, 2] += (want[2] - now[2]) * ramp(level + .020, crown, z)
+    out[:, 1] -= (want[1] - now[1]) * ramp(ear[1] + .02, back, y) * ramp(level - .085, level - .030, z)
+    # A man's forehead leans back by 10 to 20 degrees, from the brow to the hair.
+    high = level + .072
+    lean = np.degrees(np.arctan2(brow - y[middle & (np.abs(z - high) < .006)].max(), high - level - .022))
+    out[:, 1] -= np.tan(np.radians(held(lean, 15, 6) - lean)) * .050 * ramp(level + .024, high, z) * ramp(ear[1] + .02, ear[1] + .07, y) * ramp(crown + .004, high, z)
+    return out
+
+
+def profiled(v, level):
+    """His profile. From the brow over the root of the upper lip to the chin it bends by 12 degrees, and the nose stands out by 19 to 20 mm (docs/realism.md). He keeps his own, but nobody has a
+    chin that falls behind his lips or a beak."""
+    import faces
+    marks = faces.marks()
+    nose, chin, lip = (v[marks[k]] for k in ("nose", "chin", "liplow"))
+    row = v[(np.abs(v[:, 0]) < .004) & (v[:, 1] > nose[1] - .060)]
+    row = row[np.argsort(row[:, 2])]
+    at = lambda z: np.interp(z, row[:, 2], row[:, 1])
+    brow = max((at(z), z) for z in np.arange(level + .012, level + .034, .001))
+    # The root of the upper lip: the furthest back between the tip of the nose and the lips.
+    base = min((at(z), z) for z in np.arange(nose[2] - .024, nose[2] - .006, .001))
+    upper = np.degrees(np.arctan2(base[0] - brow[0], brow[1] - base[1]))
+    lower = np.degrees(np.arctan2(chin[1] - base[0], base[1] - chin[2]))
+    bent, out_ = upper - lower, nose[1] - base[0]
+    size = 1.04
+    ahead = np.clip((base[1] - chin[2]) * np.tan(np.radians(bent - held(bent - 2, 11.5, 3.5))), -.003, .008)
+    back = held(out_ / size, .0190, .0020) * size - out_
+    print(f"  profile: bent by {bent:.0f} degrees, the chin goes {ahead * 1000:+.1f} mm; the nose is {out_ * 1000:.1f} long and goes {back * 1000:+.1f}", flush=True)
+    x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]
+    out = v.copy()
+    out[:, 1] += ahead * ramp(lip[2] + .006, chin[2] + .012, z) * ramp(chin[1] - .095, chin[1] - .018, y)
+    out[:, 1] += back * ramp(.021, .006, x) * ramp(nose[2] + .040, nose[2] + .003, z) * ramp(nose[2] - .015, nose[2] - .006, z) * ramp(base[0] - .012, base[0] + .006, y)
+    return out
+
+
+def hollowed(v, lip):
+    """The hollow between his lower lip and his chin. In real men the profile turns there by an angle of 129 degrees and it lies 4 to 6 mm deep. Without it a chin is that of a doll."""
+    middle = np.abs(v[:, 0]) < .0035
+    rows = np.arange(lip[2] - .050, lip[2], .001)
+    front = v[middle & (v[:, 1] > lip[1] - .035)]
+    order = np.argsort(front[:, 2])
+    line = np.interp(rows, front[order, 2], front[order, 1])
+    red = np.where(rows > lip[2] - .013)[0]
+    red = red[line[red].argmax()]
+    tip = np.where(rows < lip[2] - .024)[0]
+    tip = tip[(line[tip] - .3 * rows[tip]).argmax()]
+    between = line[tip] + (line[red] - line[tip]) * (rows - rows[tip]) / (rows[red] - rows[tip])
+    deep = (between - line)[tip:red]
+    at, now = rows[tip:red][deep.argmax()], deep.max()
+    at = np.clip(at, rows[tip] + .42 * (rows[red] - rows[tip]), rows[tip] + .68 * (rows[red] - rows[tip]))
+    more = held(now + .0016, .0048, .0011) - now
+    print(f"  chin: the hollow over it is {now * 1000:.1f} mm deep, now {(now + more) * 1000:.1f}", flush=True)
+    x, z = v[:, 0], v[:, 2]
+    ahead = ramp(lip[1] - .040, lip[1] - .022, v[:, 1])
+    out = v.copy()
+    # As wide as the lower lip and bent up at its ends, and the chin under it a little rounder for it.
+    out[:, 1] -= .72 * more * ahead * np.exp(-((z - at + 8 * x ** 2) / .0062) ** 2) * np.exp(-(x / .019) ** 2)
+    out[:, 1] += .45 * more * ahead * np.exp(-((z - rows[tip]) / .0085) ** 2) * np.exp(-(x / .017) ** 2)
+    return out
+
+
+def chinned(number, v, chin):
+    """The chin of a man who shares his photograph with another one. It is bent as a whole and the photograph goes along, so that it still fits."""
+    wide, long, ahead = CHINS.get(number, (0, 0, 0))
+    low = ramp(chin[2] + .042, chin[2] + .006, v[:, 2])
+    front = ramp(chin[1] - .085, chin[1] - .015, v[:, 1])
+    out = v.copy()
+    out[:, 0] *= 1 + wide * low * ramp(chin[1] - .110, chin[1] - .050, v[:, 1])
+    out[:, 1] += ahead / 1000 * low * front
+    out[:, 2] -= long / 1000 * low * front
+    return out
+
+
+def grown_on(number, v, body, quads, chin, level, collar):
+    """The neck of the body he stands on, bent so that it begins at his own jaw. A blend of the two gave everybody one and the same neck, whatever his jaw was like, and a slope from the chin
+    to the collar instead of an angle under it. Here the face stays, the skin below the collar stays, and what lies between them is bent as evenly as it can be."""
+    import faces
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import spsolve
+    jaw = np.interp(chin[1] - v[:, 1], (0, .03, .085, .100, .115, .135, .20), (chin[2] - .001, chin[2] + .003, chin[2] + .020, chin[2] + .038, level - .068, level - .060, level - .045))
+    face, trunk = v[:, 2] > jaw, body[:, 2] < collar + .004
+    held = face | trunk
+    e = faces.edges_of(quads)
+    a, b = np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]]
+    near = 1 / np.maximum(np.linalg.norm(body[a] - body[b], axis=1), 1e-4)
+    lead = coo_matrix((near, (a, b)), (len(v), len(v))).tocsr()
+    bend = diags(np.ones(len(v))) - diags(1 / np.asarray(lead.sum(1)).ravel()) @ lead
+    # Mostly bent like a sheet of rubber, a little stretched, or it would swing out between the two.
+    stiff = (bend.T @ bend + .004 * (diags(np.asarray(lead.sum(1)).ravel()) - lead) / near.mean()).tocsr()
+    shift = np.where(face[:, None], v - body, 0.)
+    free = np.where(~held)[0]
+    inner, outer = stiff[free][:, free].tocsc(), stiff[free][:, np.where(held)[0]]
+    shift[free] = np.stack([spsolve(inner, -outer @ shift[held][:, k]) for k in range(3)], 1)
+    out = body + shift
+    # Its girth was .74 of that of his head. Men of his age have .68, and footballers a little more.
+    row = ~held & (np.abs(body[:, 0]) < .02)
+    lean = np.polyfit(body[row, 2], body[row, 1], 1)
+    slim = (NECK + .6 * (1 - SKULL[number][3] / 385)) * ramp(collar, collar + .030, out[:, 2]) * ramp(jaw + .012, jaw - .020, out[:, 2])
+    out[:, 0] *= 1 - slim
+    out[:, 1] -= slim * (out[:, 1] - np.polyval(lean, out[:, 2]))
+    # And under the chin it goes back before it goes down: 37 to 40 mm to the throat. A soft slope there is a double chin.
+    off, back = np.abs(out[:, 0]), chin[1] - out[:, 1]
+    under = ramp(.048, .020, off) * ramp(jaw + .002, jaw - .006, out[:, 2]) * ramp(collar + .004, collar + .030, out[:, 2])
+    out[:, 1] -= .0075 * under * np.exp(-((out[:, 2] - chin[2] + .024) / .020) ** 2) * ramp(.085, .055, back)
+    out[:, 2] += .0045 * under * ramp(.008, .024, back) * ramp(.060, .038, back) * ramp(chin[2] - .030, chin[2] - .008, out[:, 2])
+    # The sculptor cut its cords deep. At rest they hardly show.
+    out = smooth(out, quads, 14, .75 * ramp(collar + .004, collar + .022, out[:, 2]) * ramp(jaw + .002, jaw - .012, out[:, 2]) * ramp(.10, .08, back))
+    # The turn from the cheek to the neck is round. A sharp one drew a line from ear to ear on some.
+    return smooth(out, quads, 8, .8 * np.exp(-((out[:, 2] - jaw) / .011) ** 2) * ramp(.012, .030, np.abs(out[:, 0])) * ramp(.028, .055, chin[1] - out[:, 1]) * ~trunk)
+
+
+def closed(v, quads):
+    """His lips together. On most men they stood a crack apart, and teeth showed on a face at rest. The upper one comes down and the lower one up by half of the gap at their place, and the
+    skin above and below follows less and less. A third of a millimetre stays, for lips that overlap look swallowed. Nothing is pressed or drawn to the sides."""
+    import faces
+    marks = faces.marks()
+    loop = next(list(q) for q in rims(quads) if marks["lipup"] in q)
+    a, b = sorted((loop.index(marks["mouth0"]), loop.index(marks["mouth1"])))
+    one, two = loop[a:b + 1], loop[b:] + loop[:a + 1]
+    upper, lower = (one, two) if marks["lipup"] in one else (two, one)
+    x = v[:, 0]
+    line = lambda q: np.interp(x, *v[sorted(q, key=lambda i: v[i, 0])][:, (0, 2)].T)
+    above, below = line(upper), line(lower)
+    # Towards the corners less of it, where the two meet anyway.
+    inside = ramp(v[upper, 0].min() + .002, v[upper, 0].min() + .012, x) * ramp(v[upper, 0].max() - .002, v[upper, 0].max() - .012, x)
+    gap, ahead = np.clip(above - below - .0003, 0, .008) * inside, v[:, 1] > v[loop, 1].min() - .004
+    print(f"  lips: {(v[marks['lipup'], 2] - v[marks['liplow'], 2]) * 1000:.1f} mm apart", flush=True)
+    over, under = v[:, 2] - above, below - v[:, 2]
+    top = over > under
+    out = v.copy()
+    out[:, 2] += ahead * gap / 2 * np.where(top, -np.exp(-(np.maximum(over, 0) / .012) ** 2), np.exp(-(np.maximum(under, 0) / .014) ** 2))
+    return out
+
 
 def sculpted(number, face, balls, nose, chin, collar):
     """The sculpt's head in the shape of this man, with his place on the sheet for every point, his weights and his expressions. The inside of the mouth stays the library's."""
@@ -941,11 +1272,27 @@ def sculpted(number, face, balls, nose, chin, collar):
     ears = smooth(ears[:, None], quads, 3, np.ones(len(x)))[:, 0]
     broad = smooth(more, quads, 14, np.ones(len(x)))
     root = smooth(more, quads, 60, np.ones(len(x)))
-    v = smooth(his, quads, 1, np.ones(len(x)) * .5) + (more - broad) * (1 - ears[:, None]) * .9 + (more - root) * ears[:, None]
+    # But a face is a man's own: with the sculptor's forms on it everybody had the same chiselled jaw, a brow like a shelf and lips that stood apart, and the photograph lay on a shape that it
+    # was not taken of. So the sculpt has its say at the back of the head and around the eyes, whose lids it has cut so much better, and none from the brows down to the collar.
+    level, apart = np.mean([c[2] for c, _ in balls]), np.mean([abs(c[0]) for c, _ in balls])
+    ahead = ramp(-.075, -.030, his[:, 1] - np.mean([c[1] for c, _ in balls])) * ramp(level + .062, level + .040, his[:, 2])
+    lids = ramp(.024, .015, np.hypot(np.abs(his[:, 0]) - apart, 1.4 * (his[:, 2] - level)))
+    share = .9 * (1 - ahead) + ahead * .9 * lids
+    v = smooth(his, quads, 1, np.ones(len(x)) * .5) + (more - broad) * (share * (1 - ears))[:, None] + (more - root) * ears[:, None]
+    # No bags under his eyes: neither in his shape nor in his picture, see YOUNG. The folds beside his mouth are shallower.
+    tired = features(v, balls, chin[2])[1]
+    crease = folds(np.where(first[:, 0] < .5, first[:, 0], 1 - first[:, 0]) * WIDE, (1 - first[:, 1]) * WIDE)
+    v = smooth(v, quads, 5, np.clip(.8 * tired + .5 * crease, 0, .8) * (1 - lids))
+    v = closed(chinned(number, v, chin), quads)
+    brow = v[(np.abs(v[:, 0]) < .012) & (v[:, 2] > level + .010) & (v[:, 2] < level + .034), 1].max()
+    v, moved = balanced(v, level, chin, brow)
+    chin = moved(chin[None])[0]
+    v = skulled(number, domed(v, ears, level), ears > .9, level, chin)
+    v = profiled(v, level)
     # The neck is that of the body he stands on.
     body = seat()[1][used]
     down = ramp(chin[2] - .012, chin[2] - .060, v[:, 2] - .30 * np.minimum(v[:, 1] - chin[1] + .05, 0))[:, None]
-    v = v * (1 - down) + body * down
+    v = grown_on(number, v, body, quads, chin, level, collar[0][:, 2].max())
     moves = {k: faces.sampled(outer, d, first) * (1 - down) for k, d in face.moves.items()}
     # The library's picture of an ear fits only the library's ear. The sculpt's takes the plain colour of his skin from the patch in the corner, and its own form does the rest.
     plain = np.array([1 - .5 * PATCH / WIDE, .5 * PATCH / HIGH])
@@ -955,9 +1302,12 @@ def sculpted(number, face, balls, nose, chin, collar):
             uv[k] = plain + np.clip(at * .35, -.45 * PATCH / WIDE, .45 * PATCH / WIDE)
     fine, fine_faces, fine_uv = subdivide(v, quads, uv)
     moves = {k: subdivide(v + d, quads, uv)[0] - fine for k, d in moves.items()}
-    fine, much = eared(fine, fine_faces, quads, sets, used)
+    fine = hollowed(fine, fine[faces.marks()["liplow"]])
+    fine, much = eared(number, fine, fine_faces, quads, sets, used)
     moves = {k: d * (1 - much[:, None]) for k, d in moves.items()}
     hollow = hollows(fine, fine_faces, much)
+    # Where the lips meet there is a fine dark line, which the light of the game does not draw.
+    hollow[next(q for q in rims(fine_faces) if faces.marks()["lipup"] in q)] = LINE
     w = nearest(fine, face.v, face.w, 6)
     ring, up = collar
     close = np.argmin(((fine[:, None] - ring[None]) ** 2).sum(2), 1)
@@ -967,7 +1317,7 @@ def sculpted(number, face, balls, nose, chin, collar):
     # The mouth behind the lips.
     back = pick_(mouth)
     count = len(fine)
-    joined = Part("Head", np.concatenate((fine, face.v)), [fine_faces[i] for i in shown] + [tuple(i + count for i in f) for f in back.faces], [fine_uv[i] for i in shown] + back.uv,
+    joined = Part("Head", np.concatenate((fine, moved(face.v))), [fine_faces[i] for i in shown] + [tuple(i + count for i in f) for f in back.faces], [fine_uv[i] for i in shown] + back.uv,
                   [fine_uv[i] for i in shown] + back.uv, np.concatenate((w, face.w)), np.concatenate((np.repeat(hollow[:, None], 3, 1), np.ones((len(face.v), 3)))), moves={k: np.concatenate((moves[k], face.moves[k])) for k in moves})
     return compact(joined)
 
@@ -979,7 +1329,7 @@ def export(number):
            any(q.slot == "Strands" for q in parts), {k: whole(x) for k, x in neck.items()}, cut and [whole(x) for x in cut])
     slots = [s for s in SLOTS if any(q.slot == s for q in parts)]
     footballer.export(f"Head{number}", footballer.assemble(parts, p, slots, ["Chest", "Neck", "Head"], list(EXPRESSIONS))[0])
-    throat.change(ROOT / "godot" / "models" / f"Head{number}.glb")
+    finish.change(ROOT / "godot" / "models" / f"Head{number}.glb")
 
 
 if __name__ == "__main__":

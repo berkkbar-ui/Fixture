@@ -60,7 +60,7 @@ public class Assets
         Assert.True(faults.Count == 0, string.Join('\n', faults));
     }
 
-    // Ten bodies share the motion clips and thirty-three heads. Whichever two meet make a man of a footballer's size.
+    // Ten bodies share the motion clips and thirty-six heads. Whichever two meet make a man of a footballer's size.
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -82,7 +82,7 @@ public class Assets
             Assert.Equal(55, body.Joints.Length);
             Assert.InRange(body.Low, -.02, .04);
             foreach (string piece in new[] { "Skin", "Shirt", "Shorts", "Socks", "Boots", hands }) Assert.Contains(piece, body.Pieces);
-            for (int i = 0; i < 28; i++)
+            for (int i = 0; i < 36; i++)
             {
                 var head = Man($"Head{i}");
                 Assert.Equal(["Chest", "Neck", "Head"], head.Joints);

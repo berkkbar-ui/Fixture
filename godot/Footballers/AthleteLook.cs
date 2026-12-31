@@ -9,21 +9,23 @@ internal sealed record Tracksuit(Color Cloth, Color Yoke, int Side, bool Coach);
 // What a man looks like: his head, his build, his kit. Heads and bodies are separate models, and every head fits every body (tools/blender/heads.py).
 internal sealed partial class Athlete
 {
-    // Whose head it is, by club and shirt number: numbers of MEN in tools/blender/sources.py. The first elevens of two clubs share as few as possible.
-    // In the usual match of the first two clubs three men are left for the referee and his assistants.
-    private static readonly int[][] Heads =
+    // Whose head it is, by club and shirt number: numbers of MEN and MIXED in tools/blender. 72 men have 36 heads, each of them twice: once in the first or second club and once in the third or
+    // fourth. First elevens of two clubs share two heads at most, and nobody plays beside a man who was made from the same photograph.
+    internal static readonly int[][] Heads =
     [
-        [21, 13, 11, 20, 24, 14, 22, 12, 0, 17, 25, 3, 26, 19, 5, 2, 23, 18],
-        [15, 10, 7, 16, 2, 3, 1, 9, 4, 8, 27, 12, 21, 30, 24, 17, 29, 6],
-        [19, 16, 31, 23, 26, 13, 6, 5, 18, 28, 29, 12, 9, 2, 24, 20, 22, 25],
-        [7, 25, 17, 15, 4, 10, 3, 14, 30, 11, 32, 21, 2, 22, 1, 13, 27, 0]
+        [34, 13, 11, 20, 35, 33, 19, 12, 0, 17, 25, 14, 27, 31, 10, 16, 23, 18],
+        [15, 26, 7, 22, 2, 3, 1, 9, 24, 8, 29, 5, 21, 30, 32, 28, 4, 6],
+        [19, 3, 10, 23, 4, 7, 6, 5, 18, 28, 35, 12, 0, 29, 24, 13, 26, 25],
+        [31, 21, 17, 15, 27, 32, 16, 14, 30, 11, 22, 34, 33, 2, 1, 20, 8, 9]
     ];
-    private const int Men = 33;
-    private const string Fair = "0 1 3 4 7 8 14 15 18 19 21 23 24 25 31";
+    internal const int Men = 36;
+    private const string Fair = "0 1 3 4 7 8 14 15 18 19 20 21 23 24 32 35";
     // The third and the fourth club see most heads for a second time: with hair of another colour, cut shorter, and skin that has seen more or less of the sun.
     private static readonly (Vector3 Fair, Vector3 Brown, float Tan)[] Twins =
     [
-        (Vector3.One, Vector3.One, 1), (Vector3.One, Vector3.One, 1), (new(1.75f, 1.5f, 1.2f), new(1.35f, 1.15f, 1), 1.05f), (new(.55f, .50f, .48f), new(.7f, .7f, .75f), .93f)
+        (Vector3.One, Vector3.One, 1), (Vector3.One, Vector3.One, 1), (new(1.34f, 1.22f, 1.02f), new(1.35f, 1.15f, 1), 1.05f), (new(.55f, .50f, .48f), new(.7f, .7f, .75f), .93f),
+        // The officials and the coaches, whose heads may be those of men on a bench.
+        (new(.42f, .38f, .36f), new(1.5f, 1.3f, 1.1f), 1.08f)
     ];
     // And nobody has quite the same colour of hair as the next: a little darker, lighter, or more red.
     private static readonly Vector3[] Shades = [Vector3.One, new(.72f, .72f, .74f), new(1.22f, 1.16f, 1.08f), new(1.22f, .98f, .82f), new(.88f, .86f, .84f), new(1.10f, 1.02f, .92f)];
@@ -49,7 +51,7 @@ internal sealed partial class Athlete
     {
         self = club < 0 ? 200 + number : club * 20 + number;
         body.Resize(.980f + self * 13 % 9 * .005f);
-        twin = Math.Max(club, 0);
+        twin = club < 0 ? Twins.Length - 1 : club;
         var man = club < 0 ? null : Squads.Clubs[club].Players[number - 1];
         bool long_ = man != null && (man.Keeper || self * 11 % 4 == 0);
         Assemble(man == null ? Builds[number % 2].Body : man.Keeper ? Keepers[(club + number / 11) % 2] : Built(man), stranger ?? (club < 0 ? number % Men : Heads[club][number - 1]), long_);
@@ -57,16 +59,19 @@ internal sealed partial class Athlete
     // The number on his back.
     public int Number => self % 20;
 
-    // A head that nobody on the pitch has, for the officials and the coaches.
+    // A head for the officials and the coaches: one that nobody in either squad has, and then one of somebody on a bench, the last ones first. No two of them get the same.
     public static int Stranger(Fixture fixture, int which)
     {
-        for (int i = 0; ; i++)
+        var worn = new int[Men];
+        foreach (var team in fixture.Teams)
         {
-            bool taken = false;
-            for (int side = 0; side < 2; side++)
-                foreach (var man in fixture.Teams[side].Players) taken |= Heads[fixture.Teams[side].Club][man.Number - 1] == i % Men;
-            if ((!taken || i >= Men) && which-- == 0) return i % Men;
+            foreach (var man in team.Bench) worn[Heads[team.Club][man.Number - 1]] = Math.Max(worn[Heads[team.Club][man.Number - 1]], 100 - man.Number);
+            foreach (var man in team.Players) worn[Heads[team.Club][man.Number - 1]] = 100;
         }
+        var order = new int[Men];
+        for (int i = 0; i < Men; i++) order[i] = i;
+        Array.Sort(order, (a, b) => (worn[a], a).CompareTo((worn[b], b)));
+        return order[which % Men];
     }
 
     // Those who win headers are tall and those who win duels are strong.
@@ -119,6 +124,8 @@ internal sealed partial class Athlete
         rig.Skeleton.AddChild(light = new() { Mesh = whole, Skin = skin, CustomAabb = box, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         rig.Skeleton.AddChild(cast = new() { Mesh = shadow, Skin = skin, CustomAabb = box, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, MaterialOverride = Dark });
         light.Skeleton = cast.Skeleton = new("..");
+        // People have a light of their own, see Stadium.
+        mesh.Layers = head.Layers = light.Layers = 1 | Stadium.People;
         lightSlots = named;
         Change(small);
         strikes.Clear();

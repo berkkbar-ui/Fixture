@@ -28,8 +28,8 @@ TAKES = ("02_03 02_04 09_01 10_01 10_02 10_03 10_05 10_06 11_01 35_01 35_22 74_0
          "127_05 127_07 127_15 127_17 127_23 139_16 140_09 141_33 143_02 "
          "40_12 41_11 137_28").split()
 
-# The numbers of the heads, whose head each of them is, the mark of his pictures and whether he has loose strands of hair. The missing numbers are mixed from
-# these men: see MIXED in heads.py.
+# The numbers of the heads, whose head each of them is, the mark of his pictures and whether he has loose strands of hair that are kept.
+# The missing numbers are second men from the same photographs: see MIXED in heads.py.
 MEN = {
     0: ("Adults/Male_Adult_06", "m011", True), 1: ("Adults/Male_Adult_08", "m014", True), 2: ("Adults/Male_Adult_07", "m013", True),
     3: ("Adults/Male_Adult_16", "m019", False), 4: ("Adults/Male_Adult_01", "m002", True), 6: ("Adults/Male_Adult_02", "m003", True),
@@ -38,12 +38,13 @@ MEN = {
     18: ("Adults/Male_Adult_11", "m001", False), 19: ("Professions/Police_Male_04", "m173", False), 21: ("Professions/Police_Male_06", "m175", False),
     22: ("Professions/Police_Male_07", "m176", False), 23: ("Professions/Sports_Male_01", "m021", False), 24: ("Professions/Sports_Male_02", "m301", False),
     26: ("Professions/Sports_Male_04", "m026", False), 28: ("Professions/Business_Male_01", "m005", True), 29: ("Professions/Pilot_Male_01", "m150", False),
+    34: ("Professions/Military_Male_05", "sm022", False),
+    # These wear their hair long or under a cap in the library. Here somebody else's grows on them: see HAIR in heads.py.
+    8: ("Professions/Medical_Male_02", "m154", False), 13: ("Professions/Police_Male_03", "m172", False), 14: ("Professions/Medical_Male_04", "m162", False),
+    20: ("Professions/Construction_Male_04", "m103", False), 31: ("Professions/Medical_Male_05", "m163", False),
 }
-# Who is not in the game himself and lends his hair, his brows or his shape.
-LENDERS = {
-    33: ("Professions/Business_Male_02", "m008", True), 34: ("Professions/Police_Male_05", "m169", False), 35: ("Professions/Business_Male_05", "m016", False),
-    36: ("Professions/Military_Male_05", "sm022", False),
-}
+# Who is not in the game himself and lends his hair.
+LENDERS = {36: ("Professions/Police_Male_05", "m169", False)}
 
 
 def fetch(url):

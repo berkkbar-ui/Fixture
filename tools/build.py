@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CODE, KEPT, GODOT = ROOT / "tools" / "blender", ROOT / "build" / "character", ROOT / "godot"
 LOGS, STAMPS = ROOT / "build" / "logs" / "build", ROOT / "build" / "stamps.json"
 LIMIT = 1800
-GARMENTS, POSES, BODIES, HEADS = ("shorts", "shirt", "long"), ("stand", "run", "up", "crouch"), range(10), range(33)
+GARMENTS, POSES, BODIES, HEADS = ("shorts", "shirt", "long"), ("stand", "run", "up", "crouch"), range(10), range(36)
 
 
 class Step:

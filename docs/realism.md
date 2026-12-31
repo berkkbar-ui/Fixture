@@ -8,7 +8,7 @@ repository, everything else from its makers' and reviewers' words.
 ## The gaps, by what a player notices first
 | # | | Real life | FIFA 18 | Ours before | Ours now | Still open |
 |---|---|---|---|---|---|---|
-| 1 | Faces | Measured heads, below | Star players from scans, the others made by hand | Twelve variations of the scan of one man, with one skin for all | 33 men with skin and hair from photographs, on necks and shoulders at measured heights | Fewer faces than FIFA, and nobody known |
+| 1 | Faces | Measured heads, below | Star players from scans, the others made by hand | Twelve variations of the scan of one man, with one skin for all | 36 men with skin and hair from photographs, on necks and shoulders at measured heights | Fewer faces than FIFA, and nobody known |
 | 2 | Match camera | Exactly on the halfway line, 12 to 15° above the centre spot, it only turns [1] | Broadcast cameras | 18.7° high, slid along the pitch with the play | It travels along the pitch with the play and keeps the ball and the nearest players in sight, because the owner found the fixed one bad at following. "Television" in the settings is still the fixed one | |
 | 3 | Light in the shade | A lit pitch throws light back up | Cinematic grading, true positions of the sun [2] | A fixed colour, at night a third of what a lit pitch returns | Worked out from what falls on the grass | No light that bounces between the stands |
 | 4 | Movement | Push-off 7.4 to 7.8 N/kg | A pose from motion capture chosen for every frame [3] | Captured gaits, blended, with key poses on top | Livelier captured walks and runs, four ways of carrying oneself, gestures, six celebrations. A push-off of 7.8 N/kg for a man who is 75 at everything, and up to 9.8 for the quickest starter, so that 90 clearly beats 60 | The largest gap left: FIFA's data base is far larger |
@@ -35,10 +35,30 @@ Distances in millimetres, mean and standard deviation. The first column decides,
 - **What makes a face 23 and not 15 or 40** [8]: from the teens to the twenties a man's nose grows by 3 mm and his face by 2 mm, his chin and brow stand out furthest between 20
   and 40, his lips lose a millimetre and a half, and the opening of his eyes shrinks from 10.4 to 9.8 mm. After 40 the nose widens, the lips thin out and the jaw line breaks up.
   The definitive male shape is there after puberty [11].
-- **For us:** the heads are 33 men: 21 of Microsoft's Rocketbox library (MIT), which its makers modelled as different people, and 12 mixed from them. Earlier heads were computed from the table above: from the
+- **For us:** the heads are 36 men of Microsoft's Rocketbox library (MIT), which its makers modelled as different people: 21 photographs, 15 of which a second man has with other hair, other brows, another skull and a chin of his own. Earlier heads were computed from the table above: from the
   mean of scans, then from one man's scan pulled to these distances. Each number was right and the men still looked like relatives, so the table only checks now.
-  Measured at the same places of all sheets, the library's cheeks and jaws were 12 to 17 mm too wide and its noses 8 mm too long. `NARROW` and `SHORT` in `heads.py` take off
-  the same share from everybody: cheekbones 148 mm, jaws 131, noses 55, the width of the nose 34, mouths 49. The lids open 11 mm instead of 11.9.
+  Measured at the same places of all sheets, the library's cheeks and jaws are 12 to 17 mm wider than the average of the table and its noses 8 mm longer. Until 0.6.1 `NARROW` and `SHORT` in
+  `heads.py` took all of that off, and the sculpture's jaw came on top. Every number was right again, and chins looked alike: the likeness of a finished chin to the man's own was .55 in its
+  width. Now they take off a third at most, and it is above .9. The owner saw at once what the table did not: a photograph has to lie on the bones it was taken of. The lids open 11 mm instead of 11.9.
+
+The skull, on US men of 18 to 29 with 62 to 92 kg (1647 men of ANSUR II, public file, computed on 2026-12-31 [31]):
+
+| | Real men, mm | The library's skulls in our size (104 %) with their hair |
+|---|---|---|
+| Width | 153.6 ± 5.2 | 165.8 ± 7.0 |
+| Depth, brow to back | 198.6 ± 6.7 | 214.0 ± 7.6 |
+| Ear to crown | 131.4 ± 6.0 | not comparable, see below |
+| Eyes to crown | not in the file | 121.8 ± 3.7 |
+| Girth of the neck | 385.5 ± 16.9 | |
+| Length of the ear | 62.7 ± 4.0 | 54.4 ± 4.1, on the library's own ears |
+
+- **One man for each head:** 36 of these men, drawn so that together they differ as much as all of them do (`SKULL` in `heads.py`), lend our heads their differences from the average. The average
+  itself is the library's. Skulls pulled towards the average made relatives of everybody, and the owner saw it at once.
+- **Do not measure a skull from the middle of the ear.** The army measures from the tragus. The difference is 15 mm: taken for a fault of the library and corrected, it pressed all skulls flat.
+- **Chin:** the profile turns by 129 degrees between the lower lip and the chin [32], where ours turned by 152 to 165. Under the chin it turns by 100 to 117 degrees, and from there to the throat
+  it is 37 to 40 mm [32][33].
+- **Profile** [35]: from the brow over the root of the upper lip to the chin it bends by 12 to 14 degrees (± 4). Ours bent by up to 19. `profiled` in `heads.py` brings the outliers back.
+- **Beards** [34]: 80 to 110 hairs to a square centimetre on the upper lip, 70 to 120 in the middle of the chin, 20 to 40 on the lower cheek. An approximate overview that names no study.
 
 ## Neck and shoulders
 Heights above the ground in centimetres, for men of the US army with a mean height of 175.6 [22], brought to the 181.8 of our first body.
@@ -127,3 +147,8 @@ How FIFA 18's ordinary players look close up, in numbers: only words. Lengths an
 28. Opta Analyst, [shots in the Premier League 2024/25](https://theanalyst.com/articles/premier-league-2024-25-shot-data)
 29. Opta Analyst, [yellow cards and suspensions](https://theanalyst.com/eu/2024/10/do-premier-league-suspension-rules-need-changing)
 30. Premier League, [fouls in 2018/19](https://www.premierleague.com/news/1225606)
+31. US Army, ANSUR II, 2012, public file of the men, [copy](https://github.com/senihberkay/US-Army-ANSUR-II), computed with the men of 18 to 29
+32. Tables of the profile of the lower face, [PMC4598381](https://pmc.ncbi.nlm.nih.gov/articles/PMC4598381/table/T2), from the summary of a search
+33. Japanese men with a normal bite, [throat length and angle](https://www.jstage.jst.go.jp/article/jjjd1991/9/2/9_2_37/_article/-char/en), from a summary as well
+34. [Beard hair: structure and density](https://www.keratin.com/hair-biology/beard-hair-biology-structure-density-growth-rate), from a summary as well
+35. Turkish and European-American young adults with well balanced faces, [convexity of the face](https://media.dent.umich.edu/labs/mcnamara/files/Ethnic%20differences%20in%20the%20soft%20tissue%20profiles%20of%20Turkish%20and%20European%E2%80%93American%20young%20adults%20with%20normal%20occlusions%20and%20well-balanced%20faces.pdf), from a summary as well

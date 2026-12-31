@@ -6,7 +6,7 @@ A free football game for one or two people, on one machine or over the internet,
 
 ## Starting it
 
-The game has no paid signature, so Windows and macOS warn before the first start. It needs a graphics card with Vulkan, Direct3D 12 or Metal, which nearly every computer since 2016 has, and about 500 MB of disk space.
+The game has no paid signature, so Windows and macOS warn before the first start. It is made for a graphics card with Vulkan, Direct3D 12 or Metal, which nearly every computer since 2016 has. Older ones get a simpler picture. It takes about 600 MB of disk space.
 
 **Windows 10 or 11.** Extract the whole ZIP and start Scores.exe in the folder. If a blue window says "Windows protected your PC", choose "More info" and then "Run anyway".
 
@@ -52,6 +52,10 @@ Hold a kick for more power. The man who would get a pass has a ring while you ho
 **Orders.** D-pad up opens four of them, and the next press picks one: offside trap, team press, swapped wings, a centre-back forward. D-pad down twice brings on the best substitute.
 
 A skips scenes and replays. Start or Escape pauses. In the menus the stick or the D-pad only moves the choice, A opens it, B goes back, and LB and RB turn the page. With one gamepad in a two-player match, player 2 holds it. Keys are named after an American keyboard here and lie in the same places on every other one; Controls in the menu shows what is written on yours. F11 switches between full screen and window, on a Mac Control, Command and F.
+
+## Practice
+
+*Practice* on the first page leads to a ball, two team-mates and a goalkeeper, with nobody in the way. Every button does what it does in a match. A new ball comes by itself when the last one is in the goal, off the pitch or in the keeper's hands, and at once with D-pad down or 3. Start or Escape pauses, and *Leave practice* leads back.
 
 ## Changing the team during a match
 

@@ -4,6 +4,9 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 
 ## 0.6.2
 
+### The practice pitch
+- *Practice* on the first page: you, two team-mates to pass to, a goalkeeper to beat and as many balls as you want. No clock, no whistle, nobody tires. A new ball lies at your feet a moment after the last one went in or out, or at once with D-pad down (3). You play with your club, at the hour that you have chosen.
+
 ### The match
 - He takes the foot that the angle asks for: to the left the inside of the right one, to the right the left one, and for a ball beside him the one that is there. Before, a right-footed man played 7 of 10 passes to his right with the right foot all the same, bent round himself. His better foot has the say when he plays straight ahead, and at a shot a little further to either side.
 - The referee waits longer before he forgets a foul. If you lose the ball within two and a half seconds, or it goes out, play goes back to where you were fouled, before only within .8. A shot or fifteen metres gained use the advantage up.
@@ -21,6 +24,23 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - The number pad works without Num Lock, and its Enter is Enter in the menus.
 - On a Mac, Control, Command and F switches between full screen and window, because macOS keeps F11 for itself.
 
+### Faces and light
+- Every face is that of the man in the photograph again. All heads had been given one sculpted jaw, chin and brow, up to 11 mm narrower than the man's own, and 17 of them had the photograph of one man on the bones of another, up to 70 % of the way. The sculpture now only makes the lids, the ears and the back of the head.
+- 36 heads instead of 33 for the 72 men of the four clubs, 18 in each. Every head is worn twice, never in the same club and never by two men who begin a match between Montblau and Torr. The library has 21 men of that age, so 15 photographs are used twice, with other hair, brows, beard, skull and chin, and never in one club.
+- Skulls, chins and necks after measurements of real men of that age (docs/realism.md). Each head differs from the average as one real man does, necks are slimmer, and there is a hollow between the lower lip and the chin.
+- Profiles: round skulls instead of ones with corners, no chin falls behind the lips, no beak of a nose, no double chin, and no cords in the necks.
+- Shoulders are 4 % wider, chests and upper arms stronger.
+- Faces are balanced: none is compact or drawn out, no crown is too high for its face, and no ear stands off.
+- Beards have the colour of the hair: a blond man had a violet one. Seventeen more men have stubble or a short beard, drawn hair by hair where and as densely as it grows.
+- Thin brows can be seen from the stand, and no jaw has an edge drawn along it.
+- Necks grow out of each man's own jaw, with an angle under the chin. Everybody had one and the same neck, faded into his face.
+- Nobody of 25 looks 45: bags under the eyes and folds beside the mouth are softer, in the shape as well as in the picture. Dark hair has no orange rim in the sun any more.
+- Online, whoever left first after the last whistle could take the last moments of the match from the other one, who then saw it as broken off.
+- Three of the heads had bald patches with dots around them, because their fair hair had been taken for skin. They have all of it now, and no hairline has grey dots any more.
+- Lips are closed at rest: they stood a millimetre or two apart and showed teeth. Cheeks, noses and ears have some blood in them, and skin lets a little more light through.
+- People get some light back from the bright side of the ground, as in a real stadium. Faces and dark shirts in the shade keep their shape.
+- Older graphics cards without Vulkan, Direct3D 12 or Metal had a picture with eyes like black holes and a pitch that lay in the shade from end to end. Now the sun shines there as well, colours are natural and edges are smooth.
+
 ### Smoother
 - After a picture that came late the match jumped by up to 8 ms, which is 25 cm of a hard shot. It no longer does.
 - With fewer points than the screen has, and always on *Low*, the picture is drawn a quarter crisper.
@@ -33,7 +53,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - The Mac version needs macOS 15. Macs with macOS 14 stay with 0.6.1.
 
 ### Under the hood
-- A new check, `Mash`, presses anything anywhere: keys, two gamepads that come and go, the mouse, in every menu and stage of a match. `Adaptive` checks the resolution against invented graphics cards.
+- A new check, `Mash`, presses anything anywhere: on the practice pitch too, keys, two gamepads that come and go, the mouse, in every menu and stage of a match. `Adaptive` checks the resolution against invented graphics cards. And for the first time a check looks at pixels: `tools/pictures.py` draws a match and a face with both renderers in every build, and finds black, burnt and shaded pictures.
 
 ## 0.6.1
 
