@@ -36,7 +36,7 @@ PATCH = 96
 # Rings of points that lengthen a neck.
 RINGS = 7
 # Proportions, on average and how far one man may be from that: the face to its width, the jaw to the cheekbones, the crown over the eyes to the face under them, and the skull to the cheekbones.
-FACE_LONG, JAW_WIDE, CROWN_HIGH, SKULL_WIDE = (.835, .017), (.82, .015), (1.03, .02), (1.115, .02)
+FACE_LONG, JAW_WIDE, CROWN_HIGH, SKULL_WIDE = (.810, .013), (.81, .015), (.955, .015), (1.11, .015)
 # The skulls of the library on average, with short hair on them: width, depth, and height above the eyes, in metres.
 LIBRARY = np.array([.164, .212, .122])
 # By how much the necks of the bodies are too thick on average, as a share.
@@ -1032,7 +1032,7 @@ def held(value, middle, spread):
 
 
 def balanced(v, level, chin, brow):
-    """Neither a compact face nor a long one: from the eyes to the chin it is about five sixths as long as it is wide at the cheekbones, a little more or less, and the jaw is in proportion to them.
+    """Neither a compact face nor a long one: from the eyes to the chin it is about four fifths as long as it is wide at the cheekbones, a little more or less, and the jaw is in proportion to them.
     Returns his points and what moves everything else in the face up or down."""
     x, y, z = v.T
     ahead = (y > brow - .085) & (y < brow - .030)
@@ -1124,7 +1124,7 @@ def profiled(v, level):
     lower = np.degrees(np.arctan2(chin[1] - base[0], base[1] - chin[2]))
     bent, out_ = upper - lower, nose[1] - base[0]
     size = 1.04
-    ahead = np.clip((base[1] - chin[2]) * np.tan(np.radians(bent - held(bent - 2, 11.5, 3.5))), -.003, .008)
+    ahead = np.clip((base[1] - chin[2]) * np.tan(np.radians(bent - held(bent - 1, 12.5, 4))), -.002, .0045)
     back = held(out_ / size, .0190, .0020) * size - out_
     print(f"  profile: bent by {bent:.0f} degrees, the chin goes {ahead * 1000:+.1f} mm; the nose is {out_ * 1000:.1f} long and goes {back * 1000:+.1f}", flush=True)
     x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]
@@ -1149,7 +1149,7 @@ def hollowed(v, lip):
     deep = (between - line)[tip:red]
     at, now = rows[tip:red][deep.argmax()], deep.max()
     at = np.clip(at, rows[tip] + .42 * (rows[red] - rows[tip]), rows[tip] + .68 * (rows[red] - rows[tip]))
-    more = held(now + .0016, .0048, .0011) - now
+    more = held(now + .0006, .0038, .0011) - now
     print(f"  chin: the hollow over it is {now * 1000:.1f} mm deep, now {(now + more) * 1000:.1f}", flush=True)
     x, z = v[:, 0], v[:, 2]
     ahead = ramp(lip[1] - .040, lip[1] - .022, v[:, 1])
@@ -1162,7 +1162,8 @@ def hollowed(v, lip):
 
 def chinned(number, v, chin):
     """The chin of a man who shares his photograph with another one. It is bent as a whole and the photograph goes along, so that it still fits."""
-    wide, long, ahead = CHINS.get(number, (0, 0, 0))
+    # Two fifths of what the table says: a chin has to look grown.
+    wide, long, ahead = (.4 * q for q in CHINS.get(number, (0, 0, 0)))
     low = ramp(chin[2] + .042, chin[2] + .006, v[:, 2])
     front = ramp(chin[1] - .085, chin[1] - .015, v[:, 1])
     out = v.copy()

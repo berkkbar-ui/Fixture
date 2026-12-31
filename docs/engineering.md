@@ -27,7 +27,7 @@ Use the section you need. Versions are pinned in `global.json`, `godot/Fixture.c
 ## Players and other assets
 
 - `python3 tools/build.py why` says what is out of date, `build.py` builds it: limbs, drapes, folds, bodies, heads, motions, import. It needs Blender 5.3; where there is none, the package `bpy` 5.3 from PyPI does the same with a small script named `blender` on the path that runs what follows `--python`. Bodies come twice, `Body3` with short sleeves and `Body3L` with long ones. After a change to the collar the heads follow.
-- After `heads.py` run `tools/scalps.py 3 35`: hair as fair as the skin is not found on their photographs.
+- After `heads.py` run `tools/scalps.py 3 35`, as hair as fair as the skin is not found on their photographs, and then `tools/foreheads.py` for the same heads: it draws the hairline down to 7 cm above the eyes.
 - The rig has 55 bones, four of them helpers at elbows and knees that turn half as far as the joint. `Rig.cs`, `rig.py` and `Assets.cs` agree on them. Keep `TPose` and the names, times and feet of the clips.
 - Order of a pose: `Gait`, `Bear`, actions, `Weigh`, `Look`, `Drape`, `Face`. `Bear` comes before clips of actions, `Drape` once the pose is finished. Pass the fields of `BodyFrame` by name: by position a tired man once became a stride.
 - Commit the source, the generator, `.import` and `.uid` together. Credits go into CREDITS.txt, licences through `tools/package.py`.

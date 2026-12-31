@@ -51,25 +51,27 @@ void fragment() {
 		// Fibres run outwards from the pupil, with a paler ruff around it and a dark ring at the rim.
 		float fibre = noise(vec2(angle * 14. + seed, d * 2.5)) * .6 + noise(vec2(angle * 34. - seed, d * 4.)) * .4;
 		float ruff = smoothstep(.40, .50, d + fibre * .08) * smoothstep(.74, .54, d);
-		vec3 iris = colour * mix(.26, .72, fibre) * (1. + .35 * ruff);
-		iris *= mix(1., .10, smoothstep(.66, .97, d));
+		// Light goes into an iris from the side and comes out at the far one: opposite the lamp it glows. That is what makes an eye look alive, and without it brown is black.
+		float glow = smoothstep(.45, -.75, deep.y / IRIS) * smoothstep(.36, .60, d);
+		vec3 iris = colour * mix(.55, 1.25, fibre) * (1. + .45 * ruff + 1.1 * glow);
+		iris *= mix(1., .16, smoothstep(.76, .99, d));
 		iris *= smoothstep(.40 - edge, .40 + edge, d);
 		// The white is never white: it yellows and reddens towards the corners.
 		float corner = smoothstep(.30, .02, COLOR.r) + smoothstep(.72, 1., COLOR.r);
 		float vein = smoothstep(.72, .95, noise(ball * vec2(7., 34.) + seed)) * corner;
-		vec3 white = mix(vec3(.36, .32, .295), vec3(.22, .145, .125), corner) - vec3(.02, .10, .10) * vein;
+		vec3 white = mix(vec3(.50, .465, .435), vec3(.32, .215, .185), corner) - vec3(.02, .10, .10) * vein;
 		vec3 c = mix(iris, white, smoothstep(1. - edge, 1. + edge, d + (fibre - .5) * .05));
 		// Flesh fills the inner corner, and the edge of the lower lid is wet.
 		float flesh = smoothstep(.13, .06, COLOR.r + .03 * noise(ball * 40.)), tear = smoothstep(.055, .030, above);
 		c = mix(c, vec3(.34, .115, .095), max(flesh * .85, tear * .45));
 		// The upper lid and its lashes throw a soft shadow on the ball, and all of it lies a little deeper than the lids.
-		float shade = mix(.22, .88, smoothstep(-.02, .30, below)) * mix(.62, 1., smoothstep(0., .14, above));
+		float shade = mix(.34, .96, smoothstep(-.02, .26, below)) * mix(.74, 1., smoothstep(0., .14, above));
 		// The roots of the lashes draw a dark line along the upper lid.
 		shade *= mix(.10, 1., smoothstep(.030, .075, below));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 		// Its shadows are deeper than they should be, and the lids already throw one.
 		shade = mix(shade, 1., .55);
-		c *= 1.5;
+		c *= 1.15;
 #endif
 		ALBEDO = c * shade;
 		AO = shade;
@@ -81,7 +83,7 @@ void fragment() {
 		SPECULAR = .55;
 		// The bright sky or the floodlights over the stand leave a small glint in the upper half of a wet eye.
 		vec3 lamp = normalize((VIEW_MATRIX * vec4(0., .40, 0., 0.)).xyz + vec3(-.24, 0., 0.) + .88 * look), dome = normalize(NORMAL + (TANGENT * at.x + BINORMAL * at.y) * .45 * inside);
-		EMISSION = vec3(.62, .64, .68) * smoothstep(.9950, .9985, dot(dome, normalize(lamp + look))) * smoothstep(1., .9, r / IRIS);
+		EMISSION = vec3(.80, .82, .86) * smoothstep(.9935, .9975, dot(dome, normalize(lamp + look))) * smoothstep(1., .9, r / IRIS);
 	}
 }
 

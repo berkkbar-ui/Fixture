@@ -30,7 +30,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - Skulls, chins and necks after measurements of real men of that age (docs/realism.md). Each head differs from the average as one real man does, necks are slimmer, and there is a hollow between the lower lip and the chin.
 - Profiles: round skulls instead of ones with corners, no chin falls behind the lips, no beak of a nose, no double chin, and no cords in the necks.
 - Shoulders are 4 % wider, chests and upper arms stronger.
-- Faces are balanced: none is compact or drawn out, no crown is too high for its face, and no ear stands off.
+- Faces are balanced: the eyes lie halfway between crown and chin, foreheads are 12 mm shorter, none is compact or drawn out, and no ear stands off.
 - Beards have the colour of the hair: a blond man had a violet one. Seventeen more men have stubble or a short beard, drawn hair by hair where and as densely as it grows.
 - Thin brows can be seen from the stand, and no jaw has an edge drawn along it.
 - Necks grow out of each man's own jaw, with an angle under the chin. Everybody had one and the same neck, faded into his face.
