@@ -200,8 +200,46 @@ public class NetplayTests
         int tick = host.World!.Tick;
         for (int i = 0; i < 100; i++) Assert.True(host.Advance(default));
         Assert.Equal(tick + 100, host.World.Tick);
+        Assert.False(host.Whole);
         // Nothing is left to be agreed on: the score is that of the match he sees.
         Assert.Equal((host.World.Tick, host.World.Checksum()), (host.Settled!.Tick, host.Settled.Checksum()));
+    }
+
+    // Somebody has to be the first to leave after the last whistle. The other one, whose machine has just stuttered, finds his last commands and his goodbye in the same tick, and sees the end of
+    // the same match all the same.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WhoeverLeavesAtTheLastWhistleTakesNothingAway(int first)
+    {
+        for (int seed = 1; seed <= 2; seed++)
+        {
+            int last = Play(int.MaxValue).Tick;
+            Play(last - 3);
+
+            // stutters: the tick from which on the other one does nothing until all is over. He has sent his commands for a few more by then.
+            Match Play(int stutters)
+            {
+                var wan = new Wan(1, 0, 0, seed);
+                Netplay[] sides = [new(wan.End(0), Setup with { Seed = (uint)seed }), new(wan.End(1))];
+                Random[] dice = [new(seed), new(seed + 100)];
+                var held = new Command[2];
+                void Tick(int s) => sides[s].Advance(Scenes.Hands(dice[s], ref held[s]));
+                for (; sides[first].Settled?.State != Phase.Finished; wan.Now++)
+                {
+                    Assert.True(wan.Now < 60000, $"seed {seed}: the match never ends");
+                    Tick(first);
+                    if ((sides[1 - first].World?.Tick ?? 0) < stutters) Tick(1 - first);
+                }
+                sides[first].Leave();
+                var (seen, other) = (sides[first].Settled!, sides[1 - first]);
+                for (int i = 0; i < 200; i++, wan.Now++) Tick(1 - first);
+                Assert.Equal((Phase.Finished, seen.Checksum()), (other.Settled!.State, other.Settled.Checksum()));
+                Assert.Equal(seen.Checksum(), other.World!.Checksum());
+                Assert.True(other.Whole && sides[first].Whole, $"seed {seed}: the end of the match was not played by both");
+                return seen;
+            }
+        }
     }
 
     // For a while one of the two is not heard, though he hears the other. That must not end the match, however far he has run ahead by then.

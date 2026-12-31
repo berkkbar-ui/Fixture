@@ -70,7 +70,8 @@ internal sealed class Meet : Checks
         else if (Game.stage == Game.Stage.Result)
         {
             var end = line.Settled!;
-            End(line.Link == (Game.Option("--alone") == null ? Link.Playing : Link.Lost), $"{line.Link} at the last whistle, {end.Teams[0].Goals} - {end.Teams[1].Goals}, checksum {end.Checksum():x8} at tick {end.Tick}, "
+            // One of the two is always the first to leave, and the other one may hear of it before he has seen the result.
+            End(Game.Option("--alone") == null ? line.Whole : line.Link == Link.Lost && !line.Whole, $"{line.Link} at the last whistle, {end.Teams[0].Goals} - {end.Teams[1].Goals}, checksum {end.Checksum():x8} at tick {end.Tick}, "
                 + $"{line.Rollbacks} corrections of {line.Replayed / Math.Max(1.0, line.Rollbacks):F1} ticks, at most {trip * 1000:F0} ms there and back, stood still for {waits / 120.0:F1} s, "
                 + $"the slowest frame took {slowest:F1} ms");
         }

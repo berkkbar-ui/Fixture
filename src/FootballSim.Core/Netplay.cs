@@ -137,6 +137,8 @@ namespace FootballSim
         // Seconds since the last word from the other side, and seconds for a command to get there and be confirmed.
         public float Silence => silent * MathGame.Dt;
         public float Trip => trip * MathGame.Dt;
+        // Whether both have played it to the last whistle. Whoever leaves after that takes nothing away from it.
+        public bool Whole { get; private set; }
         public int Rollbacks { get; private set; }
         public int Replayed { get; private set; }
 
@@ -164,12 +166,18 @@ namespace FootballSim
             if (Link == Link.Desynced) return false;
             if (Link == Link.Lost)
             {
+                // What he had sent before he went counts, or the two would remember different ends of the same match.
+                Settle();
                 // The computer takes over for whoever has gone. What was only presumed of him now counts.
                 while (settled < now) Play(truth!, mine[++settled % Ring], guessed[settled % Ring]);
                 settled = ++now;
                 Store(mine, now + Delay, Wire.Pack(Take(Gather(local))));
-                Play(truth!, mine[now % Ring], null);
-                Play(World, mine[now % Ring], null);
+                // His last commands may be for ticks that are still to come.
+                ulong? his = heard >= now ? theirs[now % Ring] : null;
+                bool before = truth!.State != Phase.Finished;
+                Play(truth, mine[now % Ring], his);
+                Play(World, mine[now % Ring], his);
+                Whole |= before && his.HasValue && truth.State == Phase.Finished;
                 return true;
             }
             Settle();
@@ -253,6 +261,7 @@ namespace FootballSim
                 Play(truth!, own, other);
                 commands.Add(Team == 0 ? (own, other) : (other, own));
                 if (settled % Audit == 0) audits.Add(truth!.Checksum());
+                Whole |= truth!.State == Phase.Finished;
             }
         }
 
