@@ -48,8 +48,8 @@ namespace FootballSim
         // attack is a caution, and so is the fourth foul of one man. A slide from behind is judged like anything else: most of them are late and no more than that. Until 0.5.0
         // each one was booked, which made two fouls in three a card, where real referees book about one in six (docs/realism.md).
         // Metres a second at which one man runs into the other: a man standing still who is run down at a jog from behind (5.4 m/s) is well above the first, and one who is caught at
-        // the pace of a walk or while jockeying below it.
-        const float RecklessBehind = 3.9f, RecklessAhead = 6.9f, Violent = 6.8f;
+        // the pace of a walk below it. Set so that about every seventh foul is booked, as in real leagues.
+        const float RecklessBehind = 3.1f, RecklessAhead = 6, Violent = 6.8f;
         const int Persistent = 4;
 
         // Ticks that play stands still: the whistle and the arm for a foul, the assistant's flag as well for offside, and longer while somebody is booked.

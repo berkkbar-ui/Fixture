@@ -332,7 +332,7 @@ namespace FootballSim
         float Jitter(int team) => 1 + Level[team] switch { 0 => .76f, 1 => .58f, 2 => .4f, _ => .02f } * (Rand() - .5f);
 
         // How long he looks before he makes up his mind, as a share of what a professional takes. It is no reaction: those are the same on every level.
-        float Ponders(int team) => Level[team] switch { 0 => 1.8f, 1 => 1.4f, _ => 1 };
+        float Ponders(int team) => Level[team] switch { 0 => 1.8f, 1 => 1.6f, _ => 1 };
 
         // Vision: whether the man on the ball is aware of somebody there. Beginners play to whoever is near and in front of them, professionals miss a man behind them, and the best know where
         // everybody is.
@@ -351,7 +351,8 @@ namespace FootballSim
 
         // How many times worse than it is losing the ball looks to him. A cool head is not a careless one: the best are not rushed, but they know what a ball costs that is lost with
         // somebody on them. Without that World Class had the ball less than Professional and gave away more passes.
-        float Fear(Player p) => 1 + 4 * (Level[p.Team] == 3 ? .6f * p.Felt : Nerves(p));
+        // Whoever is played to for the sake of a third man has weighed it before the ball came.
+        float Fear(Player p) => 1 + 4 * (Level[p.Team] == 3 ? sides[p.Team].Relay == p.Id ? 0 : .6f * p.Felt : Nerves(p));
 
         // How close somebody is on him, from 0 to 1.
         float Pressure(Player p) => Max(0, 1 - Space(p.Team, p.P) / 4);

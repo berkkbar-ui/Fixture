@@ -407,7 +407,7 @@ namespace FootballSim
             float w = Bursting(mark) ? .84f : own < -30 ? .8f : own < -10 ? .7f : .4f;
             w += .3f * p.Is(Stat.Marking) - .35f * p.Strange + (Plays(p, Role.StepsOut) ? .15f : 0);
             if (Dist(mark.P, b) > 30) w *= .4f;
-            V at = Lerp(zone, goalSide, Math.Clamp(w + Level[team] switch { 0 => -.7f, 1 => -.35f, 2 => 0, _ => .06f }, 0, .9f));
+            V at = Lerp(zone, goalSide, Math.Clamp(w + Level[team] switch { 0 => -.7f, 1 => -.6f, 2 => 0, _ => .06f }, 0, .9f));
             // The back line holds its height: nobody lets a forward who stands on his shoulder push him back into his own goal. Only a run in behind is gone along with.
             if (Row(p) == 0 && !Bursting(mark)) at.X = dir * Max(at.X * dir, zone.X * dir - 2);
             return at;

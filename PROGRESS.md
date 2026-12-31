@@ -15,7 +15,7 @@ What 0.6.1 taught: every check of bodies watched the computer, which never holds
 4. **A practice pitch** for one man and a ball does not exist. Movement has to be enjoyable there, and today it can only be tried in a match.
 5. **Advantage**: since 0.6.2 some 45 % of the fouls are waved on, before 68, and one in six of those is called back, before one in 27. Whether that feels right only the owner can say.
 6. **Speed on High** on an RTX 2060 at 1920x1080: 95 pictures a second in the afternoon, 80 in the evening, 73 at night, where 11.5 % of the pictures take longer than 16.7 ms. Not a steady 60. Since 0.6.2 *Automatic* goes by the slow pictures and should settle at 85 %: measure it there.
-7. **Matches between computers** (`Realism`): the levels stand apart since 0.6.2 (World Class against Professional 1.58 to 1.20 in chances a match, before 1.30 to 1.13), and against a program of ordinary skill they go from +.44 to -.94. Amateur is the nearest to its neighbour. Some 7 % of the fouls are booked, real referees book about 16. Some 36 % of the standing tackles are won, limit 40.
+7. **Matches between computers** (`Realism`): the levels stand apart since 0.6.2 (World Class against Professional 1.58 to 1.20 in chances a match, before 1.30 to 1.13), and against a program of ordinary skill they go +.23, -.13, -.51, -1.18. Some 36 % of the standing tackles are won, limit 40.
 8. **Bodies** in a duel overlap now and then (`Arms`). Substitutes on the bench have a forearm in the chest.
 9. `Assembly` counts hands 15 cm inside a trunk or thigh. That is the end of its search: it takes an open hem for the inside. The measure needs another method before its figures mean anything.
 10. **Ratings** without enough effect: Acceleration, Rush, and Parrying not proven.

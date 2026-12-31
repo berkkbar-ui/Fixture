@@ -6,7 +6,6 @@ Assets\.EveryHeadMakesAFootballerOfABody\(number: 9, hands: "Glove"\) => .+ \(1\
 Ratings\.NinetyBeatsSixty\(stat: Rush\) => .+ a factor of 1\.0[4-9]; .+ # 1.05 is asked for
 Ratings\.NinetyBeatsSixty\(stat: Parrying\) => .+ a factor of 1\.[89]\d*; .+ does not prove it\. # far enough on average, but too few parries to prove it
 Ratings\.NinetyBeatsSixty\(stat: Acceleration\) => .+ a factor of 1\.0[4-9]; .+ # 1.05 is asked for
-Realism\.AttacksUseTheWholeGame => of fouls are booked: (6\.[5-9]|7\.\d)\d? \+- .+ above 8\. .+ # real referees book about 16
 Realism\.AttacksUseTheWholeGame => of standing tackles are won: (3[4-9])\.?\d* \+- .+ above 40\. .+ # 37 in 0.6.0, where twice as many went at a ball that had got away from its carrier. At his feet 33 to 34 % are won in both
 the keeper stops many of these shots, not all => (29|30) of 32, .+ # easy shots
 Sit: at most (\d|1[0-4])[.,]\d cm of a forearm in the chest, player \d+ # substitutes on the bench
