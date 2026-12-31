@@ -140,6 +140,7 @@ jobs:
           version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' godot/project.godot)
           grep -F "## $version" CHANGELOG.md
           timeout 300 godot --headless --fixed-fps 30 --path godot -- --smoke
+          for seed in 1 2 3; do timeout 300 godot --headless --fixed-fps 60 --path godot -- --mash=$seed --pictures=4000; done
       - name: Export and pack it for Windows, macOS and Linux
         run: |
           # The image keeps its templates in root's home, and Actions sets another one.
@@ -182,7 +183,7 @@ jobs:
         part:
           - Levels Menus Orders Colours Runs Posture Arms Strikes Skills DeadBalls Markers Tackles Header Crowd Adaptive
           - Buttons Held Everyone Saves Sounds Cameras
-          - Fouled Replays Highlights Replaced Networked Restarts Assembly Ragged Mash
+          - Fouled Replays Highlights Replaced Networked Restarts Assembly Ragged
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
