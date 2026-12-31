@@ -19,11 +19,11 @@ namespace FootballSim
         // How far in front of him the boot of a standing tackle comes down at most, and how far it wins the ball round there.
         const float Boot = 1.3f, Sweep = .45f;
         // How far a boot comes down from where it was meant to at most, in metres, for a man who stands, and how much better or worse than it looked his claim to the ball turns out to be.
-        const float Wild = .32f, Untimely = .12f;
+        const float Wild = .27f, Untimely = .12f;
         // Nor does anybody time it to the hundredth of a second: a ball that is on its own way is this much further on or not there yet, in s. At somebody's foot it comes at the beat
         // of his steps, and that can be read.
-        // At most: two draws together make a standard deviation of 25 ms, what people manage who meet a moving ball with a whole step.
-        const float Timing = .06f;
+        // At most: two draws together make a standard deviation of 20 ms, what people manage who meet a moving ball with a whole step.
+        const float Timing = .05f;
         // A hard one goes this much further in, and has the other man off his feet sooner: with the ball if it gets there and without it if it does not.
         const float Harder = .16f;
 
@@ -104,8 +104,10 @@ namespace FootballSim
         {
             V to = p.LungeAt - p.P;
             float round = Math.Clamp(Turn(p.Face, Unit(to)), -.7f, .7f);
-            return Rotate(p.Face, round) * Math.Clamp(Len(to), .15f, Boot + (p.TackleHard ? Harder : 0));
+            return Rotate(p.Face, round) * Math.Clamp(Len(to), .15f, Longest(p));
         }
+
+        static float Longest(Player p) => Boot + (p.TackleHard ? Harder : 0);
 
         // The lunging boot arrives. What comes of it follows from where the boot, the ball and the two bodies are at this tick, and from nothing else: a boot that gets
         // to the ball cleanly takes it, one that gets there together with the other man's makes it squirt away, and one that does not finds his leg or the air.
@@ -115,8 +117,9 @@ namespace FootballSim
             Player? c = Carrier >= 0 ? Players[Carrier] : null;
             // From in front he has the ball in plain sight, from behind he reaches round a body for it.
             float sight = c == null ? 0 : V.Dot(Unit(p.P - c.P), c.Face);
-            float wild = (Wild + .07f * Len(p.Velocity) + (c == null || c.TouchKind == 2 ? Timing * Len(Ball.Velocity - (c?.Velocity ?? default)) : 0)) * (1 - .2f * sight) * (1 - .18f * p.Is(Stat.StandingTackle));
-            V foot = p.P + Planted(p) + new V(Rand() + Rand() - 1, Rand() + Rand() - 1) * (wild * Direction(p.Team));
+            float wild = (Wild + .06f * Len(p.Velocity) + (c == null || c.TouchKind == 2 ? Timing * Len(Ball.Velocity - (c?.Velocity ?? default)) : 0)) * (1 - .2f * sight) * (1 - .18f * p.Is(Stat.StandingTackle));
+            // However far off it is, his leg does not get any longer.
+            V foot = p.P + Limit(Planted(p) + new V(Rand() + Rand() - 1, Rand() + Rand() - 1) * (wild * Direction(p.Team)), Longest(p));
             if (c != null && c.Team == p.Team) return;
             float sweep = Sweep + .05f * p.Is(Stat.StandingTackle), off = Dist(foot, Ball.P);
             bool there = Ball.H < .6f && off < sweep && c is not { Holding: true } && p.Id != spent;

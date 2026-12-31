@@ -329,24 +329,29 @@ namespace FootballSim
         }
 
         // Judgement varies from choice to choice, less at higher difficulty.
-        float Jitter(int team) => 1 + Max(.02f, .26f * (3 - Grade(team)) + .06f) * (Rand() - .5f);
+        float Jitter(int team) => 1 + Level[team] switch { 0 => .76f, 1 => .58f, 2 => .4f, _ => .02f } * (Rand() - .5f);
 
-        // Vision: whether the man on the ball is aware of somebody there. Beginners play to whoever is near and in front of them, the good ones know where everybody is.
+        // How long he looks before he makes up his mind, as a share of what a professional takes. It is no reaction: those are the same on every level.
+        float Ponders(int team) => Level[team] switch { 0 => 1.8f, 1 => 1.4f, _ => 1 };
+
+        // Vision: whether the man on the ball is aware of somebody there. Beginners play to whoever is near and in front of them, professionals miss a man behind them, and the best know where
+        // everybody is.
         bool Sees(Player p, V there)
         {
-            var (far, across) = Level[p.Team] switch { 0 => (17f, .35f), 1 => (26f, -.1f), _ => (999f, -1f) };
+            var (far, across) = Level[p.Team] switch { 0 => (17f, .35f), 1 => (26f, -.1f), 2 => (36f, -.5f), _ => (999f, -1f) };
             return Dist(p.P, there) < far && V.Dot(p.Face, Unit(there - p.P)) >= across;
         }
 
         // How safe he takes a pass to be. Whoever knows less about the game does not see the man who is going to step into it.
-        float Trusts(int team, float safe) => safe + (1 - safe) * Level[team] switch { 0 => .6f, 1 => .3f, _ => 0 };
+        float Trusts(int team, float safe) => safe + (1 - safe) * Level[team] switch { 0 => .6f, 1 => .3f, 2 => .12f, _ => 0 };
 
         // Composure: how much a man lets it get to him that he is closed down, from 0 to 1. The world class play on as if nobody were there. Whoever loses his nerve is
         // afraid of losing the ball, looks for the safe way out or simply gets rid of it.
         float Nerves(Player p) => p.Felt * Level[p.Team] switch { 0 => 1, 1 => .6f, 2 => .2f, _ => 0 };
 
-        // How many times worse than it is losing the ball looks to him.
-        float Fear(Player p) => 1 + 4 * Nerves(p);
+        // How many times worse than it is losing the ball looks to him. A cool head is not a careless one: the best are not rushed, but they know what a ball costs that is lost with
+        // somebody on them. Without that World Class had the ball less than Professional and gave away more passes.
+        float Fear(Player p) => 1 + 4 * (Level[p.Team] == 3 ? .6f * p.Felt : Nerves(p));
 
         // How close somebody is on him, from 0 to 1.
         float Pressure(Player p) => Max(0, 1 - Space(p.Team, p.P) / 4);
@@ -387,12 +392,12 @@ namespace FootballSim
             p.PlanPower = plan.Power;
             giveGo = plan.Action == Act.Pass && plan.Target >= 0 && Ball.P.X * Direction(p.Team) > 10 && Rand() < .3f ? p.Id : -1;
             // After a touch he looks up before he plays again, unless somebody is on him.
-            p.Decision = Tick + 13 + (int)(Rand() * 6);
+            p.Decision = Tick + (int)(Ponders(p.Team) * (13 + Rand() * 6));
             if (plan.Action == Act.None)
             {
                 p.Target = plan.Point;
                 // Committed to a carry: keep going for a few strides before reconsidering.
-                p.Decision += 10 + (int)(Math.Min(Space(p.Team, p.P), 6) * 5);
+                p.Decision += (int)(Ponders(p.Team) * (10 + Math.Min(Space(p.Team, p.P), 6) * 5));
                 float room = Space(p.Team, plan.Point);
                 c.Move = Limit(plan.Point - p.P, plan.Hold && pressure == 0 ? .45f : 1);
                 // Into open grass he runs, and past the last man as well.

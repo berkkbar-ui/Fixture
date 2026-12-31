@@ -396,7 +396,7 @@ namespace FootballSim
             stats.Shots++;
             // How often such a shot goes in, fitted to 13000 of them. The value by which the computer decides is a good deal lower from far out, because it knows no luck.
             float xg = Xg(Ball.P, t, composure);
-            stats.Xg += kind == Kick.Header ? .43f * xg : Min(.95f, Min(3.7f * xg, .03f + 1.66f * xg));
+            stats.Xg += kind == Kick.Header ? .43f * xg : Min(.95f, Min(3.9f * xg, .03f + 1.78f * xg));
             stats.ShotDistance += distance;
             if (InBox(Ball.P, dir)) stats.ShotsInBox++;
             if (distance > 20) stats.LongShots++;
@@ -444,7 +444,7 @@ namespace FootballSim
             composure *= Player.Rate(eye);
             CountShot(p, kind, composure);
             // From long range a shot at full pace gives accuracy away: about one in three is on target from 25 m.
-            float beyond = Max(0, distance - 16), spread = (.7f + distance * .29f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .15f * eye) * .4f;
+            float beyond = Max(0, distance - 16), spread = (.7f + distance * .29f + .033f * beyond * beyond) * (1.65f - composure) * (1 - .15f * eye) * .36f;
             float error = Math.Clamp((Rand() + Rand() + Rand() - 1.5f) * 2 * spread, -Post * 2.2f, Post * 2.2f);
             float power = p.KickPower, coming = V.Dot(Ball.Velocity, Unit(toGoal));
             var shot = Technique(p, kind, distance, power, composure);
@@ -619,7 +619,7 @@ namespace FootballSim
             // Whoever stands further round than that does not get it, so it is only laid off as far as the button was held, not hit across the pitch.
             if (!air && round > widest + .1f) launch = Min(launch, Launch(Held(p, kind), Runs));
             if (round > widest) composure *= .8f;
-            float err = (Rand() + Rand() - 1) * (.13f + .6f * (1 - composure)) * .42f * (air ? 1.8f : 1);
+            float err = (Rand() + Rand() - 1) * (.13f + .6f * (1 - composure)) * .3f * (air ? 1.8f : 1);
             if (p.KickStyle == Style.Driven) err *= 1.35f;
             err *= 1 - .12f * feel;
             if (kind == Kick.Cross && p.Has(Talent.Server) || kind != Kick.Cross && d > 23 && p.Has(Talent.Switcher)) err *= .65f;

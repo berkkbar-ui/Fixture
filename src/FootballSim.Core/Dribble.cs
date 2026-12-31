@@ -124,7 +124,7 @@ namespace FootballSim
             V goal = (time == soon ? body : p.Carried(heading, top, time, out _)) + heading * (rests ? .42f : lead);
             // Turning right round he drags it past himself and not through his legs.
             if (turning && along < -.4f * speed) goal += Left(heading) * ((foot == 0 ? -1 : 1) * .16f);
-            float pressure = Max(0, 1 - Space(p.Team, p.P) / 3.5f), sloppy = Loose(p) * (.6f + pressure) * (order.Sprint && !order.Press ? 1.4f : .8f) * (Rand() - .5f) * .25f;
+            float pressure = Max(0, 1 - Space(p.Team, p.P) / 3.5f), sloppy = Loose(p) * (.6f + pressure) * (order.Sprint && !order.Press ? 1.4f : .8f) * (Rand() - .5f) * .18f;
             V move = goal - Ball.P, way = Unit(move);
             Ball.Play(Rotate(way, sloppy) * Min(Ball.Push(Len(move), time, way), 11));
             Touched(p, foot, close ? 0 : 1);

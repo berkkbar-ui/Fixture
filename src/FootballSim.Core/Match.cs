@@ -135,7 +135,10 @@ namespace FootballSim
         int holders, turnover = -10000;
         // For a few seconds after winning the ball a team breaks forward, and after losing it high up a team hunts to win it back.
         bool Breaking(int team) => holders == team && Tick - turnover < (sides[team].Plan switch { Call.Counter => 1200, Call.Possession => 300, _ => 840 }) && Ball.P.X * Direction(team) < 25;
+        // The world class go for the ball wherever it is but in front of their own goal. Those below them do so only for a while after they have lost it, and beginners never. Metres from the middle.
+        const float Hunts = -12;
         bool Hunting(int team) => holders != team && (InForce(team, Call.Hunt) || sides[team].Plan == Call.Pressure && Ball.P.X * Direction(team) > -10
+            || Level[team] == 3 && Ball.P.X * Direction(team) > Hunts
             || Level[team] > 0 && Tick - turnover < (420 + 60 * Grade(team)) * (sides[team].Plan == Call.Counter ? .5f : 1) && Ball.P.X * Direction(team) > -5);
         // The tick of the latest shot strike and the team that took it (for keepers and statistics).
         int shotTick = -1000;

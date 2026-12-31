@@ -83,7 +83,7 @@ namespace FootballSim
             Receiver = passer = shooter = -1;
             p.LastAction = Tick;
             // Time on the ball: a receiver in space settles and looks up before choosing; a pressed one acts quickly.
-            if (fresh) p.Decision = Tick + (human ? 0 : (int)((15 + Rand() * 14) * (1 - .15f * p.Is(Stat.Reactions)) + Math.Min(Space(t, p.P), 8) * 4));
+            if (fresh) p.Decision = Tick + (human ? 0 : (int)(Ponders(t) * ((15 + Rand() * 14) * (1 - .15f * p.Is(Stat.Reactions)) + Math.Min(Space(t, p.P), 8) * 4)));
             // Before the ball came he had one look at who is near.
             if (fresh) p.Felt = .5f * Pressure(p);
             // He knew before the ball came what he would do with it.
@@ -146,12 +146,12 @@ namespace FootballSim
             float time = air ? falls + .12f : push ? .42f : ready ? .16f : .3f, pace = Max(0, V.Dot(p.Velocity, along));
             V aim = push ? Carried(p, along, time, sprint) + along * (.42f + (sprint ? .08f : .04f) * pace) : p.P + p.Velocity * .3f + along * .45f;
             V move = aim - Ball.P, way = Unit(move);
-            float sloppy = (1 - quality) * (Rand() - .5f) * 1.6f;
+            float sloppy = (1 - quality) * (Rand() - .5f) * 1.12f;
             // What the foot fails to absorb stays in the ball, more the faster it came: it springs a little this way or that.
-            V came = Ball.Velocity - p.Velocity, spring = new V(Rand() - .5f, Rand() - .5f) * (.5f * (1 - quality) * Len(came) * Direction(p.Team));
+            V came = Ball.Velocity - p.Velocity, spring = new V(Rand() - .5f, Rand() - .5f) * (.35f * (1 - quality) * Len(came) * Direction(p.Team));
             float send = air ? Len(move) / time : Ball.Push(Len(move), time, way);
-            // Nobody knows where a first touch goes before he has seen it.
-            (unpushed, pushed) = (Ball, Tick);
+            // Nobody knows where a ball drops from a chest or a thigh before he has seen it. One at a foot shows it by the way that the man turns.
+            if (air) (unpushed, pushed) = (Ball, Tick);
             Ball.Play(Limit(Rotate(way, sloppy) * send * (1 + (1 - quality) * (Rand() - .3f)) + spring, 12), air ? Math.Clamp(-.12f * Ball.Lift, 0, 1.2f) : 0);
             p.Contact = Ball.H > .84f ? Touch.Chest : Touch.Control;
             Carrier = p.Id;
