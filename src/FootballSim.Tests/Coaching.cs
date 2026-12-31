@@ -120,7 +120,9 @@ public class Coaching(ITestOutputHelper log)
     {
         var m = new Match(9, halfSeconds: 60, knockout: false);
         m.Teams[0].Goals = 1;
-        while (m.State != Phase.Finished && m.Minute < 87) m.Step();
+        // They think while the ball is in play. Just after a goal they are still celebrating it.
+        for (int played = 0; m.State != Phase.Finished && (m.Minute < 87 || played < 20); played = m.State == Phase.Play ? played + 1 : 0) m.Step();
+        Assert.NotEqual(Phase.Finished, m.State);
         // Whatever else has happened, both sides know the score.
         int lead = Math.Sign(m.Teams[0].Goals - m.Teams[1].Goals);
         log.WriteLine($"{m.Teams[0].Goals} - {m.Teams[1].Goals}, mentality {m.Mentality(0)} and {m.Mentality(1)}, plans {m.Strategy(0)} and {m.Strategy(1)}");
