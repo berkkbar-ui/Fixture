@@ -79,9 +79,10 @@ def checks(name):
     yield share(everything, lambda p: bright(p) < 6) < 6, f"{share(everything, lambda p: bright(p) < 6):.1f} % of it are black"
     yield share(everything, lambda p: min(p) > 250) < 6, f"{share(everything, lambda p: min(p) > 250):.1f} % of it are burnt"
     yield len(pitch) > .55 * len(match.points(0, .25, 1, .95)), f"{100 * len(pitch) / len(match.points(0, .25, 1, .95)):.0f} % of where the pitch lies are grass"
-    # Behind the shadow of the stand the sun shines: without it, or with everything in the shade, all of the grass is alike.
-    shade, sun = light[len(light) // 10], light[len(light) * 9 // 10]
-    yield sun > 1.35 * shade and sun > 60, f"grass is {sun:.0f} bright in the sun and {shade:.0f} in the shade"
+    # The sun shines on it. Its brightest tenth is at 148 with the full renderer and at 129 with the simple one. With the sun switched off it is at 78, and at 49 where the simple renderer once took
+    # the whole pitch to be in the shade. Its darkest tenth says nothing: those are the stripes of the mower.
+    sun = light[len(light) * 9 // 10]
+    yield sun > 105, f"grass in the sun is {sun:.0f} bright"
     # The middle of the face, from the brows to the chin.
     skin = face.points(.40, .30, .60, .70, 1)
     tone = [p for p in skin if p[0] > p[2] and bright(p) > 40]
