@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Compiled before it ships: otherwise .NET does it while the first minutes are played, and the slowest pictures take a quarter longer. -->
+    <PublishReadyToRun Condition="$(RuntimeIdentifier) != ''">true</PublishReadyToRun>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
   </PropertyGroup>

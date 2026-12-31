@@ -16,6 +16,9 @@ Use the section you need. Versions are pinned in `global.json`, `godot/Fixture.c
 - Keep `worker_pool/max_threads` at 4 or more. The workers are drained before the game closes (`Game.Closing`), or Godot can hang.
 - `StadiumAudio.Wait` at the start of each picture has to stay: Godot 4.8 frees the old volume of a voice that its sound thread may still read. Without it the game crashed 3 times of 3 under load.
 - Both `GC.KeepAlive` in `Light.cs` have to stay: .NET threw away a table that the engine was still reading.
+- `physics_jitter_fix` is .1 because the game places everything between two ticks itself. Worked out with the engine's clock: with one picture in ten late, .5 puts a tenth of them more than 4 ms off, .1 none in a thousand, and 0 lets a wobble of the clock through.
+- `InvariantGlobalization` has to stay, or the game needs ICU on Linux and writes numbers in the language of the system.
+- A match asks for the place of a key (`PhysicalKeycode`) and the menus for what it says: `Controls.Pressed`.
 - `instance_index` is unique across the materials of a mesh.
 - On hardware measure a warm match: `--pace=20 --quality=2 --size=1920x1080 --hour=2`, with the name of the card, the real render scale and what else ran.
 

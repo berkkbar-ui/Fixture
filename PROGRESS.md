@@ -2,7 +2,7 @@
 
 Replace what is no longer true instead of adding to it, and keep this under two pages. History is in Git and CHANGELOG.md.
 
-**0.6.1** is the version in work and, once Publish has run, the newest release. Nobody has played 0.6.0 or 0.6.1 with a gamepad in the hands: every judgement of feel comes from programs. `Lab -- men` compares a winger, a midfielder and a centre-back under the same thumb.
+**0.6.2** is the version in work: keyboards of every layout, Linux without ICU, a steadier picture. The match plays as in 0.6.1. Nobody has played 0.6.0 or later with a gamepad in the hands: every judgement of feel comes from programs. `Lab -- men` compares a winger, a midfielder and a centre-back under the same thumb.
 
 What 0.6.1 taught: every check of bodies watched the computer, which never holds a button. So nobody saw that a held kick threw a man through the air. **Watch people and not only the computer**: `Held` does now, `--stills=kick:TICK` shows it. And every check had sixty even pictures a second, so only a real match over Epic found out what a stutter does. `Ragged` does that now.
 
@@ -14,7 +14,7 @@ What 0.6.1 taught: every check of bodies watched the computer, which never holds
 3. **One foot too often** (the owner's impression). Follow a mirrored receive, carry and shot. Look whether slow central touches always go right in `Legs.FreeFoot`.
 4. **A practice pitch** for one man and a ball does not exist. Movement has to be enjoyable there, and today it can only be tried in a match.
 5. **Advantage is waved on too quickly** (the owner's impression): 100 ticks for advantage, 170 for a stoppage. Reproduce a late challenge with control lost, a loose ball, an attack that goes on and a quick restart.
-6. **Speed on High** on an RTX 2060 at 1920x1080: 95 pictures a second in the afternoon, 80 in the evening, 73 at night, where 11.5 % of the pictures take longer than 16.7 ms. Not a steady 60.
+6. **Speed on High** on an RTX 2060 at 1920x1080: 95 pictures a second in the afternoon, 80 in the evening, 73 at night, where 11.5 % of the pictures take longer than 16.7 ms. Not a steady 60. Since 0.6.2 *Automatic* goes by the slow pictures and should settle at 85 %: measure it there.
 7. **Matches between computers** (`Realism`): World Class makes better chances than Professional for the first time (1.30 against 1.13 a match), but not clearly better ones than Amateur. Some 7 % of the fouls are booked, real referees book about 16. 35 % of the standing tackles are won, limit 40; to ask defenders for a better chance before they go in changed nothing but made the higher levels weaker. Goals: .25 to .27 a minute in halves of every length, aim .28.
 8. **Bodies** in a duel overlap now and then (`Arms`). Substitutes on the bench have a forearm in the chest.
 9. `Assembly` counts hands 15 cm inside a trunk or thigh. That is the end of its search: it takes an open hem for the inside. The measure needs another method before its figures mean anything.
@@ -27,4 +27,5 @@ What fails today and is excused, with its figures: `tools/known.txt`.
 ## Not verified
 
 - macOS (no machine has come yet), a real gamepad, a match between two homes, ARM64 with a picture.
+- The automatic picture of 0.6.2 on a real graphics card, and a keyboard that is not American.
 - Frame rates since the last change of the grass. Cloud machines have no graphics card.

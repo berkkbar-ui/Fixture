@@ -30,6 +30,8 @@ Seeds repeat the match, not the threads of the engine. What fails once and passe
 | Animation | `Held` (a person who holds a kick), all others watch the computer: `Everyone`, `Posture`, `Arms`, `Assembly`, `Ragged` (uneven pictures), `Strikes`, `Tackles`, `Header`, `Skills` | Anything that is wrong and not in the list of measures. Only pictures and films show that |
 | Picture | `Cameras`, `Crowd`, `look.py` | No check looks at pixels: shaders, light and grass are judged by eye |
 | Pages | `Menus`, `Orders`, `Colours`, `Levels` | |
+| Whatever nobody thought of | `Mash` presses anything anywhere: `--mash=SEED --pictures=N` | Whether what happens makes sense. It only finds errors |
+| Weak graphics cards | `Adaptive` | Real ones: the times are invented |
 | Online | `NetplayTests`, `Hostile`, `LobbyTests`, `RoomTests`, `Networked`, workflow Epic | Real homes and routers |
 | Repeatable, fair | `Determinism` on five kinds of machine, `Fairness` | macOS, until a Mac comes |
 | Speed | `Speed` (memory per tick), `Lab -- speed`, `--cost`, `--cost=hud`, `--pace` | Frame rate: no cloud machine has a graphics card |

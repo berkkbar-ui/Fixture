@@ -51,7 +51,7 @@ Hold a kick for more power. The man who would get a pass has a ring while you ho
 
 **Orders.** D-pad up opens four of them, and the next press picks one: offside trap, team press, swapped wings, a centre-back forward. D-pad down twice brings on the best substitute.
 
-A skips scenes and replays. Start or Escape pauses. In the menus the stick or the D-pad only moves the choice, A opens it, B goes back, and LB and RB turn the page. With one gamepad in a two-player match, player 2 holds it. The number pad needs Num Lock.
+A skips scenes and replays. Start or Escape pauses. In the menus the stick or the D-pad only moves the choice, A opens it, B goes back, and LB and RB turn the page. With one gamepad in a two-player match, player 2 holds it. Keys are named after an American keyboard here and lie in the same places on every other one; Controls in the menu shows what is written on yours. F11 switches between full screen and window, on a Mac Control, Command and F.
 
 ## Changing the team during a match
 

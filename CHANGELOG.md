@@ -2,6 +2,25 @@
 
 Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixture.
 
+## 0.6.2
+
+### Keyboard
+- Keys go by where they lie and no longer by what the layout has there. On a Turkish keyboard under Linux the through ball did nothing, on a French one the keys for running lay all over the place, and on a Mac the orders on 1 to 4 were lost at a sprint. Keys of your own choice move along, and the game shows what is written on your keyboard.
+- The number pad works without Num Lock, and its Enter is Enter in the menus.
+- On a Mac, Control, Command and F switches between full screen and window, because macOS keeps F11 for itself.
+
+### Smoother
+- After a picture that came late the match jumped by up to 8 ms, which is 25 cm of a hard shot. It no longer does.
+- *Automatic* resolution goes by the slow pictures and not by the usual one, so it also helps a graphics card that is only now and then too slow. If the smallest size is not enough, the picture quality goes down by a step, and the game says so.
+- The game is compiled before it ships and not while you play the first minutes. The slowest pictures take about a fifth less of the processor's time.
+
+### Systems
+- On Linux the game started only where the library ICU was installed, and ended at once everywhere else. It no longer needs it.
+- Numbers have a point in every language of the system. Some had a comma.
+
+### Under the hood
+- A new check, `Mash`, presses anything anywhere: keys, two gamepads that come and go, the mouse, in every menu and stage of a match. `Adaptive` checks the resolution against invented graphics cards.
+
 ## 0.6.1
 
 ### Control
