@@ -5,7 +5,8 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 ## 0.6.2
 
 ### Keyboard
-- Keys go by where they lie and no longer by what the layout has there. On a Turkish keyboard under Linux the through ball did nothing, on a French one the keys for running lay all over the place, and on a Mac the orders on 1 to 4 were lost at a sprint. Keys of your own choice move along, and the game shows what is written on your keyboard.
+- Keys go by where they lie and no longer by what the layout has there. On a French keyboard the keys for running lay all over the place, and the orders on 1 to 4 did nothing. Keys of your own choice move along, and the game shows what is written on your keyboard.
+- With two players at one keyboard, the sprint of the first took the number pad away from the second: with Shift held its 8 was an arrow, which made his man run instead of playing a through ball.
 - The number pad works without Num Lock, and its Enter is Enter in the menus.
 - On a Mac, Control, Command and F switches between full screen and window, because macOS keeps F11 for itself.
 

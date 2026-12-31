@@ -25,7 +25,7 @@ internal sealed class Controls(bool away)
     // What the D-pad offers once it has been pushed up, for up, left, down and right.
     private static readonly Call[] Calls = [Call.Trap, Call.Hunt, Call.Swap, Call.Join];
     // The home side plays on the letters, the away side on the number pad. These are places on the keyboard, named after what an American one has there: a layout moves the letters
-    // about, turns I into a letter that the engine does not know (Turkish) and digits into signs while Shift is held (macOS), and without Num Lock the number pad has none at all.
+    // about and has signs where others have digits (French), and while Shift is held or without Num Lock the number pad has arrows, which are keys of the same player.
     public readonly Key[] Bindings = away
         ? [Key.Kp2, Key.Kp6, Key.Kp4, Key.Kp8, Key.Kp7, Key.Kp9, Key.Kp0, Key.KpPeriod, Key.Up, Key.Left, Key.Down, Key.Right, Key.Home, Key.Delete, Key.End, Key.Pagedown, Key.KpDivide, Key.KpMultiply, Key.KpSubtract, Key.KpAdd]
         : [Key.K, Key.L, Key.J, Key.I, Key.U, Key.O, Key.Shift, Key.Space, Key.W, Key.A, Key.S, Key.D, Key.T, Key.F, Key.G, Key.H, Key.Key1, Key.Key2, Key.Key3, Key.Key4];

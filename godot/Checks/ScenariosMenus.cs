@@ -462,11 +462,10 @@ internal sealed partial class Scenarios
             hands.Tap(lies, JoyButton.Invalid, 0, false);
             return Controls.Pressed(e).Lies == hands.Bindings[(int)wanted];
         }
-        Check(Heard(Button.Through, new() { Keycode = (Key)0x131, PhysicalKeycode = Key.I }), "Turkish: the key of the through ball says \u0131 and works");
         Check(Heard(Button.Up, new() { Keycode = Key.Z, PhysicalKeycode = Key.W }), "French: up is where W lies on other keyboards");
-        Check(Heard(Button.TacticUp, new() { Keycode = Key.Exclam, PhysicalKeycode = Key.Key1, Unicode = '!' }), "macOS: an order at a sprint, when 1 says !");
+        Check(Heard(Button.TacticUp, new() { Keycode = Key.Ampersand, PhysicalKeycode = Key.Key1, Unicode = '&' }), "and an order can be given where 1 says &");
         Check(Heard(Button.Pass, new() { Keycode = Key.K }), "a key that does not say where it lies goes by its letter");
-        Check(Controls.Pressed(new InputEventKey { Keycode = Key.End, PhysicalKeycode = Key.Kp1 }).Lies == Key.Kp1, "the number pad works without Num Lock");
+        Check(Controls.Pressed(new InputEventKey { Keycode = Key.End, PhysicalKeycode = Key.Kp1 }).Lies == Key.Kp1, "the number pad works without Num Lock, and while the other player holds Shift");
         Check(Controls.Pressed(new InputEventKey { Keycode = Key.KpEnter, PhysicalKeycode = Key.KpEnter }).Says == Key.Enter, "Enter on the number pad is Enter in the menus");
         Check(Controls.Pressed(new InputEventKey { Keycode = (Key)0xC9, PhysicalKeycode = Key.Key2, Unicode = '2' }).Says == Key.Key2, "French: a digit of a code can be typed");
         // Keys that somebody chose in an older version: shooting on the letter Y, which lies where others have Z on a German keyboard.

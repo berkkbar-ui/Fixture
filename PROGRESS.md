@@ -2,7 +2,7 @@
 
 Replace what is no longer true instead of adding to it, and keep this under two pages. History is in Git and CHANGELOG.md.
 
-**0.6.2** is the version in work: keyboards of every layout, Linux without ICU, a steadier picture. The match plays as in 0.6.1. Nobody has played 0.6.0 or later with a gamepad in the hands: every judgement of feel comes from programs. `Lab -- men` compares a winger, a midfielder and a centre-back under the same thumb.
+**0.6.2** is the version in work: French keyboards, two players at one keyboard, Linux without ICU, a steadier picture. The match plays as in 0.6.1. Nobody has played 0.6.0 or later with a gamepad in the hands: every judgement of feel comes from programs. `Lab -- men` compares a winger, a midfielder and a centre-back under the same thumb.
 
 What 0.6.1 taught: every check of bodies watched the computer, which never holds a button. So nobody saw that a held kick threw a man through the air. **Watch people and not only the computer**: `Held` does now, `--stills=kick:TICK` shows it. And every check had sixty even pictures a second, so only a real match over Epic found out what a stutter does. `Ragged` does that now.
 
@@ -27,5 +27,5 @@ What fails today and is excused, with its figures: `tools/known.txt`.
 ## Not verified
 
 - macOS (no machine has come yet), a real gamepad, a match between two homes, ARM64 with a picture.
-- The automatic picture of 0.6.2 on a real graphics card, and a keyboard that is not American.
+- The automatic picture of 0.6.2 on a real graphics card, and a real keyboard that is not American.
 - Frame rates since the last change of the grass. Cloud machines have no graphics card.
