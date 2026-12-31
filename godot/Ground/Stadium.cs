@@ -221,7 +221,7 @@ internal sealed class Stadium
             // And grass gets too little of the sky from it.
             var fill = h.Turf + (Shaders.Simple ? Vector3.One * 3.5f : default);
             turf!.SetShaderParameter("fill", fill);
-            blades.Fill = fill;
+            blades.Fill = h.Turf + (Shaders.Simple ? Vector3.One * 1.6f : default);
             environment.FogLightColor = new Color(h.Haze);
             environment.FogDensity = h.Density;
             environment.TonemapExposure = h.Exposure * (Shaders.Simple ? 1.12f : 1);

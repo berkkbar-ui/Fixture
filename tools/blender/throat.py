@@ -10,6 +10,9 @@ import struct
 import sys
 import numpy as np
 
+# How high the top of a head is over the ground on the first body, in metres. What is above that keeps two fifths of it: nobody has a tower of a head, and the tallest goalkeeper stays under 1.95.
+CROWN = 1.8185
+
 KINDS = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 
 
@@ -54,12 +57,27 @@ def shaped(v, n, neck, head):
     return .14 * much / 1000 * ramp(jaw, jaw - .28, up) * ramp(-.75, -.35, n[:, 1])
 
 
+def laid(hair, scalp, away):
+    """Points of loose hair nearer to the scalp: each keeps its place on it, and those that stood furthest off come closest to 1 cm."""
+    out = np.empty_like(hair)
+    for i, p in enumerate(hair):
+        # Where on the head it belongs: a few points around the nearest one, or neighbours would jump apart.
+        d = ((scalp - p) ** 2).sum(1)
+        near = np.argpartition(d, 8)[:8]
+        w = 1 / (d[near] + 1e-6)
+        base, n = (scalp[near] * w[:, None]).sum(0) / w.sum(), (away[near] * w[:, None]).sum(0)
+        n /= np.linalg.norm(n)
+        off = (p - base) @ n
+        out[i] = p - n * (off - .0015 - .0085 * np.tanh(max(off, 0) / .014))
+    return out
+
+
 def change(path):
     data = open(path, "rb").read()
     size = struct.unpack("<I", data[12:16])[0]
     model, body = json.loads(data[20:20 + size]), bytearray(data[20 + size + 8:])
     done = model["asset"].setdefault("extras", {})
-    if done.get("throat"):
+    if done.get("throat") and done.get("crown") and done.get("loose"):
         return False
 
     def values(i):
@@ -80,14 +98,28 @@ def change(path):
             continue
         (v, place), (n, turn), faces = values(part["attributes"]["POSITION"]), values(part["attributes"]["NORMAL"]), values(part["indices"])[0].reshape(-1, 3)
         before, new = facing(v, faces), v.astype(float)
-        new = new + n * shaped(v, n, height["Neck"], height["Head"])[:, None]
+        if not done.get("throat"):
+            new = new + n * shaped(v, n, height["Neck"], height["Head"])[:, None]
+        if not done.get("crown"):
+            top = v[:, 1].max()
+            low = lambda y: np.minimum(0, CROWN + .4 * (top - CROWN) - top) * ramp(top - .085, top - .004, y)
+            new[:, 1] += low(v[:, 1])
         own = n + facing(new, faces) - before
         own /= np.maximum(np.linalg.norm(own, axis=1, keepdims=True), 1e-9)
         body[place:place + new.size * 4] = new.astype("<f4").tobytes()
         body[turn:turn + own.size * 4] = own.astype("<f4").tobytes()
         box = model["accessors"][part["attributes"]["POSITION"]]
         box["min"], box["max"] = new.astype("<f4").min(0).tolist(), new.astype("<f4").max(0).tolist()
-    done["throat"] = True
+    if not done.get("loose"):
+        # Loose hair was made for the taller skull of the library and stood off this one by up to 28 mm. It lies on it by a finger's breadth at most.
+        for part in model["meshes"][0]["primitives"]:
+            if model["materials"][part["material"]]["name"] == "Strands":
+                v, place = values(part["attributes"]["POSITION"])
+                v = laid(v.astype(float), new, own).astype("<f4")
+                body[place:place + v.size * 4] = v.tobytes()
+                box = model["accessors"][part["attributes"]["POSITION"]]
+                box["min"], box["max"] = v.min(0).tolist(), v.max(0).tolist()
+    done["throat"] = done["crown"] = done["loose"] = True
     head = json.dumps(model, separators=(",", ":")).encode()
     head += b" " * (-len(head) % 4)
     with open(path, "wb") as f:

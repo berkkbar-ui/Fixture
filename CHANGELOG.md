@@ -29,7 +29,8 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - 36 heads instead of 33 for the 72 men of the four clubs, 18 in each. Every head is worn twice, never in the same club and never by two men who begin a match between Montblau and Torr. The library has 21 men of that age, so 15 photographs are used twice, with other hair, brows, beard, skull and chin, and never in one club.
 - Skulls, chins and necks after measurements of real men of that age (docs/realism.md). Each head differs from the average as one real man does, necks are slimmer, and there is a hollow between the lower lip and the chin.
 - Profiles: round skulls instead of ones with corners, no chin falls behind the lips, no beak of a nose, no double chin, and no cords in the necks.
-- Shoulders are 4 % wider, chests and upper arms stronger.
+- Shoulders are 4 % wider and stay level, chests and upper arms are stronger.
+- Eyes have light in them: an iris glows on the side away from the lamp, brown is no longer black, and the white is white.
 - Faces are balanced: the eyes lie halfway between crown and chin, foreheads are 12 mm shorter, none is compact or drawn out, and no ear stands off.
 - Beards have the colour of the hair: a blond man had a violet one. Seventeen more men have stubble or a short beard, drawn hair by hair where and as densely as it grows.
 - Thin brows can be seen from the stand, and no jaw has an edge drawn along it.

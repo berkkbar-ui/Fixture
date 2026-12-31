@@ -41,7 +41,7 @@ internal sealed partial class Athlete
     }
 
     // How far hips, shoulders and head may be aslant, in radians. A man who runs carries his eyes level.
-    private const float HipsAslant = .06f, ShouldersAslant = .07f, HeadAslant = .035f;
+    private const float HipsAslant = .05f, ShouldersAslant = .025f, HeadAslant = .03f;
 
     // How far a neck leans to a side and forwards at most, in radians.
     private const float NeckAside = .05f, NeckAhead = .25f;
