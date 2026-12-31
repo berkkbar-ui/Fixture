@@ -11,6 +11,8 @@ internal sealed class Stadium
     private readonly ShaderMaterial net, crowd, boards, ribbon;
     private readonly Godot.Environment environment;
     private readonly DirectionalLight3D sun, house;
+    // What comes back from the bright side of the ground onto people: soft, without a shadow, from where the cameras stand. A face in the shade keeps its shape, and a dark shirt does not go black.
+    private readonly DirectionalLight3D back = new() { LightCullMask = People, LightSpecular = .25f, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, RotationDegrees = new(-16, 18, 0) };
     private readonly DirectionalLight3D[] floods;
     private readonly ShaderMaterial sky;
     // The stands, the boards and the lamps as the ball, boots and eyes mirror them: one picture of all sides from the middle of the pitch, taken when the light changes.
@@ -41,6 +43,7 @@ internal sealed class Stadium
         ribbon = Led(adverts, 1, 22, 0);
         (screen, score) = Screen();
         (sun, floods, house, sky, environment) = Light();
+        root.AddChild(back);
         foreach (string name in new[] { "Pitch", "Goals", "Stadium" }) Build(name);
         Seat();
         blades = new Blades(root, turf!);
@@ -122,7 +125,8 @@ internal sealed class Stadium
         near = reach;
         // Every map draws everybody once more. From the stand, 50 to 90 m from play, two are enough for the sun and one for each of the floodlights.
         bool wide = reach == 0;
-        sun.DirectionalShadowMode = wide || detail == 0 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Parallel4Splits;
+        // The simple renderer takes everything beyond the first of several maps to be in the shade: the whole pitch, seen from the stand.
+        sun.DirectionalShadowMode = Shaders.Simple ? DirectionalLight3D.ShadowMode.Orthogonal : wide || detail == 0 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Parallel4Splits;
         sun.DirectionalShadowSplit1 = wide ? .5f : reach / sun.DirectionalShadowMaxDistance;
         foreach (var flood in floods)
         {
@@ -173,21 +177,23 @@ internal sealed class Stadium
     // 1 - exp(-d x) of what lies x metres away behind its own light.
     // Turf is what the shaded grass gets from the lit pitch around it.
     private sealed record Hour(Vector3 Sun, string SunColor, float SunEnergy, float Floods, float House, string Photo, float Around, Vector3 Sky,
-        string Haze, float Density, float Exposure, float Lamps, float Boards, float Spill, float Fill, Vector3 Turf);
+        string Haze, float Density, float Exposure, float Lamps, float Boards, float Spill, float Fill, Vector3 Turf, string BackColor, float Back);
 
     private static readonly Hour[] Hours =
     [
         // Afternoon: the sun stands over the main stand, whose roof shades the near side of the pitch.
-        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.74f, .84f, 1.02f), "a9bdd3", .00025f, .84f, 1.2f, .50f, .55f, .70f, new(.45f, .42f, .12f)),
+        new(new(-46, -64, 0), "ffefd8", 3.9f, 0, .05f, "sky_afternoon.hdr", .5947f, new(.74f, .84f, 1.02f), "a9bdd3", .00025f, .84f, 1.2f, .50f, .55f, .70f, new(.45f, .42f, .12f), "dfe8ff", .55f),
         // Evening: low and warm from behind one corner, long shadows, the floodlights already on.
-        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.25f, .29f, .41f), "b39c8c", .00045f, 1.12f, 7, .50f, .75f, .40f, new(.16f, .15f, .04f)),
+        new(new(-27, 62, 0), "ffcda0", 3.5f, .36f, .06f, "sky_evening.hdr", .6030f, new(.25f, .29f, .41f), "b39c8c", .00045f, 1.12f, 7, .50f, .75f, .40f, new(.16f, .15f, .04f), "cfd8f4", .42f),
         // Night: four floodlit corners, and stands lit by little more than what spills over.
-        new(new(-58, -34, 0), "ffffff", 0, .94f, .34f, "sky_evening.hdr", -1, new(.012f, .018f, .034f), "26344c", .0008f, 1.02f, 14, .42f, 1.0f, .16f, new(.03f, .03f, .01f))
+        new(new(-58, -34, 0), "ffffff", 0, .94f, .34f, "sky_evening.hdr", -1, new(.012f, .018f, .034f), "26344c", .0008f, 1.02f, 14, .42f, 1.0f, .16f, new(.03f, .03f, .01f), "eef2ff", .16f)
     ];
     public static readonly string[] HourNames = ["Afternoon", "Evening", "Night"];
 
     // Shadows of the bowl itself fall in the sun only: the floodlights hang above everything that could be in their way.
     internal const uint Bowl = 2;
+    // Everybody on and beside the pitch, for the light that is only for them.
+    internal const uint People = 8;
     // The grass, which is mirrored as well, while the people on it are not.
     private const uint Ground = 4;
     private int hour = -1, detail = 2;
@@ -203,6 +209,7 @@ internal sealed class Stadium
             (sun.RotationDegrees, sun.LightColor, sun.LightEnergy) = (h.Sun, new Color(h.SunColor), h.SunEnergy);
             house.Visible = h.House > 0;
             house.LightEnergy = h.House;
+            (back.LightColor, back.LightEnergy) = (new Color(h.BackColor), h.Back * (Shaders.Simple ? .5f : 1));
             for (int i = 0; i < floods.Length; i++) (floods[i].Visible, floods[i].LightEnergy) = (h.Floods > 0, h.Floods * Banks[i]);
             sky.SetShaderParameter("photo", Shaders.Picture(h.Photo));
             sky.SetShaderParameter("around", h.Around);
@@ -211,11 +218,13 @@ internal sealed class Stadium
             // What the lit stands around the pitch send back into the shade, from all sides.
             (environment.AmbientLightColor, environment.AmbientLightEnergy) = (new Color("dcdee0"), h.Fill);
             foreach (var stands in lit) stands.SetShaderParameter("spill", Vector3.One * h.Spill);
-            turf!.SetShaderParameter("fill", h.Turf);
-            blades.Fill = h.Turf;
+            // And grass gets too little of the sky from it.
+            var fill = h.Turf + (Shaders.Simple ? Vector3.One * 3.5f : default);
+            turf!.SetShaderParameter("fill", fill);
+            blades.Fill = fill;
             environment.FogLightColor = new Color(h.Haze);
             environment.FogDensity = h.Density;
-            environment.TonemapExposure = h.Exposure;
+            environment.TonemapExposure = h.Exposure * (Shaders.Simple ? 1.12f : 1);
             lamps.EmissionEnergyMultiplier = h.Lamps;
             boards.SetShaderParameter("glare", h.Boards);
             ribbon.SetShaderParameter("glare", h.Boards);
@@ -303,7 +312,8 @@ internal sealed class Stadium
             AmbientLightSkyContribution = .75f,
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx,
-            TonemapAgxContrast = 1.43f,
+            // The simple renderer has more contrast of its own: with as much on top faces were burnt and eyes were black holes.
+            TonemapAgxContrast = Shaders.Simple ? 1 : 1.43f,
             // AgX takes colour out of whatever is bright, and with it the difference between two kits.
             AdjustmentEnabled = true,
             AdjustmentSaturation = 1.04f,

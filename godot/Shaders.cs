@@ -4,6 +4,10 @@ using System.Collections.Generic;
 // Shaders and pictures are loaded once and shared. Every material is its own instance.
 internal static class Shaders
 {
+    // Whether the picture comes from the simpler renderer that Godot falls back to where there is neither Vulkan nor Direct3D 12 nor Metal. It has no filter for fewer points, no smoothing of
+    // edges after the fact and no light under the skin, and it adds up lights in a way that makes the dark parts darker.
+    public static readonly bool Simple = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
+
     private static readonly Dictionary<string, Shader> Loaded = new();
     private static readonly Dictionary<string, Texture2D> Pictures = new();
 

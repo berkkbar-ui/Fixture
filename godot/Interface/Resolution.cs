@@ -38,7 +38,7 @@ internal sealed class Resolution(Viewport view)
 
     private void Show(float share)
     {
-        view.Scaling3DMode = share < 1 ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
+        view.Scaling3DMode = share < 1 && !Shaders.Simple ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
         // Fewer points are drawn up to the size of the screen as crisply as the filter can: a quarter more contrast at the edges than usual, at no cost.
         view.FsrSharpness = 0;
         view.Scaling3DScale = share;

@@ -34,10 +34,11 @@ void fragment() {
 		float count = 1. - UV.y, side = abs(count > 10. ? count - 20. : count), depth = count > 10. ? .22 + .2 * side : smoothstep(1.5, 5., side);
 		float gap = abs(fract(count + .5) - .5), line = mix(.45, 1., smoothstep(.0, .09, gap));
 		vec3 tooth = vec3(.62, .58, .50) * mix(1., line, clamp(.35 / fwidth(count), 0., 1.)) * mix(1., .2, min(depth, 1.));
-		ALBEDO = UV.x > 4.5 ? vec3(.06, .010, .010) : UV.x > 3.5 ? vec3(.21, .058, .055) : tooth;
+		// Lips at rest are a hair apart. Black in there would draw a line across the face.
+		ALBEDO = UV.x > 4.5 ? vec3(.21, .070, .058) : UV.x > 3.5 ? vec3(.21, .058, .055) : tooth;
 		ROUGHNESS = .5;
 		SPECULAR = UV.x > 4.5 ? 0. : .2;
-		AO = UV.x > 4.5 ? .5 : UV.x > 3.5 ? .6 : .9;
+		AO = UV.x > 4.5 ? .85 : UV.x > 3.5 ? .6 : .9;
 	} else {
 		vec2 ball = vec2(UV.x - .5, .5 - UV.y) * 4., at = ball - gaze + vec2(0., .06);
 		float above = UV2.x, below = 1. - UV2.y;
@@ -65,6 +66,11 @@ void fragment() {
 		float shade = mix(.22, .88, smoothstep(-.02, .30, below)) * mix(.62, 1., smoothstep(0., .14, above));
 		// The roots of the lashes draw a dark line along the upper lid.
 		shade *= mix(.10, 1., smoothstep(.030, .075, below));
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		// Its shadows are deeper than they should be, and the lids already throw one.
+		shade = mix(shade, 1., .55);
+		c *= 1.5;
+#endif
 		ALBEDO = c * shade;
 		AO = shade;
 		AO_LIGHT_AFFECT = .3;

@@ -85,8 +85,8 @@ internal sealed class Settings
 
     public Controls Side(int side) => side == 0 ? home : away;
 
-    // The picture quality to begin with: high on a graphics card, medium on what comes with the processor, low without either.
-    private static int Suited() => Tested ? 2 : RenderingServer.GetVideoAdapterType() switch
+    // The picture quality to begin with: high on a graphics card, medium on what comes with the processor, low without either and with the simple renderer.
+    private static int Suited() => Tested ? 2 : Shaders.Simple ? 0 : RenderingServer.GetVideoAdapterType() switch
     {
         RenderingDevice.DeviceType.DiscreteGpu => 2,
         RenderingDevice.DeviceType.IntegratedGpu => 1,
@@ -270,8 +270,8 @@ internal sealed class Settings
             else RenderingServer.FramePostDraw += Open;
         }
         int quality = Quality.Value;
-        view.Msaa3D = quality switch { 0 => Viewport.Msaa.Disabled, 3 => Viewport.Msaa.Msaa4X, _ => Viewport.Msaa.Msaa2X };
-        view.ScreenSpaceAA = quality == 0 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Smaa;
+        view.Msaa3D = quality switch { 0 => Shaders.Simple ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled, 3 => Viewport.Msaa.Msaa4X, _ => Viewport.Msaa.Msaa2X };
+        if (!Shaders.Simple) view.ScreenSpaceAA = quality == 0 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Smaa;
         points.Set(Points.Value, quality == 0 ? .77f : 1, quality);
         // Boards, faces and the crowd keep their detail further away.
         view.TextureMipmapBias = quality == 0 ? 0 : -.35f;
@@ -279,7 +279,7 @@ internal sealed class Settings
         view.MeshLodThreshold = quality == 0 ? 2 : 1;
         RenderingServer.DirectionalShadowAtlasSetSize(quality < 2 ? 2048 : 4096, true);
         // Light that shines through skin. It takes three more passes over the picture, for something that only shows from close by.
-        RenderingServer.SubSurfaceScatteringSetQuality(quality < 2 ? RenderingServer.SubSurfaceScatteringQuality.Disabled : RenderingServer.SubSurfaceScatteringQuality.Low);
+        if (!Shaders.Simple) RenderingServer.SubSurfaceScatteringSetQuality(quality < 2 ? RenderingServer.SubSurfaceScatteringQuality.Disabled : RenderingServer.SubSurfaceScatteringQuality.Low);
         DisplayServer.WindowSetVsyncMode(Sync.On ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
         Prompts.Choose(Signs.Value);
         hud.Meter = Meter.On;
