@@ -663,7 +663,6 @@ def settled(number):
     # One piece is the skin with the inside of the mouth, two are the eyes. What else there is are hats and glasses.
     own = pieces([f for f in faces if f[0] == "head" or f[0].startswith("head")], lambda f: f[1])
     skin, eyes = own[0], [q for q in own[1:] if len(q) == 126 and min(c[0] for f in q for c in f[2]) > .12][:2]
-    strands = [f for f in faces if f[0].startswith("opacity")]
     used = np.unique([i for f in skin for i in f[1]])
     front = used[(np.abs(v[used, 0]) < .012) & (v[used, 1] > .09) & (v[used, 2] < 1.60) & (v[used, 2] > 1.53)]
     chin = v[front, 2].min()
@@ -694,7 +693,8 @@ def settled(number):
     v = smooth(v, [f[1] for f in skin], 3, much * .6)
     if number in MIXED:
         v, moves = blended(v, skin, eyes, moves, used, *MIXED[number][1:3])
-    return v, skin, eyes, strands, moves, used, front[np.argmin(v[front, 2])]
+    # Loose hair was made for the high foreheads and tall skulls of the library. Over a lower hairline it looked like a crest behind a headband, so all of them have short hair.
+    return v, skin, eyes, [], moves, used, front[np.argmin(v[front, 2])]
 
 
 def folds(x, y):
