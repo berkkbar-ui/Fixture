@@ -30,6 +30,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 ### Systems
 - On Linux the game started only where the library ICU was installed, and ended at once everywhere else. It no longer needs it.
 - Numbers have a point in every language of the system. Some had a comma.
+- The Mac version needs macOS 15. Macs with macOS 14 stay with 0.6.1.
 
 ### Under the hood
 - A new check, `Mash`, presses anything anywhere: keys, two gamepads that come and go, the mouse, in every menu and stage of a match. `Adaptive` checks the resolution against invented graphics cards.

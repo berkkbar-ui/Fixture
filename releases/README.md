@@ -9,7 +9,7 @@ A free 11-a-side football game with the controls and the presentation of a telev
 | System | File |
 |---|---|
 | Windows 10 or 11 | Scores-VERSION-windows.zip |
-| macOS 14 or later, Apple Silicon | Scores-VERSION-macos.zip |
+| macOS 15 or later, Apple Silicon | Scores-VERSION-macos.zip |
 | Linux on x86-64, glibc 2.34 or later | Scores-VERSION-linux.tar.gz |
 
 The game is a beta and has no paid signature, so Windows and macOS warn before the first start.

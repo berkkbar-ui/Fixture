@@ -10,7 +10,7 @@ The game has no paid signature, so Windows and macOS warn before the first start
 
 **Windows 10 or 11.** Extract the whole ZIP and start Scores.exe in the folder. If a blue window says "Windows protected your PC", choose "More info" and then "Run anyway".
 
-**macOS 14 or later, on a Mac with Apple Silicon (M1 or later).** Open the ZIP and move Scores to your Applications. Open it once. macOS says that it could not check the app: choose "Done". Then open System Settings, Privacy & Security, scroll down to the line about Scores, choose "Open Anyway" and confirm. Up to macOS 14 it is shorter: hold Control, click the app, choose "Open" twice.
+**macOS 15 or later, on a Mac with Apple Silicon (M1 or later).** Open the ZIP and move Scores to your Applications. Open it once. macOS says that it could not check the app: choose "Done". Then open System Settings, Privacy & Security, scroll down to the line about Scores, choose "Open Anyway" and confirm.
 
 **Linux on x86-64.** Extract the archive with `tar xzf` and start Scores.x86_64 in the folder. It needs glibc 2.34 or later, as in Ubuntu 22.04, Debian 12 and Fedora 35.
 
