@@ -8,7 +8,10 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 - He takes the foot that the angle asks for: to the left the inside of the right one, to the right the left one, and for a ball beside him the one that is there. Before, a right-footed man played 7 of 10 passes to his right with the right foot all the same, bent round himself. His better foot has the say when he plays straight ahead, and at a shot a little further to either side.
 - The referee waits longer before he forgets a foul. If you lose the ball within two and a half seconds, or it goes out, play goes back to where you were fouled, before only within .8. A shot or fifteen metres gained use the advantage up.
 - He waves play on only if you have the ball and most of the other side is behind you. Before, two fouls in three were waved on, now fewer than half.
-- Nobody knows any more where your first touch goes before he has seen it. Defenders went for the new place in the same hundredth of a second. Of high passes to a free man you keep some two more in a hundred, and of chipped ones three, without touching the stick.
+- The four levels are four different opponents. Beginners look twice before they play, lose their man and let you come. Amateurs do all of that less. Professionals miss a man behind them now and then. The world class hunt you as soon as you have the ball outside their own third, and know what a lost ball costs: before, they had it less often than professionals. Legs, reactions and luck are the same on all of them. A program that plays like an ordinary person wins 55 of 100 matches against beginners, before 18, and loses 66 against the world class, before 49.
+- The ball goes where it is meant to go. Passes, first touches and touches of a dribble stray about a quarter less, shots a tenth, and good feet make more of a difference.
+- A tackle reaches as far as a leg. Its miss could make the leg longer, and balls were won from up to 2.8 m away.
+- Nobody knows any more where a high ball drops from your chest or thigh before he has seen it. Defenders went for the new place in the same hundredth of a second. You keep more of them without touching the stick, above all of chipped ones.
 - Not compatible online with 0.6.1: both need the same version.
 
 ### Keyboard
@@ -19,6 +22,7 @@ Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixtu
 
 ### Smoother
 - After a picture that came late the match jumped by up to 8 ms, which is 25 cm of a hard shot. It no longer does.
+- With fewer points than the screen has, and always on *Low*, the picture is drawn a quarter crisper.
 - *Automatic* resolution goes by the slow pictures and not by the usual one, so it also helps a graphics card that is only now and then too slow. If the smallest size is not enough, the picture quality goes down by a step, and the game says so.
 - The game is compiled before it ships and not while you play the first minutes. The slowest pictures take about a fifth less of the processor's time.
 

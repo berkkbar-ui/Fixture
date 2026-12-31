@@ -59,7 +59,7 @@ Pause and choose Team. There you change the formation (4-4-2, 4-3-3, 3-5-2, 4-2-
 
 ## Levels, cameras and sound
 
-There are four levels: Beginner, Amateur, Professional and World Class. They differ in what the computer sees and dares, how well it stands and how calm it stays under pressure. It runs, kicks, tackles and reacts like you on every one of them. After a match won or lost by two goals the game offers the next level for the rematch.
+There are four levels: Beginner, Amateur, Professional and World Class. They differ in what the computer sees and dares, how long it thinks, how well it stands, how high up it hunts the ball and how calm it stays under pressure. It runs, kicks, tackles and reacts like you on every one of them. After a match won or lost by two goals the game offers the next level for the rematch.
 
 The settings hold five cameras, each with its height and zoom, four levels of picture quality, the resolution of the stadium, and the loudness of the crowd, the kicks and the referee.
 

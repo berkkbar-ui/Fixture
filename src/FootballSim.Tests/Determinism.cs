@@ -18,9 +18,9 @@ public class Determinism
     }
 
     [Theory]
-    [InlineData(7u, 0x0a7c28345b8d5d00ul)]
-    [InlineData(99u, 0xcf8acb6332f790c7ul)]
-    [InlineData(2024u, 0x7005e59800ada86aul)]
+    [InlineData(7u, 0xbc0f8f47c173c2caul)]
+    [InlineData(99u, 0x1e6867e8a9269943ul)]
+    [InlineData(2024u, 0xfbcef84bfa0fa369ul)]
     public void ComputersPlayTheSameMatch(uint seed, ulong expected)
     {
         var h = new Hash();
@@ -51,7 +51,7 @@ public class Determinism
             }
         }
         Assert.DoesNotContain(Enum.GetValues<Phase>(), phase => (seen >> (int)phase & 1) == 0);
-        h.Check(0xe294ff3897698fb7, "matches of people");
+        h.Check(0x6e35b3ae87ae9e31, "matches of people");
     }
 
     [Fact]

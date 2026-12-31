@@ -8,6 +8,7 @@ Use the section you need. Versions are pinned in `global.json`, `godot/Fixture.c
 - New state belongs into `Snapshot`, `Restore` and `Checksum`. The picture has to survive going back (`Tape.Rewind`).
 - Nobody goes first: iterate with `InTurn`, work in coordinates of the team, turn with `MathGame.Turn`. `Fairness` finds the rest.
 - The computer may use only what it could have seen, and predicts with the same legs that it runs with.
+- Tune levels by `Feel.Somebody` against each of them and not only against each other: two computers can be far apart and feel alike. A level may change what somebody sees, thinks, dares and where he stands, never legs, reactions or dice.
 - A change that plays differently needs a new `Netplay.Protocol` once for each release and new fingerprints in `Determinism`, after a look at replays. A change of the picture alone must leave both as they are.
 
 ## Godot
