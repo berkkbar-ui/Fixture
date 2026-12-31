@@ -325,7 +325,10 @@ namespace FootballSim
                 p.Move(new Command { Move = far < .3f && Len(way) < 1.2f ? default : Unit(way) * hurry, Sprint = glad && far > 3 }, hero.P);
             }
             Separate();
-            if (--pause <= 0) Kickoff(conceding);
+            if (--pause > 0) return;
+            // On the practice pitch the next ball comes instead: the side that conceded has nobody there but its keeper.
+            if (Practice) over = GladFor;
+            else Kickoff(conceding);
         }
 
         // The scored ball travels into the back and side netting and drops.
