@@ -15,7 +15,7 @@ internal sealed partial class Menu
     public const int Type = 26;
     public const float High = 68;
     // The pages that lie side by side, from one to the next with LB and RB: those of the menu, and those over a match.
-    private static readonly Page[] Main = [Page.Home, Page.Squad, Page.Online, Page.Settings], Over = [Page.Pause, Page.Squad, Page.Keys, Page.Settings];
+    private static readonly Page[] Main = [Page.Home, Page.Squad, Page.Online, Page.Settings], Over = [Page.Pause, Page.Squad, Page.Keys, Page.Settings], Practice = [Page.Pause, Page.Keys, Page.Settings];
     private readonly List<(Rect2 Area, Page Page)> tabs = [];
 
     public readonly Painter Paint;
@@ -27,7 +27,7 @@ internal sealed partial class Menu
     public static readonly string Version = ProjectSettings.GetSetting("application/config/version").AsString();
 
     // What the game does when a row asks for it.
-    public Action Start = () => { }, Resume = () => { }, Quit = () => { }, Close = () => { }, Changed = () => { }, Applied = () => { };
+    public Action Start = () => { }, Train = () => { }, Resume = () => { }, Quit = () => { }, Close = () => { }, Changed = () => { }, Applied = () => { };
     // A sound for the cursor that moves (false) and for something chosen (true).
     public Action<bool> Sound = _ => { };
     // An order for a side of the match behind the pages, which it obeys once it goes on, and whether it has obeyed all of them.
@@ -92,7 +92,7 @@ internal sealed partial class Menu
     public Page Seen => Now == Page.Ask && back.Count > 0 ? back.Peek() : Now;
     // Whether two teams stand behind the page, and whether a match does.
     public bool Staged => Seen is Page.Home or Page.Room;
-    private Page[] Pages => Within ? Over : Main;
+    private Page[] Pages => Within ? Match?.Practice == true ? Practice : Over : Main;
     private bool Beside => (Within || !Online.Busy) && back.All(p => p == Pages[0]) && Pages.Contains(Now);
     public bool Within => (back.Count == 0 ? Now : back.Last()) is Page.Pause or Page.Result;
 

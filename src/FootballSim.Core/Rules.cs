@@ -123,6 +123,7 @@ namespace FootballSim
         // Returns whether play stopped. When advantage is played the victim runs on and the tick continues.
         bool Award(Player p, Player victim)
         {
+            if (Practice) return false;
             Teams[p.Team].Fouls++;
             bool slide = p.Slide > 0;
             int booked = p.Bookings;

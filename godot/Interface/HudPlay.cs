@@ -12,6 +12,18 @@ internal sealed partial class Hud
     private const float BugHigh = 42, Time = 88, Block = 42, Half = 112, Bug = Time + 2 * Block + 2 * Half;
     private void ScoreBug()
     {
+        if (match.Practice)
+        {
+            // Nothing is counted but goals, and one line says how to get another ball.
+            string goals = known.Teams[0].Goals is var n && n == 1 ? "1 goal" : $"{Painter.Number(n)} goals", next = $"{Prompts.Of("D down", controls[0])}  New ball";
+            float first = Painter.Width("Practice", 21, Painter.Name) + 30, second = Painter.Width(goals, 21, Painter.Name) + 30;
+            paint.Surface(new(Rim, Upper, first + second, BugHigh), Painter.Small, Palette.Strip);
+            paint.Surface(new(Rim, Upper, first, BugHigh), Painter.Small, Palette.Night);
+            paint.Text("Practice", Rim, Upper + BugHigh / 2 + 7.5f, 21, Palette.White, first, Painter.Name);
+            paint.Text(goals, Rim + first, Upper + BugHigh / 2 + 7.5f, 21, Palette.Night, second, Painter.Name);
+            paint.Text(next.Replace($"{Prompts.Typed}", ""), Rim + 2, Upper + BugHigh + 30, 18, Palette.White, 0, Painter.Name);
+            return;
+        }
         int seconds = (int)(match.Minute * 60);
         if (seconds != clockSeconds)
         {

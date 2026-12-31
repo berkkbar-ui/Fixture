@@ -38,7 +38,7 @@ TOUCHED = [
     (r"src/FootballSim\.Core/(Netplay|Recording|Lobby|Room|Wan|Wire)", ["Determinism", "NetplayTests", "LobbyTests", "RoomTests", "Networked"]),
     (r"src/FootballSim\.(Core|Tests)/", [*TESTS, "Buttons", "Everyone", "Saves"]),
     (r"godot/(Footballers|motion|models)/|tools/(blender/|build\.py)", ["Assembly", "Ragged", "Everyone", "Arms", "Posture", "Strikes", "Tackles", "Header", "Saves", "Skills"]),
-    (r"godot/(Interface|fonts)/", ["Menus", "Colours", "Orders", "Levels", "Adaptive"]),
+    (r"godot/(Interface|fonts)/", ["Menus", "Colours", "Orders", "Levels", "Adaptive", "Drills"]),
     (r"godot/Broadcast/", ["Cameras", "Replays", "Highlights", "Replaced", "Fouled"]),
     (r"godot/Sound/", ["Sounds"]),
     (r"godot/Ground/", ["Crowd", "Smoke"]),

@@ -197,6 +197,12 @@ internal sealed class Controls(bool away)
     // The D-pad: left and right make the team more careful or bolder at once. Up offers four orders and down the substitute who would help most, for the next press.
     private void Tactics(ref Command order, Match match)
     {
+        // On the practice pitch there is nobody to give orders to: down asks for another ball.
+        if (match.Practice)
+        {
+            order.Skip = Pressed(Button.TacticDown);
+            return;
+        }
         if (page != null && --open <= 0) page = null;
         for (int i = 0; i < 4; i++)
         {

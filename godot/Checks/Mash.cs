@@ -33,7 +33,8 @@ internal sealed class Mash : Checks
         match.Send(0, Lineup.Of(club));
         match.Send(1, Lineup.Of((club + 1 + dice.Next(Club.All.Length - 1)) % Club.All.Length));
         game.Apply();
-        game.Prepare((uint)dice.Next());
+        // Every third time he begins on the practice pitch.
+        if (dice.Next(3) == 0) game.Train((uint)dice.Next()); else game.Prepare((uint)dice.Next());
     }
 
     public override void Frame()
@@ -41,7 +42,7 @@ internal sealed class Mash : Checks
         if (over) return;
         // A machine without a screen has no clipboard either.
         while (Game.Errors!.Seen.TryPeek(out string? error) && error.StartsWith("Clipboard is not supported")) Game.Errors.Seen.TryDequeue(out _);
-        string where = Game.stage == Game.Stage.Live ? $"{Game.match.State}{(Game.director.Replaying ? ", replay" : "")}" : $"{Game.stage}, {Game.menu.Now}";
+        string where = Game.stage == Game.Stage.Live ? $"{(Game.match.Practice ? "Practice, " : "")}{Game.match.State}{(Game.director.Replaying ? ", replay" : "")}" : $"{Game.stage}, {Game.menu.Now}";
         seen[where] = seen.GetValueOrDefault(where) + 1;
         if (!Game.Errors.Seen.IsEmpty || ++picture > length)
         {

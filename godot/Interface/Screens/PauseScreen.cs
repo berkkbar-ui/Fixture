@@ -22,9 +22,16 @@ internal abstract class ScoreScreen(Menu menu) : Screen(menu)
 
 internal sealed class PauseScreen(Menu menu) : ScoreScreen(menu)
 {
-    protected override string Title => Hud.Clock(Menu.Match!);
+    private bool Practice => Menu.Match?.Practice == true;
+    protected override string Title => Practice ? "Practice" : Hud.Clock(Menu.Match!);
 
-    public override void Build() => List(
+    public override void Build()
+    {
+        if (Practice) List(("Resume", () => Menu.Resume()), ("Controls", () => Menu.Enter(Menu.Page.Keys)), ("Settings", () => Menu.Enter(Menu.Page.Settings)), ("Leave practice", () => Menu.Quit()));
+        else Whole();
+    }
+
+    private void Whole() => List(
         ("Resume", () => Menu.Resume()),
         ("Team and tactics", () => Menu.Squad(Menu.Playing!.Seat)),
         ("Controls", () => Menu.Enter(Menu.Page.Keys)),

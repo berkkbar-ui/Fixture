@@ -740,6 +740,7 @@ namespace FootballSim
 
         void FlagOffside(Player p)
         {
+            if (Practice) return;
             int dir = Direction(p.Team);
             float line = Line(p.Team);
             for (int i = 0; i < 22; i++)

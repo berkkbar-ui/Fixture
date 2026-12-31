@@ -40,6 +40,7 @@ internal sealed class Director
     private Transform3D from;
     private float fromFov;
     private Incident booking;
+    private int laid;
     private Vector3 anchor, look;
     private float zoom;
     private bool fresh;
@@ -83,6 +84,7 @@ internal sealed class Director
         Now = View.Play;
         Scene = null;
         fresh = true;
+        laid = m.Laid;
         Broadcast.Reset();
         joltAt = -10000;
         m.Contacted += e =>
@@ -137,6 +139,8 @@ internal sealed class Director
     // ahead: the fraction of a tick since the last one.
     public void Cue(float ahead)
     {
+        // Another ball on the practice pitch: a cut, and no wipe, because it comes so often.
+        if (match.Practice && match.Laid != laid) (laid, fresh, Now, cutAt) = (match.Laid, true, View.Play, tape.Now);
         if (match.State != phase)
         {
             phase = match.State;
@@ -159,7 +163,7 @@ internal sealed class Director
             bestAt = since + (phase == Phase.Finished && match.Winner >= 0 ? Winners : Pause) + WipeTicks / 2;
         }
         if (match.State != Phase.Play || match.Placed) struckAt = tape.Now;
-        if (phase is Phase.Goal or Phase.Interval && match.Break <= WipeTicks / 2 || phase == Phase.Goal && ToReplay is > 0 and <= WipeTicks / 2) StartWipe();
+        if (!match.Practice && (phase is Phase.Goal or Phase.Interval && match.Break <= WipeTicks / 2 || phase == Phase.Goal && ToReplay is > 0 and <= WipeTicks / 2)) StartWipe();
         Moment = tape.Now - Tape.Lag + ahead;
         Rate = 1;
         var scene = Scene;
@@ -264,7 +268,7 @@ internal sealed class Director
         {
             case Phase.Goal:
             {
-                if (age < 120) return View.Play;
+                if (age < 120 || match.Practice) return View.Play;
                 float replay = -ToReplay + ahead;
                 if (replay < 0) return age < 380 ? first : age < 560 ? second : third;
                 if (replay < High.Length) return Again(View.HighReplay, High, strike, replay);

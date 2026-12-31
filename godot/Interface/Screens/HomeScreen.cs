@@ -19,7 +19,7 @@ internal sealed class HomeScreen(Menu menu) : MatchScreen(menu)
         Menu.Changed();
     }
 
-    protected override void Fill() => Capsules(Left, Deeds, ("Kick off", "", () => Menu.Start()), ("Home team", "Your line-up", () => Menu.Squad(0)), ("Away team", "Their line-up", () => Menu.Squad(1)));
+    protected override void Fill() => Capsules(Left, Deeds, ("Kick off", "", () => Menu.Start()), ("Home team", "Your line-up", () => Menu.Squad(0)), ("Away team", "Their line-up", () => Menu.Squad(1)), ("Practice", "", () => Menu.Train()));
 
     protected override Term[] Terms() =>
     [

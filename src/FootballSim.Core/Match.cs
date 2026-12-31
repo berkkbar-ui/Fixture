@@ -209,13 +209,14 @@ namespace FootballSim
             Hear(0, home ?? default);
             Hear(1, away ?? default);
             if (State is Phase.KickOff or Phase.Throw or Phase.GoalKick or Phase.Corner or Phase.FreeKick or Phase.Interval) for (int t = 0; t < 2; t++) Substitute(t);
+            if (Practice && (Drill(home?.Skip ?? false) || State == Phase.Goal)) return;
             if (State is Phase.Shootout or Phase.Penalty) { Penalty(home, away); return; }
             // The clock stops for the interval and while a goal is celebrated and replayed.
             if (State == Phase.Interval) { Rest(); return; }
             if (State == Phase.Goal) { Celebrate(); return; }
             if (TimeIsUp()) { EndPeriod(); return; }
             // Law 8: a half begins when the ball is kicked, and not when they stand ready.
-            if (Clock > 0 || !Dead) Clock++;
+            if ((Clock > 0 || !Dead) && !Practice) Clock++;
             if (State != Phase.Play) { Resume(home, away); return; }
 
             // A restart is over once its taker no longer has the ball.
@@ -429,6 +430,8 @@ namespace FootballSim
                 if (h.Keeper && Abs(h.P.X) > End - .5f) h.P.X = over * Max(End - .5f, Abs(h.P.X) - back * Dt);
                 return;
             }
+            // On the practice pitch only a goal counts. What is out is out, and the next ball comes soon.
+            if (Practice && !(Abs(Ball.P.X) > End + R && Ball.InMouth)) return;
             float end = Sign(Ball.P.X), side = Sign(Ball.P.Y);
             if (Abs(Ball.P.X) > End + R)
             {

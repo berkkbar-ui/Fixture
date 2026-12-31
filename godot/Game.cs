@@ -69,6 +69,7 @@ public partial class Game : Node3D
         menu = new Menu(layer, fixture, settings, online)
         {
             Start = Start,
+            Train = Train,
             Resume = () => Enter(Stage.Live),
             Quit = () => Quit(),
             Close = () => Leave(0),
@@ -145,6 +146,18 @@ public partial class Game : Node3D
     {
         var next = fixture.Kickoff(seed ?? Seed());
         Load(fixture, next, next);
+    }
+
+    // A ball, two team-mates and a goalkeeper, with your club, at the hour that was chosen.
+    internal void Train() => Train(Seed());
+    internal void Train(uint seed)
+    {
+        var pitch = new Fixture { Hour = fixture.Hour, Level = fixture.Level };
+        (pitch.Teams[0], pitch.Teams[1]) = (fixture.Teams[0], fixture.Teams[1]);
+        var next = pitch.Kickoff(seed);
+        next.Train();
+        Load(pitch, next, next);
+        Enter(Stage.Live);
     }
 
     private void Load(Fixture fixture, Match next, Match certain)
