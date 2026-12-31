@@ -227,9 +227,9 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
     // One match says anything from 5 to 20 snaps, so two dozen are watched, and what luck leaves possible above their mean has to stay under the limit as well.
     private void Everyone()
     {
-        GD.Print("All players in two dozen matches");
+        GD.Print("All players in five dozen matches");
         // --matches=N: fewer, for a first look.
-        int matches = int.TryParse(Game.Option("--matches"), out int few) ? few : 24;
+        int matches = int.TryParse(Game.Option("--matches"), out int few) ? few : 60;
         var all = Enumerable.Range(1, matches).Select(seed => Watch((uint)seed * 7919, 1800)).ToArray();
         double[] Of(Func<(double Slip, double Slides, double Jumps, double Snaps), double> what) => [.. all.Select(what)];
         // Which joints, and what he was doing: without that nobody knows where to look.
