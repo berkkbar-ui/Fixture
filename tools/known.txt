@@ -2,13 +2,11 @@
 # Take a line out with the change that mends it. Never let a worse figure through: that is a new failure. More about each in PROGRESS.md.
 Assistance\.WhatArrivesIsNoHarderToControl\(kind: "through", speed: 9, kept: 78\) => come like a shot: 3\.[0-4]\d? .+ below 3\. .+ # some through balls are hit too hard
 Assistance\.WhatArrivesIsNoHarderToControl\(kind: "loft", speed: 9, kept: 84\) => is kept: (7[789]|8\d)\.?\d* \+- .+ above 84\. .+ # high balls are still harder to keep than in 0.5.1; 61 in 0.6.0
-Assets\.EveryHeadMakesAFootballerOfABody\(number: 9, hands: "Glove"\) => .+ \(1\.7 - 1\.95\) Actual: 1\.951\d* # a keeper is a millimetre taller than the limit, in 0.5.1 as well
 Ratings\.NinetyBeatsSixty\(stat: Rush\) => .+ a factor of 1\.0[4-9]; .+ # 1.05 is asked for
 Ratings\.NinetyBeatsSixty\(stat: Parrying\) => .+ a factor of 1\.[89]\d*; .+ does not prove it\. # far enough on average, but too few parries to prove it
 Ratings\.NinetyBeatsSixty\(stat: Acceleration\) => .+ a factor of 1\.0[4-9]; .+ # 1.05 is asked for
 Realism\.AttacksUseTheWholeGame => of standing tackles are won: (3[4-9])\.?\d* \+- .+ above 40\. .+ # 37 in 0.6.0, where twice as many went at a ball that had got away from its carrier. At his feet 33 to 34 % are won in both
 the keeper stops many of these shots, not all => (29|30) of 32, .+ # easy shots
 Sit: at most (\d|1[0-4])[.,]\d cm of a forearm in the chest, player \d+ # substitutes on the bench
-nobody stands inside somebody else => [12]\.\d \+- 1\.\d, limit 2\.5 # men in a duel overlap now and then
 in a match: skin of the upper arm 1[.,][2-5] cm out of the clothes at worst \(.+\), [1-2] of 2640 pictures over 1[.,]2 # inside the sleeve of an arm that is thrown up. In 0.6.0 2.9 cm, in 6 pictures
 (body \dL?|in a match): a hand or forearm 1[0-5][.,]\d cm in his (trunk|thigh) at worst \(.+\), \d+ of \d+ pictures over 3[.,]0 # the measure takes open hems for the inside, see PROGRESS.md
