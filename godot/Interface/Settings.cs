@@ -45,7 +45,7 @@ internal sealed class Settings
     public static readonly string[] Qualities = ["Low", "Medium", "High", "Ultra"];
     public readonly Setting
         Quality = Setting.Choice("Picture quality", "Shadows, light and edges. Choose a lower one if the picture is not smooth.", "quality", 2, Qualities),
-        Points = Setting.Choice("Resolution", "How sharp the stadium is drawn. Automatic lowers it only while your graphics card cannot keep up.", "points", 0, Resolution.Names),
+        Points = Setting.Choice("Resolution", "How sharp the stadium is drawn. Automatic lowers it while your graphics card cannot keep up, and the quality if that is not enough.", "points", 0, Resolution.Names),
         Full = Setting.Switch("Full screen", "Fill the whole screen, or play in a window. F11 changes it at any time.", "full", true),
         Sync = Setting.Switch("Vertical sync", "Wait for the screen before each picture. Without it buttons react a little sooner, but the picture can tear.", "sync", true),
         Meter = Setting.Switch("Show frame rate", "Pictures per second, in the top right corner during a match.", "meter", false),
@@ -104,6 +104,27 @@ internal sealed class Settings
         for (int side = 0; side < 2; side++)
             for (int i = 0; i < ButtonNames.Length; i++)
                 if (file.GetValue(Section(side), ((Button)i).ToString(), 0).AsInt64() is > 0 and <= (long)KeyModifierMask.CodeMask and var key) Side(side).Bindings[i] = (Key)key;
+        if (!file.GetValue("game", Placed, false).AsBool() && Prompts.Layouts) Place(DisplayServer.KeyboardGetKeycodeFromPhysical);
+    }
+
+    // Whether the keys in the file are places on the keyboard. Up to 0.6.1 they were what the layout made of them.
+    private const string Placed = "places";
+    private static readonly Key[] Movable = [.. Enumerable.Range((int)Key.Space + 1, (int)(Key.Asciitilde - Key.Space)).Select(k => (Key)k)];
+
+    // Moves keys of the player's own choice from an older version to where they lie. says: what the layout has in a place. The usual ones stay where they are meant to be.
+    // If two buttons end up on one key, all of them begin anew.
+    internal void Place(Func<Key, Key> says)
+    {
+        Controls[] sides = [home, away], usual = [new(false), new(true)];
+        for (int side = 0; side < 2; side++)
+            for (int i = 0; i < ButtonNames.Length; i++)
+            {
+                var key = sides[side].Bindings[i];
+                if (key == usual[side].Bindings[i] || says(key) == key) continue;
+                if (Array.Find(Movable, k => says(k) == key) is not Key.None and var lies) sides[side].Bindings[i] = lies;
+            }
+        if (home.Bindings.Concat(away.Bindings).Distinct().Count() == 2 * ButtonNames.Length) return;
+        for (int side = 0; side < 2; side++) usual[side].Bindings.CopyTo(sides[side].Bindings, 0);
     }
 
     // Godot builds whatever a settings file describes, also objects with programs in them, which then run. Somebody who is given the settings of another one must not get that. So only
@@ -133,6 +154,7 @@ internal sealed class Settings
     public void Save()
     {
         foreach (var setting in all) setting.Write(file);
+        file.SetValue("game", Placed, true);
         for (int side = 0; side < 2; side++)
             for (int i = 0; i < ButtonNames.Length; i++)
                 file.SetValue(Section(side), ((Button)i).ToString(), (long)Side(side).Bindings[i]);
@@ -250,7 +272,7 @@ internal sealed class Settings
         int quality = Quality.Value;
         view.Msaa3D = quality switch { 0 => Viewport.Msaa.Disabled, 3 => Viewport.Msaa.Msaa4X, _ => Viewport.Msaa.Msaa2X };
         view.ScreenSpaceAA = quality == 0 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Smaa;
-        points.Set(Points.Value, quality == 0 ? .77f : 1);
+        points.Set(Points.Value, quality == 0 ? .77f : 1, quality);
         // Boards, faces and the crowd keep their detail further away.
         view.TextureMipmapBias = quality == 0 ? 0 : -.35f;
         // Coarser bodies may be off by this many pixels before a finer one is drawn.

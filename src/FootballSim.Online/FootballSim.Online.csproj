@@ -4,6 +4,7 @@
        Unpack the C# SDK so that $(EosSdk)/Source and $(EosSdk)/Bin exist. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
+    <InvariantGlobalization>true</InvariantGlobalization>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

@@ -49,10 +49,22 @@ internal static partial class Prompts
     // What is written on the others.
     public static string Word(string part) => !Signs ? part : part switch { "LB" => "L1", "RB" => "R1", "LT" => "L2", "RT" => "R2", _ => part };
 
+    // What is written on the key in this place of the player's keyboard. Letters and signs are where its layout has them, and all others have the same name everywhere.
     public static string Name(Key key)
     {
         if (names.TryGetValue(key, out var said)) return said;
-        return names[key] = OS.GetKeycodeString(key).Replace("Kp ", "Num ");
+        bool moves = key is > Key.Space and < Key.Special and not (>= Key.Key0 and <= Key.Key9);
+        return names[key] = OS.GetKeycodeString(moves && Layouts ? DisplayServer.KeyboardGetLabelFromPhysical(key) : key).Replace("Kp ", "Num ");
+    }
+
+    // Without a window there is no keyboard to ask.
+    internal static readonly bool Layouts = DisplayServer.GetName() != "headless";
+
+    // The player may have changed the layout while he was in another window.
+    public static void Forget()
+    {
+        names.Clear();
+        spoken.Clear();
     }
 
     // The caps of a combination, and the signs between them.

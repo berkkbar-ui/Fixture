@@ -31,18 +31,18 @@ USUAL = {"Assistance": 350, "AssistanceLimits": 350, "Pressing": 450, "Realism":
 TESTS = sorted(name for file in (ROOT / "src/FootballSim.Tests").glob("*.cs") if "[Fact]" in (text := file.read_text("utf-8")) or "[Theory]" in text
                for name in re.findall(r"^(?:public |internal |sealed )*class (\w+)", text, re.M))
 SCENARIOS = re.search(r"Action\[\] all = \[(.*?)\]", (ROOT / "godot/Checks/Scenarios.cs").read_text("utf-8"), re.S)[1].replace(",", " ").split()
-OTHERS = ["Smoke", "Publish"]
+OTHERS = ["Smoke", "Mash", "Publish"]
 
 # What to look at after a change to a file: the first line that fits counts.
 TOUCHED = [
     (r"src/FootballSim\.Core/(Netplay|Recording|Lobby|Room|Wan|Wire)", ["Determinism", "NetplayTests", "LobbyTests", "RoomTests", "Networked"]),
     (r"src/FootballSim\.(Core|Tests)/", [*TESTS, "Buttons", "Everyone", "Saves"]),
     (r"godot/(Footballers|motion|models)/|tools/(blender/|build\.py)", ["Assembly", "Ragged", "Everyone", "Arms", "Posture", "Strikes", "Tackles", "Header", "Saves", "Skills"]),
-    (r"godot/(Interface|fonts)/", ["Menus", "Colours", "Orders", "Levels"]),
+    (r"godot/(Interface|fonts)/", ["Menus", "Colours", "Orders", "Levels", "Adaptive"]),
     (r"godot/Broadcast/", ["Cameras", "Replays", "Highlights", "Replaced", "Fouled"]),
     (r"godot/Sound/", ["Sounds"]),
     (r"godot/Ground/", ["Crowd", "Smoke"]),
-    (r"godot/(Controls|Game|Online|Settings)", ["Buttons", "Orders", "Networked", "Restarts"]),
+    (r"godot/(Controls|Game|Online|Settings)", ["Buttons", "Orders", "Networked", "Restarts", "Mash"]),
     # A file of scenarios is checked by those that are in it, every other part of the game by a goal.
     (r"godot/", ["Smoke"]),
     (r"(tools|\.github|releases)/|CHANGELOG", ["Publish"]),
@@ -71,6 +71,8 @@ def command(name):
         return ["dotnet", str(ROOT / ".build/FootballSim.Tests/bin/Release/net11.0/FootballSim.Tests.dll"), "-noColor", "-class", "FootballSim.Tests." + name]
     if name in SCENARIOS:
         return [*game, "--", "--scenarios=" + name]
+    if name == "Mash":
+        return [*game, "--fixed-fps", "60", "--", "--mash=1"]
     return [*game, "--fixed-fps", "30", "--", "--smoke"] if name == "Smoke" else [sys.executable, "tools/test_publish.py"]
 
 
@@ -125,7 +127,7 @@ def build(names):
     steps = []
     if any(n in TESTS for n in names):
         steps.append(["dotnet", "build", "src/FootballSim.Tests", "-c", "Release", "-v", "q"])
-    if any(n in SCENARIOS or n == "Smoke" for n in names):
+    if any(n in SCENARIOS or n in ("Smoke", "Mash") for n in names):
         steps.append(["dotnet", "build", "godot/Fixture.csproj", "-v", "q"])
         if stale():
             steps.append(["godot", "--headless", "--path", "godot", "--import"])

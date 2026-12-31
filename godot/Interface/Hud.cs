@@ -97,7 +97,9 @@ internal sealed partial class Hud
         reveal = panel ? Mathf.Clamp((director.Shown + fraction) / 60, 0, 1) : 0;
         for (int t = 0; t < 2; t++) if (fixture.Ours(t)) Listen(t);
         float dt = (float)paint.Board.GetProcessDeltaTime();
-        moving = false;
+        bool said = tipFor > 0;
+        tipFor = Mathf.Max(0, tipFor - dt);
+        moving = said || tipFor > 0;
         for (int t = 0; t < 2; t++) Name(t, dt);
         if (Playing) Duck(dt);
         quick.Board.QueueRedraw();
@@ -223,7 +225,13 @@ internal sealed partial class Hud
         if (Meter) FrameRate();
         if (Line != null) Connection();
         if (Notice != "") Notify();
+        else if (tipFor > 0) Tip();
     }
+
+    // Something the game says by itself, and not about the other player: for a while, and only while the other line is quiet.
+    private string tip = "";
+    private float tipFor;
+    public void Tell(string text, float seconds) { if (text != "") (tip, tipFor) = (text, seconds); }
 
     // The signs at the upper right stand one below the other. How high the next one goes.
     private float corner;
@@ -251,6 +259,14 @@ internal sealed partial class Hud
         Plate(x, 104, w, 48);
         paint.Icon(Icon.Wait, x + 32, 128, 22, Palette.Alert);
         paint.Text(Notice, x + 56, 135, 19, Palette.White);
+    }
+
+    private void Tip()
+    {
+        float w = Painter.Width(tip, 19) + 80, x = 800 - w * .5f;
+        Plate(x, 104, w, 48);
+        paint.Icon(Icon.Pad, x + 32, 128, 22, Palette.Dim);
+        paint.Text(tip, x + 56, 135, 19, Palette.White);
     }
 
     public bool Meter;

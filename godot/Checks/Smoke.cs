@@ -28,7 +28,7 @@ internal sealed class Smoke : Checks
 
     public override Command? Order(Match match)
     {
-        if (match.Tick is 360 or 366) Input.ParseInputEvent(new InputEventKey { Keycode = Game.home.Bindings[(int)Button.Pass], Pressed = match.Tick == 360 });
+        if (match.Tick is 360 or 366) Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Game.home.Bindings[(int)Button.Pass], Pressed = match.Tick == 360 });
         Input.FlushBufferedEvents();
         var order = Game.home.Read(false, match);
         if (match.Tick is >= 239 and < Shot) (order.Move, order.Sprint) = (System.Numerics.Vector2.UnitX, true);

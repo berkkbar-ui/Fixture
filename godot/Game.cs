@@ -102,7 +102,18 @@ public partial class Game : Node3D
         cast.Hidden = false;
         cast.Tint(settings.Mark.Value, (playing ?? fixture).Seat);
         fixture.Decided = settings.Decided.On;
-        settings.Apply(GetViewport(), points ??= new(GetViewport()), stadium, cast.Line, director, hud, audio);
+        if (points == null) (points = new(GetViewport())).Struggling += Strained;
+        settings.Apply(GetViewport(), points, stadium, cast.Line, director, hud, audio);
+    }
+
+    // The smallest picture is still too much for this graphics card: one quality less, and a word about it, so that nobody wonders. Only during a match, and not while somebody moves a setting.
+    internal void Strained()
+    {
+        if (stage is not (Stage.Live or Stage.Intro) || settings.Quality.Value == 0) return;
+        settings.Quality.Value--;
+        settings.Save();
+        Apply();
+        hud.Tell($"Picture quality set to {Settings.Qualities[settings.Quality.Value]} for a smoother picture", 5);
     }
 
     // What can be left out of a picture at a quality, for whoever wants to know what it costs. Apply puts it back.
@@ -226,12 +237,13 @@ public partial class Game : Node3D
     private void Take(InputEvent e)
     {
         if (!e.IsPressed()) return;
-        var key = e is InputEventKey k ? k.Keycode : Key.None;
+        var (key, place) = Controls.Pressed(e);
         // An arrow that is held goes on through a menu. Nothing else repeats itself.
         if (e.IsEcho() && !(menu.Now != Menu.Page.None && key is Key.Up or Key.Down or Key.Left or Key.Right)) return;
         var pad = e is InputEventJoypadButton b ? b.ButtonIndex : JoyButton.Invalid;
-        foreach (var side in pads) side.Tap(key, pad, e.Device, playing.TwoPlayers);
-        if (key == Key.F11 || key == Key.Enter && e is InputEventKey { AltPressed: true })
+        foreach (var side in pads) side.Tap(place, pad, e.Device, playing.TwoPlayers);
+        // macOS keeps F11 for itself, and there every program has Control, Command and F.
+        if (key == Key.F11 || key == Key.Enter && e is InputEventKey { AltPressed: true } || key == Key.F && e is InputEventKey { CtrlPressed: true, MetaPressed: true })
         {
             settings.Full.On = !settings.Full.On;
             settings.Save();
@@ -239,7 +251,7 @@ public partial class Game : Node3D
             return;
         }
         if (key == Key.V && e is InputEventKey { CtrlPressed: true } or InputEventKey { MetaPressed: true } && menu.Paste(DisplayServer.ClipboardGet())) return;
-        if (menu.Input(key, pad)) return;
+        if (menu.Input(menu.Listening ? place : key, pad)) return;
         bool skip = key is Key.Enter or Key.Space || pad == JoyButton.A;
         if (stage == Stage.Intro && (skip || key == Key.Escape || pad == JoyButton.Start)) Enter(Stage.Live);
         else if (stage == Stage.Live && (key == Key.Escape || pad == JoyButton.Start)) Enter(Stage.Paused);
@@ -257,7 +269,7 @@ public partial class Game : Node3D
     }
 
     // A controller that loses its line in the middle of a match must not cost a goal. An online match goes on, whoever plays it.
-    private void Plugged(long pad, bool here)
+    internal void Plugged(long pad, bool here)
     {
         if (!here && stage == Stage.Live && online.Line == null) Pause("The controller has lost its connection");
     }
@@ -331,6 +343,7 @@ public partial class Game : Node3D
     public override void _Notification(int what)
     {
         if (what == NotificationWMCloseRequest) Leave(0);
+        if (what == NotificationApplicationFocusIn) Prompts.Forget();
         if (what == NotificationApplicationFocusOut && stage == Stage.Live && checks == null && online.Line == null) Pause();
     }
 

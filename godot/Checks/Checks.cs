@@ -22,6 +22,7 @@ internal abstract class Checks(Game game)
         if (Game.Option("--film") is string move) return new Film(game, move);
         if (Game.Option("--bones") is string span) return new Bones(game, span);
         if (Game.Option("--scenarios") != null) return new Scenarios(game);
+        if (Game.Option("--mash") is string dice) return new Mash(game, dice);
         if (Game.Option("--meet") is string who) return new Meet(game, who);
         return null;
     }
@@ -48,7 +49,7 @@ internal abstract class Checks(Game game)
     private static void Press(Controls side, Button b, bool on, bool pad)
     {
         float full = on ? 1 : 0;
-        Input.ParseInputEvent(!pad ? new InputEventKey { Keycode = side.Bindings[(int)b], Pressed = on } : b switch
+        Input.ParseInputEvent(!pad ? new InputEventKey { PhysicalKeycode = side.Bindings[(int)b], Pressed = on } : b switch
         {
             Button.Sprint => Stick(JoyAxis.TriggerRight, full),
             Button.Shield => Stick(JoyAxis.TriggerLeft, full),

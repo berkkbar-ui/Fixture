@@ -447,6 +447,40 @@ internal sealed partial class Scenarios
         string Hint(string button, Controls who) => Prompts.Of(button, who).Replace($"{Prompts.Typed}", "");
         Check(Hint("LB+B", first) == "U+V" && Hint("L", first) == "WASD" && Hint("L", second) == "Arrows", $"hints name the keys that are in use: {Hint("LB+B", first)}, {Hint("L", first)}, {Hint("LT / RT", second)}");
         Forget();
+        Layouts();
+    }
+
+    // A match goes by where a key lies, whatever the layout of the player makes of it, and the menus by what it says.
+    private void Layouts()
+    {
+        var hands = new Controls(false);
+        bool Heard(Button wanted, InputEventKey e)
+        {
+            var (_, lies) = Controls.Pressed(e);
+            hands.Clear();
+            hands.Read(false, Game.match);
+            hands.Tap(lies, JoyButton.Invalid, 0, false);
+            return Controls.Pressed(e).Lies == hands.Bindings[(int)wanted];
+        }
+        Check(Heard(Button.Through, new() { Keycode = (Key)0x131, PhysicalKeycode = Key.I }), "Turkish: the key of the through ball says \u0131 and works");
+        Check(Heard(Button.Up, new() { Keycode = Key.Z, PhysicalKeycode = Key.W }), "French: up is where W lies on other keyboards");
+        Check(Heard(Button.TacticUp, new() { Keycode = Key.Exclam, PhysicalKeycode = Key.Key1, Unicode = '!' }), "macOS: an order at a sprint, when 1 says !");
+        Check(Heard(Button.Pass, new() { Keycode = Key.K }), "a key that does not say where it lies goes by its letter");
+        Check(Controls.Pressed(new InputEventKey { Keycode = Key.End, PhysicalKeycode = Key.Kp1 }).Lies == Key.Kp1, "the number pad works without Num Lock");
+        Check(Controls.Pressed(new InputEventKey { Keycode = Key.KpEnter, PhysicalKeycode = Key.KpEnter }).Says == Key.Enter, "Enter on the number pad is Enter in the menus");
+        Check(Controls.Pressed(new InputEventKey { Keycode = (Key)0xC9, PhysicalKeycode = Key.Key2, Unicode = '2' }).Says == Key.Key2, "French: a digit of a code can be typed");
+        // Keys that somebody chose in an older version: shooting on the letter Y, which lies where others have Z on a German keyboard.
+        Key German(Key k) => k switch { Key.Y => Key.Z, Key.Z => Key.Y, _ => k };
+        var (one, two) = (new Controls(false), new Controls(true));
+        one.Bindings[(int)Button.Shoot] = Key.Y;
+        new Settings(one, two).Place(German);
+        Check(one.Bindings[(int)Button.Shoot] == Key.Z && one.Bindings[(int)Button.Up] == Key.W && two.Bindings.SequenceEqual(new Controls(true).Bindings), "keys from an older version move to where they lie");
+        // Two that would lie on the same key: all begin anew, for a button without a key of its own is worse.
+        Key French(Key k) => k switch { Key.W => Key.Z, Key.Z => Key.W, Key.A => Key.Q, Key.Q => Key.A, _ => k };
+        one = new Controls(false);
+        one.Bindings[(int)Button.Shoot] = Key.Z;
+        new Settings(one, two).Place(French);
+        Check(one.Bindings.SequenceEqual(new Controls(false).Bindings), "and never two buttons on one key");
     }
 
     // The chosen match comes back the next time, and a damaged file does no harm.

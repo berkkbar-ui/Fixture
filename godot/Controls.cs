@@ -24,7 +24,8 @@ internal sealed class Controls(bool away)
     private static readonly JoyButton[] Cross = [JoyButton.DpadUp, JoyButton.DpadLeft, JoyButton.DpadDown, JoyButton.DpadRight];
     // What the D-pad offers once it has been pushed up, for up, left, down and right.
     private static readonly Call[] Calls = [Call.Trap, Call.Hunt, Call.Swap, Call.Join];
-    // The home side plays on the letters, the away side on the number pad.
+    // The home side plays on the letters, the away side on the number pad. These are places on the keyboard, named after what an American one has there: a layout moves the letters
+    // about, turns I into a letter that the engine does not know (Turkish) and digits into signs while Shift is held (macOS), and without Num Lock the number pad has none at all.
     public readonly Key[] Bindings = away
         ? [Key.Kp2, Key.Kp6, Key.Kp4, Key.Kp8, Key.Kp7, Key.Kp9, Key.Kp0, Key.KpPeriod, Key.Up, Key.Left, Key.Down, Key.Right, Key.Home, Key.Delete, Key.End, Key.Pagedown, Key.KpDivide, Key.KpMultiply, Key.KpSubtract, Key.KpAdd]
         : [Key.K, Key.L, Key.J, Key.I, Key.U, Key.O, Key.Shift, Key.Space, Key.W, Key.A, Key.S, Key.D, Key.T, Key.F, Key.G, Key.H, Key.Key1, Key.Key2, Key.Key3, Key.Key4];
@@ -57,6 +58,14 @@ internal sealed class Controls(bool away)
     internal static Godot.Collections.Array<int>? Pretended;
 
     internal static JoyButton OnPad(Button b) => (int)b < PadButtons.Length ? PadButtons[(int)b] : b >= Button.TacticUp ? Cross[b - Button.TacticUp] : JoyButton.Invalid;
+
+    // What a key says and where it lies. The menus go by the first, a match by the second. Enter on the number pad is Enter, and a digit is one wherever a layout puts it.
+    internal static (Key Says, Key Lies) Pressed(InputEvent e)
+    {
+        if (e is not InputEventKey k) return (Key.None, Key.None);
+        var lies = k.PhysicalKeycode != Key.None ? k.PhysicalKeycode : k.Keycode;
+        return (k.Keycode == Key.KpEnter ? Key.Enter : k.Unicode is >= '0' and <= '9' && k.Keycode is not (>= Key.Kp0 and <= Key.Kp9) ? (Key)k.Unicode : k.Keycode, lies);
+    }
 
     // Which gamepad is this player's, or -1.
     internal int Pad(bool shared)
@@ -122,7 +131,7 @@ internal sealed class Controls(bool away)
         buffer.Clear();
     }
 
-    // A key or a button of a gamepad has just gone down.
+    // A key, by its place, or a button of a gamepad has just gone down.
     public void Tap(Key key, JoyButton button, int device, bool shared)
     {
         for (int i = 0; i < Count; i++) tapped[i] |= key != Key.None && key == Bindings[i] || button != JoyButton.Invalid && button == OnPad((Button)i) && device == Pad(shared);
@@ -137,7 +146,7 @@ internal sealed class Controls(bool away)
         for (int i = 0; i < Count; i++)
         {
             var button = OnPad((Button)i);
-            bool key = Input.IsKeyPressed(Bindings[i]), pressed = pad >= 0 && button != JoyButton.Invalid && Input.IsJoyButtonPressed(pad, button);
+            bool key = Input.IsPhysicalKeyPressed(Bindings[i]), pressed = pad >= 0 && button != JoyButton.Invalid && Input.IsJoyButtonPressed(pad, button);
             held[i] = key || pressed || tapped[i];
             tapped[i] = false;
             keys |= key;

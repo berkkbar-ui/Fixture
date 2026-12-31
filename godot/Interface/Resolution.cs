@@ -17,14 +17,21 @@ internal sealed class Resolution(Viewport view)
     private readonly float[] times = new float[Seen];
     private int count, step, best;
     private float rest, barred;
-    private bool automatic;
+    private int judged = -1;
+    private bool automatic, forced;
+
+    // A check looks at how this decides, and nothing else about it: everything else that is tried out has the same picture every time, automatic or not.
+    internal void Force() => forced = true;
 
     // choice: one of Names. most: the largest share at the chosen quality.
-    public void Set(int choice, float most)
+    public void Set(int choice, float most, int quality)
     {
-        automatic = choice == 0 && !Settings.Tested;
+        automatic = choice == 0 && (forced || !Settings.Tested);
         best = Array.FindIndex(Steps, s => s <= most);
-        if (automatic) step = Math.Max(step, best);
+        // Another quality is judged from the top again, and not by what the one before it could not do. Any other setting leaves the step alone.
+        if (automatic) step = quality != judged ? best : Math.Max(step, best);
+        if (quality != judged) barred = 0;
+        (judged, struggles) = (quality, 0);
         Show(automatic ? Steps[step] : choice == 0 ? most : Fixed[choice]);
         if (automatic) RenderingServer.ViewportSetMeasureRenderTime(view.GetViewportRid(), true);
     }
@@ -44,20 +51,36 @@ internal sealed class Resolution(Viewport view)
         if (rest > 0) return;
         // Not every driver says how long the card took. Then the time between two pictures has to do. It never shows that there is time to spare, because pictures wait for the screen.
         float card = (float)RenderingServer.ViewportGetMeasuredRenderTimeGpu(view.GetViewportRid());
-        times[count++] = card > 0 ? card : dt * 1000;
+        Take(card > 0 ? card : dt * 1000, card > 0);
+    }
+
+    // How long a picture took, in ms, and whether that is the graphics card's own time.
+    internal void Take(float ms, bool card)
+    {
+        times[count++] = ms;
         if (count < Seen) return;
         count = 0;
         Array.Sort(times);
-        float usual = times[Seen / 2];
-        // Some of the work does not get less with fewer points, so a step down may go further than needed. The way back up finds that out.
-        if (usual > (card > 0 ? Limit : 1000 / 45f) && step < Steps.Length - 1)
+        // The middle one hides a card that is slow now and then: on an RTX 2060 it was 13.7 ms while one picture in nine came too late. So a step down goes by the slowest in seven.
+        float slow = times[Seen * 85 / 100], usual = times[Seen / 2], limit = card ? Limit : 1000 / 45f;
+        if (slow > limit && step < Steps.Length - 1)
         {
-            while (step < Steps.Length - 1 && usual * Share(Steps[++step]) / Share(view.Scaling3DScale) > Limit) { }
-            barred = Patience;
+            // Some of the work does not get less with fewer points, so a step down may go further than needed. The way back up finds that out.
+            while (step < Steps.Length - 1 && slow * Share(Steps[++step]) / Share(view.Scaling3DScale) > Limit) { }
+            (barred, struggles) = (Patience, 0);
             Show(Steps[step]);
         }
-        else if (card > 0 && step > best && barred <= 0 && usual * Share(Steps[step - 1]) / Share(Steps[step]) < Room) Show(Steps[--step]);
+        // As small as it gets and still too slow: only less detail helps. The time between two pictures does not prove that, for a screen with 30 a second looks the same.
+        else if (slow > limit && card) { if (++struggles >= Enough) { (struggles, barred) = (0, Patience); Struggling?.Invoke(); } }
+        else if (card && step > best && barred <= 0 && usual * Share(Steps[step - 1]) / Share(Steps[step]) < Room) { Show(Steps[--step]); struggles = 0; }
+        else struggles = 0;
     }
+
+    // How many times in a row the smallest picture has to be too slow before Struggling says so.
+    private const int Enough = 3;
+    private int struggles;
+    // The picture has been as small as it goes for a while, and is still not fast enough.
+    public event Action? Struggling;
 
     private static float Share(float side) => side * side;
 }

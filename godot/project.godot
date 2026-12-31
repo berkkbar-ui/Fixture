@@ -32,6 +32,8 @@ project/assembly_name="Fixture"
 
 [physics]
 common/physics_ticks_per_second=120
+; The game places everything between two ticks itself. More than this makes the moment on show jump by up to 8 ms after every late picture, and less lets the clock's own wobble through.
+common/physics_jitter_fix=0.1
 
 [threading]
 

@@ -180,9 +180,9 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - Levels Menus Orders Colours Runs Posture Arms Strikes Skills DeadBalls Markers Tackles Header Crowd
+          - Levels Menus Orders Colours Runs Posture Arms Strikes Skills DeadBalls Markers Tackles Header Crowd Adaptive
           - Buttons Held Everyone Saves Sounds Cameras
-          - Fouled Replays Highlights Replaced Networked Restarts Assembly Ragged
+          - Fouled Replays Highlights Replaced Networked Restarts Assembly Ragged Mash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
