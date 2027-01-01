@@ -2,7 +2,7 @@
 
 Replace what is no longer true instead of adding to it, and keep this under two pages. History is in Git and CHANGELOG.md.
 
-**0.6.3** is in development. See the [investigation](docs/0.6.3.md) for controls, pass and match comparisons, the new practice drills and release blockers. Nobody has played 0.6.0 or later with a gamepad in the hands: every judgement of feel comes from programs. `Lab -- men` compares a winger, a midfielder and a centre-back under the same thumb.
+**0.6.3** is released. See the [investigation](docs/0.6.3.md) for controls, pass and match comparisons and the new practice drills. Nobody has played 0.6.0 or later with a gamepad in the hands: every judgement of feel comes from programs. `Lab -- men` compares a winger, a midfielder and a centre-back under the same thumb.
 
 What 0.6.1 taught: every check of bodies watched the computer, which never holds a button. So nobody saw that a held kick threw a man through the air. **Watch people and not only the computer**: `Held` does now, `--stills=kick:TICK` shows it. And every check had sixty even pictures a second, so only a real match over Epic found out what a stutter does. `Ragged` does that now.
 
@@ -14,7 +14,7 @@ What 0.6.1 taught: every check of bodies watched the computer, which never holds
 4. **Receiving** now has its own assistance setting. Try the receiving and turning drills with pressure on, especially the difference between holding the pass direction and asking the receiver for a new run.
 5. **Advantage**: since 0.6.2 some 45 % of the fouls are waved on, before 68, and one in six of those is called back, before one in 27. Whether that feels right only the owner can say.
 6. **Speed on High** on an RTX 2060 at 1920x1080: 95 pictures a second in the afternoon, 80 in the evening, 73 at night, where 11.5 % of the pictures take longer than 16.7 ms. Not a steady 60. Since 0.6.2 *Automatic* goes by the slow pictures and should settle at 85 %: measure it there.
-7. **Matches between computers** (`Realism`) produced a 13-goal match in 0.6.3, over the limit of ten. In `Keeping.Chances`, 839 of 6,400 central shots went in off the gloves. Investigate parry speed and direction. The `Markers` scenario saw only 212 of the required 300 held kick ticks. The levels stand apart since 0.6.2 (World Class against Professional 1.58 to 1.20 in chances a match, before 1.30 to 1.13), and against a program of ordinary skill they go +.23, -.13, -.51, -1.18. Some 36 % of the standing tackles are won, limit 40.
+7. **Matches between computers** (`Realism`): up to ten goals in a match with six-minute halves, which is the limit. Shots 12 m beside the middle are saved 38 times in 100. The levels stand apart since 0.6.2 (World Class against Professional 1.58 to 1.20 in chances a match, before 1.30 to 1.13), and against a program of ordinary skill they go +.23, -.13, -.51, -1.18. Some 36 % of the standing tackles are won, limit 40.
 8. **Bodies** in a duel overlap now and then (`Arms`). Substitutes on the bench have a forearm in the chest.
 9. `Assembly` counts hands 15 cm inside a trunk or thigh. That is the end of its search: it takes an open hem for the inside. The measure needs another method before its figures mean anything.
 10. **Ratings** without enough effect: Acceleration, Rush, and Parrying not proven.

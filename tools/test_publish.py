@@ -107,15 +107,16 @@ class Publish(unittest.TestCase):
         self.assertEqual(self.released(), set())
         self.assertEqual(list((self.fake / "files").iterdir()), [])
 
-    def test_publishes_the_tested_packages_as_a_beta_with_their_digests(self):
+    def test_publishes_the_tested_packages_as_the_latest_release_with_their_digests(self):
         self.assertEqual(self.tool("--publish").count("PASS anybody can download"), 3)
         self.assertEqual(self.released(), {WINDOWS, MAC, LINUX, "SHA256SUMS.txt"})
         for name in (WINDOWS, MAC, LINUX):
             self.assertEqual((self.fake / "released" / name).read_bytes(), (self.packages / name).read_bytes())
             self.assertIn(name, (self.fake / "released" / "SHA256SUMS.txt").read_text())
         arguments = json.loads((self.fake / "arguments.json").read_text())
-        self.assertIn("--prerelease", arguments)
-        self.assertIn("Scores 0.9.1 beta", arguments)
+        self.assertNotIn("--prerelease", arguments)
+        self.assertIn("--latest", arguments)
+        self.assertIn("Scores 0.9.1", arguments)
         self.assertEqual({f.name for f in (self.fake / "files").iterdir()}, {"README.md", "match.jpg", "CREDITS.txt"})
 
     def test_beside_the_source_it_leaves_the_front_page(self):
