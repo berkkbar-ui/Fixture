@@ -595,10 +595,10 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         GD.Print("Markers and power shots");
         var (match, sight) = (Game.match, Game.cast.Sight);
         Check(!Game.settings.Guide.On, "nobody gets help with aiming who has not asked for it");
-        void Begin(bool two)
+        void Begin(bool two, uint seed = 7)
         {
             Game.fixture.TwoPlayers = two;
-            Game.Prepare(7);
+            Game.Prepare(seed);
             Game.Enter(Game.Stage.Live);
             match = Game.match;
             while (match.State != Phase.Play) match.Step(default(Command), two ? default(Command) : null);
@@ -682,29 +682,35 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
             }
         Check(!any, "nobody sees a marker at the other side's penalty or with two players at one screen");
 
-        // The way of a held kick late in a half that is longer than those of the match before.
-        int usual = Game.fixture.Half, held = 0, told = 0;
+        // Sample both lengths independently. Possession in one CPU match can
+        // leave too few human kicks, so use fixed fixtures until there are 300
+        // eligible ticks. Every eligible tick contributes, including a miss.
+        int usual = Game.fixture.Half;
+        const int samples = 300;
         foreach (int half in new[] { 0, Fixture.HalfMinutes.Length - 1 })
         {
             Game.fixture.Half = half;
-            Begin(false);
             int late = half == 0 ? 0 : (Fixture.HalfMinutes[0] + 1) * 60 * 120;
-            while (match.Clock < late) match.Step();
-            (held, told) = (0, 0);
-            // Some ten kicks: in two of them, which is what 60 ticks are, one that goes wrong is already half of all.
-            for (int i = 0; i < 14400 && held < 300; i++)
+            int held = 0, told = 0;
+            for (uint seed = 7; seed <= 10 && held < samples; seed++)
             {
-                bool ours = match.State == Phase.Play && match.Carrier > 0 && match.Carrier == match.Selected[0];
-                Go(1, ours ? [Button.Right, Button.Pass] : []);
-                // Not one that the computer had begun before the man was handed over: nobody holds that, and until 0.6.1 it counted as a preview that is missing.
-                if (match.State != Phase.Play || !match.Players[match.Selected[0]].Kicking(match.Tick) || !match.Players[match.Selected[0]].KickHuman) continue;
-                held++;
-                if (sight.Held != null) told++;
+                Begin(false, seed);
+                while (match.Clock < late) match.Step();
+                for (int i = 0; i < 14400 && held < samples; i++)
+                {
+                    bool ours = match.State == Phase.Play && match.Carrier > 0 && match.Carrier == match.Selected[0];
+                    Go(1, ours ? [Button.Right, Button.Pass] : []);
+                    // A CPU kick started before the handover is not a held input.
+                    var player = match.Players[match.Selected[0]];
+                    if (match.State != Phase.Play || !player.Kicking(match.Tick) || !player.KickHuman) continue;
+                    held++;
+                    if (sight.Held != null) told++;
+                }
             }
+            Check(held >= samples && told > held * .8f, $"preview on {told} of {held} held ticks with {Fixture.HalfMinutes[half]}-minute halves");
         }
         Game.fixture.Half = usual;
         Game.settings.Guide.On = false;
-        Check(held >= 300 && told > held * .8f, $"the way of a kick is shown late in a longer half than the last match had, {told} times of {held}");
 
         // The same power shot with and without the shake.
         var looks = new System.Collections.Generic.List<Vector3>[2];
