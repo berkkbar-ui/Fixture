@@ -164,7 +164,9 @@ internal sealed class Director
         }
         if (match.State != Phase.Play || match.Placed) struckAt = tape.Now;
         if (!match.Practice && (phase is Phase.Goal or Phase.Interval && match.Break <= WipeTicks / 2 || phase == Phase.Goal && ToReplay is > 0 and <= WipeTicks / 2)) StartWipe();
-        Moment = tape.Now - Tape.Lag + ahead;
+        // A new practice layout is a cut. The previous picture can even be
+        // missing a player who has just been brought on to defend.
+        Moment = match.Practice && match.Tick == match.Laid ? tape.Now : tape.Now - Tape.Lag + ahead;
         Rate = 1;
         var scene = Scene;
         Scene = null;
@@ -318,7 +320,7 @@ internal sealed class Director
                 var who = man >= 0 ? cast.People[man].Position : ball;
                 var stride = man >= 0 ? new Vector3(match.Players[man].Velocity.X, 0, -match.Players[man].Velocity.Y) : velocity;
                 Broadcast.Follow(fresh ? 0 : dt, ball, velocity, match.State == Phase.Play ? match.Direction(match.Last / 11) * 3 : 0, who, stride, carried,
-                    cast.People[match.Selected[Seat]].Position);
+                    cast.People[match.Selected[Seat]].Position, match.Practice ? 1 - Mathf.SmoothStep(90, 240, match.Tick - match.Laid) : 0);
                 Glide();
                 break;
             }

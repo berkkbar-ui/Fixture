@@ -115,8 +115,10 @@ internal sealed class Film : Checks
         }
         int first = takes[now].Tick - before;
         if (Game.match.Tick > first - 80) Restart();
-        // The tape needs only the last seconds before it.
-        while (Game.match.Tick < first - 400) Game.match.Step(null, null);
+        // The television captions age on the tape clock. Skipping it can put a
+        // goal from the first half on top of a substitution in the second.
+        if (from != "television")
+            while (Game.match.Tick < first - 400) Game.match.Step(null, null);
         while (Game.match.Tick < first)
         {
             Game.tape.Foresight.Blind = Game.match.Tick < first - 80;

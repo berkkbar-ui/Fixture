@@ -1,4 +1,5 @@
 // Measures CPU-versus-CPU matches in normal time, several at once.
+//   dotnet run -c Release --project tools/Lab -- benchmark [FIRST INDEX] [COUNT]   Professional, 180 s halves, CSV
 //   dotnet run -c Release --project tools/Lab -- play [GAMES] [HALF SECONDS] [HOME LEVEL] [AWAY LEVEL] [FIRST SEED]
 //   dotnet run -c Release --project tools/Lab -- clubs [GAMES] [HALF SECONDS]     every pairing of clubs, and how each club plays
 //   dotnet run -c Release --project tools/Lab -- rated HIGHER LOWER [GAMES] [HALF SECONDS]     the same clubs with everyone rated so
@@ -17,6 +18,9 @@ using FootballSim;
 int Arg(int i, int otherwise) => args.Length > i ? int.Parse(args[i]) : otherwise;
 switch (args.Length > 0 ? args[0] : "play")
 {
+    case "benchmark":
+        Benchmark.Run(Arg(1, 0), Arg(2, 48));
+        break;
     case "trace":
         var traced = new Match((uint)Arg(1, 1), halfSeconds: 180);
         traced.Log = Console.WriteLine;

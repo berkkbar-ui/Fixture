@@ -49,7 +49,12 @@ void fragment() {
 	vec3 white = vec3(.86, .87, .88);
 	vec3 paint = mix(vec3(.02, .05, .20), vec3(.93, .23, .05), step(.62, away));
 	vec3 c = mix(white, paint, blade * smoothstep(.03, .12, away));
-	ALBEDO = mix(c, vec3(.10), seam * .75);
+	// At broadcast distance the seams merge into a dark blur. Keep a bright
+	// centre and a contrasting silhouette without changing the ball geometry.
+	float distant = smoothstep(22., 48., length(VERTEX));
+	float rim = 1. - smoothstep(.12, .53, dot(NORMAL, VIEW));
+	ALBEDO = mix(mix(c, vec3(.10), seam * .75), mix(white, vec3(.05), rim), distant * .7);
+	EMISSION = white * distant * .16 * (1. - rim);
 	ROUGHNESS = mix(.36, .7, seam);
 	SPECULAR = .45;
 	CLEARCOAT = .25;

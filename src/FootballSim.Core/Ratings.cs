@@ -139,7 +139,16 @@ namespace FootballSim
         public int Of(Main main) => Weigh(Squads.Mains[(int)main]);
 
         // How good he is there, from what the place asks for. Where he has never played he loses some of that.
-        public int Overall(Position position) => Keeper != (position == Position.GK) ? 20 : Math.Max(1, Weigh(Squads.Weights[(int)position]) - (int)(12 * (1 - Fit(position))));
+        // Profiles never change. Every time a manager looks at the bench he
+        // needs the same scores again. Zero is outside the range of ratings.
+        readonly int[] overall = new int[(int)Position.ST + 1];
+        public int Overall(Position position)
+        {
+            if (Keeper != (position == Position.GK)) return 20;
+            int i = (int)position;
+            if (overall[i] == 0) overall[i] = Math.Max(1, Weigh(Squads.Weights[i]) - (int)(12 * (1 - Fit(position))));
+            return overall[i];
+        }
 
         public int Overall() => Overall(Main);
 

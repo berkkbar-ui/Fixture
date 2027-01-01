@@ -621,6 +621,11 @@ namespace FootballSim
             float face = V.Dot(p.Face, Unit(feet - Ball.P));
             if (face < -.15f) value *= .38f + .18f * p.Is(Stat.Vision);
             else if (face < .35f) value *= .72f;
+            // A cutback trades ground for a central shot. Judge the receiver's
+            // angle and the lane instead of penalising it as a backwards pass.
+            if (!air && Ball.P.X * dir > 38 && Abs(Ball.P.Y) > 9 && feet.X * dir < Ball.P.X * dir
+                && InBox(feet, dir) && Abs(feet.Y) < 9 && face > -.3f)
+                value += safe * Quality(End - feet.X * dir, Abs(feet.Y), q.Rate(Stat.Finishing)) * Room(feet, p.Team);
             // A pass towards his own line that runs on a few metres is a corner.
             if ((feet + Unit(feet - Ball.P) * 9).X * dir < -End) value -= .015f;
             if (sides[p.Team].GiveGoFrom == q.Id && Tick < sides[p.Team].GiveGoUntil) value += .02f;
@@ -635,8 +640,8 @@ namespace FootballSim
             int dir = Direction(p.Team);
             V forward = new V(dir, 0);
             bool running = q.RunUntil > Tick || V.Dot(q.Velocity, forward) > 4.6f;
-            // A through ball is for a man ahead of the ball, going on. One beside or behind him is found at his feet.
-            if (!running || q.P.X * dir < Ball.P.X * dir + 1) return;
+            // A runner starting level with the passer can still reach a ball played ahead of both.
+            if (!running || q.P.X * dir < Ball.P.X * dir - 2) return;
             if (V.Dot(p.Face, forward) < -.05f) return;
             // From deep in his own half he keeps it, unless the side is breaking.
             if (Ball.P.X * dir < -18 && sides[p.Team].Plan is not (Call.Counter or Call.LongBall)) return;
@@ -651,7 +656,7 @@ namespace FootballSim
                 float d = Dist(Ball.P, space);
                 if (d < 6 || d > 32) continue;
                 float pace = Launch(d, 6), rolls = RollTime(pace, d);
-                if (Arrive(q, space, .8f, 0) > rolls + .32f) continue;
+                if (Arrive(q, space, .8f, 0) > rolls + .32f || space.X * dir < Ball.P.X * dir + 3) continue;
                 bool behind = space.X * dir > line - 1;
                 // Nobody in the way is half of it: the other half is that his man is there before theirs.
                 float safe = Trusts(p.Team, PassSafety(p, space, pace, false, q.Id)) * (1 - .8f / (1 + Exp(7 * Ahead(q, space, rolls))));

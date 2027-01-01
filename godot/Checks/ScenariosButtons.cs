@@ -146,6 +146,9 @@ internal sealed partial class Scenarios
         Gives("RB + X", Play(6, Button.Press, Button.Cross), Act.Loft, Style.Driven);
         Gives("RB + Y", Play(6, Button.Press, Button.Through), Act.Through, Style.Driven);
         Gives("LB + X", Play(6, Button.Switch, Button.Cross), Act.Loft, Style.High);
+        var diagonal = Play(8, Button.Right, Button.Up, Button.Sprint, Button.Switch, Button.Through);
+        Check(diagonal.Any(c => c.Sprint && c.Move.X > .68f && c.Move.Y > .68f && c.Move.Length() <= 1.001f
+            && c.Action == Act.Through && c.Style == Style.Chip), "diagonal sprint and chipped pass reach the same tick");
         Gives("LB + Y", Play(6, Button.Switch, Button.Through), Act.Through, Style.Chip);
         // Out on the wing the same button crosses.
         List<Command> Wide(params (int Ticks, Button[] Held)[] steps)

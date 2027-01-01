@@ -32,7 +32,7 @@ internal sealed class BroadcastCamera(Camera3D camera)
     // man: who has the ball or is meant to get it. carried: whether he has it: then the camera follows him and not every touch of the ball, and otherwise it
     // looks from the ball towards him. own: the player of whoever sits here, who stays in the picture when he is not far from it. lead: metres to look
     // ahead in the attacking direction.
-    public void Follow(float dt, Vector3 ball, Vector3 velocity, float lead, Vector3 man, Vector3 stride, bool carried, Vector3 own)
+    public void Follow(float dt, Vector3 ball, Vector3 velocity, float lead, Vector3 man, Vector3 stride, bool carried, Vector3 own, float practice = 0)
     {
         float share = carried ? .85f : .3f;
         jump |= dt == 0;
@@ -41,6 +41,8 @@ internal sealed class BroadcastCamera(Camera3D camera)
         Vector3 target = ball.Lerp(man with { Y = ball.Y }, share) * new Vector3(1, .3f, 1) + pace * .42f;
         float beyond = own.X - target.X, reach = Views[View].Frame * .72f;
         if (Mathf.Abs(beyond) > reach) target.X += Mathf.Clamp(beyond - Mathf.Sign(beyond) * reach, -5, 5);
+        var goal = new Vector3(Way * FootballSim.MathGame.End, 1.2f, 0);
+        if (practice > 0) target = target.Lerp(ball.Lerp(goal, .5f), practice);
         wish = jump ? target : wish.Lerp(target, 1 - Mathf.Exp(-9 * dt));
         target = wish;
         target.X = Mathf.Clamp(target.X + lean, -45, 45);
@@ -69,6 +71,24 @@ internal sealed class BroadcastCamera(Camera3D camera)
         float distance = camera.Position.DistanceTo(focus);
         camera.See(Mathf.Min(70, Mathf.RadToDeg(2 * Mathf.Atan(Mathf.Lerp(view.Frame, view.Wide, zoom) * near * .5f / distance))));
         camera.LookAt(focus);
+        if (practice > 0)
+        {
+            // Fit both posts and the ball, even for a close camera and a wide start.
+            var size = camera.GetViewport().GetVisibleRect().Size;
+            float half = Mathf.Tan(Mathf.DegToRad(camera.Fov) * .5f);
+            void Include(Vector3 world)
+            {
+                var v = camera.ToLocal(world);
+                if (v.Z < -1) half = Mathf.Max(half, Mathf.Max(Mathf.Abs(v.X) * size.Y / Mathf.Max(1, size.X), Mathf.Abs(v.Y)) / (-.78f * v.Z));
+            }
+            Include(ball);
+            Include(own);
+            Include(goal + new Vector3(0, 1.3f, 4));
+            Include(goal + new Vector3(0, -1.2f, 4));
+            Include(goal + new Vector3(0, 1.3f, -4));
+            Include(goal + new Vector3(0, -1.2f, -4));
+            camera.Fov = Mathf.Lerp(camera.Fov, Mathf.Min(85, Mathf.RadToDeg(2 * Mathf.Atan(half))), practice);
+        }
         KeepInFrame(ball);
     }
 

@@ -19,7 +19,7 @@ internal static class Respond
                         + (ball ? $"; kept {100.0 * all.Count(t => t.Kept) / all.Length:0} %" : ""));
                 }
         var kicks = Releases(size * 5);
-        Console.WriteLine($"stick and button let go within 40 ms of each other, {kicks.Length} passes: another man than with both at once {100.0 * kicks.Count(k => k.Changed) / kicks.Length:0} %, the picture had shown somebody else {100.0 * kicks.Count(k => k.Misled) / kicks.Length:0} %");
+        Console.WriteLine($"stick and button let go within 40 ms of each other, {kicks.Length} releases: another man than with both at once {100.0 * kicks.Count(k => k.Changed) / kicks.Length:0} %, marker differs after the tick {100.0 * kicks.Count(k => k.Misled) / kicks.Length:0.0} %, at contact {kicks.Count(k => k.AtContact == true)} of {kicks.Count(k => k.AtContact.HasValue)}, no kick {kicks.Count(k => !k.AtContact.HasValue)}");
         foreach (var assist in Enum.GetValues<Assist>())
         {
             double free = Freedom(assist, size * 4);
@@ -112,31 +112,33 @@ internal static class Respond
     }
 
     // Changed: another man, or a way more than ten degrees off, than when stick and button are let go at once. Misled: the man marked in the picture as the button was let go is not the one.
-    internal readonly record struct Kicked(bool Changed, bool Misled);
+    internal readonly record struct Kicked(bool Changed, bool Misled, bool? AtContact);
 
     internal static Kicked[] Releases(int matches) => [.. Enumerable.Range(0, matches).AsParallel().SelectMany(i => Carried(i).SelectMany((from, n) =>
     {
         float angle = (n * 5 + i) % 8 * MathF.PI / 4;
         V aim = MathGame.Rotate(V.UnitX, angle);
         int hold = 8 + (n * 7 + i) % 30;
-        (int Man, V Way, int Shown) Play(int stick)
+        (int Man, V Way, int Shown, int Intended) Play(int stick)
         {
             var m = from.Snapshot();
-            int shown = -1, man = m.Carrier;
+            int shown = -1, man = m.Carrier, intended = -2;
+            // A block in the same tick can already have cleared Receiver after Step.
+            m.Contacted += e => { if (e.Player == man && !e.Save) intended = m.Receiver; };
             for (int t = 0; t < 120; t++)
             {
                 var c = new Command { Move = t < hold + stick ? aim : default, Sprint = true };
                 if (t < hold) (c.Action, c.Power) = (Act.Pass, (t + 1) / 72f);
                 m.Step(c);
-                if (m.State != Phase.Play || m.Teams[0].Attempts > from.Teams[0].Attempts) return (m.Receiver, MathGame.Unit(m.Ball.Velocity), shown);
+                if (m.State != Phase.Play || m.Teams[0].Attempts > from.Teams[0].Attempts) return (m.Receiver, MathGame.Unit(m.Ball.Velocity), shown, intended);
                 // Before the kick starts the picture uses the stick, afterwards what the kick is going to do.
                 if (m.Carrier == man) shown = Shown(m, man, t < hold + stick ? aim : default, (Math.Min(t, hold) + 1) / 72f);
             }
-            return (-2, default, shown);
+            return (-2, default, shown, intended);
         }
         var both = Play(0);
         if (both.Man == -2) return [];
-        return new[] { -4, -2, -1, 1, 2, 4 }.Select(Play).Where(k => k.Man != -2).Select(k => new Kicked(k.Man != both.Man || V.Dot(k.Way, both.Way) < .985f, k.Shown != k.Man));
+        return new[] { -4, -2, -1, 1, 2, 4 }.Select(Play).Where(k => k.Man != -2).Select(k => new Kicked(k.Man != both.Man || V.Dot(k.Way, both.Way) < .985f, k.Shown != k.Man, k.Intended == -2 ? null : k.Shown != k.Intended));
     }))];
 
     private static int Shown(Match m, int man, V aim, float power) => m.PreviewTarget(man, aim, power);
@@ -151,19 +153,19 @@ internal static class Respond
             var from = m.Players[8];
             for (int t = 0; t < 90; t++)
             {
-                m.Step(new Command { Move = default, Assist = assist });
+                m.Step(new Command { Move = default, Movement = assist });
                 Clear(m, false);
             }
             p.P = new V(-10, 0);
             (from.P, from.Face) = (new V(-10, -18 - i % 6), V.UnitY);
             m.Ball = new Ball { P = from.P + new V(0, .5f), H = MathGame.R };
             m.GiveBall(8);
-            for (int t = 0; t < 60 && m.Carrier == 8 && pass; t++) m.Step(new Command { Action = t == 0 ? Act.Pass : Act.None, Move = V.UnitY, Power = .4f, Assist = assist });
+            for (int t = 0; t < 60 && m.Carrier == 8 && pass; t++) m.Step(new Command { Action = t == 0 ? Act.Pass : Act.None, Move = V.UnitY, Power = .4f, Movement = assist });
             if (!pass) m.GiveBall(-1);
             m.Selected[0] = 9;
             // He lets the stick go for a moment, then points aside.
             V start = p.P;
-            for (int t = 0; t < 90; t++) { m.Selected[0] = 9; m.Step(new Command { Move = t < 6 ? default : V.UnitX, Assist = assist }); }
+            for (int t = 0; t < 90; t++) { m.Selected[0] = 9; m.Step(new Command { Move = t < 6 ? default : V.UnitX, Movement = assist }); }
             return p.P.X - start.X;
         }
         return Way(true) / Way(false);

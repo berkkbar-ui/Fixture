@@ -206,9 +206,11 @@ internal sealed class SquadScreen(Menu menu) : Screen(menu)
         Paint.Jersey(Kit.Club(Side), place == 0 ? Kit.Keeper(Side) : null, at.X + 13, at.Y - 11, .54f, man.Number);
         // How good he is there. In a place that he does not know it stands on a warning.
         bool strange = !man.Plays(team.Place(place));
-        if (strange) Paint.Box(at.X - 50, at.Y - 38, 34, 46, Palette.Alert, Painter.Small);
-        Paint.Text(Painter.Number(team.Overall(place)), at.X - 50, at.Y - 18, 21, strange ? Palette.Night : ink, 34, Painter.Figures);
-        Paint.Text(team.Place(place).ToString(), at.X - 50, at.Y + 1, 16, strange ? Palette.Night : quiet, 34);
+        string label = team.Place(place).ToString();
+        float width = Math.Max(34, Painter.Width(label, 16) + 6), left = at.X - 33 - width / 2;
+        if (strange) Paint.Box(left, at.Y - 38, width, 46, Palette.Alert, Painter.Small);
+        Paint.Text(Painter.Number(team.Overall(place)), left, at.Y - 18, 21, strange ? Palette.Night : ink, width, Painter.Figures);
+        Paint.Text(label, left, at.Y + 1, 16, strange ? Palette.Night : quiet, width);
         Paint.Text(Shortened(team.Name(man), 19, 126), at.X - 65, at.Y + 37, 19, off ? quiet : ink, 130, Painter.Name);
         if (Live is not { } live) return;
         var player = live.Player(place);

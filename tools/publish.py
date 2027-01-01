@@ -122,15 +122,14 @@ def publish(repo, sums, commit):
         front(repo)
     listing = PACKAGES / "SHA256SUMS.txt"
     listing.write_text("".join(f"{sha}  {name}\n" for name, sha in sums.items()))
-    # gh makes a draft, uploads everything and only then publishes it.
-    beta = VERSION.startswith("0.")
+    # gh makes a draft, uploads everything and only then publishes it. A full release and no pre-release: GitHub shows only those as the latest one on the front page.
     notes = PACKAGES.parent / "notes.md"
     notes.write_text(NOTES.read_text("utf-8").rstrip() + f"\n\nBuilt from commit {commit} and tested as built.\n", encoding="utf-8")
     # The tag marks the commit that was checked. Without a target gh marks whatever is newest on main by the time all is uploaded. The workflow's own token may not mark
     # the tested commit itself if a workflow has changed since.
     target = ["--target", run("git", "rev-parse", "HEAD").strip()] if repo == os.environ.get("GITHUB_REPOSITORY") else []
-    run("gh", "release", "create", TAG, "-R", repo, "--title", f"Scores {VERSION}" + (" beta" if beta else ""), "--notes-file", str(notes), *target,
-        *(["--prerelease"] if beta else []), *(str(PACKAGES / name) for name in sums), str(listing))
+    run("gh", "release", "create", TAG, "-R", repo, "--title", f"Scores {VERSION}", "--notes-file", str(notes), *target,
+        "--latest", *(str(PACKAGES / name) for name in sums), str(listing))
     release = json.loads(run("gh", "api", f"repos/{repo}/releases/tags/{TAG}"))
     print(release["html_url"])
     urls = {a["name"]: a["browser_download_url"] for a in release["assets"]}

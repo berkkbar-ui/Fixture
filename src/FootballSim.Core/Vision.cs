@@ -213,11 +213,11 @@ namespace FootballSim
 
         // Receiver choice. For humans it is fully deterministic and led by the stick direction
         // (alignment, then lane safety, distance and offside); CPU keeps its seeded variation.
-        int Choose(Player p, V aim, bool human, float hold = .34f, Act act = Act.Pass)
+        int Choose(Player p, V aim, bool human, float hold = .34f, Act act = Act.Pass, bool chip = false)
         {
             int id = -1, dir = Direction(p.Team);
             float best = float.MinValue, line = Line(p.Team);
-            bool steering = human && aim.LengthSquared() > .09f, keys = steering && (aim.X == 0 || aim.Y == 0 || Abs(Abs(aim.X) - Abs(aim.Y)) < .001f), over = human && act == Act.Loft;
+            bool steering = human && aim.LengthSquared() > .09f, keys = steering && (aim.X == 0 || aim.Y == 0 || Abs(Abs(aim.X) - Abs(aim.Y)) < .001f), over = human && (act == Act.Loft || chip);
             bool throughBall = human && act == Act.Through;
             for (int i = 0; i < 22; i++)
             {
@@ -259,8 +259,9 @@ namespace FootballSim
                 if (throughBall)
                 {
                     float ahead = (q.P.X - Ball.P.X) * dir, on = q.Velocity.X * dir;
-                    score += Max(0, ahead) * .7f + Max(0, on) * 5;
-                    if (ahead > 3 && on > 1.2f) score += 10;
+                    // When several runs overlap the hold and direction still identify the intended runner.
+                    score += Max(0, ahead) * (chip ? .3f : .7f) + Max(0, on) * (chip ? 2 : 5);
+                    if (ahead > 3 && on > 1.2f) score += chip ? 4 : 10;
                 }
                 if (steering)
                 {
@@ -274,7 +275,14 @@ namespace FootballSim
                 if (human && hold > 0)
                 {
                     // How long he held the button says how far away the man is, to within some five metres.
-                    float wrong = Abs(d - ((over ? 14 : 6) + hold * 30));
+                    float wrong = Abs(d - ((act == Act.Loft ? 12 : 6) + hold * 30));
+                    if (over && steering)
+                    {
+                        // A lead into space is useful only if the runner can get there
+                        // first. A stationary target needs room to bring a lob down.
+                        V landing = chip ? q.P + Unit(q.Velocity + new V(dir * 3.5f, 0)) * 7 : lead;
+                        score += 2 * Min(6, Space(p.Team, landing)) - .95f * wrong - 35 * off * off;
+                    }
                     score -= wrong + .05f * Min(wrong * wrong, 200);
                 }
 

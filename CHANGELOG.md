@@ -2,6 +2,17 @@
 
 Up to version 0.4.4 the game was called Football Kick Off, and up to 0.5.1 Fixture.
 
+## 0.6.3
+
+- Choose help reaching the ball independently of help aiming kicks. Steer across an incoming pass, take a softer touch with a small stick movement or sprint away to leave it.
+- Chipped through balls account for space beyond the runner. The receiver indicator uses the selected type of kick.
+- Full-backs check the outside lane and midfielders offer a pass back from the byline. Managers weigh fatigue, bookings, score, time and the players on the bench before making a change.
+- A headed attempt can count without a queued shot. Claiming a cross or gathering a parry a second time gives no extra save.
+- Practise receiving, turning and passing with optional defensive pressure. Repeat the starting layout with D-pad left or 2. See the [controls](docs/guide.md#practice).
+- Goalkeepers set their palms against a hard shot and turn it away.
+- The radar makes way for a player under it. Long position labels have more room and the ball has more contrast at a distance.
+- Online play requires protocol 24 on both sides.
+
 ## 0.6.2
 
 ### The practice pitch

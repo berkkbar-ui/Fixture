@@ -193,35 +193,51 @@ namespace FootballSim
             float minute = Minute;
             side.Mentality = lead < 0 ? minute > 75 ? 2 : minute > 55 ? 1 : 0
                 : lead > 0 ? minute > 82 ? -2 : minute > 65 ? -1 : 0 : 0;
-            side.Plan = lead < 0 && minute > 80 ? Call.LongBall : lead < 0 && minute > 60 ? Call.Pressure : lead > 0 && minute > 70 ? Call.Counter : Lineup(team).Plan;
+            // Chase the game earlier when two down. Keep the club's build-up when
+            // there is room to combine, and go direct late against a high line.
+            bool chase = lead < 0 && minute > (lead < -1 ? 45 : 60);
+            side.Plan = chase && minute > 80 && Line(team) < 32 ? Call.LongBall
+                : chase && holders != team ? Call.Pressure
+                : lead > 0 && minute > 70 ? Call.Counter : Lineup(team).Plan;
             // The last throw of the dice.
             side.Joined = lead == -1 && minute > 86;
             Refresh(team, minute);
         }
 
-        // Fresh legs: from the hour on, one tired man after another gives way to the best man on the bench for his place, if that makes the team better.
-        // One who has been booked goes sooner. Half a team rarely has much left after an hour, so the changes come about where real coaches make them.
+        // A change spends an option. Keep more in reserve early, especially after
+        // using one. A booking or an exhausted starter can justify an early change.
         void Refresh(int team, float minute)
         {
             var side = sides[team];
-            const float first = 58, between = 7;
-            if (minute < first + between * side.Changes || side.Waiting.Length > 0) return;
-            if (Fresher(team) is var (id, man) && id >= 0) Ask(team, man, id % 11);
+            if (minute < 35 || side.Waiting.Length > 0 || side.Changes >= MostChanges) return;
+            float left = Max(0, 90 - minute);
+            float reserve = 1.5f + left * (.19f + .13f * side.Changes);
+            if (BestChange(team, reserve) is var (id, man) && id >= 0) Ask(team, man, id % 11);
         }
 
-        // The change that would do a side the most good now: who goes off and who of the bench comes on, or -1 when nobody is tired enough.
-        public (int Id, int Bench) Fresher(int team)
+        public (int Id, int Bench) Fresher(int team) => BestChange(team, 1.5f);
+
+        (int Id, int Bench) BestChange(int team, float most)
         {
             if (sides[team].Changes >= MostChanges) return (-1, -1);
             var bench = Lineup(team).Bench;
-            (int id, int man, float most) = (-1, -1, 1.5f);
+            Span<bool> available = stackalloc bool[bench.Length];
+            for (int b = 0; b < bench.Length; b++) available[b] = !bench[b].Keeper && Available(team, b);
+            int id = -1, man = -1, lead = Teams[team].Goals - Teams[1 - team].Goals;
             for (int i = team * 11 + 1; i < team * 11 + 11; i++)
             {
                 var p = Players[i];
-                if (p.SentOff || p.Fresh > .9f) continue;
+                if (p.SentOff || p.Fresh > .9f && p.Bookings == 0) continue;
+                bool need = lead < 0 ? Row(p) == 2 : lead > 0 && Row(p) == 0;
                 float now = p.Who.Overall(p.Place) - 34 * (1 - p.Fresh) - 3 * p.Bookings;
                 for (int b = 0; b < bench.Length; b++)
-                    if (!bench[b].Keeper && Available(team, b) && bench[b].Overall(p.Place) - now is var gain && gain > most) (id, man, most) = (i, b, gain);
+                {
+                    var sub = bench[b];
+                    if (!available[b]) continue;
+                    float gain = sub.Overall(p.Place) - now;
+                    if (need && sub.Plays(p.Place)) gain += 2;
+                    if (gain > most) (id, man, most) = (i, b, gain);
+                }
             }
             return (id, man);
         }

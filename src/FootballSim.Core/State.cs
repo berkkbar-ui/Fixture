@@ -47,6 +47,8 @@ namespace FootballSim
             (Carrier, Last, Receiver, passer, shooter, giveGo, spent) = (from.Carrier, from.Last, from.Receiver, from.passer, from.shooter, from.giveGo, from.spent);
             (holders, turnover, offside, through, conceding) = (from.holders, from.turnover, from.offside, from.through, from.conceding);
             (shotTick, striker, released, keeperPace, keeperGap, keeperSlip) = (from.shotTick, from.striker, from.released, from.keeperPace, from.keeperGap, from.keeperSlip);
+            onFrame = from.onFrame;
+            (Practice, Laid, Lesson, PressureOn, over, start) = (from.Practice, from.Laid, from.Lesson, from.PressureOn, from.over, from.start);
             (advantageEnd, advantageTeam, foulSpot, foulBy, cardOwed) = (from.advantageEnd, from.advantageTeam, from.foulSpot, from.foulBy, from.cardOwed);
             (pause, placed, setPiece, restartKind, takeSpot, takeFace) = (from.pause, from.placed, from.setPiece, from.restartKind, from.takeSpot, from.takeFace);
             (nextTeam, nextSpot, nextPenalty) = (from.nextTeam, from.nextSpot, from.nextPenalty);
@@ -65,6 +67,13 @@ namespace FootballSim
             Add(Tick);
             Add((int)State);
             Add(Carrier);
+            Add(striker);
+            Add(onFrame ? 1 : 0);
+            if (Practice)
+            {
+                Add(Laid); Add((int)Lesson); Add(PressureOn ? 1 : 0); Add(over);
+                Real(start.X); Real(start.Y);
+            }
             Add(Teams[0].Goals * 64 + Teams[1].Goals);
             Real(Ball.P.X);
             Real(Ball.P.Y);

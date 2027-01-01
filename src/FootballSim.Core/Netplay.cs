@@ -18,7 +18,7 @@ namespace FootballSim
     {
         public const int Size = 8;
 
-        // Bits: action 4, trick 4, style 3, assist 2, call 4, held buttons 8, power 7, then the two sticks, 8 for each axis.
+        // Bits: action 4, trick 4, style 3, aim and movement assistance 1 each, call 4, held buttons 8, power 7, then the two sticks, 8 for each axis.
         const int Styled = 8, Assisted = 11, Called = 13, Flags = 17, Powered = 25, Sticks = 32;
         // Among the held buttons the one that skips a scene, which is a press and not held on.
         const uint Skips = 64;
@@ -27,7 +27,7 @@ namespace FootballSim
         {
             static ulong Byte(float value) => (byte)(sbyte)MathF.Round(Math.Clamp(value, -1, 1) * 127);
             ulong flags = (c.Sprint ? 1u : 0) | (c.Jockey ? 2u : 0) | (c.Contain ? 4u : 0) | (c.Press ? 8u : 0) | (c.Rush ? 16u : 0) | (c.GiveGo ? 32u : 0) | (c.Skip ? Skips : 0);
-            return (ulong)c.Action | (ulong)c.Trick << 4 | (ulong)c.Style << Styled | (ulong)c.Assist << Assisted | (ulong)c.Call << Called | flags << Flags
+            return (ulong)c.Action | (ulong)c.Trick << 4 | (ulong)c.Style << Styled | (ulong)c.Assist << Assisted | (ulong)c.Movement << (Assisted + 1) | (ulong)c.Call << Called | flags << Flags
                 | (ulong)MathF.Round(Math.Clamp(c.Power, 0, 1) * 127) << Powered
                 | Byte(c.Move.X) << Sticks | Byte(c.Move.Y) << Sticks + 8 | Byte(c.Look.X) << Sticks + 16 | Byte(c.Look.Y) << Sticks + 24;
         }
@@ -41,7 +41,8 @@ namespace FootballSim
                 Action = (Act)Math.Min((int)(bits & 15), (int)Act.Slide),
                 Trick = (Trick)Math.Min((int)(bits >> 4 & 15), (int)Trick.Knock),
                 Style = (Style)Math.Min((int)(bits >> Styled & 7), (int)Style.High),
-                Assist = (Assist)Math.Min((int)(bits >> Assisted & 3), (int)Assist.Manual),
+                Assist = (Assist)(bits >> Assisted & 1),
+                Movement = (Assist)(bits >> (Assisted + 1) & 1),
                 Call = (Call)Math.Min((int)(bits >> Called & 15), (int)Call.Duty),
                 Sprint = (flags & 1) != 0,
                 Jockey = (flags & 2) != 0,
@@ -68,7 +69,7 @@ namespace FootballSim
     public sealed class Netplay
     {
         // Raise this whenever the simulation or a packet changes: two versions cannot play each other.
-        public const int Protocol = 23;
+        public const int Protocol = 24;
         // Local commands take effect a little later, which hides most of the way to the opponent without being felt.
         public const int Delay = 4;
         // The furthest the present may run ahead of what both sides know. Beyond it the match waits.

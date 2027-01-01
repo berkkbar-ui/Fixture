@@ -259,7 +259,7 @@ namespace FootballSim
             float scatter = FreeKickScatter(p, p.KickPower, composure), up = (Rand() + Rand() - 1) * scatter;
             Ball = FreeKick(p, p.KickPower, p.KickStyle, (Rand() + Rand() + Rand() - 1.5f) * 1.3f * scatter * Direction(p.Team), up);
             HoldWall();
-            if (OnTarget(Direction(p.Team))) Teams[p.Team].ShotsOnTarget++;
+            TrackShot(Direction(p.Team));
         }
 
         // How far a free kick strays, in metres on the goal line. The harder it is struck, the further.

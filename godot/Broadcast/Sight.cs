@@ -42,7 +42,8 @@ internal sealed class Sight
     // Play the kick that a side holds on a copy of the match, once for every other tick. stick: where it points at present.
     public void Look(Match match, int team, System.Numerics.Vector2 stick)
     {
-        if (match.Tick == looked || match.Tick == looked + 1 && Held != null) return;
+        if (match.Tick == looked || match.Tick == looked + 1 && Held is Match.Kicked previous
+            && previous.For == match.Players[match.Selected[team]].KickTarget) return;
         looked = match.Tick;
         Held = match.Foretell(ahead ??= match.Snapshot(), team, stick, path, out int length);
         if (Held == null) return;

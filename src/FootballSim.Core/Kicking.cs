@@ -361,7 +361,8 @@ namespace FootballSim
             setPiece = false;
             p.Holding = false;
             Selected[t] = p.Id;
-            if (p.KickHuman) sides[t].Handed = Unit(sides[t].Aim);
+            sides[t].Lets = 0;
+            sides[t].Handed = p.KickHuman ? Unit(sides[t].Aim) : default;
             p.LastAction = Tick;
             p.Contact = TouchFor(kind);
             p.Cooldown = FollowThrough(kind);
@@ -373,6 +374,7 @@ namespace FootballSim
                 Shoot(p, kind, composure);
             else
                 Send(p, kind, composure);
+            if (steady && p.Id == watching) departure = (Ball, Receiver, shooter == p.Id);
             // A shot as well as a pass: who stands offside when it is struck may not put the rebound in.
             if (origin is not (Phase.Throw or Phase.Corner or Phase.GoalKick)) FlagOffside(p);
         }
@@ -390,21 +392,28 @@ namespace FootballSim
         // The books and the keeper's view of a shot as it leaves the boot.
         void CountShot(Player p, Kick kind, float composure)
         {
+            RecordAttempt(p, kind, composure);
+            shooter = p.Id;
+            shotTick = Tick;
+            Face(Players[(1 - p.Team) * 11]);
+        }
+
+        void RecordAttempt(Player p, Kick kind, float composure, V? origin = null)
+        {
+            V from = origin ?? Ball.P;
             int t = p.Team, dir = Direction(t);
-            float distance = Dist(Ball.P, new V(dir * End, 0));
+            float distance = Dist(from, new V(dir * End, 0));
             var stats = Teams[t];
             stats.Shots++;
             // How often such a shot goes in, fitted to 13000 of them. The value by which the computer decides is a good deal lower from far out, because it knows no luck.
-            float xg = Xg(Ball.P, t, composure);
+            float xg = Xg(from, t, composure);
             stats.Xg += kind == Kick.Header ? .43f * xg : Min(.95f, Min(3.9f * xg, .03f + 1.78f * xg));
             stats.ShotDistance += distance;
-            if (InBox(Ball.P, dir)) stats.ShotsInBox++;
+            if (InBox(from, dir)) stats.ShotsInBox++;
             if (distance > 20) stats.LongShots++;
             if (kind == Kick.Header) stats.Headers++;
             if (kind == Kick.Volley) stats.Volleys++;
-            shooter = striker = p.Id;
-            shotTick = Tick;
-            Face(Players[(1 - t) * 11]);
+            striker = p.Id;
         }
 
         // His standing for a shot of a kind from a distance, in steps from 75: finishing in the box, long shots from outside it.
@@ -462,7 +471,7 @@ namespace FootballSim
             float speed = p.KickStyle == Style.Chip ? shot.Speed : kind == Kick.Header ? Off(Head, Skull, shot.Speed + .3f * Len(p.Velocity), coming)
                 : Min(Off(Shank, Boots, shot.Speed / Ratio, coming) + .1f * Len(p.Velocity), p.KickStyle == Style.Power ? 37.5f : 33.5f);
             Ball.Launch(target, Max(R, height), Max(6, speed));
-            if (OnTarget(dir)) Teams[t].ShotsOnTarget++;
+            TrackShot(dir);
         }
 
         // What strikes the ball: how much of the leg is behind the boot, 2.29 +- 0.19 kg in instep kicks, and how much of the body behind the forehead, about 5 kg with a stiff
@@ -561,14 +570,23 @@ namespace FootballSim
             return clearance;
         }
 
+        void TrackShot(int dir)
+        {
+            onFrame = OnTarget(dir);
+            if (onFrame) Teams[striker / 11].ShotsOnTarget++;
+        }
+
         // Whether the flight crosses the goal mouth, including lift, drag and spin.
         bool OnTarget(int dir)
         {
             var probe = Ball;
-            for (int i = 0; i < 180; i++)
+            // A spinning rebound can briefly travel back out from a post,
+            // then curl across the line. Follow it until the whole ball is out.
+            for (int i = 0; i < 480; i++)
             {
                 probe.Step();
-                if (dir * probe.P.X >= End) return Abs(probe.P.Y) < Post && probe.H < Bar;
+                if (Abs(probe.P.X) > End + R) return dir * probe.P.X > 0 && probe.InMouth;
+                if (Abs(probe.P.Y) > Side + R || probe.Velocity == default && probe.H <= R && probe.Lift <= 0) break;
             }
             return false;
         }
@@ -605,6 +623,7 @@ namespace FootballSim
             {
                 Kick.Throw => Max(7, Sqrt(d * Gravity * .9f)),
                 Kick.Punt => Max(18, Sqrt(d * 10.5f)),
+                Kick.Loft when id >= 0 && p.KickHuman && p.KickAct == Act.Through => ChipPace(Players[id], dest, d),
                 Kick.Loft when p.KickStyle != Style.Driven => Loft(d) * (p.KickStyle == Style.High ? .9f : 1),
                 Kick.Cross when p.KickStyle == Style.High => Loft(d),
                 _ when air => Whip(d),
@@ -620,6 +639,10 @@ namespace FootballSim
             if (!air && round > widest + .1f) launch = Min(launch, Launch(Held(p, kind), Runs));
             if (round > widest) composure *= .8f;
             float err = (Rand() + Rand() - 1) * (.13f + .6f * (1 - composure)) * .3f * (air ? 1.8f : 1);
+            // A measured lob to a chosen man uses the inside of the boot. Keep the
+            // effects of pressure, weak foot and long passing ability.
+            if (kind == Kick.Loft && p.KickHuman && id >= 0 && p.KickStyle is Style.Normal or Style.Chip)
+                err *= 1 - .5f * composure;
             if (p.KickStyle == Style.Driven) err *= 1.35f;
             err *= 1 - .19f * feel;
             if (kind == Kick.Cross && p.Has(Talent.Server) || kind != Kick.Cross && d > 23 && p.Has(Talent.Switcher)) err *= .65f;
