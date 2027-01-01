@@ -351,9 +351,11 @@ namespace FootballSim
             float side = Abs(Ball.P.Y - k.P.Y) > .1f ? Sign(Ball.P.Y - k.P.Y) : Rand() < .5f ? g : -g;
             // Turned round the post when he is near his line, otherwise out to the side.
             float ahead = k.P.X * g > End - 5 && Abs(Ball.P.Y) > 1.2f && Rand() < .6f + .2f * k.Is(Stat.Parrying) ? -.7f : (.3f + .6f * Rand()) * (1 - .5f * k.Is(Stat.Parrying));
-            // He turns his palms halfway between where the ball comes from and where it is to go, and pushes. Gloves give back about as much as other parts of a body that are not
-            // set for it.
-            V to = Unit(new V(-g * ahead, side)), palm = Unit(to - .7f * Unit(Ball.Velocity));
+            // A parry turns a hard shot into a slower ball. Set the palm against
+            // the incoming velocity, with the side the keeper pushes towards
+            // contributing less to the impact normal than the shot itself.
+            V to = Unit(new V(-g * ahead, side));
+            V palm = Unit(.65f * to - Unit(Ball.Velocity));
             Ball.Meet(palm == default ? to : palm, .12f, to * 3.5f, Flesh, Cloth);
             Ball.Lift = Max(Ball.Lift, Ball.H > 1.4f ? 3.5f + Rand() : 1.5f + 2 * Rand());
         }
