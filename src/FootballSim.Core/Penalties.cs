@@ -235,13 +235,14 @@ namespace FootballSim
             keeperPace = 0;
             keeperGap = 12.5f;
             keeperSlip = 0;
+            onFrame = false;
             if (State != Phase.Penalty) return;
             var stats = Teams[taker.Team];
             stats.Shots++;
             stats.ShotsInBox++;
             stats.ShotDistance += 11;
             stats.Xg += .76f;
-            if (OnTarget(dir)) stats.ShotsOnTarget++;
+            TrackShot(dir);
         }
 
         // The ball as it leaves the boot. across and up say how luck has it, from -1.5 to 1.5 and from -1 to 1. spread: see Preview.

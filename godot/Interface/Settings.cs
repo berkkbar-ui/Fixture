@@ -62,6 +62,7 @@ internal sealed class Settings
         Effects = Setting.Volume("Effects", "How loud the ball, the players and the menus are.", "effects", 8),
         Whistle = Setting.Volume("Whistle", "How loud the referee's whistle is.", "whistle", 7),
         Decided = Setting.Choice("If the scores are level", "What happens after ninety minutes without a winner. Online there is always one.", "decided", 0, ["A draw", "Extra time and penalties"]),
+        Movement = Setting.Choice("Help reaching the ball", "On, your player meets passes and loose balls. Sprint away to leave a pass. Off, you steer the whole run.", "movement", 0, ["On", "Off"]),
         Assist = Setting.Choice("Help with passes and shots", "On, the ball goes to the team-mate who is lit up, and shots stay near the goal. Off, it goes exactly where you aim.", "help", 0, ["On", "Off"]);
     // As the page of settings groups them.
     public readonly (string Name, Setting[] Settings)[] Groups;
@@ -79,7 +80,7 @@ internal sealed class Settings
     {
         (this.home, this.away) = (home, away);
         Quality.Usual = Suited();
-        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble, Signs]), ("Match", [Display, Mark, Guide, Assist, Decided])];
+        Groups = [("Picture", [Quality, Points, Full, Sync, Meter]), ("Sound", [Crowd, Effects, Whistle]), ("Camera and gamepad", [Camera, Height, Zoom, Shake, Rumble, Signs]), ("Match", [Display, Mark, Guide, Assist, Movement, Decided])];
         all = [.. Groups.SelectMany(g => g.Settings)];
     }
 
@@ -290,6 +291,7 @@ internal sealed class Settings
         director.Shakes = Shake.On;
         audio.Rumble.On = Rumble.On;
         (director.Broadcast.View, director.Broadcast.Height, director.Broadcast.Zoom) = (Camera.Value, Height.Value, Zoom.Value);
+        home.Movement = away.Movement = (FootballSim.Assist)Movement.Value;
         home.Assist = away.Assist = (FootballSim.Assist)Assist.Value;
         (audio.Crowd, audio.Effects, audio.Referee) = (Crowd.Share, Effects.Share, Whistle.Share);
     }

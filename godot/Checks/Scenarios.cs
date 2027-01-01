@@ -614,6 +614,23 @@ internal sealed partial class Scenarios(Game game) : Checks(game)
         }
 
         Begin(false);
+        Go(1);
+        // Freeze the camera and put one player, then the ball, under the centre of the radar.
+        var centre = Game.GetViewport().GetVisibleRect().Size * .5f + new Vector2(0, 324);
+        var origin = Game.camera.ProjectRayOrigin(centre);
+        var ray = Game.camera.ProjectRayNormal(centre);
+        var under = origin + ray * ((1 - origin.Y) / ray.Y);
+        var snapshot = match.Snapshot();
+        foreach (var p in match.Players) p.P = match.Ball.P;
+        Check(!Game.hud.RadarObscuresPlay(), "radar clear at kick-off");
+        match.Players[4].P = new V(under.X, -under.Z);
+        Check(Game.hud.RadarObscuresPlay(), "radar clears a player away from the ball");
+        match.Players[4].P = match.Ball.P;
+        match.Ball.P = new V(under.X, -under.Z);
+        match.Ball.H = 1;
+        Check(Game.hud.RadarObscuresPlay(), "radar clears the ball");
+        match.Restore(snapshot);
+        Begin(false);
         match.Stage(Phase.FreeKick, 0, new V(30, 5));
         for (int i = 0; i < 1500 && !match.Placed; i++) Go(1);
         Go(60);

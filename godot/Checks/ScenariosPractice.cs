@@ -14,6 +14,11 @@ internal sealed partial class Scenarios
         Hit(Key.Enter);
         m = Game.match;
         Check(Game.stage == Game.Stage.Live && m.Practice && m.Carrier == 9, "one press on the first page leads to a ball");
+        Game.Picture(0, 0);
+        var goal = new Vector3(m.Direction(0) * MathGame.End, 1.2f, 0);
+        Check(Game.camera.IsPositionInFrustum(goal + Vector3.Back * 3.66f)
+            && Game.camera.IsPositionInFrustum(goal - Vector3.Back * 3.66f)
+            && Game.camera.IsPositionInFrustum(Game.cast.People[11].Position), "both posts and the keeper are visible at reset");
         // Bodies and the camera follow, also when everybody suddenly stands somewhere else.
         float worst = 0;
         int lost = 0, balls = 0, laid = m.Laid, far = 0;
@@ -39,6 +44,16 @@ internal sealed partial class Scenarios
         Check(worst < 1.1f && lost == 0, $"nobody is torn apart when another ball comes ({worst:F2} m from hip to ankle at most, {lost} lost)");
         Check(far == 0, $"the camera keeps the ball ({far} pictures without it)");
         Check(!Game.cast.People.Take(22).Where((_, i) => m.Players[i].SentOff).Any(a => a.Shown), "nobody else stands about");
+        foreach (var action in new[] { PracticeAction.Next, PracticeAction.Next, PracticeAction.Next, PracticeAction.Pressure })
+        {
+            Game.Step(new Command { Practice = action }, null);
+            Game.Picture(0, 0);
+            Check(Game.camera.IsPositionInFrustum(goal + Vector3.Back * 3.66f)
+                && Game.camera.IsPositionInFrustum(goal - Vector3.Back * 3.66f)
+                && Game.camera.IsPositionInFrustum(Game.cast.People[11].Position), $"{m.Lesson} includes the goal and keeper");
+        }
+        Check(Game.cast.People[13].Shown && Game.camera.IsPositionInFrustum(Game.cast.People[13].Position),
+            "the defender is in view from the first picture with pressure");
         Game.Pause();
         Check(Game.menu.RowName == "Resume" && !Game.menu.Values.Contains("Team and tactics"), "a pause has only what makes sense here");
         for (int i = 0; i < 4; i++) { Hit(Key.Tab); Check(Game.menu.Now != Menu.Page.Squad, $"{Game.menu.Now} beside it"); }

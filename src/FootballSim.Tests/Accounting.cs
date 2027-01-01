@@ -1,0 +1,120 @@
+using static FootballSim.Tests.Scenes;
+using V = System.Numerics.Vector2;
+
+namespace FootballSim.Tests;
+
+public class Accounting
+{
+    private static Match Flight(bool shot, float across = 0)
+    {
+        var m = Scene(583, 40, 0);
+        m.GiveBall(9);
+        m.Release(new Ball { P = new(40, 0), H = .4f, Velocity = new(18, across) }, shot);
+        return m;
+    }
+
+    private static void Gloves(Match m, bool hold) => Invoke(m, "Save", m.Players[11], hold, m.Ball.P, m.Ball.H);
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 10)]
+    public void AClaimOrWideBallIsNotASave(bool shot, float across)
+    {
+        var m = Flight(shot, across);
+        // The keeper sees danger even from a misplaced cross.
+        Invoke(m, "KeeperReact", m.Players[11]);
+        Gloves(m, true);
+        Assert.Equal(m.Tick, m.Players[11].SaveTick);
+        Assert.Equal((shot ? 1 : 0, 0, 0), (m.Teams[0].Shots, m.Teams[0].ShotsOnTarget, m.Teams[1].Saves));
+    }
+
+    [Fact]
+    public void ADeflectedShotHasOneAuthorAndOneSaveEvenAfterAParry()
+    {
+        var m = Flight(true);
+        var saved = new List<Incident>();
+        m.Happened += saved.Add;
+        var before = m.Snapshot();
+        m.Last = 14;
+        m.Players[14].Contact = Touch.Block;
+        Gloves(m, false);
+        m.Ball = before.Ball;
+        Gloves(m, true);
+        Assert.Equal((1, 1, 1), (m.Teams[0].Shots, m.Teams[0].ShotsOnTarget, m.Teams[1].Saves));
+        Assert.Equal(new Incident(m.Tick, Moment.Save, 11, 9), Assert.Single(saved));
+        m.Restore(before);
+        m.Ball.Velocity = V.UnitY * 10;
+        Gloves(m, true);
+        Assert.Equal(0, m.Teams[1].Saves);
+        m.Restore(before);
+        Gloves(m, true);
+        Assert.Equal(1, m.Teams[1].Saves);
+    }
+
+    [Fact]
+    public void AGloveOnTheWayIntoTheNetIsNotASave()
+    {
+        // Sturmhafen v Torrenera, seed 6022. The keeper got a hand to the
+        // first shot at 7108, but it still went in eleven ticks later.
+        var m = new Match(6022, Lineup.Of(2), Lineup.Of(1), 360, false);
+        var incidents = new List<Incident>();
+        m.Happened += incidents.Add;
+        while (m.Tick < 7119) m.Step();
+        Assert.Equal(7108, m.Players[11].SaveTick);
+        Assert.Equal((1, 1, 0), (m.Teams[0].Goals, m.Teams[0].ShotsOnTarget, m.Teams[1].Saves));
+        Assert.DoesNotContain(incidents, e => e.Kind == Moment.Save);
+    }
+
+    [Theory]
+    [InlineData(13096, 16842, 17039, 1)] // Post, then spin back into the net.
+    [InlineData(12514, 33499, 33579, 0)] // Glove, post, then spin back in.
+    [InlineData(19595, 30002, 30073, 0)] // Header towards the far corner.
+    [InlineData(2814, 16031, 16444, 1)] // A free kick delivered into the box goes straight in.
+    public void TheWholeFlightCounts(int seed, int contact, int goal, int team)
+    {
+        int i = (seed - 1) / 97, h = i % 4, a = (h + 1 + i / 4 % 3) % 4;
+        var m = new MatchSetup((uint)seed, Lineup.Of(h), Lineup.Of(a), 180, false, 2, 2).Kickoff();
+        while (m.Tick < contact - 1) m.Step();
+        var before = m.Teams[team].Copy();
+        int saves = m.Teams[1 - team].Saves;
+        while (m.Tick < goal) m.Step();
+        var after = m.Teams[team];
+        Assert.Equal(before.Goals + 1, after.Goals);
+        Assert.Equal(saves, m.Teams[1 - team].Saves);
+        if (seed == 12514) return; // The shot preceded the glove.
+        Assert.Equal(before.Shots + 1, after.Shots);
+        Assert.Equal(before.ShotsOnTarget + 1, after.ShotsOnTarget);
+        if (seed == 19595) Assert.Equal(before.Headers + 1, after.Headers);
+        if (seed == 2814) Assert.InRange(after.ShotDistance - before.ShotDistance, 34, 35);
+    }
+
+    [Fact]
+    public void AGoalKickOffATeammateIsAnOwnGoalWithoutAnOpposingShot()
+    {
+        var m = new MatchSetup(4366, Lineup.Of(1), Lineup.Of(0), 180, false, 2, 2).Kickoff();
+        while (m.Tick < 16126) m.Step();
+        var before = m.Teams[1].Copy();
+        while (m.Tick < 16275) m.Step();
+        Assert.Equal(6, m.Last);
+        Assert.Equal(Touch.Block, m.Players[6].Contact);
+        var after = m.Teams[1];
+        Assert.Equal(before.Goals + 1, after.Goals);
+        Assert.Equal((before.Shots, before.ShotsOnTarget), (after.Shots, after.ShotsOnTarget));
+    }
+
+    [Fact]
+    public void ANodAtGoalAfterACrossIsAnAttemptButAClearanceIsNot()
+    {
+        // Like 583 at t29355, the receiver has not queued a kick.
+        var m = Flight(false);
+        m.Ball = new Ball { P = new(48, 0), H = 1.6f, Velocity = new(-5, 0), Lift = -4 };
+        var p = m.Players[5];
+        p.Velocity = new(3, 0);
+        Invoke(m, "NodOn", p);
+        Assert.Equal((1, 1, 1), (m.Teams[0].Shots, m.Teams[0].Headers, m.Teams[0].ShotsOnTarget));
+        Gloves(m, true);
+        Assert.Equal(1, m.Teams[1].Saves);
+        Invoke(m, "NodOn", m.Players[14]);
+        Assert.Equal(0, m.Teams[1].Shots);
+    }
+}

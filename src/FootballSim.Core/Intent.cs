@@ -16,7 +16,7 @@ namespace FootballSim
         Command Meet(Player p, Command order)
         {
             var side = sides[p.Team];
-            if (order.Assist == Assist.Manual && order.Move != default && side.Handed == default) return order;
+            if (order.Movement == Assist.Manual) return order;
             V stick = Len(order.Move) < .3f ? default : order.Move;
             // Once he has let it go it stays gone, until he slows down or turns to it: another place further along its way does not call him back.
             if (side.Lets > Lets)
@@ -33,9 +33,11 @@ namespace FootballSim
                 && (Abs(off) > 1 && V.Dot(stick, Left(line) * Sign(off)) > .6f || V.Dot(stick, Unit(to)) < -.1f && V.Dot(stick, line) < .35f);
             side.Lets = clear ? side.Lets + 1 : 0;
             if (side.Lets > Lets) return order;
-            // With time in hand he waits a step back from the place, so that he comes onto the ball in the way that he is to go on.
+            // Spend spare travel time on the requested side step. As the margin shrinks,
+            // brake and come back onto the line. A held passing direction is not a new run.
             float spare = when - p.RunTime(V.Dot(p.Velocity, Unit(to)), Max(0, Len(to) - .3f));
-            if (stick != default && spare > .2f) to -= Unit(stick) * Min(.8f, 2 * (spare - .2f));
+            if (stick != default && side.Handed == default && spare > .35f)
+                to += (stick - line * V.Dot(stick, line)) * Min(1.25f, 2.5f * (spare - .35f));
             float far = Len(to), pace = spare > .35f ? Max(Jog, far / Max(.1f, when - .1f)) : p.Pace;
             // With time in hand he comes to a stop on his spot and waits there. In a hurry he runs through it.
             order.Move = far < (spare > .2f ? .15f : .06f) ? default : to / far * Min(1, Min(pace, (spare > .2f ? Settles : 11) * far) / p.Top);
@@ -112,7 +114,7 @@ namespace FootballSim
         // A ball that is nobody's, or an opponent's pass, and somebody who runs roughly at it means to get it: his run is bent to where he does. The further off his thumb points, the less.
         Command Hunt(Player p, Command order)
         {
-            if (order.Assist == Assist.Manual || order.Jockey || Len(order.Move) < .5f || Dist(p.P, Ball.P) > 16 || p.Cooldown > 12) return order;
+            if (order.Movement == Assist.Manual || order.Jockey || Len(order.Move) < .5f || Dist(p.P, Ball.P) > 16 || p.Cooldown > 12) return order;
             if (!Meeting(p, order.Move, .5f, order.Sprint, out V spot, out _)) return order;
             V to = spot - p.P, stick = Unit(order.Move);
             float far = Len(to);
@@ -159,7 +161,7 @@ namespace FootballSim
             for (int i = team * 11 + 1; i < team * 11 + 11; i++)
             {
                 var q = Players[i];
-                if (q.SentOff || i == Selected[team] || q.Grounded(Tick)) continue;
+                if (q.SentOff || i == Selected[team] || q.Grounded(Tick) || q.Kicking(Tick)) continue;
                 float there = Arrive(q, at, .5f, 0) + (carrier != null && (q.P.X - carrier.P.X) * own < -.5f ? .7f : 0);
                 if (there < first) (first, best) = (there, i);
             }
@@ -170,7 +172,7 @@ namespace FootballSim
         void Follow(int team)
         {
             var side = sides[team];
-            if (!side.Manned || Tick < side.ManualUntil || Tick - side.TakenAt < 60 || Dead) return;
+            if (!side.Manned || Receiver >= 0 && Receiver == Selected[team] || Tick < side.ManualUntil || Tick - side.TakenAt < 60 || Dead) return;
             var mine = Players[Selected[team]];
             int next = side.Chaser;
             // Nobody is handed a man who has begun a kick of his own accord: he could not do anything about it.

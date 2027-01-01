@@ -39,14 +39,15 @@ internal sealed class Controls(bool away)
     private bool go, combined, fresh;
     private V pushed;
     private Call[]? page;
-    public Assist Assist = Assist.Assisted;
+    public Assist Assist, Movement;
     // The side it plays: online the first player may have the away side.
     public int Team = away ? 1 : 0;
     // Whether a gamepad was the last thing in this player's hands.
     public bool Gamepad { get; private set; }
     public float Power => charge / (float)FullCharge;
     // The kick that is being charged. Until there is one, a pass is what most people have in mind.
-    public Act Meant => charging == Act.None ? Act.Pass : charging;
+    public Act Meant => charging != Act.None ? charging : buffer.Pending is Act.Pass or Act.Through or Act.Loft or Act.Cross or Act.Shoot ? buffer.Pending : Act.Pass;
+    public Style Technique => style;
     public V Aim { get; private set; }
     // The shot being charged, as Send would give it. Power is .34 before the button is pressed.
     public Command Shot => charging == Act.Shoot || buffer.Pending == Act.Shoot
@@ -163,7 +164,7 @@ internal sealed class Controls(bool away)
             + new V(Key(Button.LookRight) - Key(Button.LookLeft), Key(Button.LookUp) - Key(Button.LookDown)), 1);
         if (steer != null) (move, right) = (steer(move), steer(right));
         Aim = move;
-        var order = new Command { Move = move, Sprint = Held(Button.Sprint), Jockey = Held(Button.Shield), Assist = Assist };
+        var order = new Command { Move = move, Sprint = Held(Button.Sprint), Jockey = Held(Button.Shield), Assist = Assist, Movement = Movement };
         Tactics(ref order, match);
         // Nobody but the taker and the wall has anything to do while the ball is dead.
         bool dead = match.State is Phase.Throw or Phase.Corner or Phase.GoalKick or Phase.FreeKick || match.Placed, ours = match.Last / 11 == team;
@@ -201,6 +202,9 @@ internal sealed class Controls(bool away)
         if (match.Practice)
         {
             order.Skip = Pressed(Button.TacticDown);
+            order.Practice = Pressed(Button.TacticUp) ? PracticeAction.Next
+                : Pressed(Button.TacticRight) ? PracticeAction.Pressure
+                : Pressed(Button.TacticLeft) ? PracticeAction.Repeat : PracticeAction.None;
             return;
         }
         if (page != null && --open <= 0) page = null;
@@ -320,7 +324,15 @@ internal sealed class Controls(bool away)
     private void Attack(ref Command order, V right, Match match, int team)
     {
         var self = match.Players[match.Selected[team]];
-        if (match.Carrier != self.Id) return;
+        if (match.Carrier != self.Id)
+        {
+            if (match.Carrier < 0 && charging == Act.None && buffer.Remaining == 0 && Pushed(right))
+            {
+                order.Look = pushed;
+                buffer.Queue(Act.Switch);
+            }
+            return;
+        }
         bool lb = Held(Button.Switch), far = Held(Button.Sprint) || Held(Button.Press);
         // RB held keeps the ball close at a run.
         order.Press = Held(Button.Press) && charging == Act.None && buffer.Remaining == 0 && order.Move != default;

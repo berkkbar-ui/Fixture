@@ -14,14 +14,20 @@ internal sealed partial class Hud
     {
         if (match.Practice)
         {
-            // Nothing is counted but goals, and one line says how to get another ball.
-            string goals = known.Teams[0].Goals is var n && n == 1 ? "1 goal" : $"{Painter.Number(n)} goals", next = $"{Prompts.Of("D down", controls[0])}  New ball";
-            float first = Painter.Width("Practice", 21, Painter.Name) + 30, second = Painter.Width(goals, 21, Painter.Name) + 30;
+            string title = match.Lesson == Exercise.Free ? "Practice" : match.Lesson.ToString();
+            if (match.PressureOn) title += " + defender";
+            var team = known.Teams[0];
+            string result = match.Lesson == Exercise.Pass ? $"{Painter.Number(team.Completed)} / {Painter.Number(team.Attempts)} passes"
+                : team.Goals == 1 ? "1 goal" : $"{Painter.Number(team.Goals)} goals";
+            string next = $"{Prompts.Of("D down", controls[0])}  New ball    {Prompts.Of("D left", controls[0])}  Repeat    {Prompts.Of("D up", controls[0])}  Drill    {Prompts.Of("D right", controls[0])}  Pressure";
+            float first = Painter.Width(title, 21, Painter.Name) + 30, second = Painter.Width(result, 21, Painter.Name) + 30;
             paint.Surface(new(Rim, Upper, first + second, BugHigh), Painter.Small, Palette.Strip);
             paint.Surface(new(Rim, Upper, first, BugHigh), Painter.Small, Palette.Night);
-            paint.Text("Practice", Rim, Upper + BugHigh / 2 + 7.5f, 21, Palette.White, first, Painter.Name);
-            paint.Text(goals, Rim + first, Upper + BugHigh / 2 + 7.5f, 21, Palette.Night, second, Painter.Name);
-            paint.Text(next.Replace($"{Prompts.Typed}", ""), Rim + 2, Upper + BugHigh + 30, 18, Palette.White, 0, Painter.Name);
+            paint.Text(title, Rim, Upper + BugHigh / 2 + 7.5f, 21, Palette.White, first, Painter.Name);
+            paint.Text(result, Rim + first, Upper + BugHigh / 2 + 7.5f, 21, Palette.Night, second, Painter.Name);
+            next = next.Replace($"{Prompts.Typed}", "");
+            paint.Surface(new(Rim, Upper + BugHigh + 6, Painter.Width(next, 18, Painter.Name) + 30, 34), Painter.Small, Palette.Night);
+            paint.Text(next, Rim + 15, Upper + BugHigh + 29, 18, Palette.White, 0, Painter.Name);
             return;
         }
         int seconds = (int)(match.Minute * 60);
@@ -114,7 +120,7 @@ internal sealed partial class Hud
         paint.Fade = 1;
     }
 
-    // How much of the radar shows. It steps back while the ball is under it, as at a throw-in on the near side.
+    // How much of the radar shows. It disappears while a player or the ball is under it.
     private float radar = 1;
     private const float RadarWide = 210, RadarHigh = 136, RadarX = 800 - RadarWide / 2, RadarY = 706;
 
@@ -143,16 +149,30 @@ internal sealed partial class Hud
         quick.Dot(bx, by, 3.2f, Seen(Palette.White));
     }
 
-    // Whether the ball is where the radar would hide it.
-    private void Duck(float dt)
+    // In board coordinates, including the transform at non-native resolutions.
+    internal bool RadarObscuresPlay()
     {
         const float near = 34;
-        // The corner of the board lies inside the picture when the screen is not 16:9.
-        var at = paint.Board.GetViewport().GetCamera3D().UnprojectPosition(new(match.Ball.P.X, match.Ball.H, -match.Ball.P.Y)) - paint.Board.GetGlobalTransformWithCanvas().Origin;
-        bool under = at.X > RadarX - near && at.X < RadarX + RadarWide + near && at.Y > RadarY - near;
-        float to = under ? .3f : 1;
+        var camera = paint.Board.GetViewport().GetCamera3D();
+        var board = paint.Board.GetGlobalTransformWithCanvas().AffineInverse();
+        bool Covers(Vector3 world)
+        {
+            var at = board * camera.UnprojectPosition(world);
+            return at.X > RadarX - near && at.X < RadarX + RadarWide + near
+                && at.Y > RadarY - near && at.Y < RadarY + RadarHigh + near;
+        }
+        if (Covers(new(match.Ball.P.X, match.Ball.H, -match.Ball.P.Y))) return true;
+        foreach (var p in match.Players)
+            if (!p.SentOff && Covers(new(p.P.X, 1, -p.P.Y))) return true;
+        return false;
+    }
+
+    private void Duck(float dt)
+    {
+        bool under = RadarObscuresPlay();
+        float to = under ? 0 : 1;
         moving |= radar != to;
-        radar = Mathf.MoveToward(radar, to, dt * 3);
+        radar = under ? 0 : Mathf.MoveToward(radar, to, dt * 3);
     }
 
     // Who is under control: his number, his name and how fresh he is, on one line. It is there when it says something: he has just been taken over, he runs flat out, he is tired or

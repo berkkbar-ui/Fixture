@@ -308,13 +308,9 @@ namespace FootballSim
         void Save(Player k, bool hold, V hands, float height)
         {
             var stats = Teams[k.Team];
-            float speed = Len(Ball.Velocity);
             Contacted?.Invoke(new ContactEvent(Tick, k.Id, Kick.None, true, hands, height, Ball.P, Ball.H, k.Face, Unit(Ball.Velocity), -1));
-            if (shooter >= 0)
-            {
-                stats.Saves++;
-                Tell(Moment.Save, k.Id, shooter);
-            }
+            int g = -Direction(k.Team);
+            bool threat = striker >= 0 && striker / 11 != k.Team && onFrame && OnTarget(g);
             k.SaveTick = k.LastAction = Tick;
             k.Contact = Touch.Save;
             k.SaveX = Ball.P.X;
@@ -330,10 +326,21 @@ namespace FootballSim
                 offside = 0;
                 k.Cooldown = 0;
                 Catch(k, 150, 110);
-                return;
             }
-            stats.Parries++;
-            int g = -Direction(k.Team);
+            else Parry(k, g);
+            // A touch that still leaves the ball going in has stopped nothing.
+            // A second touch can save it, but gathering a successful parry cannot.
+            onFrame = threat && !hold && OnTarget(g);
+            if (threat && !onFrame)
+            {
+                stats.Saves++;
+                Tell(Moment.Save, k.Id, striker);
+            }
+        }
+
+        void Parry(Player k, int g)
+        {
+            Teams[k.Team].Parries++;
             k.Cooldown = Math.Max(k.Cooldown, 18);
             if (Ball.H > 1.95f && (k.P.X * g > End - 2.5f) && Rand() < .7f)
             {

@@ -28,7 +28,10 @@ namespace FootballSim
                 float d = V.DistanceSquared(p.P, Ball.P);
                 bool hands = Hands(p);
                 // Standing hands: generous for slow balls, tight for a struck shot the keeper has to react to.
-                float reach = hands ? (p.Rushing ? 1.3f : Len(Ball.Velocity) > 16 ? ArmsLength(p) : 1.0f) : p.Id == Receiver ? .78f : TooSoon(p) ? Body : .6f + (passer >= 0 && passer / 11 != p.Team ? Steal(p) : 0);
+                // Interception skill limits the reach to a moving pass. Once it has
+                // stopped even a poor interceptor can take it at his feet.
+                bool intercept = passer >= 0 && passer / 11 != p.Team && Ball.Velocity != default;
+                float reach = hands ? (p.Rushing ? 1.3f : Len(Ball.Velocity) > 16 ? ArmsLength(p) : 1.0f) : p.Id == Receiver ? .78f : TooSoon(p) ? Body : .6f + (intercept ? Steal(p) : 0);
                 float top = hands ? 2.15f : 1.95f;
                 float rise = Rise(p, Tick);
                 // A shot at head height only hits who stands in its way. One under a jumping wall goes through.
@@ -94,8 +97,12 @@ namespace FootballSim
                 // Off an opponent it is the same ball still. Off a man of the same side it has been played anew, from where it is now.
                 if ((waiting & 0x7FF << t * 11) == 0) offside = waiting; else FlagOffside(p);
             }
-            else if (Ball.H > 1.55f) NodOn(p);
-            else Control(p, cmd, human, speed);
+            else
+            {
+                striker = -1;
+                if (Ball.H > 1.55f) NodOn(p);
+                else Control(p, cmd, human, speed);
+            }
         }
 
         // What a man's body gives back of the speed at which a ball hits it, and its friction with a shirt or a boot: soft, and set for nothing. Tuned by feel, between the 0.7
@@ -124,6 +131,16 @@ namespace FootballSim
             V brow = Unit(away - .8f * Unit(Ball.Velocity));
             Ball.Meet(brow == default ? away : brow, .35f, p.Velocity + away * (1.5f + Rand()), .7f, Cloth);
             Ball.Lift = Max(Ball.Lift, 1.5f + Rand());
+            // A nod towards goal in shooting range is an attempt, even without a queued kick.
+            // Leave the keeper's read and the physical contact alone.
+            int dir = Direction(p.Team);
+            V goal = new V(dir * End, 0) - Ball.P;
+            // From close in the far post can be well outside that angle.
+            if (Len(goal) < 23 && (V.Dot(Unit(goal), Unit(Ball.Velocity)) > .92f || OnTarget(dir)))
+            {
+                RecordAttempt(p, Kick.Header, p.Rate(Stat.Heading));
+                TrackShot(dir);
+            }
         }
 
         // First touch: cushion it, or push it into space along the stick. Pressure and pace make it heavier. The foot, thigh or chest is where the ball is, and only
@@ -144,7 +161,8 @@ namespace FootballSim
             bool air = Ball.H > Ankle;
             float falls = Sqrt(2 * Max(0, Ball.H - R) / Gravity);
             float time = air ? falls + .12f : push ? .42f : ready ? .16f : .3f, pace = Max(0, V.Dot(p.Velocity, along));
-            V aim = push ? Carried(p, along, time, sprint) + along * (.42f + (sprint ? .08f : .04f) * pace) : p.P + p.Velocity * .3f + along * .45f;
+            float weight = human ? Math.Clamp(Len(intent), .35f, 1) : 1;
+            V aim = push ? Carried(p, along, time, sprint) + along * weight * (.42f + (sprint ? .08f : .04f) * pace) : p.P + p.Velocity * .3f + along * .45f;
             V move = aim - Ball.P, way = Unit(move);
             float sloppy = (1 - quality) * (Rand() - .5f) * 1.12f;
             // What the foot fails to absorb stays in the ball, more the faster it came: it springs a little this way or that.

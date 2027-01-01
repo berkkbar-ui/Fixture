@@ -13,6 +13,7 @@ using System.Collections.Generic;
 // --each=0-3-2,1-4-0 takes every view once more for each hour, camera and quality, in one go, as still-VIEW-TICK-0-3-2.png.
 // --display=0 to 2 is how much of the match graphics is there.
 //   home, menu, settings, keys, credits, online, pause, ask, choose (an open value), code (the letters for a gamepad): the menus     room: the break before an online match, TICK is a step from 0 to 7
+//      practice: 0 free, 1 receive, 2 turn, 3 pass. Add 4 for defensive pressure.
 //      squad: the home squad with player TICK chosen     intro: TICK is hundredths of a second into the opening scenes
 //   live: the television picture         cam: the same without graphics
 //   kick:                                the same while somebody holds a shot, as soon as the home side has the ball after TICK
@@ -23,7 +24,7 @@ using System.Collections.Generic;
 //   someone:                             close to somebody by chance a while later in the same match, or 60 ticks later from TICK 100 on
 internal sealed class Stills : Checks
 {
-    private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live kick cam goal card corner freekick half full wall cross goalkick spot shootout"
+    private static readonly string[] Known = ("home menu settings keys credits squad online ask choose code pause room intro live practice kick cam goal card corner freekick half full wall cross goalkick spot shootout"
         + " body face back side keeper posture someone model legs hands head front profile eyes joy rear signs party flip").Split(' ');
     private readonly List<(string View, int Tick)> views = [];
     private readonly string[] each = Game.Option("--each")?.Split(',') ?? [];
@@ -182,6 +183,14 @@ internal sealed class Stills : Checks
             // tick is the number of the person here: 0 to 10 at home, 11 to 21 away, then the officials.
             Game.Enter(Game.Stage.Live);
             Game.cast.Dress(Game.fixture);
+            return;
+        }
+        if (view == "practice")
+        {
+            Game.Train();
+            for (int i = 0; i < tick % 4; i++) Game.Step(new Command { Practice = PracticeAction.Next }, null);
+            if (tick >= 4) Game.Step(new Command { Practice = PracticeAction.Pressure }, null);
+            Game.Picture(0, 0);
             return;
         }
         if (view == "room")

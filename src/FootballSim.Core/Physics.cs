@@ -112,7 +112,9 @@ namespace FootballSim
         // Jockey shields the ball in possession.
         public bool Sprint, Jockey;
         public float Power;
-        public Assist Assist;
+        public Assist Assist, Movement;
+        // Local practice only. Never sent in a match.
+        public PracticeAction Practice;
         public Style Style;
         public Trick Trick;
         // Right stick: side of a skill move, or the direction in which to look for the next player to control.

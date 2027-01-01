@@ -14,6 +14,10 @@ namespace FootballSim
 
         // Chance held in the middle: nobody misses, nobody is lucky.
         bool steady;
+        // Only used by the preview copy. A block can replace both Last and
+        // Receiver before the step that includes the strike has ended.
+        int watching;
+        (Ball Ball, int Target, bool Shot)? departure;
         V straying;
 
         // ahead: a copy of this match to play on, changed by this. stick: where he points at present. way: the ball at every tick from the strike on, to be filled. count: how many
@@ -25,17 +29,18 @@ namespace FootballSim
             if (State != Phase.Play || !Players[id].Kicking(Tick) || !Players[id].KickHuman) return null;
             ahead.Restore(this);
             ahead.steady = true;
+            ahead.watching = id;
+            ahead.departure = null;
             // The backswing takes a third of a second, and a ball that has to be put right first or is still on its way to him a little more.
             const int longest = 80;
             Command mine = new() { Move = stick }, other = new();
-            for (int i = 0; ahead.Carrier >= 0 || ahead.Last != id || ahead.Players[id].LastAction != ahead.Tick; i++)
+            for (int i = 0; ahead.departure == null; i++)
             {
                 if (i == longest || ahead.State != Phase.Play || !ahead.Players[id].Kicking(ahead.Tick)) return null;
                 ahead.Step(team == 0 ? mine : other, team == 0 ? other : mine);
             }
-            bool shot = ahead.shooter == id;
-            int target = shot ? -1 : ahead.Receiver, dir = Direction(team);
-            var ball = ahead.Ball;
+            var (ball, target, shot) = ahead.departure.Value;
+            int dir = Direction(team);
             bool air = ball.H > R + .02f || ball.Lift > .5f;
             for (float last = float.MaxValue; count < way.Length && Len(ball.Velocity) > 2.5f; ball.Step())
             {

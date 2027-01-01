@@ -199,7 +199,7 @@ namespace FootballSim
             for (int i = team * 11 + 1; i < team * 11 + 11; i++)
             {
                 var q = Players[i];
-                if (q.SentOff || i == Selected[team]) continue;
+                if (q.SentOff || i == Selected[team] || q.Grounded(Tick) || q.Kicking(Tick)) continue;
                 V gap = q.P - from;
                 float far = V.Dot(gap, along), off = Abs(Cross2(along, gap));
                 if (far < .5f) continue;

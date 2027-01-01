@@ -229,10 +229,13 @@ namespace FootballSim
                 float ax = q.P.X * dir;
                 if (ax < bx - 5 || ax > line + .5f) continue;
                 float eager = Eager(q);
+                // A diagonal run needs an earlier start. A late reader is more
+                // likely to offer a short pass than to spot a lane two gaps over.
+                float acrossCost = .55f + Max(0, -q.Is(Stat.Movement)) * 1.5f;
                 // The hole in the back line that is easiest to reach from where he is.
                 for (int k = -2; k <= 2; k++)
                 {
-                    float y = Math.Clamp(q.P.Y + 5.5f * k * dir, -26, 26), gap = Space(team, new V(dir * (line + 5), y)) - .55f * Math.Abs(k) + eager;
+                    float y = Math.Clamp(q.P.Y + 5.5f * k * dir, -26, 26), gap = Space(team, new V(dir * (line + 5), y)) - acrossCost * Math.Abs(k) + eager;
                     if (gap > bestGap) { bestGap = gap; runner = q; across = y; }
                 }
             }
@@ -268,8 +271,12 @@ namespace FootballSim
                 var q = Players[i];
                 float y = Station(q).Y;
                 if (q.SentOff || Row(q) != 0 || Abs(y) <= 15 || Sign(y * dir) != Sign(carrier.P.Y) || q.RunUntil >= Tick || !Plays(q, Role.Overlaps)) continue;
+                // Give a full-back time to get around his winger, but do not send
+                // him into an occupied channel or past a winger already on the line.
+                V outside = new V(dir * Min(End - 6, bx + 11), Sign(carrier.P.Y) * Min(31, Abs(carrier.P.Y) + 6));
+                if (Abs(carrier.P.Y) > 28 || Space(team, outside) < 3) continue;
                 sides[team].NextOverlap = Tick + 480;
-                q.Dart(new V(dir * Min(End - 10, bx + 12), Sign(carrier.P.Y) * 29), Tick + 180);
+                q.Dart(outside, Tick + (int)Math.Clamp(120 * Arrive(q, outside, 1, 0), 180, 420));
                 Teams[team].Runs++;
                 return;
             }
@@ -319,7 +326,11 @@ namespace FootballSim
             {
                 // Box arrivals for the cross: near post, far post, the penalty spot and the edge of the box, and whoever plays on the other wing comes in behind them all.
                 float s = Sign(b.Y);
-                if (row == 2 && slot.Y * dir * s >= 0) target = new V(dir * Min(line - .3f, 47), s * 2.5f);
+                // On the ball side leave a return lane behind the winger. A second
+                // runner on the same post merely brings another marker there.
+                if (bx > 35 && row == 1 && !wide && slot.Y * dir * s >= 0 && !Plays(p, Role.Holds))
+                    target = new V(dir * Min(line - .5f, bx - 6), s * 7);
+                else if (row == 2 && slot.Y * dir * s >= 0) target = new V(dir * Min(line - .3f, 47), s * 2.5f);
                 else if (row == 2) target = new V(dir * Min(line - .3f, 46), -s * 3.5f);
                 else if (row == 1 && Abs(slot.Y) < 15 && !Plays(p, Role.Holds)) target = Plays(p, Role.Attacks) ? new V(dir * Min(line - .3f, 41), -s) : new V(dir * Min(line - .3f, slot.Y * dir * s >= 0 ? 34 : 41), s * (slot.Y * dir * s >= 0 ? 5 : -1));
                 else if (row == 1 && wide && slot.Y * dir * s < 0) target = new V(dir * Min(line - .3f, 43), -s * 8);

@@ -44,6 +44,17 @@ namespace FootballSim
             return first - mine;
         }
 
+        // A high lob can give a defender time to recover. Flatten a longer chip
+        // only as far as the receiver can run and has space for the harder touch.
+        float ChipPace(Player q, V at, float d)
+        {
+            float normal = Loft(d);
+            float room = Math.Clamp((Space(q.Team, q.P) - 1) / 4, 0, 1);
+            float need = Math.Clamp(.5f - Ahead(q, at, d / (normal * Hang)), 0, 1);
+            float firm = normal + (Whip(d) - normal) * .5f * need * room * Math.Clamp((d - 13) / 8, 0, 1);
+            return Max(normal, Min(firm, d / ((Arrive(q, at, .6f, .1f) + .2f) * Hang)));
+        }
+
         // Where a lofted ball comes down for him: around the place that his run takes him to, on the side away from the others. ahead: further on, over the
         // heads of the defence, for a through ball that is chipped.
         V Drop(Player p, Player q, bool ahead)
@@ -59,8 +70,12 @@ namespace FootballSim
                     V spot = natural + new V(Cos(turn), Sin(turn)) * (2.5f * ring * Direction(p.Team));
                     if (Abs(spot.X) > End - 4 || Abs(spot.Y) > Side - 3) continue;
                     float d = Dist(Ball.P, spot);
-                    float launch = Loft(d), flight = d / (launch * Hang), late = Max(0, Arrive(q, spot, .6f, .1f) - flight);
-                    float value = 2 * PassSafety(p, spot, launch, true, q.Id) + .5f * Ahead(q, spot, flight) - .8f * late - .03f * ring;
+                    float launch = ahead ? ChipPace(q, spot, d) : Loft(d), flight = d / (launch * Hang), late = Max(0, Arrive(q, spot, .6f, .1f) - flight);
+                    // Short chips can be headed clear halfway along their arc. Prefer
+                    // a route around the defender when the extra height is unavailable.
+                    float safe = PassSafety(p, spot, launch, true, q.Id);
+                    if (flight < 1.45f) safe = Min(safe, PassSafety(p, spot, Launch(d, 7), false, q.Id));
+                    float value = 2 * safe + .5f * Ahead(q, spot, flight) - 1.2f * late - .035f * ring;
                     if (value > most) (most, best) = (value, spot);
                 }
             return best;

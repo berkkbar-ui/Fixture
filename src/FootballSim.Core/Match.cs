@@ -145,6 +145,8 @@ namespace FootballSim
         public int ShotTick => shotTick;
         // Who gets the goal when his shot goes in off somebody.
         int striker = -1;
+        // A reaction (shooter) can be to any loose ball. Only a live attempt on goal can earn one save.
+        bool onFrame;
         // Nobody may interfere with a keeper letting go of the ball: opponents cannot touch it before this tick.
         int released = -1000;
 
@@ -209,7 +211,7 @@ namespace FootballSim
             Hear(0, home ?? default);
             Hear(1, away ?? default);
             if (State is Phase.KickOff or Phase.Throw or Phase.GoalKick or Phase.Corner or Phase.FreeKick or Phase.Interval) for (int t = 0; t < 2; t++) Substitute(t);
-            if (Practice && (Drill(home?.Skip ?? false) || State == Phase.Goal)) return;
+            if (Practice && (Drill(home?.Skip ?? false, home?.Practice ?? PracticeAction.None) || State == Phase.Goal)) return;
             if (State is Phase.Shootout or Phase.Penalty) { Penalty(home, away); return; }
             // The clock stops for the interval and while a goal is celebrated and replayed.
             if (State == Phase.Interval) { Rest(); return; }
@@ -444,7 +446,7 @@ namespace FootballSim
                 else if (Last / 11 == attacking)
                 {
                     if (attacking == advantageTeam && CallBack(true)) return;
-                    if (shooter >= 0) Tell(Moment.Miss, shooter);
+                    if (striker == Last) Tell(Moment.Miss, striker);
                     // From the corner of the six-yard box on the side where it went out.
                     Restart(Phase.GoalKick, 1 - attacking, new V(47 * end, Ball.P.Y > 0 ? 5 : -5));
                 }
@@ -458,6 +460,14 @@ namespace FootballSim
 
         void Score(int team)
         {
+            // A delivery from a restart that scores untouched was also a shot.
+            // Use the restart spot for distance and xG. A block ends this case.
+            if (spent >= 0 && spent == passer && spent == Last && spent / 11 == team)
+            {
+                var taker = Players[spent];
+                RecordAttempt(taker, Kick.Shot, taker.Rate(Stat.FreeKicks), spot);
+                Teams[team].ShotsOnTarget++;
+            }
             Teams[team].Goals++;
             conceding = 1 - team;
             if (striker >= 0 && striker / 11 == team && Players[Last].Contact is Touch.Save or Touch.Block) Last = striker;

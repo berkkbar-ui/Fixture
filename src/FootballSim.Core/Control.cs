@@ -42,6 +42,7 @@ namespace FootballSim
         public void GiveBall(int id)
         {
             Carrier = id;
+            striker = -1;
             Last = id;
             Receiver = passer = shooter = -1;
             setPiece = false;
@@ -65,6 +66,12 @@ namespace FootballSim
             shooter = shot ? Last : -1;
             shotTick = Tick;
             Ball = ball;
+            striker = -1;
+            if (shot && Last >= 0)
+            {
+                RecordAttempt(Players[Last], Kick.Shot, 1);
+                TrackShot(Direction(Last / 11));
+            }
         }
 
         // As high as this the inside of a boot still gets over a ball to take it along the ground, in metres.
@@ -271,18 +278,19 @@ namespace FootballSim
         int Pick(Player p, Kick kind, V aim, float power, Act act, Assist assist)
         {
             if (assist == Assist.Manual || kind == Kick.Throw && act == Act.Through) return -1;
-            int id = Choose(p, aim, true, power, act);
+            int id = Choose(p, aim, true, power, act, kind == Kick.Loft && act == Act.Through);
             if (id < 0) return -1;
             return kind is Kick.Pass or Kick.Through or Kick.Loft && !Meant(Players[id], aim, power, Airborne(kind)) ? -1 : id;
         }
 
         // Whom the man on the ball would find if he played it like this now. One who is already swinging has made up his mind.
-        public int PreviewTarget(int id, V aim, float power = .34f, Assist assist = Assist.Assisted, Act act = Act.Pass)
+        public int PreviewTarget(int id, V aim, float power = .34f, Assist assist = Assist.Assisted, Act act = Act.Pass, Style style = Style.Normal)
         {
             if (id < 0 || id >= Players.Length || id != Carrier && id != Last) return -1;
             var p = Players[id];
             if (p.Kicking(Tick) && p.KickHuman) return p.KickAct == Act.Shoot ? -1 : p.KickTarget;
-            return Pick(p, KindFor(act), aim, power, act, assist);
+            if (act == Act.Shoot) return -1;
+            return Pick(p, KindFor(new Command { Action = act, Style = style }), aim, power, act, assist);
         }
     }
 }

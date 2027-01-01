@@ -33,6 +33,8 @@ The gamepad has the Classic layout of the FIFA and FC series, and the keyboard h
 | D-pad left, right | More careful, bolder | The same | 2, 4 | Num * and + |
 | D-pad up, down | Orders, substitute | The same | 1, 3 | Num / and - |
 
+In *Settings* under *Match*, *Help reaching the ball* controls the run onto a pass or a loose ball. You can turn this off independently of *Help with passes and shots*. With help on, steer across the line of the pass to set up a first touch. Hold sprint and run clear of the pass to let it go. Flick the right stick to change player while the ball is loose.
+
 Hold a kick for more power. The man who would get a pass has a ring while you hold it. *Aiming guide* in the settings also shows the way of the ball, the place where it comes down and the part of the goal a shot can end up in. Until the boot is at the ball you can change aim, power and style. A kick pressed before the ball arrives is played first time.
 
 | Together | Result |
@@ -55,7 +57,16 @@ A skips scenes and replays. Start or Escape pauses. In the menus the stick or th
 
 ## Practice
 
-*Practice* on the first page leads to a ball, two team-mates and a goalkeeper, with nobody in the way. Every button does what it does in a match. A new ball comes by itself when the last one is in the goal, off the pitch or in the keeper's hands, and at once with D-pad down or 3. Start or Escape pauses, and *Leave practice* leads back.
+*Practice* on the first page leads to a ball, two team-mates and a goalkeeper, with nobody in the way. Every button does what it does in a match. A new ball comes by itself when the last one is in the goal, off the pitch or taken by the defence. Start or Escape pauses, and *Leave practice* leads back.
+
+| D-pad | Keyboard | Practice |
+|---|---|---|
+| Up | 1 | Cycle through Receive, Turn, Pass and free practice |
+| Left | 2 | Repeat the starting positions and ball delivery |
+| Down | 3 | New ball, with a new position in free practice |
+| Right | 4 | Add or remove a defender and restart the exercise |
+
+In Receive, take a pass from the side. In Turn, start facing the passer behind you and turn towards goal. In Pass, try the short outlet or the longer diagonal. The count of completed passes and attempts lasts until you change exercise. Repeating a layout leaves the match clock for actions and the sequence of random draws running, so the next touch can turn out differently.
 
 ## Changing the team during a match
 
